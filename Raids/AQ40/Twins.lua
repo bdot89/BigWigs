@@ -206,7 +206,7 @@ function module:OnEngage()
 		self:DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Urgent", false, nil, false)
 	end
 	
-	if self.db.profile.targetIcon then
+	if self.db.profile.targeticon then
 		self:ScheduleRepeatingEvent("veklorTargetCheck", self.VeklorTarget, 0.5, self)
 		self:ScheduleRepeatingEvent("veknilashTargetCheck", self.VeknilashTarget, 0.5, self)
 	end

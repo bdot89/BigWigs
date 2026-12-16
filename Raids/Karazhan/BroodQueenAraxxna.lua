@@ -37,6 +37,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_eggSpawn = "My minions shall consume you!",--CHAT_MSG_MONSTER_YELL
 	bar_eggHatch = "Skitterweb Egg Hatch",
 	msg_eggSpawn = "2 Eggs Spawned!",
+	bar_eggSpawn = "Eggs spawn",
 	
 	trigger_engage = "What goes there, new prey to be entangled?",--CHAT_MSG_MONSTER_YELL
 } end )
@@ -77,9 +78,13 @@ L:RegisterTranslations("zhCN", function() return {
 	you = "you",
 } end )
 local timer = {
-	volley = 8,
+	--OctoWoW: first volley lands 9-12 sec into the fight, then 9-12 apart
+	volley = {9, 12},
 	leechingBite = 10,
 	eggHatch = 20,
+	--eggs are first targeted 29-33 sec into the fight, the next pair 29-35 later
+	eggFirst = 28.5,
+	eggNext = {28, 36},
 }
 local icon = {
 	volley = "Spell_Nature_InsectSwarm",
@@ -90,6 +95,7 @@ local color = {
 	volley = "Green",
 	leechingBite = "Blue",
 	eggHatch = "Red",
+	eggSpawn = "Yellow",
 }
 local syncName = {
 	volley = "BroodQueenAraxxnaVolley"..module.revision,
@@ -127,7 +133,10 @@ end
 
 function module:OnEngage()
 	if self.db.profile.volley then
-		self:Bar(L["bar_volley"], timer.volley, icon.volley, true, color.volley)
+		self:IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
+	end
+	if self.db.profile.egg then
+		self:Bar(L["bar_eggSpawn"], timer.eggFirst, icon.eggHatch, true, color.eggSpawn)
 	end
 end
 
@@ -176,7 +185,7 @@ end
 
 
 function module:Volley()
-	self:Bar(L["bar_volley"], timer.volley, icon.volley, true, color.volley)
+	self:IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
 	
 	if UnitClass("Player") == "Shaman" then
 		self:WarningSign(icon.volley, 0.7)
@@ -208,6 +217,8 @@ function module:EggSpawn()
 		end
 	end
 	
+	self:RemoveBar(L["bar_eggSpawn"])
 	self:Bar(L["bar_eggHatch"], timer.eggHatch, icon.eggHatch, true, color.eggHatch)
+	self:IntervalBar(L["bar_eggSpawn"], timer.eggNext[1], timer.eggNext[2], icon.eggHatch, true, color.eggSpawn)
 	self:Message(L["msg_eggSpawn"], "Urgent", false, nil, false)
 end

@@ -152,10 +152,10 @@ local timer = {
 	eggCd = 7, -- from Destroy Egg SPELL_GO to the next SPELL_START: min 7.04s, median 7.5s over 152 casts (BWL Chronicle logs)
 	
 	volleyFirstCd = 10,
-	volleyCd = {14,16.5}, -- {16,18.5} - 2sec cast, saw 17.632 and 18.271
+	volleyCd = {12.5,17.5}, -- {14.5,19.5} - 2sec cast; Chronicle logs: 16.7 to 19.6 cast to cast (lebron's fork: 14.7 to 19.2)
 	volleyCast = 2,
 	
-	conflagrationCd = {5,9}, --{15,19} - 10sec dur, saw 15.496, 18.771
+	conflagrationCd = {6,14}, --{16,24} - 10sec dur; Chronicle logs: 16.8 to 22.3 (lebron's fork: 16.4 to 23.8)
 	conflagrationFirst = {2,12}, -- phase 3's first after the 20th egg / the emote (0.2 s apart): 2.1-6.1 s in the Chronicle logs (11 kills), 8.1 and 11.9 s in the two replay recordings
 	conflagrationDur = 10,
 	warStompAfterConflag = 10, -- phase 3's first War Stomp: 10.0 s after his first Conflagration (logs)

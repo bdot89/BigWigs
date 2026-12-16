@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Clawlord Howlfang", "Karazhan")
 
 module.revision = 30037
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"terrifyingpresence", "curse", "enrage", "drawareas", "bosskill"}
+module.toggleoptions = {"terrifyingpresence", "swap", "dpsstacks", "curse", "enrage", "drawareas", "bosskill"}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -27,18 +27,45 @@ L:RegisterTranslations("enUS", function() return {
 	drawareas_cmd = "drawareas",
 	drawareas_name = "Draw Danger Areas",
 	drawareas_desc = "Draw the Terrifying Presence range (10 yd) around Howlfang for the whole fight. Needs the DucielPerf DLL; does nothing without it.",
-	
-	
-	
+
+
+
 	trigger_terrifyingPresenceSelf = "You are afflicted by Terrifying Presence %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	--trigger_terrifyingPresence = "(.+) is afflicted by Terrifying Presence %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	bar_terrifyingPresence = "% reduced",
 	
 	trigger_curse = "afflicted by Shadowbane Curse.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	msg_curse = "Shadowbane Curse, Decurse!",
-	
+	bar_curseCd = "Shadowbane Curse CD",
+
+	swap_cmd = "swap",
+	swap_name = "Tank Swap Alert",
+	swap_desc = "Alert when the tank Howlfang is hitting has enough Terrifying Presence stacks to need a taunt swap",
+
+	--OctoWoW: the stack count goes to 50, +1 a second within 10 yd, -5% armor each (no armor
+		--left at 20)
+	trigger_terrifyingPresenceOther = "(.+) is afflicted by Terrifying Presence %((%d+)%)",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	msg_swap = "%s has %d stacks (armor -%d%%) - TAUNT SWAP!",
+
+	dpsstacks_cmd = "dpsstacks",
+	dpsstacks_name = "DPS Stack Reset Alert",
+	dpsstacks_desc = "Alert you (when attacking Howlfang without tanking him) to step out and drop your Terrifying Presence stacks",
+
+	--OctoWoW: every stack takes a flat 3-3.5 damage off each physical hit. White hits of
+		--130-190 are at ~50% by 20 stacks and near zero by 35; two-hand hits of 450+ lose
+		--only ~30% at the 50 cap. The debuff drops 10 sec after the last stack.
+	trigger_terrifyingPresenceFadeSelf = "Terrifying Presence fades from you.",--CHAT_MSG_SPELL_AURA_GONE_SELF
+	msg_dpsStacks = "%d stacks on you - step 10+ yd away for 10 sec to reset!",
+	warn_dpsStacks = "RESET STACKS",
+	bar_dpsStacks = "Your stacks drop (stay out)",
+	msg_dpsStacksGone = "Stacks gone - back in!",
+
+	--OctoWoW spell 57082, at 30% health: +35% attack speed for 2 min
+	trigger_bloodfrenzy = "Clawlord Howlfang gains Bloodfrenzy.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+	msg_enrageSoon = "Howlfang near 30% - Bloodfrenzy soon!",
+
 	trigger_yellEnrage = "My pack shall tear you apart, bone by bone!",--CHAT_MSG_MONSTER_YELL
-	msg_enrage = "Enrage!",
+	msg_enrage = "Bloodfrenzy - Howlfang attacks 35% faster!",
 	
 	trigger_engage = "So it was you I smelled! Such a foul taint.",--CHAT_MSG_MONSTER_YELL
 } end )
@@ -77,7 +104,18 @@ L:RegisterTranslations("zhCN", function() return {
 } end )
 local timer = {
 	terrifyingPresence = 10,
+	--OctoWoW: first 49-50 sec into the fight whatever his health, the next 48 later
+	curseFirstCd = 49,
+	curseCd = 48,
 }
+local swapAt = 13 --stacks on the current tank at the first swap call
+local swapRepeat = 3 --and again every this many stacks until someone takes him
+local bossName = "Clawlord Howlfang"
+local enrageSoon = nil
+local dpsAt = 20 --own stacks at which a damage dealer is told to step out
+local dpsRepeat = 5 --seconds between repeats while still stacking
+local dpsLastAlert = 0
+local dpsWarned = nil
 local icon = {
 	terrifyingPresence = "Spell_Shadow_VampiricAura",
 	curse = "Spell_Shadow_GatherShadows",
@@ -86,12 +124,26 @@ local icon = {
 local color = {
 	terrifyingPresence = "White",
 	curse = "Black",
+	dpsStacks = "Red",
 }
 local syncName = {
 	terrifyingPresence2 = "ClawlordHowlfangTerrifyingPresence2"..module.revision,
 	curse = "ClawlordHowlfangCurse"..module.revision,
 	enrage = "ClawlordHowlfangEnrage"..module.revision,
+	enrageSoon = "ClawlordHowlfangEnrageSoon"..module.revision,
 }
+
+--who Howlfang is attacking, read from the first raid member that targets him
+local function BossTargetName()
+	if UnitName("target") == bossName then
+		return UnitName("targettarget")
+	end
+	for i = 1, GetNumRaidMembers() do
+		if UnitName("raid"..i.."target") == bossName then
+			return UnitName("raid"..i.."targettarget")
+		end
+	end
+end
 
 --module:RegisterYellEngage(L["trigger_engage"])
 
@@ -106,38 +158,75 @@ function module:OnEnable()
 	self:ThrottleSync(0.5, syncName.terrifyingPresence2)
 	self:ThrottleSync(10, syncName.curse)
 	self:ThrottleSync(10, syncName.enrage)
+
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_bloodfrenzy
+	self:RegisterEvent("UNIT_HEALTH")--enrageSoon
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_terrifyingPresenceFadeSelf
+	self:ThrottleSync(30, syncName.enrageSoon)
 end
 
 function module:OnSetup()
 	self.started = nil
 end
 
+--my own stacks while I attack Howlfang without tanking him
+function module:MyStacks(qty)
+	if not qty or qty < dpsAt or not self.db.profile.dpsstacks then return end
+
+	dpsWarned = true
+	--a stack lands every second while in range, so this bar only runs down once I am out
+	self:Bar(L["bar_dpsStacks"], timer.terrifyingPresence, icon.terrifyingPresence, true, color.dpsStacks)
+
+	local now = GetTime()
+	if now - dpsLastAlert >= dpsRepeat then
+		dpsLastAlert = now
+		self:Message(string.format(L["msg_dpsStacks"], qty), "Personal", true, nil, false)
+		self:WarningSign(icon.terrifyingPresence, 3, true, L["warn_dpsStacks"])
+		self:Sound("Alert")
+	end
+end
+
+function module:MyStacksGone()
+	self:RemoveBar(L["bar_dpsStacks"])
+	if dpsWarned then
+		dpsWarned = nil
+		self:Message(L["msg_dpsStacksGone"], "Positive", true, nil, false)
+		self:Sound("Info")
+	end
+end
+
 -- Terrifying Presence (57083): pulsed every second on everyone within 10 yd
 -- (Spell.dbc; in the logs 99% of the debuffed players stood within 10 yd of him),
 -- so drawn around him for the whole fight.
 local presenceArea = { shape = "circle", radius = 10, r = 0.6, g = 0.1, b = 0.6, fill = 0.12, edge = 0.9 }
-local presenceDrawn = nil
-
--- retried every second until he can be found (targets or nearby mobs)
-function module:PresenceArea()
-	if presenceDrawn then
-		self:CancelScheduledEvent("HowlfangPresenceArea")
-		return
-	end
-	presenceDrawn = self:DrawArea("terrifyingPresence", module.translatedName, presenceArea)
-end
 
 function module:OnEngage()
-	presenceDrawn = nil
-	if self:CanDrawAreas() and self.db.profile.drawareas ~= false then
-		self:ScheduleRepeatingEvent("HowlfangPresenceArea", self.PresenceArea, 1, self)
-		self:PresenceArea()
+	enrageSoon = nil
+	dpsLastAlert = 0
+	dpsWarned = nil
+	-- kept: drawn again whenever it is missing (not found yet, or lost to a scan)
+	self:KeepArea("terrifyingPresence", module.translatedName, presenceArea)
+	if self.db.profile.curse then
+		self:Bar(L["bar_curseCd"], timer.curseFirstCd, icon.curse, true, color.curse)
+	end
+end
+
+function module:UNIT_HEALTH(msg)
+	if enrageSoon or UnitName(msg) ~= bossName then return end
+
+	local healthMax = UnitHealthMax(msg)
+	if not healthMax or healthMax == 0 then return end
+
+	local healthPct = UnitHealth(msg) * 100 / healthMax
+	if healthPct <= 36 then
+		enrageSoon = true
+		if healthPct > 30 then
+			self:Sync(syncName.enrageSoon)
+		end
 	end
 end
 
 function module:OnDisengage()
-	presenceDrawn = nil
-	self:CancelScheduledEvent("HowlfangPresenceArea")
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg, sender)
@@ -156,23 +245,42 @@ function module:Event(msg)
 			if UnitName("target") == "Clawlord Howlfang" and UnitName("targettarget") == UnitName("Player") then
 				local tpPlayerAndQty = UnitName("Player") .. " " .. tpQty
 				self:Sync(syncName.terrifyingPresence2 .. " " .. tpPlayerAndQty)
+			elseif UnitName("target") == "Clawlord Howlfang" then
+				--attacking him without tanking him: my own damage is what the stacks cost
+				self:MyStacks(tonumber(tpQty))
 			end
 		end
+
+	elseif msg == L["trigger_terrifyingPresenceFadeSelf"] then
+		self:MyStacksGone()
 		
 	elseif string.find(msg, L["trigger_curse"]) then
 		self:Sync(syncName.curse)
 
+	elseif msg == L["trigger_bloodfrenzy"] then
+		self:Sync(syncName.enrage)
+
+	elseif string.find(msg, "Terrifying Presence", 1, true) then
+		--someone else's stacks: only the tank's matter, and the tank may not run BigWigs
+		local _,_, tpPlayer, tpQty = string.find(msg, L["trigger_terrifyingPresenceOther"])
+		if tpPlayer and tpPlayer == BossTargetName() then
+			self:Sync(syncName.terrifyingPresence2 .. " " .. tpPlayer .. " " .. tpQty)
+		end
 	end
 end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.terrifyingPresence2 and rest and self.db.profile.terrifyingpresence then
+	-- the stack bar and the tank swap call are separate options: either one needs the sync
+	if sync == syncName.terrifyingPresence2 and rest and (self.db.profile.terrifyingpresence or self.db.profile.swap) then
 		self:TerrifyingPresence(rest)
 	elseif sync == syncName.curse and self.db.profile.curse then
 		self:Curse()
 	elseif sync == syncName.enrage and self.db.profile.enrage then
 		self:Enrage()
+	elseif sync == syncName.enrageSoon and self.db.profile.enrage then
+		enrageSoon = true
+		self:Message(L["msg_enrageSoon"], "Attention", false, nil, false)
 	end
 end
 
@@ -183,16 +291,30 @@ function module:TerrifyingPresence(rest)
 	local tpQty = tonumber(strsub(rest,strfind(rest," "),strlen(rest)))
 	local currentReduction = tpQty * 5
 	
-	for i = 5, 245, 5 do
+	for i = 5, 250, 5 do
 		self:RemoveBar(tpPlayer.." "..i..L["bar_terrifyingPresence"])
 	end
-	
-	self:Bar(tpPlayer.." "..currentReduction..L["bar_terrifyingPresence"], timer.terrifyingPresence, icon.terrifyingPresence, true, color.terrifyingPresence)
+
+	if self.db.profile.terrifyingpresence then
+		self:Bar(tpPlayer.." "..currentReduction..L["bar_terrifyingPresence"], timer.terrifyingPresence, icon.terrifyingPresence, true, color.terrifyingPresence)
+	end
+
+	if self.db.profile.swap and tpQty >= swapAt and math.mod(tpQty - swapAt, swapRepeat) == 0 then
+		local armor = currentReduction
+		if armor > 100 then armor = 100 end
+		self:Message(string.format(L["msg_swap"], tpPlayer, tpQty, armor), "Urgent", false, nil, false)
+		--the sound is for whoever can taunt
+		local class = UnitClass("Player")
+		if class == "Warrior" or class == "Druid" or class == "Paladin" then
+			self:Sound("Alarm")
+		end
+	end
 end
 
 function module:Curse()
+	self:Bar(L["bar_curseCd"], timer.curseCd, icon.curse, true, color.curse)
 	self:Message(L["msg_curse"], "Urgent", false, nil, false)
-	
+
 	if UnitClass("Player") == "Mage" then
 		self:WarningSign(icon.curse, 0.7)
 	elseif UnitClass("Player") == "Druid" then

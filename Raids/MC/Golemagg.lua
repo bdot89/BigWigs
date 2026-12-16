@@ -31,8 +31,8 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 	trigger_enrage = "Golemagg the Incinerator gains Enrage.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-	msg_enrage = "Golemagg is Enraged - Casting Earthquakes!",
-	msg_enrageSoon = "Enrage Soon (at 25%) - Earthquake Soon",
+	msg_enrage = "Golemagg is Enraged - Earthquake in 7-11 sec!",
+	msg_enrageSoon = "Enrage Soon (at 25%) - Earthquake follows",
 
 	trigger_ragersUnchained = "Ragers Unchained",
 	msg_ragersSoon = "Ragers Unchained Soon (at 60%)",
@@ -47,6 +47,9 @@ L:RegisterTranslations("enUS", function() return {
 } end)
 
 local timer = {
+	--OctoWoW: Enrage at 25% health; Chronicle 10 kills (2026-12): first Earthquake 7.2-11.3 sec
+		--after it (median 9.0, n=8; none when he died within 6.5 sec)
+	earthquakeFirst = {7,11.5},
 	earthquake = 3,
 	threatDropFirst = 6.2, --public logs: first drop ~6s after Ragers Unchained
 	threatDrop = 6, --public logs: drops every 6.0s, in step with the Unchained cast (65 kills)
@@ -298,7 +301,9 @@ function module:Enrage()
 	self:WarningSign(icon.enrage, 1)
 	self:Message(L["msg_enrage"], "Urgent", false, nil, false)
 	self:Sound("Beware")
-	self:Earthquake()
+	if self.db.profile.earthquake then
+		self:IntervalBar(L["bar_earthquake"], timer.earthquakeFirst[1], timer.earthquakeFirst[2], icon.earthquake, true, color.earthquake)
+	end
 end
 
 function module:Earthquake()

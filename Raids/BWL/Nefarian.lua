@@ -5,6 +5,7 @@ module.revision = 30142
 module.enabletrigger = {"Nefarian", "Lord Victor Nefarius"}
 module.toggleoptions = {
 	"mc",
+	"mcdamage",
 	"icon",
 	"drakonidcolor",
 	"drakonidcounter",
@@ -37,6 +38,12 @@ L:RegisterTranslations("enUS", function() return {
 	mc_name = "Mind Control Alert",
 	mc_desc = "Warn for Mind Control",
 	
+	mcdamage_cmd = "mcdamage",
+	mcdamage_name = "Hitting a Mind Controlled Player",
+	mcdamage_desc = "Warn you when your own hits or damage over time land on a mind controlled raid member",
+	msg_mcDamage = "STOP - you are hitting %s (mind controlled)!",
+	sign_mcDamage = "STOP DPS",
+
 	icon_cmd = "icon",
 	icon_name = "Mind Control Raid Icon",
 	icon_desc = "Raid Icon on Mind Control",
@@ -170,6 +177,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_classCallPair = "%s & %s Class Call",
 	bar_classCallFirst = "First Class Call",
 	bar_classCallSoon = "Class Call Soon",
+	bar_classCallCd = "Next Class Call",
 	
 	DRUID = "Druid",
 	HUNTER = "Hunter",
@@ -191,9 +199,20 @@ L:RegisterTranslations("enUS", function() return {
 	msg_classCall_WARLOCK = "Warlock Call - Kill the Infernals!",
 	msg_classCall_WARRIOR = "Warrior Call - Stuck in Berserker Stance!",
 	
-	msg_classCall_soon3 = "Class Call in 3 seconds",
+	msg_classCall_soon3 = "Class Call possible in 3 seconds",
 	
 	warn_classCall = "YOUR CLASS CALL",
+	-- for the called class only: message, red bar for the whole call and warning sign
+	you_classCall_PRIEST = "NO DIRECT HEALS - Renew / Shield only!",
+	you_classCall_SHAMAN = "DON'T DROP TOTEMS - kill your corrupted ones!",
+	you_classCall_MAGE = "YOU SHEEP THE RAID - Ice Block or get away!",
+	you_classCall_WARRIOR = "BERSERKER STANCE - tanks, use defensives!",
+	you_classCall_DRUID = "STUCK IN CAT FORM - no heals, no bear!",
+	you_classCall_PALADIN = "SIPHON BLESSING - you curse random players every 5s!",
+	you_classCall_ROGUE = "TELEPORTED + ROOTED - survive, Cloak/Evasion!",
+	you_classCall_WARLOCK = "INFERNALS - help kill them!",
+	you_classCall_HUNTER = "BOW BROKEN - swap ranged weapon!",
+	bar_youClassCall = "YOU: %s",
 	
 	trigger_wildPolymorphYou = "You are afflicted by Wild Polymorph.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE --guessing
 	trigger_wildPolymorphOther = "(.+) is afflicted by Wild Polymorph.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE --guessing
@@ -241,7 +260,9 @@ local timer = {
 	curseDur = 6,
 	
 	classCallFirstCd = 26.5, --saw 26.545
-	classCallCd = {25,35}, --saw 25.893 to 32.462
+	-- lebron fork: 11 Chronicle kills, 49 call-to-call gaps 23.8-34.8 s (median 30.3, 21 under 30 s);
+	-- our 7 kills (Nov-Dec 2026): 25.2-35.0 s between the calls' debuffs
+	classCallCd = {24,35},
 	classCallDur = 30,
 	
 	wildPolymorph = 20,
@@ -321,6 +342,7 @@ local syncName = {
 --Phase 2
 	landingStart = "NefarianLandingStart"..module.revision,
 	landingNow = "NefarianLandingNow2"..module.revision,
+	landingCast = "NefarianLandingCast"..module.revision,
 
 	shadowFlameCast = "NefarianShadowflame"..module.revision,
 	shadowFlameHit = "NefarianShadowflameHit"..module.revision,
@@ -383,6 +405,8 @@ local bronzeFound = nil
 local currentClassA = nil
 local currentClassB = nil
 local classCallTime = 0
+local landedAt = 0 -- GetTime() of his landing cast (22985), 0 before it
+local mcNames = {} -- name -> GetTime() when that player's mind control runs out
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
@@ -409,6 +433,8 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS", "Event") --trigger_fearWard
 
 	self:RegisterEvent("CHAT_MSG_COMBAT_SELF_MISSES", "Event") --trigger_parryYou
+	self:RegisterEvent("CHAT_MSG_COMBAT_SELF_HITS", "McDamage") --hitting a mind-controlled player
+	self:RegisterEvent("CHAT_MSG_SPELL_SELF_DAMAGE", "McDamage")
 	
 	if SUPERWOW_VERSION or SetAutoloot then
 		self:RegisterEvent("UNIT_CASTEVENT")
@@ -425,6 +451,7 @@ function module:OnEnable()
 --Phase 2
 	self:ThrottleSync(3, syncName.landingStart)
 	self:ThrottleSync(3, syncName.landingNow)
+	self:ThrottleSync(5, syncName.landingCast)
 
 	self:ThrottleSync(3, syncName.shadowFlameCast)
 	self:ThrottleSync(3, syncName.shadowFlameHit)
@@ -478,6 +505,9 @@ function module:OnEngage()
 	currentClassA = nil
 	currentClassB = nil
 	classCallTime = 0
+	landedAt = 0
+	self:McDamageReset()
+	self:WatchLandingCast(true)
 
 	self:Bar(L["bar_mobsSpawn"], timer.mobSpawn, icon.phase, true, color.phase)
 
@@ -497,7 +527,13 @@ function module:OnDisengage()
 	self:RemoveBar(L["bar_classCallFirst"])
 	self:CancelDelayedBar(L["bar_classCallSoon"])
 	self:RemoveBar(L["bar_classCallSoon"])
+	self:RemoveBar(L["bar_classCallCd"])
+	if L["you_classCall_" .. playerClass] then
+		self:RemoveBar(string.format(L["bar_youClassCall"], L["you_classCall_" .. playerClass]))
+	end
 	self:CancelDelayedMessage(L["msg_classCall_soon3"])
+	self:WatchLandingCast(false)
+	self:McDamageReset()
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
@@ -609,7 +645,55 @@ function module:PLAYER_TARGET_CHANGED()
 	end
 end
 
+-- Hitting a mind-controlled raid member: tell the player doing it to stop.
+local lastMcDamage = 0
+local mcVictimPatterns = {
+	"^You hit (.+) for ",
+	"^You crit (.+) for ",
+	"^Your .+ hits (.+) for ",
+	"^Your .+ crits (.+) for ",
+	"^(.+) suffers .+ from your ",
+}
+
+function module:McDamageReset()
+	for name in pairs(mcNames) do
+		mcNames[name] = nil
+	end
+	lastMcDamage = 0
+end
+
+function module:McDamage(msg)
+	if not self.db.profile.mcdamage or not msg then return end
+	-- an attackable raid member is a charmed one, so the target check also catches a
+	-- mind control whose chat line was missed
+	local targetInRaid = UnitInRaid("target") and UnitCanAttack("player", "target")
+	if not targetInRaid and not next(mcNames) then return end
+
+	local name
+	for i = 1, table.getn(mcVictimPatterns) do
+		local _, _, found = string.find(msg, mcVictimPatterns[i])
+		if found then
+			name = found
+			break
+		end
+	end
+	if not name then return end
+
+	local now = GetTime()
+	local ends = mcNames[name]
+	if not (ends and now < ends) and not (targetInRaid and UnitName("target") == name) then return end
+	if now - lastMcDamage < 3 then return end
+	lastMcDamage = now
+
+	self:Message(string.format(L["msg_mcDamage"], name), "Personal", true, nil, false)
+	self:WarningSign(icon.mc, 2, true, L["sign_mcDamage"])
+	self:Sound("Beware")
+end
+
 function module:Event(msg)
+	if string.find(msg, " from your ", 1, true) then
+		self:McDamage(msg) -- your DoT ticking on a mind-controlled player
+	end
 	if msg == L["trigger_mcYou"] then
 		self:Sync(syncName.mc .. " " .. UnitName("Player"))
 
@@ -705,6 +789,13 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
+	-- who is under MC, for the STOP DPS warning (whatever the MC bar option)
+	if rest and sync == syncName.mc then
+		mcNames[rest] = GetTime() + timer.mcDur + 1
+	elseif rest and sync == syncName.mcFade then
+		mcNames[rest] = nil
+	end
+
 --Phase 1
 	if sync == syncName.mc and rest and self.db.profile.mc then
 		self:Mc(rest)
@@ -725,6 +816,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:LandingStart()
 	elseif sync == syncName.landingNow then
 		self:LandingNow()
+	elseif sync == syncName.landingCast then
+		self:LandingCast()
 
 	elseif sync == syncName.shadowFlameCast and self.db.profile.shadowflame then
 		self:RemoveBar(L["bar_shadowFlameCd"])
@@ -854,33 +947,96 @@ end
 local roarArea = { shape = "circle", radius = 35, r = 0.6, g = 0.2, b = 0.8, fill = 0.05, edge = 0.7,
                    roles = { ranged = true, healer = true } }
 
+-- OctoWoW: timed from his landing cast (22985, seen through nampower's SPELL_GO_OTHER), the
+-- openers are steady. Our Chronicle logs (7 landings, Nov-Dec 2026) match the lebron fork's 11:
+-- Veil of Shadow 18.4-18.6 s, Shadow Flame cast start 22.7-28.1 s, Bellowing Roar cast start
+-- 30.5-33.2 s, first class call debuff 28.9-36.7 s.
+local LANDING_CAST = 22985
+local landing = { curse = {18.5, 18.5}, shadowFlame = {22.5, 28.3}, fear = {30.5, 33.2}, classCall = {28.5, 37} }
+
+-- Listened for from the pull until he lands (it fires for every cast in range, out on the spell id first).
+function module:WatchLandingCast(on)
+	if not GetUnitField then return end
+	if on then
+		pcall(self.RegisterEvent, self, "SPELL_GO_OTHER", "LandingSpellGo")
+	elseif self:IsEventRegistered("SPELL_GO_OTHER") then
+		self:UnregisterEvent("SPELL_GO_OTHER")
+	end
+end
+
+function module:LandingSpellGo(itemId, spellId, casterGuid)
+	if spellId ~= LANDING_CAST then return end
+	-- Nefarian by his GUID's creature entry (11583 = 0x2D3F)
+	if type(casterGuid) ~= "string" or not string.find(string.upper(casterGuid), "^0XF130002D3F") then return end
+	self:WatchLandingCast(false)
+	-- shared, so raiders without nampower get the same timers
+	self:Sync(syncName.landingCast)
+end
+
+function module:LandingCast()
+	if landedAt > 0 and GetTime() - landedAt < 60 then return end
+	landedAt = GetTime()
+	phase = "phase2"
+	-- replace whatever the yell may have started
+	self:RemoveBar(L["bar_shadowFlameCd"])
+	self:RemoveBar(L["bar_fearCd"])
+	self:CancelDelayedBar(L["bar_fearSoon"])
+	self:RemoveBar(L["bar_fearSoon"])
+	self:CancelDelayedWarningSign(icon.berserker)
+	self:CancelDelayedSound("BikeHorn")
+	self:RemoveBar(L["bar_curseCd"])
+	self:RemoveBar(L["bar_classCallFirst"])
+	self:CancelDelayedMessage(L["msg_classCall_soon3"])
+	self:LandingTimers(landing.shadowFlame, landing.fear, landing.curse, landing.classCall)
+end
+
 function module:LandingNow()
 	self:KeepArea("roar", "Nefarian", roarArea)
 	--self:RemoveBar(L["bar_landingShadowFlame"])
 
+	-- the landing cast already set the timers, more precisely than this yell can
+	if landedAt > 0 and GetTime() - landedAt < 60 then return end
+
+	local fearFirst = timer.fearFirstCd
+	local classCallFirst = timer.classCallFirstCd
+	self:LandingTimers({timer.shadowFlameFirstCd, timer.shadowFlameFirstCd}, {fearFirst, fearFirst},
+		{timer.curseFirstCd, timer.curseFirstCd}, {classCallFirst, classCallFirst})
+end
+
+-- an interval bar for a range, a plain bar for an exact time
+function module:RangeBar(text, range, ico, c)
+	if range[1] == range[2] then
+		self:Bar(text, range[1], ico, true, c)
+	else
+		self:IntervalBar(text, range[1], range[2], ico, true, c)
+	end
+end
+
+-- each argument is {min, max} seconds from now
+function module:LandingTimers(shadowFlame, fear, curse, classCall)
 	if self.db.profile.shadowflame then
-		self:Bar(L["bar_shadowFlameCd"], timer.shadowFlameFirstCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:RangeBar(L["bar_shadowFlameCd"], shadowFlame, icon.shadowFlame, color.shadowFlameCd)
 	end
 
 	if self.db.profile.fear then
-		-- 9/4 calibration: first fear fires ~5.6s after landing; show fearSoon bar immediately
-		self:Bar(L["bar_fearCd"], timer.fearFirstCd, icon.fear, true, color.fearCd)
-		local firstSoonDelay = math.max(0, timer.fearFirstCd - timer.fearSoon)
-		self:DelayedBar(firstSoonDelay, L["bar_fearSoon"], timer.fearSoon, icon.fear, true, color.fearSoon)
+		self:RangeBar(L["bar_fearCd"], fear, icon.fear, color.fearCd)
+		if fear[1] == fear[2] then
+			self:DelayedBar(math.max(0, fear[1] - timer.fearSoon), L["bar_fearSoon"], timer.fearSoon, icon.fear, true, color.fearSoon)
+		end
 
 		if playerClass == "WARRIOR" then
-			self:DelayedWarningSign(math.max(0, timer.fearFirstCd - 3.5), icon.berserker, 1)
-			self:DelayedSound(math.max(0, timer.fearFirstCd - 3.5), "BikeHorn")
+			self:DelayedWarningSign(math.max(0, fear[1] - 3.5), icon.berserker, 1)
+			self:DelayedSound(math.max(0, fear[1] - 3.5), "BikeHorn")
 		end
 	end
 
 	if self.db.profile.curse then
-		self:Bar(L["bar_curseCd"], timer.curseFirstCd, icon.curse, true, color.curseCd)
+		self:RangeBar(L["bar_curseCd"], curse, icon.curse, color.curseCd)
 	end
 
 	if self.db.profile.classcall then
-		self:Bar(L["bar_classCallFirst"], timer.classCallFirstCd, icon.classCall, true, color.classCallCd)
-		self:DelayedMessage(timer.classCallFirstCd - 3, L["msg_classCall_soon3"], "Personal", false, nil, false)
+		self:RangeBar(L["bar_classCallFirst"], classCall, icon.classCall, color.classCallCd)
+		self:DelayedMessage(classCall[1] - 3, L["msg_classCall_soon3"], "Personal", false, nil, false)
 	end
 end
 
@@ -1051,17 +1207,16 @@ function module:ClassCall(class)
 			self:Message(L["msg_classCall_" .. currentClassB], "Positive", false, nil, false)
 		end
 
-		if playerClass == currentClassB then
-			self:Sound("Beware")
-			self:WarningSign(icon[playerClass] or icon.classCall, 2, true, L["warn_classCall"])
-		end
-
 		self:RemoveBar(string.format(L["bar_classCallSingle"], L[currentClassA]))
 		self:RemoveBar(string.format(L["bar_classCallPair"], L[currentClassA], L[currentClassB]))
 
 		local elapsed = now - classCallTime
 		local remaining = timer.classCallDur - elapsed
 		if remaining < 1 then remaining = 1 end
+
+		if playerClass == currentClassB then
+			self:YourClassCall(remaining)
+		end
 
 		self:Bar(string.format(L["bar_classCallPair"], L[currentClassA], L[currentClassB]), remaining, icon.classCall, true, color.classCallDur)
 	else
@@ -1087,15 +1242,38 @@ function module:ClassCall(class)
 		end
 
 		if playerClass == currentClassA then
-			self:Sound("Beware")
-			self:WarningSign(icon[playerClass] or icon.classCall, 2, true, L["warn_classCall"])
+			self:YourClassCall(timer.classCallDur)
 		end
 
 		self:Bar(string.format(L["bar_classCallSingle"], L[currentClassA]), timer.classCallDur, icon.classCall, true, color.classCallDur)
 
-		-- Class call is every 25-35sec, dur is 30sec
-		self:DelayedBar(timer.classCallDur, L["bar_classCallSoon"], timer.classCallCd[2] - timer.classCallDur, icon.classCall, true, color.classCallCd)
-		self:DelayedMessage(timer.classCallDur - 8, L["msg_classCall_soon3"], "Personal", false, nil, false)
+		-- The next call comes 24-35 s after this one, before this one's 30 s are over in 40 % of
+		-- the gaps: its window bar starts now (a "Soon" bar from +30 s came too late).
+		self:RemoveBar(L["bar_classCallCd"])
+		self:IntervalBar(L["bar_classCallCd"], timer.classCallCd[1], timer.classCallCd[2], icon.classCall, true, color.classCallCd)
+		self:DelayedMessage(timer.classCallCd[1] - 3, L["msg_classCall_soon3"], "Personal", false, nil, false)
+	end
+end
+
+-- Only for the called class: what to do, as a message, a red bar for the rest of the call
+-- and a warning sign (long and loud when your own actions hurt the raid or you).
+local dangerousClassCall = { PRIEST = true, SHAMAN = true, MAGE = true, WARRIOR = true, DRUID = true }
+
+function module:YourClassCall(duration)
+	local you = L["you_classCall_" .. playerClass]
+	if not you then
+		self:Sound("Beware")
+		self:WarningSign(icon[playerClass] or icon.classCall, 2, true, L["warn_classCall"])
+		return
+	end
+	self:Message(you, "Personal", false, nil, false)
+	self:Bar(string.format(L["bar_youClassCall"], you), duration, icon[playerClass] or icon.classCall, true, "Red")
+	if dangerousClassCall[playerClass] then
+		self:WarningSign(icon[playerClass] or icon.classCall, 6, true, you)
+		self:Sound("Alarm")
+	else
+		self:WarningSign(icon[playerClass] or icon.classCall, 3, true, you)
+		self:Sound("Beware")
 	end
 end
 

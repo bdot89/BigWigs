@@ -671,7 +671,7 @@ function AceEvent:UnregisterAllEvents()
 					AceEvent.frame:RegisterEvent(k)
 				end
 			end
-			AceEvent_registry[event] = nil
+			AceEvent_registry[ALL_EVENTS] = nil
 		end
 	end
 	local first = true
@@ -847,7 +847,9 @@ function AceEvent:UnregisterAllBucketEvents()
 		return
 	end
 	for k,v in pairs(AceEvent.buckets) do
-		if v == self then
+		-- buckets are [event][self]; comparing v == self never matched, so
+		-- disabled addons kept their repeating bucket timers forever
+		if v[self] then
 			AceEvent.UnregisterBucketEvent(self, k)
 			k = nil
 		end

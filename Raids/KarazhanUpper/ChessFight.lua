@@ -167,10 +167,6 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "CastEvent")
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", "CastEvent")
 
-	if self.db.profile.bishoptonguesalert then
-		self:ScheduleRepeatingEvent("BishopDebuffScan", self.ScanBishopDebuffs, timer.bishopScan, self)
-	end
-
 	-- install wrapper exactly once
 	if not self.origChatFrameOnEvent and self.db.profile.throttlebow then
 		self.origChatFrameOnEvent = ChatFrame_OnEvent
@@ -220,7 +216,8 @@ function module:OnSetup()
 end
 
 function module:OnDisable()
-	if self.origChatFrameOnEvent and self.db.profile.throttlebow then
+	-- restore even if throttlebow was switched off meanwhile
+	if self.origChatFrameOnEvent then
 		-- remove the wrapper
 		ChatFrame_OnEvent = self.origChatFrameOnEvent
 		self.origChatFrameOnEvent = nil
@@ -231,6 +228,11 @@ function module:OnEngage()
 	bowed = {}
 
 	self.queenTarget = ""
+
+	-- started per pull: OnDisengage cancels it, and OnEnable only runs once
+	if self.db.profile.bishoptonguesalert then
+		self:ScheduleRepeatingEvent("BishopDebuffScan", self.ScanBishopDebuffs, timer.bishopScan, self)
+	end
 
 	if self.db.profile.shieldbashbar then
 		self:Bar(L["bar_shieldbash"], timer.shieldbash, icon.shieldbash)

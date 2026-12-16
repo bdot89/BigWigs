@@ -4,6 +4,9 @@
 ------------------------------
 
 local enablezones, enablemobs = {}, {}
+-- mob name -> module name, for the modules asking to be enabled from a nameplate
+-- (module.plateEnable) in the current zone
+local platemobs = {}
 
 
 ---------------------------------
@@ -56,7 +59,9 @@ function BigWigsTargetMonitor:ZONE_CHANGED_NEW_AREA()
 		--~~ self:TriggerEvent("BigWigs_Message", L["Target monitoring enabled"], "LtBlue", true, false)
 		self:RegisterEvent("PLAYER_TARGET_CHANGED")
 		self:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+		self:StartPlateWatch()
 	elseif self.monitoring then
+		self:StopPlateWatch()
 		self.monitoring = nil
 		--~~ self:TriggerEvent("BigWigs_Message", L["Target monitoring disabled"], "LtBlue", true, false)
 		if self:IsEventRegistered("PLAYER_TARGET_CHANGED") then
@@ -68,6 +73,49 @@ function BigWigsTargetMonitor:ZONE_CHANGED_NEW_AREA()
 	end
 end
 
+
+-- SuperWoW + nampower: a module with plateEnable (Wyrmguards, whose bars read the
+-- mobs' auras) is enabled as soon as one of its mobs has a nameplate, before anyone
+-- targets or mouses over it
+function BigWigsTargetMonitor:StartPlateWatch()
+	self:StopPlateWatch()
+	if not SUPERWOW_VERSION or not GetUnitField or not BigWigs.GetNameplateGuids then return end
+	local zone, any = GetRealZoneText(), false
+	for name, module in self.core:IterateModules() do
+		if module.plateEnable and self.core:ZoneIsTrigger(module, zone) then
+			local t = module.enabletrigger
+			if type(t) == "string" then t = { t } end
+			if type(t) == "table" then
+				for _, mob in pairs(t) do
+					platemobs[mob] = name
+					any = true
+				end
+			end
+		end
+	end
+	if any then
+		self:ScheduleRepeatingEvent("BigWigsPlateWatch", self.PlateWatch, 1, self)
+	end
+end
+
+function BigWigsTargetMonitor:StopPlateWatch()
+	platemobs = {}
+	if self:IsEventScheduled("BigWigsPlateWatch") then
+		self:CancelScheduledEvent("BigWigsPlateWatch")
+	end
+end
+
+function BigWigsTargetMonitor:PlateWatch()
+	local guids, n = BigWigs:GetNameplateGuids()
+	for i = 1, n or 0 do
+		local guid = guids[i]
+		local ok, name = pcall(UnitName, guid)
+		local module = ok and name and platemobs[name]
+		if module and not self.core:IsModuleActive(module) and not UnitIsDead(guid) then
+			self:TriggerEvent("BigWigs_TargetSeen", name, guid)
+		end
+	end
+end
 
 function BigWigsTargetMonitor:UPDATE_MOUSEOVER_UNIT()
 	self:TargetCheck("mouseover")

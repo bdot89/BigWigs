@@ -45,7 +45,14 @@ L:RegisterTranslations("enUS", function() return {
 
 	trigger_yellSummon = "I call upon the Scythe of Elune, grant me your power!",--CHAT_MSG_MONSTER_YELL
 	bar_summon = "Summons add",
-	msg_yellSummon = "Shadowbane Ragefang Summoned!",
+	msg_yellSummon = "Shadowbane add summoned!",--OctoWoW: an Ambusher, Darkcaster or Ragefang
+
+	bar_boonCd = "Boon + Blessing CD",
+	bar_empoweredSoulCd = "Empowered Soul CD",
+	--OctoWoW spell 57074: +11% attack and casting speed per stack, 120 sec, cast right before each Boon
+	trigger_blessing = "Lord Blackwald II gains Blackwald's Blessing",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+	trigger_blessingStack = "Lord Blackwald II gains Blackwald's Blessing %((%d+)%)",
+	msg_blessing = "Blackwald's Blessing x%d - boss attacks and casts %d%% faster",
 	
 	trigger_engage = "You dare disturb the Dark Rider Lord?",--CHAT_MSG_MONSTER_YELL
 } end )
@@ -96,12 +103,20 @@ L:RegisterTranslations("zhCN", function() return {
     you = "you",
 } end )
 local timer = {
-	reaverstormCd = 5.5,
+	--OctoWoW: the boss casts again as soon as 6.3 sec after the last cast began
+		--(the trash Dark Rider Champion is a fixed 7.0)
+	reaverstormCd = 4.5,
 	reaverstormCast = 1.5,
-	boon = 15,--timer TBD
+	boon = 15,--timer TBD (the debuff itself lasts until decursed)
 	empoweredSoul = 10,
-	firstSummon = 30,
+	firstSummon = 30,--OctoWoW: first add at 30-33, a second one about 76
 	summon = 45,
+	--Blessing at 19.5-20.5, the Boon cast lands 1 sec later; then 22-33 apart
+	boonFirstCd = 19.5,
+	boonCd = {22, 33},
+	--first at 29.6-39.8, then 29-41 apart (37-41 in other guilds' logs)
+	empoweredSoulFirstCd = {28, 40},
+	empoweredSoulCd = {29, 41},
 }
 local icon = {
 	reaverstorm = "Ability_Whirlwind",
@@ -114,7 +129,9 @@ local color = {
 	reaverstormCast = "Red",
 	boon = "Blue",
 	empoweredSoul = "Black",
-	summon = "Cyan"
+	summon = "Cyan",
+	boonCd = "Green",
+	empoweredSoulCd = "Orange",
 }
 local syncName = {
 	reaverstorm = "LordBlackwaldIIReaverstorm"..module.revision,
@@ -122,6 +139,7 @@ local syncName = {
 	boonFade = "LordBlackwaldIIBoonFade"..module.revision,
 	empoweredSoul = "LordBlackwaldIIEmpoweredSoul"..module.revision,
 	summon = "LordBlackwaldIISummon"..module.revision,
+	blessing = "LordBlackwaldIIBlessing"..module.revision,
 }
 
 --module:RegisterYellEngage(L["trigger_engage"])
@@ -144,6 +162,9 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.boonFade)
 	self:ThrottleSync(5, syncName.empoweredSoul)
 	self:ThrottleSync(5, syncName.summon)
+
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_blessing
+	self:ThrottleSync(5, syncName.blessing)
 end
 
 function module:OnSetup()
@@ -152,6 +173,12 @@ end
 
 function module:OnEngage()
 	self:Bar(L["bar_summon"], timer.firstSummon, icon.summon, true, color.summon)
+	if self.db.profile.boon then
+		self:Bar(L["bar_boonCd"], timer.boonFirstCd, icon.boon, true, color.boonCd)
+	end
+	if self.db.profile.empoweredsoul then
+		self:IntervalBar(L["bar_empoweredSoulCd"], timer.empoweredSoulFirstCd[1], timer.empoweredSoulFirstCd[2], icon.empoweredSoul, true, color.empoweredSoulCd)
+	end
 end
 
 function module:OnDisengage()
@@ -169,6 +196,11 @@ end
 function module:Event(msg)
 	if msg == L["trigger_reaverstorm"] then
 		self:Sync(syncName.reaverstorm)
+
+	elseif string.find(msg, L["trigger_blessing"]) then
+		--the first stack has no "(1)" in the combat log
+		local _,_, stacks = string.find(msg, L["trigger_blessingStack"])
+		self:Sync(syncName.blessing .. " " .. (stacks or 1))
 	
 	
 	elseif msg == L["trigger_boonYou"] then
@@ -209,7 +241,15 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:EmpoweredSoul(rest)
 	elseif sync == syncName.summon and self.db.profile.summon then
 		self:Summon()
+	elseif sync == syncName.blessing and rest and self.db.profile.boon then
+		self:Blessing(rest)
 	end
+end
+
+function module:Blessing(rest)
+	local stacks = tonumber(rest) or 1
+	self:IntervalBar(L["bar_boonCd"], timer.boonCd[1], timer.boonCd[2], icon.boon, true, color.boonCd)
+	self:Message(string.format(L["msg_blessing"], stacks, stacks * 11), "Attention", false, nil, false)
 end
 
 
@@ -234,6 +274,8 @@ function module:BoonFade(rest)
 end
 
 function module:EmpoweredSoul(rest)
+	self:IntervalBar(L["bar_empoweredSoulCd"], timer.empoweredSoulCd[1], timer.empoweredSoulCd[2], icon.empoweredSoul, true, color.empoweredSoulCd)
+
 	for i=1,GetNumRaidMembers() do
 		if UnitName("raid"..i) == rest then
 			SetRaidTarget("raid"..i, 8)

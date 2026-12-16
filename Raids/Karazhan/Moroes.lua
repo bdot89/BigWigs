@@ -45,6 +45,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_smokeBombOther = "(.+) is afflicted by Smoke Bomb.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_smokeBombFade = "Smoke Bomb fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	bar_smokeBomb = "Players Smoke Bombed",
+	bar_smokeBombCd = "Smoke Bomb CD",
 	
 	trigger_reflect = "Moroes gains Reflection.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	trigger_reflectFade = "Reflection fades from Moroes.",--CHAT_MSG_SPELL_AURA_GONE_OTHER
@@ -136,7 +137,11 @@ local timer = {
 	reflect = 5,
 	shuffleKick = 4,
 	dust = 10,
-	dust_cd = 20, -- 20-26
+	--OctoWoW: first Dust 20.4-26 sec into the fight, then 20-26 apart
+	dust_cd = {20, 26},
+	dustNextCd = {20, 26},
+	--Smoke Bomb (10 sec silence): first 15.5-18, then 15-18 apart
+	smokeBombCd = {15, 18},
 }
 local icon = {
 	p1 = "Inv_Misc_Pocketwatch_01",
@@ -206,7 +211,10 @@ end
 
 function module:OnEngage()
 	if self.db.profile.dust then
-		self:Bar(L["bar_dust_cd"], timer.dust_cd, icon.dust_cd, true, color.dust)
+		self:IntervalBar(L["bar_dust_cd"], timer.dust_cd[1], timer.dust_cd[2], icon.dust_cd, true, color.dust)
+	end
+	if self.db.profile.smokebomb then
+		self:IntervalBar(L["bar_smokeBombCd"], timer.smokeBombCd[1], timer.smokeBombCd[2], icon.smokeBomb, true, color.smokeBomb)
 	end
 end
 
@@ -314,6 +322,7 @@ function module:P2()
 end
 
 function module:SmokeBomb()
+	self:IntervalBar(L["bar_smokeBombCd"], timer.smokeBombCd[1], timer.smokeBombCd[2], icon.smokeBomb, true, color.smokeBomb)
 	self:Bar(L["bar_smokeBomb"], timer.smokeBomb, icon.smokeBomb, true, color.smokeBomb)
 	
 	if UnitClass("Player") == "Priest" then
@@ -361,6 +370,8 @@ function module:Curse()
 end
 
 function module:Dust(rest)
+	--the engage bar was the only one; restart it so the tank sees every stun coming
+	self:IntervalBar(L["bar_dust_cd"], timer.dustNextCd[1], timer.dustNextCd[2], icon.dust_cd, true, color.dust)
 	self:Bar(rest..L["bar_dust"], timer.dust, icon.dust, true, color.dust)
 end
 

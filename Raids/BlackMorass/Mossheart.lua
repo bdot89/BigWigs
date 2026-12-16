@@ -95,7 +95,7 @@ L:RegisterTranslations("zhCN", function() return {
     you = "you",
 } end )
 local timer = {
-	mossCoveredHands = 180,
+	mossCoveredHands = 18,
 	entanglingRootsCd = 25,
 	--dredgeSickness = 300,
 	rejuvenation = 12,

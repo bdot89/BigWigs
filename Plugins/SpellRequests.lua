@@ -653,7 +653,7 @@ function BigWigsSpellRequests:CastSpellOnPlayer(spellName, playerName)
 						return
 					end
 
-					CastSpellByName(spellName, guid)
+					-- cast once, below (casting here too queued a duplicate cast)
 					break
 				end
 			end

@@ -1,5 +1,6 @@
 
 local module, L = BigWigs:ModuleDeclaration("High Priestess Arlokk", "Zul'Gurub")
+local vanished -- was an accidental global
 
 module.revision = 30078
 module.enabletrigger = module.translatedName

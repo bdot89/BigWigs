@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Vaelastrasz the Corrupt", "Blackwin
 
 module.revision = 30085
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"start", "adrenaline", "icon","flamebreath", "flamebreathdot", "firenova", "tailsweep", "parry", "drawareas", "bosskill"}
+module.toggleoptions = {"start", "adrenaline", "icon","flamebreath", "flamebreathdot", "firenova", "blaze", "tailsweep", "parry", "drawareas", "bosskill"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Vaelastrasz",
@@ -61,6 +61,9 @@ L:RegisterTranslations("enUS", function() return {
 	bar_adrenalineCd = "Burning Adrenaline CD",
 	bar_adrenalineDur = " Burning!",
 	msg_adrenaline = " has Burning Adrenaline",
+	msg_adrenalineYou = "YOU have Burning Adrenaline - RUN OUT of the raid!",
+	sign_adrenalineYou = "BURNING ADRENALINE - RUN OUT!",
+	adrenaline_spell = "Burning Adrenaline",
 	
 	trigger_dieYou = "You die.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
 	trigger_dieOther = "(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
@@ -82,6 +85,13 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_parryYou = "You attack. Vaelastrasz the Corrupt parries.", --CHAT_MSG_COMBAT_SELF_MISSES
 	msg_parryYou = "Vaelastrasz the Corrupt Parried your attack - Stop killing the tank you idiot!",
+
+	blaze_cmd = "blaze",
+	blaze_name = "Blaze of Glory Alert",
+	blaze_desc = "Bar for Blaze of Glory (raid-wide fire damage every 15 seconds, stacking)",
+	bar_blaze = "Blaze of Glory",
+	bar_blazeStacks = "Blaze x%d: +%d%% speed",
+	msg_blaze = "Blaze of Glory x%d - +%d%% attack/cast speed, %d fire per second",
 } end)
 
 local timer = {
@@ -100,6 +110,11 @@ local timer = {
 	flameBreathDot = 15,
 	
 	fireNovaCd = {2,4}, --saw from 2 to 3.878, first at 3.966
+
+	-- OctoWoW: Blaze of Glory (52755) lands on the whole raid every 15 s (Chronicle logs:
+	-- 15.0-15.1 s) and stacks: each stack is 50 fire/s and +5% attack and cast speed
+	blazeFirstCd = 15,
+	blazeCd = 15,
 }
 local icon = {
 	gossip = "inv_misc_head_dragon_01",
@@ -110,6 +125,7 @@ local icon = {
 	tailSweep = "inv_misc_monsterscales_05",
 	fireNova = "spell_fire_sealoffire",
 	parry = "ability_parry",
+	blaze = "Spell_Fire_Immolation",
 }
 local color = {
 	gossip = "White",
@@ -122,6 +138,8 @@ local color = {
 	flameBreathDot = "Magenta",
 	
 	fireNovaCd = "Black",
+
+	blaze = "Yellow",
 }
 local syncName = {
 	gossip1 = "VaelGossip1"..module.revision,
@@ -143,6 +161,16 @@ local engaged = nil
 local adrenalineCount = 1
 local adrenalinePlayers = {}
 
+-- Spell.dbc "Burning Adrenaline" ids; on OctoWoW 23620 lands on the victim
+local adrenalineSpell = {
+	[18173] = true,
+	[23478] = true,
+	[23619] = true,
+	[23620] = true,
+	[23644] = true,
+	[24701] = true,
+}
+
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
 	
@@ -161,6 +189,18 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_flameBreath, trigger_fireNova
 	
 	self:RegisterEvent("CHAT_MSG_COMBAT_SELF_MISSES", "Event") --trigger_parryYou
+
+	-- OctoWoW: Burning Adrenaline (23620) is cast by the victim on itself and the chat line
+	-- doesn't reliably alert. nampower's GUID aura events name it by spell id; they also
+	-- give Blaze of Glory's real stack count.
+	if GetUnitField then
+		pcall(self.RegisterEvent, self, "AURA_CAST_ON_SELF", "AdrenalineAuraCast")
+		pcall(self.RegisterEvent, self, "AURA_CAST_ON_OTHER", "AdrenalineAuraCast")
+		pcall(self.RegisterEvent, self, "DEBUFF_ADDED_SELF", "AdrenalineAuraAdded")
+		pcall(self.RegisterEvent, self, "DEBUFF_ADDED_OTHER", "AdrenalineAuraAdded")
+		pcall(self.RegisterEvent, self, "DEBUFF_REMOVED_SELF", "AdrenalineAuraRemoved")
+		pcall(self.RegisterEvent, self, "DEBUFF_REMOVED_OTHER", "AdrenalineAuraRemoved")
+	end
 	
 	
 	self:ThrottleSync(2, syncName.gossip1)
@@ -203,12 +243,65 @@ function module:OnEngage()
 		self:IntervalBar(L["bar_fireNova"], timer.fireNovaCd[1], timer.fireNovaCd[2], icon.fireNova, true, color.fireNovaCd)
 	end
 
+	if self.db.profile.blaze then
+		self:BlazeStart()
+	end
+
 	-- Tail Sweep (15847, as Onyxia's): 90 deg cone behind him, 30 yd, whole fight
 	self:KeepArea("tailSweep", module.translatedName, { shape = "cone", radius = 30, angle = 90, rotation = 180,
 		turn = true, r = 1, g = 0.5, b = 0, fill = 0.12, edge = 0.8 })
 end
 
+-- Blaze of Glory comes on a fixed 15 s clock, so the bar re-arms itself; the debuff landing
+-- on the player (nampower) puts it back in step and gives the real stack count. The bar
+-- counts down to the next stack and names what the raid has now.
+local BLAZE_OF_GLORY = 52755
+local BLAZE_SPEED = 5 -- % attack and cast speed per stack
+local BLAZE_DAMAGE = 50 -- fire per second per stack
+local lastBlaze = 0
+local blazeStacks = 0
+local blazeBarText
+
+local function BlazeText()
+	if blazeStacks < 1 then return L["bar_blaze"] end
+	return string.format(L["bar_blazeStacks"], blazeStacks, blazeStacks * BLAZE_SPEED)
+end
+
+function module:BlazeStart()
+	if blazeBarText then self:RemoveBar(blazeBarText) end
+	lastBlaze = 0
+	blazeStacks = 0
+	blazeBarText = nil
+	self:BlazeBar(timer.blazeFirstCd)
+end
+
+function module:BlazeBar(time)
+	if blazeBarText then self:RemoveBar(blazeBarText) end
+	blazeBarText = BlazeText()
+	self:Bar(blazeBarText, time, icon.blaze, true, color.blaze)
+	self:ScheduleEvent("VaelBlazeNext", self.BlazeApplied, time, self)
+end
+
+-- A new stack landed. Called by the 15 s clock (stacks unknown: count one up) and by the
+-- debuff event (stacks = the real count), whichever comes first; the other only corrects.
+function module:BlazeApplied(stacks)
+	local now = GetTime()
+	if now - lastBlaze <= 5 then
+		if stacks and stacks ~= blazeStacks then
+			blazeStacks = stacks
+			self:BlazeBar(timer.blazeCd - (now - lastBlaze))
+		end
+		return
+	end
+	lastBlaze = now
+	blazeStacks = stacks or (blazeStacks + 1)
+	self:Message(string.format(L["msg_blaze"], blazeStacks, blazeStacks * BLAZE_SPEED, blazeStacks * BLAZE_DAMAGE), "Attention", false, nil, false)
+	self:BlazeBar(timer.blazeCd)
+end
+
 function module:OnDisengage()
+	if blazeBarText then self:RemoveBar(blazeBarText) end
+	blazeBarText = nil
 end
 
 function module:CHAT_MSG_COMBAT_FRIENDLY_DEATH(msg)
@@ -295,6 +388,35 @@ function module:Event(msg)
 end
 
 
+local function IsAdrenaline(spellId)
+	if adrenalineSpell[spellId] then return true end
+	return spellId and GetSpellRecField and GetSpellRecField(spellId, "name") == L["adrenaline_spell"]
+end
+
+-- fires once per aura effect (three for this spell); AdrenalinePlayer dedupes by name
+function module:AdrenalineAuraCast(spellId, casterGuid, targetGuid)
+	if not self.db.profile.adrenaline or not IsAdrenaline(spellId) then return end
+	local name = targetGuid and UnitName(targetGuid)
+	if name then self:AdrenalinePlayer(name) end
+end
+
+function module:AdrenalineAuraAdded(guid, slot, spellId, stackCount)
+	if spellId == BLAZE_OF_GLORY then
+		-- only the player's own debuff is read (registered for SELF and OTHER alike)
+		if self.db.profile.blaze and guid and UnitIsUnit(guid, "player") then
+			self:BlazeApplied(type(stackCount) == "number" and stackCount >= 1 and stackCount or nil)
+		end
+		return
+	end
+	self:AdrenalineAuraCast(spellId, nil, guid)
+end
+
+function module:AdrenalineAuraRemoved(guid, slot, spellId)
+	if not self.db.profile.adrenaline or not IsAdrenaline(spellId) then return end
+	local name = guid and UnitName(guid)
+	if name then self:AdrenalinePlayerFade(name) end
+end
+
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.gossip1 and self.db.profile.start then
 		self:Gossip1()
@@ -370,12 +492,15 @@ function module:AdrenalinePlayer(rest)
 		self:Bar(rest..L["bar_adrenalineDur"], timer.adrenalineDur, icon.adrenalineDur, true, color.adrenalineDur)
 		-- explosion (23478) when it ends: Spell.dbc 10 yd, hits measured up to ~9.5 yd
 		self:DrawArea("adrenaline" .. rest, rest, { shape = "circle", radius = 10, r = 1, g = 0.15, b = 0, fill = 0.2, edge = 0.9, aura = "Burning Adrenaline" }, timer.adrenalineDur + 1)
-		self:Message(rest..L["msg_adrenaline"], "Urgent", false, nil, false)
-		
+
 		if rest == UnitName("Player") then
 			SendChatMessage(UnitName("Player").." has Burning Adrenaline!","SAY")
-			self:WarningSign(icon.adrenaline, 1)
+			self:Message(L["msg_adrenalineYou"], "Personal", true, nil, false) -- never broadcast "YOU"
+			-- stays up for the whole debuff (removed on fade/death), forced over other signs
+			self:WarningSign(icon.adrenaline, timer.adrenalineDur, true, L["sign_adrenalineYou"])
 			self:Sound("RunAway")
+		else
+			self:Message(rest..L["msg_adrenaline"], "Urgent", false, nil, false)
 		end
 		
 		if self.db.profile.icon and (IsRaidLeader() or IsRaidOfficer()) then

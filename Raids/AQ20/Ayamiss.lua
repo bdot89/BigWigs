@@ -1,5 +1,6 @@
 
 local module, L = BigWigs:ModuleDeclaration("Ayamiss the Hunter", "Ruins of Ahn'Qiraj")
+local p2 -- phase flag: OnEngage's 'local p2' shadowed it, so it was never reset and the other handlers set a global
 
 module.revision = 30069
 module.enabletrigger = module.translatedName
@@ -91,7 +92,7 @@ self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 end
 
 function module:OnEngage()
-	local p2 = nil
+	p2 = nil
 	self:Bar(L["nextlarva_bar"], timer.larvacd, icon.sacrifice, true, "white")
 end
 
@@ -142,7 +143,7 @@ end
 
 function module:Sacrifice(rest)
 	self:Message(rest..L["msg_sacrifice"], "Urgent", false, "Beware")
-	self:Bar(L["larva_bar"], timer.larva, icon.sacrifice, true, "red")
+	self:Bar(L["larva_bar"], timer.sacrifice, icon.sacrifice, true, "red")
 	self:SetCandyBarOnClick("BigWigsBar "..L["larva_bar"], function(name, button, extra) TargetByName("Hive'Zara Larva", true) end, rest)
 	
 	if self.db.profile.bigicon then

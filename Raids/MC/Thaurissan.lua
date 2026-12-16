@@ -2,7 +2,7 @@ local module, L = BigWigs:ModuleDeclaration("Sorcerer-Thane Thaurissan", "Molten
 
 module.revision = 30003
 module.enabletrigger = module.translatedName
-module.toggleoptions = { "runetimers", "runeofdetonation", "runeofcombustion", "floorwarn", "bosskill" }
+module.toggleoptions = { "runetimers", "runeofdetonation", "runeofcombustion", "floorwarn", "image", "bosskill" }
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Molten Core"],
 	AceLibrary("Babble-Zone-2.2")["Molten Core"],
@@ -31,6 +31,15 @@ L:RegisterTranslations("enUS", function() return {
 	floorwarn_cmd = "floorwarn",
 	floorwarn_name = "Rune of Power Warning",
 	floorwarn_desc = "Warns shortly before Rune of Power (floor zone) is recast in a new location (every 25% of boss HP); must be enabled before pull",
+
+	image_cmd = "image",
+	image_name = "Mirror Image Alert",
+	image_desc = "Warn before Thaurissan summons his Mirror Image (at 50% health)",
+
+	-- OctoWoW: Mirror Image (spell 52727) at 50% health; the Image of
+	-- Sorcerer-Thane Thaurissan then casts Arcane Rupture and Arcane Barrage as well
+	msg_imageSoon = "Thaurissan near 50% - Mirror Image soon!",
+	msg_image = "Mirror Image is up - Image casts Arcane Rupture and Barrage too",
 
 	trigger_detonation = "afflicted by Rune of Detonation",
 	trigger_combustion = "afflicted by Rune of Combustion",
@@ -77,16 +86,43 @@ local color = {
 local syncName = {
 	runeDetonation = "MCThaurissanDetonation" .. module.revision,
 	runeCombustion = "MCThaurissanCombusion" .. module.revision,
+	imageSoon = "MCThaurissanImageSoon" .. module.revision,
+	image = "MCThaurissanImage" .. module.revision,
 }
+
+local imageSoon = nil
+local imageUp = nil
 
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")
+	self:RegisterEvent("UNIT_HEALTH") -- imageSoon, image
 
 	self:ThrottleSync(10, syncName.runeDetonation)
 	self:ThrottleSync(10, syncName.runeCombustion)
+	self:ThrottleSync(30, syncName.imageSoon)
+	self:ThrottleSync(30, syncName.image)
+end
+
+function module:UNIT_HEALTH(msg)
+	if imageUp or UnitName(msg) ~= module.translatedName then return end
+
+	local healthMax = UnitHealthMax(msg)
+	if not healthMax or healthMax == 0 then return end
+
+	local healthPct = UnitHealth(msg) * 100 / healthMax
+	if healthPct <= 50 then
+		imageUp = true
+		-- joining late below 50% tells us nothing about when the image came
+		if healthPct > 40 then
+			self:Sync(syncName.image)
+		end
+	elseif healthPct <= 56 and imageSoon == nil then
+		imageSoon = true
+		self:Sync(syncName.imageSoon)
+	end
 end
 
 function module:OnSetup()
@@ -101,6 +137,8 @@ function module:OnEngage()
 	hasRuneOfPower = false
 	hasRuneOfCombustion = false
 	nextFloorWarn = 75
+	imageSoon = nil
+	imageUp = nil
 
 	if self.db.profile.runetimers then
 		self:IntervalBar(L["bar_detonationNext"], timer.runeCooldown[1], timer.runeCooldown[2], icon.runeDetonation, true, color.runeUpcoming)
@@ -168,6 +206,18 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:DetonationCast()
 	elseif sync == syncName.runeCombustion then
 		self:CombustionCast()
+	elseif sync == syncName.imageSoon then
+		imageSoon = true
+		if self.db.profile.image then
+			self:Message(L["msg_imageSoon"], "Attention", false, nil, false)
+		end
+	elseif sync == syncName.image then
+		imageSoon = true
+		imageUp = true
+		if self.db.profile.image then
+			self:Message(L["msg_image"], "Urgent", false, nil, false)
+			self:Sound("Alert")
+		end
 	end
 end
 

@@ -257,7 +257,9 @@ function BigWigsRaidWarn:BigWigs_SendTell(player, msg)
 end
 
 function BigWigsRaidWarn:WhisperHandler(event)
-	if not self.db.profile.showwhispers and sentWhispers[arg1] then
+	-- only our own outgoing whispers: matching on text alone hid identical
+	-- lines in every channel
+	if event == "CHAT_MSG_WHISPER_INFORM" and not self.db.profile.showwhispers and sentWhispers[arg1] then
 		self:Debug("Suppressing self-sent whisper.", event, arg1)
 		return
 	end

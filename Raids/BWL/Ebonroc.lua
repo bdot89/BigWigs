@@ -123,6 +123,9 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_shadowOfEbonrocYou
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_shadowOfEbonrocOther
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_shadowOfEbonrocOther
+	-- a pet holding Ebonroc (Felguard, hunter pet) is reported as a creature; its own
+	-- handler since every DoT tick on Ebonroc comes through this event
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "PetShadowEvent") --trigger_shadowOfEbonrocOther
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_shadowOfEbonrocFade
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_shadowOfEbonrocFade
@@ -202,6 +205,15 @@ function module:SparksSpawn(wave)
 	self:Message(string.format(L["msg_sparksSpawnCount"], self.sparksWaveCount), "Attention", false, nil, false)
 	self:Bar(string.format(L["bar_sparksCdCount"], self.sparksWaveCount + 1), timer.sparksCd, icon.sparks, true, color.sparks)
 	self:ScheduleEvent("EbonrocSparks", self.SparksSpawn, timer.sparksCd, self)
+end
+
+-- a pet afflicted by Shadow of Ebonroc: one plain search per creature DoT line
+function module:PetShadowEvent(msg)
+	if not msg or not string.find(msg, "afflicted by Shadow of Ebonroc", 1, true) then return end
+	local _, _, pet = string.find(msg, L["trigger_shadowOfEbonrocOther"])
+	if pet then
+		self:Sync(syncName.shadowOfEbonroc .. " " .. pet)
+	end
 end
 
 function module:Event(msg)

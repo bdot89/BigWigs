@@ -298,7 +298,7 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.lightningwave then
-		self:IntervalBar(L["bar_lightningWave"], timer.lightningWaveCd[1], timer.lightningWaveCd[2], icon.lightningWave, true, color.lightningWave)
+		self:IntervalBar(L["bar_lightningWave"], timer.lightningWaveCd[1], timer.lightningWaveCd[2], icon.lightningWave, true, color.lightningWaveCd)
 	end
 end
 

@@ -58,6 +58,10 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_serratedOther = "(.+) is afflicted by Serrated Wound", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_serratedFade = "Serrated Wound fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_serratedDur = ">%s< bleeding",
+	-- his cast line: hits, and also the dodged / parried / missed ones that leave no debuff.
+	-- Ticks ("X suffers ... from Broodlord Lashlayer's Serrated Wound") don't start with his name.
+	trigger_serratedCast = "^Broodlord Lashlayer's Serrated Wound", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
+	bar_serratedCd = "Serrated Wound CD",
 } end )
 
 local timer = {
@@ -75,6 +79,10 @@ local timer = {
 	knockSoon = 13,
 	
 	serratedDur = 10,
+	-- Serrated Wound (52754): BWL Chronicle logs (Nov-Dec 2026, 6 pulls) first 20.4-24.8 s after
+	-- the pull, then 20.3-22.8 s apart; lebron fork (10 pulls): first 18.8-23.2, then 20.3-24.9
+	serratedFirstCd = {20,25},
+	serratedCd = {20,25},
 }
 local icon = {
 	ms = "Ability_Warrior_SavageBlow",
@@ -93,6 +101,7 @@ local color = {
 	knockCd = "Cyan",
 	knockSoon = "Blue",
 	serrated = "Yellow",
+	serratedCd = "White",
 }
 local syncName = {
 	ms = "BroodlordMs"..module.revision,
@@ -101,9 +110,12 @@ local syncName = {
 	knock = "BroodlordKnockAway"..module.revision,
 	serrated = "BroodlordSerrated"..module.revision,
 	serratedFade = "BroodlordSerratedFade"..module.revision,
+	serratedCast = "BroodlordSerratedCast"..module.revision,
 }
 
 module:RegisterYellEngage(L["trigger_engage"])
+
+local lastSerrated = 0
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
@@ -127,6 +139,7 @@ function module:OnEnable()
 	self:ThrottleSync(3, syncName.knock)
 	self:ThrottleSync(3, syncName.serrated)
 	self:ThrottleSync(3, syncName.serratedFade)
+	self:ThrottleSync(5, syncName.serratedCast)
 end
 
 function module:OnSetup()
@@ -159,6 +172,11 @@ function module:OnEngage()
 		self:Bar(L["bar_knockCd"], timer.knockFirstCd, icon.knock, true, color.knockCd)
 		self:DelayedBar(timer.knockFirstCd, L["bar_knockSoon"], timer.knockFirstSoon, icon.knock, true, color.knockSoon)
 	end
+
+	lastSerrated = 0
+	if self.db.profile.serrated then
+		self:IntervalBar(L["bar_serratedCd"], timer.serratedFirstCd[1], timer.serratedFirstCd[2], icon.serrated, true, color.serratedCd)
+	end
 	
 	if self.db.profile.targeticon then
 		self:ScheduleRepeatingEvent("BroodlordTargetCheck", self.BroodlordTarget, 0.5, self)
@@ -171,7 +189,9 @@ end
 
 function module:BroodlordTarget()
 	if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil and (IsRaidLeader() or IsRaidOfficer()) then
-		if UnitName("Target") == "Broodlord Lashlayer" then
+		-- runs every 0.5 s: only mark when Skull isn't already there (each SetRaidTarget
+		-- fires RAID_TARGET_UPDATE for every raider's addons)
+		if UnitName("Target") == "Broodlord Lashlayer" and GetRaidTargetIndex("TargetTarget") ~= 8 then
 			SetRaidTarget("TargetTarget",8)
 		end
 	end
@@ -199,6 +219,9 @@ function module:Event(msg)
 		
 	elseif string.find(msg, L["trigger_knock"]) then
 		self:Sync(syncName.knock)
+
+	elseif string.find(msg, L["trigger_serratedCast"]) then
+		self:Sync(syncName.serratedCast)
 		
 	elseif string.find(msg, L["trigger_serratedYou"]) then
 		self:Sync(syncName.serrated .. " "..UnitName("player"))
@@ -235,6 +258,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Serrated(rest)
 	elseif sync == syncName.serratedFade and rest and self.db.profile.serrated then
 		self:SerratedFade(rest)
+	elseif sync == syncName.serratedCast and self.db.profile.serrated then
+		self:SerratedCast()
 	end
 end
 
@@ -285,6 +310,16 @@ end
 
 function module:Serrated(rest)
 	self:ClickBar(string.format(L["bar_serratedDur"],rest), timer.serratedDur, icon.serrated, rest, nil, true, color.serrated)
+	self:SerratedCast() -- the debuff lands with the cast
+end
+
+-- the cooldown restarts once per cast, from the cast line or the debuff, whichever comes first
+function module:SerratedCast()
+	local now = GetTime()
+	if now - lastSerrated < 5 then return end
+	lastSerrated = now
+	self:RemoveBar(L["bar_serratedCd"])
+	self:IntervalBar(L["bar_serratedCd"], timer.serratedCd[1], timer.serratedCd[2], icon.serrated, true, color.serratedCd)
 end
 
 function module:SerratedFade(rest)

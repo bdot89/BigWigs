@@ -1,5 +1,6 @@
 
 local module, L = BigWigs:ModuleDeclaration("High Priestess Mar'li", "Zul'Gurub")
+local watchForSpawn -- was an accidental global
 
 module.revision = 30078
 module.enabletrigger = module.translatedName
@@ -355,7 +356,7 @@ function module:SpiderPhase()
 	self:Bar(L["bar_spiderPhaseTimer"], timer.spiderPhase, icon.spiderPhase, true, color.spiderPhase)
 	
 	if self.db.profile.webs then
-		self:Bar(L["bar_websCd"], timer.websFirstCd, icon.webs, true, color.webs)
+		self:Bar(L["bar_websCd"], timer.websFirstCd, icon.webs, true, color.websCd)
 	end
 	
 	self:DelayedSync(timer.spiderPhase, syncName.trollPhase)

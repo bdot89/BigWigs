@@ -45,6 +45,8 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_flamestrike = "You are afflicted by Flamestrike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_flamestrikeFade = "Flamestrike fades from you.",--CHAT_MSG_SPELL_AURA_GONE_SELF
+	trigger_flamestrikeHit = "General Drakkisath's Flamestrike hits you",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE (OctoWoW logs show Flamestrike damage but no aura; boss-anchored so a Conflagrated mage's Flamestrike doesn't fire it)
+	trigger_flamestrikeCrit = "General Drakkisath's Flamestrike crits you",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 	msg_flamestrike = "Move away from Flamestrike!",
 	
 	trigger_conflagProxy = "Conflagration hits you for",--CHAT_MSG_SPELL_HOSTILEPLAYER_DAMAGE
@@ -86,6 +88,8 @@ L:RegisterTranslations("zhCN", function() return {
 
     trigger_flamestrike = "You are afflicted by Flamestrike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     trigger_flamestrikeFade = "Flamestrike fades from you.",--CHAT_MSG_SPELL_AURA_GONE_SELF
+    trigger_flamestrikeHit = "Flamestrike hits you",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
+    trigger_flamestrikeCrit = "Flamestrike crits you",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
     msg_flamestrike = "从烈焰风暴中离开！",
 
     trigger_conflagProxy = "Conflagration hits you for",--CHAT_MSG_SPELL_HOSTILEPLAYER_DAMAGE
@@ -113,6 +117,7 @@ local syncName = {
 }
 
 local bwDrakAddsDead = 0
+local lastFlamestrikeHit = nil
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--debug
@@ -120,6 +125,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_HOSTILEPLAYER_DAMAGE", "Event")--conflagProxyTrigger
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--flamestrikeTrigger
+	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event")--trigger_flamestrikeHit, trigger_flamestrikeCrit
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_conflagOther
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_conflagOther
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--flamestrikeEndTrigger, trigger_conflagFade
@@ -127,8 +133,6 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_conflagFade
 	
 	self:ThrottleSync(0.5, syncName.addsDead)
-	self:ThrottleSync(2, syncName.conflag)
-	self:ThrottleSync(2, syncName.conflagFade)
 end
 
 function module:OnSetup()
@@ -162,8 +166,16 @@ function module:Event(msg)
 		self:Flamestrike()
 	elseif msg == L["trigger_flamestrikeFade"] then
 		self:FlamestrikeFade()
-		
-	elseif string.find(msg, L["trigger_conflagProxy"]) then
+
+	elseif string.find(msg, L["trigger_flamestrikeHit"], 1, true) or string.find(msg, L["trigger_flamestrikeCrit"], 1, true) then
+		-- damage-line fallback: no fade line follows, so a short sign, at most once per 3 s
+		if self.db.profile.flamestrike and (not lastFlamestrikeHit or GetTime() - lastFlamestrikeHit > 3) then
+			lastFlamestrikeHit = GetTime()
+			self:Flamestrike(3)
+		end
+
+	elseif string.find(msg, L["trigger_conflagProxy"]) and not string.find(msg, "^General Drakkisath's") then
+		-- (CREATURE_VS_SELF is registered now too: the boss's own Conflagration hit is not friendly fire)
 		self:ConflagProxy()
 	
 	
@@ -194,8 +206,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 
-function module:Flamestrike()
-	self:WarningSign(icon.flamestrike, 10)
+function module:Flamestrike(signTime)
+	self:WarningSign(icon.flamestrike, signTime or 10)
 	self:Sound("Info")
 	self:Message(L["msg_flamestrike"], "Urgent", false, nil, false)
 end

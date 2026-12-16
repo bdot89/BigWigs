@@ -2209,6 +2209,7 @@ end
 function BigWigs:CancelAuraId(spellId)
 	if not GetPlayerBuffID then
 		self:Print("Superwow required for CancelAuraId")
+		return false
 	end
 
 	local i = 0

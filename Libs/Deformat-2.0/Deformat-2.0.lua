@@ -328,10 +328,16 @@ do
 		elseif a2 then
 			pattern = a1 .. a2
 		end
-		if curries[pattern] == nil then
-			curries[pattern] = Curry(a1, a2, a3, a4, a5)
+		local f = curries[pattern]
+		if f == nil then
+			-- Curry returns nothing for a pattern with no format codes; cache
+			-- that as false instead of calling nil (and re-currying every time)
+			f = Curry(a1, a2, a3, a4, a5) or false
+			curries[pattern] = f
 		end
-		return curries[pattern](text)
+		if f then
+			return f(text)
+		end
 	end
 end
 

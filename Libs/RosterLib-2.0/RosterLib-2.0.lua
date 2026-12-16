@@ -87,7 +87,7 @@ end
 -- Unit iterator
 ------------------------------------------------
 
-local playersent, petsent, unitcount, petcount, pmem, rmem, unit
+local playersent, petsent, unitcount, petcount, pmem, rmem, unit, unitIndex, petIndex
 
 local function NextUnit()
 	-- STEP 1: Check the player's pet
@@ -130,12 +130,7 @@ local function UnitIterator()
 	playersent, petsent = false, false
 	unitIndex, petIndex = 1, 1
 	pmem, rmem = GetNumPartyMembers(), GetNumRaidMembers()
-
-	if rmem > 0 then
-		prefix, limit = "raid", rmem
-	else
-		prefix, limit = "party", pmem
-	end
+	-- (NextUnit derives prefix/limit itself; the globals set here were unused)
 
 	return NextUnit
 end

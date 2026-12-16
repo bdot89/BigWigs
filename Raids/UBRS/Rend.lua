@@ -51,8 +51,10 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_freezeYou = "You are afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_freezeOther = "(.+) is afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_freezeHitYou = "Gyth's Freeze hits you",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE (OctoWoW logs show Freeze damage but no aura)
+	trigger_freezeCritYou = "Gyth's Freeze crits you",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 	msg_freeze = "Dispel freeze!",
-	
+
 	trigger_dismount = "Gyth casts Summon Rend Blackhand.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF
 	msg_dismount = "Rend has dismounted!",
 	
@@ -184,10 +186,11 @@ local timer = {
 	waves = 600,--need data
 	
 	firstFlamebreath = 8,
-	flamebreathCd = {8,18},--minus 2 for flamebreathCast delay, saw 12, 14
+	flamebreathCd = {10,10.8},--after the 2 s cast; OctoWoW logs: Flame Breath every 12.0-12.6 s (n=10)
 	flamebreathCast = 2,
 	whirlwindCast = 1.9,
-	whirlwindCd = 9.6,--from Kronos, need data
+	firstWhirlwind = 24,--from dismount; logs: first Whirlwind 22.9-25.5 s after Rend's first ability (n=9)
+	whirlwindCd = 21,--logs: never repeated within 21 s (one Whirlwind per kill)
 }
 local icon = {
 	waves = "Inv_Misc_Pocketwatch_01",
@@ -224,7 +227,8 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_freezeYou
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_freezeOther
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_freezeOther
-	
+	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_freezeHitYou, trigger_freezeCritYou
+
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", "Event") --trigger_dismount
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_whirlwind, trigger_enrage
@@ -298,6 +302,21 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	end
 end
 
+-- a wave counts as cleared once at least its known adds have died; >= so extra kills
+-- (stragglers, miscounted adds) can't stall the chain, and a wave with no known adds
+-- (before wave 1 spawns, after wave 7) never counts as cleared
+local function WaveCleared()
+	-- after wave 7 (state 9) or the boss yell (state 8) a clear must not sync: the yell's
+	-- own waves sync would be throttled away, or a late kill would restart the Gyth bar
+	if bwRendWaves >= 8 then
+		return false
+	end
+	if bwWaveWhelpTotal + bwWaveSpawnTotal + bwWaveHandlerTotal <= 0 then
+		return false
+	end
+	return bwWhelpDead >= bwWaveWhelpTotal and bwSpawnDead >= bwWaveSpawnTotal and bwHandlerDead >= bwWaveHandlerTotal
+end
+
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
@@ -305,25 +324,25 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 		self:Sync(syncName.gythDead)
 	elseif msg == string.format(UNITDIESOTHER, rend) then
 		self:Sync(syncName.rendDead)
-		
+
 	elseif msg == string.format(UNITDIESOTHER, "Chromatic Whelp") then
 		if self.db.profile.waves then
 			bwWhelpDead = bwWhelpDead + 1
-			if bwWhelpDead == bwWaveWhelpTotal and bwSpawnDead == bwWaveSpawnTotal and bwHandlerDead == bwWaveHandlerTotal then
+			if WaveCleared() then
 				self:Sync(syncName.waves)
 			end
 		end
 	elseif msg == string.format(UNITDIESOTHER, "Chromatic Dragonspawn") then
 		if self.db.profile.waves then
 			bwSpawnDead = bwSpawnDead + 1
-			if bwWhelpDead == bwWaveWhelpTotal and bwSpawnDead == bwWaveSpawnTotal and bwHandlerDead == bwWaveHandlerTotal then
+			if WaveCleared() then
 				self:Sync(syncName.waves)
 			end
 		end
 	elseif msg == string.format(UNITDIESOTHER, "Blackhand Dragon Handler") then
 		if self.db.profile.waves then
 			bwHandlerDead = bwHandlerDead + 1
-			if bwWhelpDead == bwWaveWhelpTotal and bwSpawnDead == bwWaveSpawnTotal and bwHandlerDead == bwWaveHandlerTotal then
+			if WaveCleared() then
 				self:Sync(syncName.waves)
 			end
 		end
@@ -334,7 +353,8 @@ function module:Event(msg)
 	if msg == L["trigger_flamebreath"] then
 		self:Sync(syncName.flamebreath)
 		
-	elseif string.find(msg, L["trigger_freezeYou"]) or string.find(msg, L["trigger_freezeOther"]) then
+	elseif string.find(msg, L["trigger_freezeYou"]) or string.find(msg, L["trigger_freezeOther"])
+		or string.find(msg, L["trigger_freezeHitYou"], 1, true) or string.find(msg, L["trigger_freezeCritYou"], 1, true) then
 		self:Sync(syncName.freeze)
 	
 	elseif msg == L["trigger_dismount"] then
@@ -355,9 +375,14 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.freeze and self.db.profile.freeze then
 		self:Freeze()
 		
-	elseif sync == syncName.dismount and self.db.profile.dismount then
-		self:Dismount()
-		
+	elseif sync == syncName.dismount then
+		if self.db.profile.dismount then
+			self:Dismount()
+		end
+		if self.db.profile.whirlwind then
+			self:Bar(L["bar_whirlwindCd"], timer.firstWhirlwind, icon.whirlwind, true, color.whirlwindCd)
+		end
+
 	elseif sync == syncName.whirlwind and self.db.profile.whirlwind then
 		self:Whirlwind()
 		
@@ -459,7 +484,9 @@ function module:Waves()
 	elseif bwRendWaves == 1 then
 		self:RemoveBar(L["bar_beforeWave1"])
 		self:Bar(L["bar_waves1"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 3
+			-- wave adds as logged on OctoWoW (whelp/dragonspawn/handler):
+			-- 5/1/0, 5/1/0, 4/1/1, 4/1/1, 5/1/1, 4/2/1, 4/2/1
+			bwWaveWhelpTotal = 5
 			bwWaveSpawnTotal = 1
 			bwWaveHandlerTotal = 0
 			bwRendWaves = 2
@@ -469,7 +496,7 @@ function module:Waves()
 		self:RemoveBar(L["bar_waves1"])
 		self:Bar(L["bar_beforeWave2"], timer.beforeWave2, icon.waves, true, color.waves)
 		self:DelayedBar(timer.beforeWave2,L["bar_waves2"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 3
+			bwWaveWhelpTotal = 5
 			bwWaveSpawnTotal = 1
 			bwWaveHandlerTotal = 0
 			bwRendWaves = 3
@@ -479,7 +506,7 @@ function module:Waves()
 		self:RemoveBar(L["bar_waves2"])
 		self:Bar(L["bar_beforeWave3"], timer.beforeWave3, icon.waves, true, color.waves)
 		self:DelayedBar(timer.beforeWave3,L["bar_waves3"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 2
+			bwWaveWhelpTotal = 4
 			bwWaveSpawnTotal = 1
 			bwWaveHandlerTotal = 1
 			bwRendWaves = 4
@@ -489,7 +516,7 @@ function module:Waves()
 		self:RemoveBar(L["bar_waves3"])
 		self:Bar(L["bar_beforeWave4"], timer.beforeWave4, icon.waves, true, color.waves)
 		self:DelayedBar(timer.beforeWave4,L["bar_waves4"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 2
+			bwWaveWhelpTotal = 4
 			bwWaveSpawnTotal = 1
 			bwWaveHandlerTotal = 1
 			bwRendWaves = 5
@@ -499,7 +526,7 @@ function module:Waves()
 		self:RemoveBar(L["bar_waves4"])
 		self:Bar(L["bar_beforeWave5"], timer.beforeWave5, icon.waves, true, color.waves)
 		self:DelayedBar(timer.beforeWave5,L["bar_waves5"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 3
+			bwWaveWhelpTotal = 5
 			bwWaveSpawnTotal = 1
 			bwWaveHandlerTotal = 1
 			bwRendWaves = 6
@@ -509,7 +536,7 @@ function module:Waves()
 		self:RemoveBar(L["bar_waves5"])
 		self:Bar(L["bar_beforeWave6"], timer.beforeWave6, icon.waves, true, color.waves)
 		self:DelayedBar(timer.beforeWave6,L["bar_waves6"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 2
+			bwWaveWhelpTotal = 4
 			bwWaveSpawnTotal = 2
 			bwWaveHandlerTotal = 1
 			bwRendWaves = 7
@@ -519,16 +546,18 @@ function module:Waves()
 		self:RemoveBar(L["bar_waves6"])
 		self:Bar(L["bar_beforeWave7"], timer.beforeWave7, icon.waves, true, color.waves)
 		self:DelayedBar(timer.beforeWave7,L["bar_waves7"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 0--2
-			bwWaveSpawnTotal = 0--2
-			bwWaveHandlerTotal = 0--1
+			-- wave 7 is 4/2/1, but clearing it does nothing (state 9 has no branch):
+			-- the Gyth bar stays anchored to the trigger_bossNext yell, which sets state 8
+			bwWaveWhelpTotal = 4
+			bwWaveSpawnTotal = 2
+			bwWaveHandlerTotal = 1
 			bwRendWaves = 9--8
 		return
 		
 	elseif bwRendWaves == 8 then
 		self:RemoveBar(L["bar_waves7"])
 		self:Bar(L["bar_beforeWaveBoss"], timer.beforeWaveBoss, icon.waves, true, color.waves)
-		self:DelayedBar(timer.beforeWaveBoss, L["bar_flamebreathCd"], timer.firstFlamebreath, icon.flamebreath, true, color.flamebreathCd)
+		self:DelayedBar(timer.beforeWaveBoss, L["bar_flamebreathCd"], timer.firstFlamebreath, icon.flamebreath, true, color.flameBreathCd)
 		return
 	end
 end

@@ -1,9 +1,9 @@
 
 local module, L = BigWigs:ModuleDeclaration("Chromaggus", "Blackwing Lair")
 
-module.revision = 30141
+module.revision = 30142
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"frenzy", "enrage", -1, "breath", "vulnerability", "affliction", "bosskill"}
+module.toggleoptions = {"frenzy", "tranq", "enrage", -1, "breath", "vulnerability", "affliction", "bosskill"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Chromaggus",
@@ -35,6 +35,17 @@ L:RegisterTranslations("enUS", function() return {
 	bar_frenzyDur = "Frenzy!",
 	msg_frenzy = "Frenzy - Tranq now!",
 
+	tranq_cmd = "tranq",
+	tranq_name = "Tranq call-outs",
+	tranq_desc = "Everyone sees who tranq'd each frenzy. Hunters also get 'Frenzy in 3s', 'TRANQ NOW!' on the frenzy, and a nudge if it is still up 3 s later or a tranq missed (turn order is the raid's own)",
+	msg_tranqd = "Tranq: %s",
+	msg_tranqSoon = "Frenzy in 3s",
+	sign_tranqNow = "TRANQ NOW!",
+	msg_tranqBackup = "Still frenzied - TRANQ!",
+	msg_tranqMissed = "%s's tranq missed - TRANQ!",
+	sign_tranqBackup = "TRANQ NOW!",
+	tranq_spell = "Tranquilizing Shot",
+
 	msg_lowHp = "Chromaggus under 25% - Enrages soon (at 20%)!",
 
 	trigger_enrage = "Chromaggus gains Enrage.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
@@ -57,6 +68,8 @@ L:RegisterTranslations("enUS", function() return {
 	bar_breathCast = "Casting ",
 	bar_breathCd = " CD",
 	msg_breathSoon5 = " in 5 seconds",
+	msg_breathSoon3 = " in 3s - HIDE NOW!",
+	msg_breathSoon3Assigned = " in 3s - only ASSIGNED hide!",
 	msg_breathCast = "Casting ",
 
 
@@ -97,6 +110,24 @@ L:RegisterTranslations("enUS", function() return {
 local timer = {
 	frenzyCd = {14.8,17}, --saw 14.829 to 16.995
 	frenzyDur = 8,
+	-- OctoWoW: 2nd frenzy 17 s after the 1st, then every 15 s from its start
+	frenzyNext = 15,
+	frenzySecond = 17,
+	-- OctoWoW: first frenzy ~12 s into the pull; the ones after it keep the 17/15 s clock within 0.4 s
+	frenzyFirst = {11.5, 12.5}, -- fallback, from engage, when his first shield cast wasn't seen
+	-- OctoWoW: Chromaggus runs on his own clock from aggro, which is when he casts his first
+	-- Elemental Shield (seconds before anyone reaches him), then the usual 17/15 s and 30 s rhythms.
+	-- Measured from nampower's shield AURA_CAST (what ShieldCast sees) in 5 local pulls (3 kills
+	-- in Nov, wipe + kill 2026-12-11): first frenzy 14.75-14.9 s, first breath cast start 29.75-29.9 s.
+	-- Chronicle's aura stream puts that shield ~1.6 s later (13.2 / 28.3 over 11 pulls); the
+	-- 2026-12-10 audit took those and made both bars 1.5 s early, so back to the local values.
+	aggroFrenzy = 14.85,
+	aggroBreath = 29.85,
+	aggroSpread = 1.0,
+	frenzySpread = 0.4,
+	tranqWarn = 3, -- "frenzy in 3s"
+	tranqBackup = 3, -- frenzy still up this long after it starts, no tranq: call the next hunter
+	tranqRecheck = 1.5, -- still up this long after a tranq: it missed, call the next hunter
 
 	breathFirstCd = 30,
 	breathCd = 28, --30 - 2sec cast
@@ -166,17 +197,59 @@ local syncName = {
 	breath = "ChromaggusBreath2"..module.revision,
 
 	vulnerability = "ChromaggusVulnerability2"..module.revision,
+	shield = "ChromaggusShield"..module.revision,
 
 	affliction = "ChromaggusAffliction"..module.revision,
+}
+
+-- Every ~20s Chromaggus gets a new Elemental Shield; its spell id names the one school that gets through.
+local shieldSchool = {
+	[22277] = "Fire",
+	[22278] = "Frost",
+	[22279] = "Shadow",
+	[22280] = "Nature",
+	[22281] = "Arcane",
 }
 
 local frenzyStartTime = 0
 local frenzyEndTime = 0
 local lowHp = nil
 
+-- fight clock: his first shield cast is his aggro
+local aggroTime = nil
+local lastShieldCast = 0
+local breathCount = 0
+
+-- tranq rotation
+local frenzyCount = 0
+local frenzyActive = nil
+local lastTranq = nil -- hunter who tranq'd last
+local tranqSeenAt = {} -- hunter -> GetTime() of their last tranq ping (dedupe)
+
+-- class token, so non-English clients match too
+local function IsHunter()
+	local _, class = UnitClass("player")
+	return class == "HUNTER"
+end
+-- Chromaggus by his GUID's creature entry (14020 = 0x36C4), whatever the GUID's letter case
+local function IsChromaggus(guid)
+	return type(guid) == "string" and string.find(string.upper(guid), "^0XF1300036C4") and true or false
+end
+local tranqSinceFrenzy = nil
+local tranqSpell = {[19801] = true}
+
 local breath1 = "???"
 local breath2 = "???"
 local breathA = true
+
+-- The 3-second breath warning. Time Lapse is the one breath the raid stays out for:
+-- only the players assigned to hide from it should move.
+local function HideWarning(breath)
+	if breath == "Time Lapse" then
+		return breath .. L["msg_breathSoon3Assigned"]
+	end
+	return breath .. L["msg_breathSoon3"]
+end
 
 local currentVulnerability = "???"
 local vulnerabilityResetTime = GetTime()
@@ -205,6 +278,17 @@ function module:OnEnable()
 
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "Event") --trigger_dotDamage
 
+	if GetUnitField then
+		self:RegisterEvent("BUFF_ADDED_OTHER") --nampower: shield applied, any range
+		self:RegisterEvent("PLAYER_TARGET_CHANGED") --nampower: read the current shield off the target
+		--nampower, CVar NP_EnableAuraCastEvents: fires on every shield cast, including a recast of the
+		--same school, which replaces the aura without a BUFF_ADDED_OTHER
+		pcall(self.RegisterEvent, self, "AURA_CAST_ON_OTHER", "AURA_CAST")
+		-- tranq rotation: every hunter's Tranquilizing Shot, BigWigs or not (CVar NP_EnableSpellGoEvents)
+		pcall(self.RegisterEvent, self, "SPELL_GO_SELF", "TranqSpellGo")
+		pcall(self.RegisterEvent, self, "SPELL_GO_OTHER", "TranqSpellGo")
+	end
+
 
 	self:ThrottleSync(5, syncName.frenzy)
 	self:ThrottleSync(1, syncName.frenzyFade)
@@ -214,7 +298,8 @@ function module:OnEnable()
 	self:ThrottleSync(25, syncName.breath)
 
 	self:ThrottleSync(0.5, syncName.vulnerability)
-	
+	self:ThrottleSync(2, syncName.shield) --every nampower user sends the same change
+
 	self:ThrottleSync(1, syncName.affliction)
 end
 
@@ -231,23 +316,119 @@ function module:OnEngage()
 	
 	currentVulnerability = "???"
 	vulnerabilityResetTime = GetTime()
-	
+
+	frenzyCount = 0
+	frenzyActive = nil
+	lastTranq = nil
+	tranqSeenAt = {}
+	tranqSinceFrenzy = nil
+
 	if self.db.profile.frenzy then
-		self:IntervalBar(L["bar_frenzyCd"], timer.frenzyCd[1], timer.frenzyCd[2], icon.frenzy, true, color.frenzyCd)
+		self:FrenzyCdBar(timer.frenzyFirst[1], timer.frenzyFirst[2])
 	end
+	self:ScheduleTranqWarn(timer.frenzyFirst[1] - timer.tranqWarn)
 	
-	if self.db.profile.breath then
-		self:Bar(breath1..L["bar_breathCd"], timer.breathFirstCd, icon.breath1, true, color.breath1)
-		self:DelayedMessage(timer.breathFirstCd - 5, breath1..L["msg_breathSoon5"], "Attention", false, nil, false)
-		self:DelayedSound(timer.breathFirstCd - 3, "Three")
-		self:DelayedSound(timer.breathFirstCd - 2, "Two")
-		self:DelayedSound(timer.breathFirstCd - 1, "One")
-		end
+	breathCount = 0
+	self:FirstBreathBar(timer.breathFirstCd)
+
+	-- he aggroed (first shield cast) before the raid engaged: time the openers from that
+	if aggroTime and GetTime() - aggroTime < 20 then
+		self:AnchorToAggro()
+	end
 
 	if self.db.profile.vulnerability then
 		--self:Bar(currentVulnerability..L["bar_vulnerability"], timer.vulnerability, icon.vulnerability, true, color.vulnerability)
+		self:PLAYER_TARGET_CHANGED() --the pull shield may have landed before engage reset it
 	end
 	end
+
+-- The first breath bar with its 5 s / 3 s warnings and 3-2-1 countdown, `delay` from now.
+function module:FirstBreathBar(delay)
+	if not self.db.profile.breath then return end
+	self:CancelDelayedMessage(breath1..L["msg_breathSoon5"])
+	self:CancelDelayedMessage(HideWarning(breath1))
+	self:CancelDelayedSound("Three")
+	self:CancelDelayedSound("Two")
+	self:CancelDelayedSound("One")
+	self:RemoveBar(breath1..L["bar_breathCd"])
+	self:Bar(breath1..L["bar_breathCd"], delay, icon.breath1, true, color.breath1)
+	if delay > 5 then self:DelayedMessage(delay - 5, breath1..L["msg_breathSoon5"], "Attention", false, nil, false) end
+	if delay > 3 then
+		self:DelayedMessage(delay - 3, HideWarning(breath1), "Urgent", false, nil, false)
+		self:DelayedSound(delay - 3, "Three")
+	end
+	if delay > 2 then self:DelayedSound(delay - 2, "Two") end
+	if delay > 1 then self:DelayedSound(delay - 1, "One") end
+end
+
+-- His shield cast, seen through nampower at any range. The first one after a quiet spell is
+-- his aggro: the fight clock starts there.
+function module:ShieldCast(guid)
+	local now = GetTime()
+	-- shields come every 20 s while he fights; a gap means a new pull, but only if he is
+	-- still at full health (a reload or a missed recast mid-fight isn't his aggro)
+	if now - lastShieldCast > 30 then
+		local okHp, hp = pcall(UnitHealth, guid)
+		local okMax, maxHp = pcall(UnitHealthMax, guid)
+		if not (okHp and okMax and hp and maxHp and maxHp > 0 and hp < maxHp * 0.99) then
+			aggroTime = now
+			if self.engaged then self:AnchorToAggro() end
+		end
+	end
+	lastShieldCast = now
+end
+
+-- Re-time the first frenzy (and tranq warning) and the first breath from his aggro.
+function module:AnchorToAggro()
+	if not aggroTime then return end
+	local since = GetTime() - aggroTime
+	local frenzyIn = timer.aggroFrenzy - since
+	if frenzyCount == 0 and frenzyIn > 0 then
+		if self.db.profile.frenzy then
+			self:FrenzyCdBar(frenzyIn - timer.aggroSpread, frenzyIn + timer.aggroSpread)
+		end
+		self:ScheduleTranqWarn(frenzyIn - timer.tranqWarn)
+	elseif frenzyCount == 0 then
+		-- engaged after the first frenzy was due: the from-engage guess would be wrong
+		self:RemoveFrenzyCdBar()
+		self:CancelScheduledEvent("ChromaggusTranqWarn")
+	end
+	local breathIn = timer.aggroBreath - since
+	if breathCount == 0 and breathIn > 0 then
+		self:FirstBreathBar(breathIn)
+	end
+end
+
+function module:BUFF_ADDED_OTHER(guid, slot, spellId)
+	local school = shieldSchool[spellId]
+	if school and IsChromaggus(guid) then --Chromaggus, not a Wyrmguard
+		self:ShieldCast(guid)
+		self:Sync(syncName.shield .. " " .. school)
+	end
+end
+
+function module:AURA_CAST(spellId, caster, target)
+	local school = shieldSchool[spellId]
+	if school and IsChromaggus(caster) then
+		self:ShieldCast(caster)
+		self:Sync(syncName.shield .. " " .. school)
+	end
+end
+
+function module:PLAYER_TARGET_CHANGED()
+	if not GetUnitField or UnitName("target") ~= module.translatedName then return end
+	local ok, auras = pcall(GetUnitField, "target", "aura")
+	if not ok or type(auras) ~= "table" then return end
+	for _, id in pairs(auras) do
+		local school = shieldSchool[id or 0]
+		if school then
+			if school ~= currentVulnerability then
+				self:Sync(syncName.shield .. " " .. school)
+			end
+			return
+		end
+	end
+end
 
 function module:OnDisengage()
 end
@@ -264,6 +445,8 @@ function module:UNIT_HEALTH( msg )
 end
 
 function module:CHAT_MSG_MONSTER_EMOTE(msg)
+	--with nampower the shield events say the new school outright; an emote landing after one would wipe it
+	if GetUnitField then return end
 	if string.find(msg, L["trigger_vulnerabilityChanged"]) then
 		self:Sync(syncName.vulnerability .. " " .."???")
 		end
@@ -285,8 +468,8 @@ function module:Event(msg)
 	
 	
 	
-	--check for vulnerability from dots
-	if string.find(msg, L["trigger_dotDamage"]) and currentVulnerability == "???" and (GetTime() > (vulnerabilityResetTime + 3)) then
+	--check for vulnerability from dots (only without nampower; with it the shield aura says it outright)
+	if not GetUnitField and string.find(msg, L["trigger_dotDamage"]) and currentVulnerability == "???" and (GetTime() > (vulnerabilityResetTime + 3)) then
 		local _, _, dmg, school, spellName, partial = string.find(msg, L["trigger_dotDamage"])
 		if dmg == nil or school == nil then return end
 		if type(school) ~= "string" then return end
@@ -322,7 +505,7 @@ function module:Event(msg)
 					end
 	
 	--check for vulnerability from hits / crits
-	if string.find(msg, L["trigger_directDamage"]) and currentVulnerability == "???" and (GetTime() > (vulnerabilityResetTime + 3)) then
+	if not GetUnitField and string.find(msg, L["trigger_directDamage"]) and currentVulnerability == "???" and (GetTime() > (vulnerabilityResetTime + 3)) then
 		local _, _, spellName, hitOrCrit, dmg, school, partial = string.find(msg, L["trigger_directDamage"])
 		local hit = nil
 		local crit = nil
@@ -383,6 +566,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Frenzy()
 	elseif sync == syncName.frenzyFade and self.db.profile.frenzy then
 		self:FrenzyFade()
+	elseif sync == "TranqShotFired" and rest and self.db.profile.tranq then
+		self:TranqFired(rest) -- BigWigs Tranq plugin, for hunters out of nampower's sight
 
 	elseif sync == syncName.lowHp and lowHp == nil then
 		self:LowHp()
@@ -391,6 +576,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 
 	elseif sync == syncName.vulnerability and rest and self.db.profile.vulnerability then
 		self:Vulnerability(rest)
+	elseif sync == syncName.shield and rest and self.db.profile.vulnerability then
+		self:Shield(rest)
 
 	elseif sync == syncName.breath and rest and self.db.profile.breath then
 		self:Breath(rest)
@@ -399,26 +586,110 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 
 
 function module:Frenzy()
-	self:RemoveBar(L["bar_frenzyCd"])
-	
-	if UnitClass("Player") == "Hunter" then
+	self:RemoveFrenzyCdBar()
+	frenzyCount = frenzyCount + 1
+	frenzyActive = true
+	tranqSinceFrenzy = nil
+
+	-- Hunters only. No rotation guessing (the raid assigns tranqs in Discord): every hunter
+	-- is told, and everyone sees who tranq'd (TranqFired). With the tranq option off a hunter
+	-- still gets the plain frenzy alert, as before.
+	if IsHunter() then
 		self:Message(L["msg_frenzy"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.tranquil, 1)
-						end
-	
+		if self.db.profile.tranq then
+			self:WarningSign(icon.tranquil, timer.frenzyDur, true, L["sign_tranqNow"])
+			self:Sound("Alarm")
+			self:ScheduleEvent("ChromaggusTranqBackup", self.TranqBackup, timer.tranqBackup, self)
+		else
+			self:WarningSign(icon.tranquil, 1)
+			self:Sound("Info")
+		end
+	end
+
 	self:Bar(L["bar_frenzyDur"], timer.frenzyDur, icon.frenzy, true, color.frenzyDur)
 	frenzyStartTime = GetTime()
-						end
+
+	local nextIn = frenzyCount == 1 and timer.frenzySecond or timer.frenzyNext
+	self:ScheduleTranqWarn(nextIn - timer.tranqWarn)
+end
 
 function module:FrenzyFade()
 	self:RemoveBar(L["bar_frenzyDur"])
 	self:RemoveWarningSign(icon.tranquil)
-	
+	self:CancelScheduledEvent("ChromaggusTranqBackup")
+	frenzyActive = nil
+
 	frenzyEndTime = GetTime()
-	
-	self:IntervalBar(L["bar_frenzyCd"], timer.frenzyCd[1] - (frenzyEndTime - frenzyStartTime), timer.frenzyCd[2] - (frenzyEndTime - frenzyStartTime), icon.frenzy, true, color.frenzyCd)
-					end
+
+	-- the next frenzy is on a fixed clock from this one's start (17 s after the 1st, then 15 s)
+	local nextIn = (frenzyCount == 1 and timer.frenzySecond or timer.frenzyNext) - (frenzyEndTime - frenzyStartTime)
+	self:FrenzyCdBar(nextIn - timer.frenzySpread, nextIn + timer.frenzySpread)
+end
+
+------------------------------
+--      Tranq call-outs     --
+------------------------------
+
+function module:FrenzyCdBar(minTime, maxTime)
+	self:RemoveFrenzyCdBar()
+	if not self.db.profile.frenzy then return end
+	self:IntervalBar(L["bar_frenzyCd"], math.max(minTime, 0.1), math.max(maxTime, 0.2), icon.frenzy, true, color.frenzyCd)
+end
+
+function module:RemoveFrenzyCdBar()
+	self:RemoveBar(L["bar_frenzyCd"])
+end
+
+function module:ScheduleTranqWarn(delay)
+	self:CancelScheduledEvent("ChromaggusTranqWarn")
+	if delay > 0 then
+		self:ScheduleEvent("ChromaggusTranqWarn", self.TranqWarn, delay, self)
+	end
+end
+
+function module:TranqWarn()
+	if not self.db.profile.tranq or not IsHunter() then return end
+	self:Message(L["msg_tranqSoon"], "Attention", false, nil, false)
+end
+
+-- Frenzy still up: nobody tranq'd in time, or the tranq missed. Hunters only.
+function module:TranqBackup()
+	if not frenzyActive or not self.db.profile.tranq or not IsHunter() then return end
+	if tranqSinceFrenzy then
+		self:Message(format(L["msg_tranqMissed"], lastTranq or "?"), "Important", false, nil, false)
+	else
+		self:Message(L["msg_tranqBackup"], "Important", false, nil, false)
+	end
+	self:WarningSign(icon.tranquil, timer.frenzyDur, true, L["sign_tranqBackup"])
+	self:Sound("Alarm")
+end
+
+-- Someone tranq'd: ping who, for everyone. nampower's SPELL_GO and the Tranq plugin's sync
+-- both report the same shot (the sync can arrive after another hunter's SPELL_GO), so each
+-- name is pinged once per 3 s.
+function module:TranqFired(name)
+	if not name then return end
+	local now = GetTime()
+	if tranqSeenAt[name] and now - tranqSeenAt[name] < 3 then return end
+	tranqSeenAt[name] = now
+	lastTranq = name
+	if self.db.profile.tranq then
+		self:Message(format(L["msg_tranqd"], name), "Positive", false, nil, false)
+	end
+	if frenzyActive then
+		tranqSinceFrenzy = true
+		self:RemoveWarningSign(icon.tranquil)
+		self:CancelScheduledEvent("ChromaggusTranqBackup")
+		-- a tranq lands ~0.8 s after the shot; still frenzied after this means it missed
+		self:ScheduleEvent("ChromaggusTranqBackup", self.TranqBackup, timer.tranqRecheck, self)
+	end
+end
+
+function module:TranqSpellGo(itemId, spellId, casterGuid, targetGuid)
+	if not IsChromaggus(targetGuid) then return end -- on Chromaggus
+	if not (tranqSpell[spellId] or (GetSpellRecField and GetSpellRecField(spellId, "name") == L["tranq_spell"])) then return end
+	self:TranqFired(UnitName(casterGuid))
+end
 
 function module:LowHp()
 	lowHp = true
@@ -435,8 +706,11 @@ function module:Enrage()
 					end
 
 function module:Breath(rest)
+	breathCount = breathCount + 1
 	self:CancelDelayedMessage(breath1..L["msg_breathSoon5"])
+	self:CancelDelayedMessage(HideWarning(breath1))
 	self:CancelDelayedMessage(breath2..L["msg_breathSoon5"])
+	self:CancelDelayedMessage(HideWarning(breath2))
 	self:CancelDelayedSound("Three")
 	self:CancelDelayedSound("Two")
 	self:CancelDelayedSound("One")
@@ -489,6 +763,7 @@ function module:Breath(rest)
 		
 		self:DelayedBar(timer.breathCast, breath2..L["bar_breathCd"], timer.breathCd, icon.breath2, true, color.breath2)
 		self:DelayedMessage(timer.breathCast + timer.breathCd - 5, breath2..L["msg_breathSoon5"], "Attention", false, nil, false)
+		self:DelayedMessage(timer.breathCast + timer.breathCd - 3, HideWarning(breath2), "Urgent", false, nil, false)
 		self:DelayedSound(timer.breathCast + timer.breathCd - 3, "Three")
 		self:DelayedSound(timer.breathCast + timer.breathCd - 2, "Two")
 		self:DelayedSound(timer.breathCast + timer.breathCd - 1, "One")
@@ -501,6 +776,7 @@ function module:Breath(rest)
 		
 		self:DelayedBar(timer.breathCast, breath1..L["bar_breathCd"], timer.breathCd, icon.breath1, true, color.breath1)
 		self:DelayedMessage(timer.breathCast + timer.breathCd - 5, breath1..L["msg_breathSoon5"], "Attention", false, nil, false)
+		self:DelayedMessage(timer.breathCast + timer.breathCd - 3, HideWarning(breath1), "Urgent", false, nil, false)
 		self:DelayedSound(timer.breathCast + timer.breathCd - 3, "Three")
 		self:DelayedSound(timer.breathCast + timer.breathCd - 2, "Two")
 		self:DelayedSound(timer.breathCast + timer.breathCd - 1, "One")
@@ -509,14 +785,19 @@ function module:Breath(rest)
 	end
 end
 
-function module:Vulnerability(rest)
+function module:Shield(school)
+	vulnerabilityResetTime = GetTime()
+	self:Vulnerability(school, true)
+end
+
+function module:Vulnerability(rest, fromShield)
 	self:RemoveBar(currentVulnerability..L["bar_vulnerability"])
-	
+
 	currentVulnerability = rest
-	
+
 	if rest == "???" then
 		vulnerabilityResetTime = GetTime()
-	elseif (GetTime() > (vulnerabilityResetTime + 3)) then
+	elseif fromShield or (GetTime() > (vulnerabilityResetTime + 3)) then
 		if currentVulnerability == "Arcane" then
 			icon.vulnerability = icon.vulnerability_arcane
 			color.vulnerability = color.vulnerability_arcane

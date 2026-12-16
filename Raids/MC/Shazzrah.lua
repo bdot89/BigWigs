@@ -33,8 +33,9 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_counterspell2 = "Shazzrah interrupt", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_counterspellCd = "Counterspell CD",
 	bar_counterspellSoon = "Counterspell Soon...",
-	msg_counterspellSoon = "Counterspell Soon - Stop Casting!",
-	msg_counterspell = "Counterspell Done - Start Casting!",	
+	msg_counterspellSoon = "Counterspell in 3s - STOP CASTING NOW!",
+	msg_counterspell = "Counterspell Done - Start Casting!",
+	sign_stopCasting = "STOP CASTING",
 	
 	trigger_curse = "afflicted by Shazzrah's Curse.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_curse2 = "Shazzrah's Curse was resisted", --CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
@@ -58,6 +59,7 @@ local timer = {
 	counterspellFirstCd = 14, --saw 14.703, supposed to be 15
 	counterspellCd = 16, --saw 17.92, supposed to be 16,18
 	counterspellSoon = 3,
+	counterspellWarn = 3, --stop-casting warning + 3-2-1 countdown, this long before the CD bar ends
 	
 	curseFirstCd = 10, --saw 9.81, supposed to be 10
 	curseCd =  20, --saw 19.926, supposed to be 20
@@ -162,9 +164,7 @@ function module:OnEngage()
 		
 		if not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Hunter") then
 			self:DelayedBar(timer.counterspellFirstCd, L["bar_counterspellSoon"], timer.counterspellSoon, icon.counterspell, true, color.counterspellSoon)
-			self:DelayedWarningSign(timer.counterspellFirstCd - 1, icon.counterspell, timer.counterspellSoon + 1)
-			self:DelayedMessage(timer.counterspellFirstCd - 1, L["msg_counterspellSoon"], "Attention", false, nil, false)
-			self:DelayedSound(timer.counterspellFirstCd - 1, "Beware")
+			self:StopCastingWarning(timer.counterspellFirstCd)
 		end
 	end
 	
@@ -227,14 +227,32 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 
+-- Chromaggus-style "hide now" for casters, `delay` from now is the earliest Counterspell:
+-- red message and a forced STOP CASTING sign 3 s before, a 3-2-1 voice countdown, and the
+-- sign stays up through the Counterspell Soon window until the Counterspell lands.
+function module:StopCastingWarning(delay)
+	local warn = delay - timer.counterspellWarn
+	self:DelayedMessage(warn, L["msg_counterspellSoon"], "Urgent", false, nil, false)
+	self:ScheduleEvent("ShazzrahStopCastingSign", "BigWigs_ShowWarningSign", warn, "Interface\\Icons\\" .. icon.counterspell, timer.counterspellWarn + timer.counterspellSoon + 1, true, L["sign_stopCasting"])
+	self:DelayedSound(warn, "Three")
+	self:DelayedSound(delay - 2, "Two")
+	self:DelayedSound(delay - 1, "One")
+end
+
+function module:CancelStopCastingWarning()
+	self:CancelDelayedMessage(L["msg_counterspellSoon"])
+	self:CancelScheduledEvent("ShazzrahStopCastingSign")
+	self:CancelDelayedSound("Three")
+	self:CancelDelayedSound("Two")
+	self:CancelDelayedSound("One")
+	self:RemoveWarningSign(icon.counterspell)
+end
+
 function module:Counterspell()
 	self:CancelDelayedBar(L["bar_counterspellSoon"])
-	self:CancelDelayedWarningSign(icon.counterspell)
-	self:CancelDelayedMessage(L["msg_counterspellSoon"])
-	self:CancelDelayedSound("Beware")
+	self:CancelStopCastingWarning()
 	
 	self:RemoveBar(L["bar_counterspellSoon"])
-	self:RemoveWarningSign(icon.counterspell)
 	
 	self:Bar(L["bar_counterspellCd"], timer.counterspellCd, icon.counterspell, true, color.counterspellCd)
 	
@@ -243,9 +261,7 @@ function module:Counterspell()
 		self:Sound("BikeHorn")
 		
 		self:DelayedBar(timer.counterspellCd, L["bar_counterspellSoon"], timer.counterspellSoon, icon.counterspell, true, color.counterspellSoon)
-		self:DelayedWarningSign(timer.counterspellCd - 1, icon.counterspell, timer.counterspellSoon + 1)
-		self:DelayedMessage(timer.counterspellCd - 1, L["msg_counterspellSoon"], "Attention", false, nil, false)
-		self:DelayedSound(timer.counterspellCd - 1, "Beware")
+		self:StopCastingWarning(timer.counterspellCd)
 	end
 end
 

@@ -4,6 +4,176 @@ OctoWoW fork of BigWigs (from the prodigeomix/pepopo978 forks), hosted at
 https://git.duciel.dev/duciel/Bigwigs. Newest first. "Not tested in game" means
 the change was checked against combat logs but not yet seen in a raid.
 
+Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
+from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
+
+## 2.0.15 (2026-12-15)
+
+The thanks to lebron at the top now covers the whole port, 2.0.8 to 2.0.14.
+
+## 2.0.14 (2026-12-15)
+
+Not tested in game. These BWL additions are ported from lebron's fork
+(https://gitea.com/lebron/BigWigs), many thanks to lebron for them. Each timer
+was checked against our BWL Chronicle logs before being kept.
+- Nefarian, class call: the called class gets its own instruction (message,
+  "YOU: ..." bar for the call's 30 s, warning sign; longer sign and alarm for
+  priests, shamans, mages, warriors and druids). A "Next Class Call" bar
+  (24-35 s, logs: 25.2-35.0 s between calls) starts with each call, and the
+  "possible in 3 seconds" warning follows it. New "STOP DPS" option: a warning
+  when your own damage hits a mind-controlled raid member.
+- Nefarian, landing: with nampower his phase 2 timers start from his landing
+  cast (22985) instead of the yell: Veil of Shadow 18.5 s, Shadow Flame
+  22.5-28.3 s, Bellowing Roar 30.5-33.2 s, first class call 28.5-37 s (7
+  landings in the logs; the fork had 28.5 s for the roar, the logs say 30.5).
+  The yell stays the fallback.
+- Wyrmguards / Overseers: the elemental vulnerability is read from the mob's
+  Elemental Shield aura (22277-22281) as soon as it is seen as target, mouseover,
+  a raid member's target or a nameplate (SuperWoW and nampower: a Wyrmguard's
+  nameplate now enables the mod, no need to target one), instead of waiting for
+  damage, which stays the fallback without them; one bar per mob, with its raid mark. Bronze and Brood Power (Blue,
+  Red...) are shown on the bar. Clicking a vulnerability bar now announces it in
+  raid chat ("Skull: Nature vulnerability"): a plain click only targeted the mob
+  (Alt-click still does). War Stomp has a bar per mob (8-13.5 s, logs), the first
+  7.9 s after the pull. Killing them no longer ends the encounter (no victory,
+  no boss-death check).
+- Chromaggus: the vulnerability comes from his shield aura with nampower; frenzy
+  and breath bars are anchored on his aggro (first frenzy 14.85 s, first breath
+  29.85 s, logs); tranquilizing shot rotation announced ("Tranq: Name"). The
+  fork's change reserving Tranq to hunters in the Tranq plugin was not taken.
+- Vaelastrasz: Blaze of Glory (52755) bar every 15 s (logs: 15.0-15.1) and its
+  stacks; Burning Adrenaline on you keeps a warning sign up for its whole duration.
+- Broodlord: Serrated Wound CD bar (20-25 s, logs 20.3-24.8 s); the skull is set
+  only when he does not already have it (no more marking loop).
+- Razorgore, phase 3: Fireball Volley CD 12.5-17.5 s and Conflagration CD 6-14 s
+  (logs: 16.7-19.6 s and 16.8-22.3 s cast to cast). His first War Stomp stays
+  anchored on his first Conflagration (10.0 s after it in the logs).
+- Ebonroc: Shadow of Ebonroc on a pet (Felguard, hunter pet) is now reported.
+- Flamegor: first Shadow Flame bar 13-16 s (logs: 15.8-15.9 s after the pull).
+- Bars: a module can take plain left clicks on its bars (used by Wyrmguards).
+
+## 2.0.13 (2026-12-15)
+
+Molten Core additions ported from lebron's fork (https://gitea.com/lebron/BigWigs),
+which times OctoWoW's fights from Chronicle logs too. Many thanks to lebron for this
+work. Not tested in game.
+- Ragnaros:
+  - He submerges at 50% health: "near 50%, get ready to STACK UP" warning from 56%
+    (shared with the raid), and at the submerge a STACK UP sign and sound. Crossing
+    50% stands in for the submerge yell.
+  - Emerge from the 10th Son of Flame's death (his 2.9 s emerge cast starts), confirmed
+    by the end of that cast with nampower (SPELL_GO 20568); the target check stays the
+    backup.
+  - The knockback (Wrath of Ragnaros) cooldown stands still while he is submerged and
+    resumes with the time it had left when his emerge cast ends (3 kills: 26.9, 27.8,
+    28.5 s run in total).
+  - Exact knockback from its cast with nampower (SPELL_GO 20566), with the knockback's
+    own combat-log line and the yell as backups.
+  - Majordomo's intro bars now run to the moment Ragnaros can be attacked, with a
+    "Ragnaros attackable" bar (10.2 s) from the engage yell or Majordomo's death.
+  - The first knockback timers start at his pull (24 s + 6 s, warning and range at 21 s),
+    no longer at the engage yell, which can come long before the pull.
+  - Fix: an Elemental Fire fade sync restarted the player's bar instead of removing it.
+- Twin Golems: "WRONG TARGET" alert while you hit the golem that has Molten Bulwark
+  (its tank is left alone), with the list of raid members still on it. Crushing Slam
+  bars (first 14-18 s, then 16-19 s) and Gout of Flame bars (first 10-14 s, then
+  11.5-15.5 s, 8 s channel).
+- Lucifron: "STOP DPS" message, sign and sound when your own hits or DoTs land on a
+  mind-controlled raid member. Warning before the Flamewaker Protectors enrage (Lucifron
+  at 20%, +25% damage, -40% damage taken), dead Protectors counted out of 4, first
+  Dominate Mind bar 10.5-13 s, Shadow Shock every 6 s (first 4.9-6 s).
+- Shazzrah: "STOP CASTING" 3 s before Counterspell, with a 3-2-1 voice countdown; the
+  sign stays up until the Counterspell lands.
+- Incindis: Incendic Eggs warning at 56% and a 10 s hatch bar when they come at 50%.
+- Thaurissan: Mirror Image warning at 56% and alert at 50%.
+- Garr: each Firesworn death says what Garr has left (-5% damage taken per Firesworn
+  alive, +9% attack speed per dead one).
+- Golemagg: first Earthquake bar 7-11.5 s after his Enrage.
+- Magmadar: first Frenzy bar 14-15.5 s.
+- Sulfuron: Inspire bars (first at 12 s, then 10.5-15 s after it ends), Inspire text
+  gives its -30% damage taken, and "Flamewaker Priests" in the add counter.
+
+## 2.0.11 (2026-12-15)
+
+Not tested in game. Everything below except the fixes we made while porting comes
+from lebron's OctoWoW fork, https://gitea.com/lebron/BigWigs: thank you, lebron!
+We ported it by hand; his timers are checked against Chronicle kills.
+- Karazhan, Clawlord Howlfang: tank swap call ("Name has 13 stacks (armor -65%) -
+  TAUNT SWAP!") at 13 Terrifying Presence stacks on the tank he is hitting, then
+  every 3 (16, 19...). The tank's stacks are read from the combat log of any raid
+  member, so it works when the tank has no BigWigs. A damage dealer attacking him
+  gets a "step out" sign at 20 own stacks (repeated every 5 s; the debuff drops
+  10 s after the last stack). "Bloodfrenzy soon" warning at 36%, Bloodfrenzy
+  itself read from the buff line (30%). Shadowbane Curse bar (first 49 s, then
+  48 s). New options Tank Swap Alert and DPS Stack Reset Alert. The swap call
+  no longer needs the Terrifying Presence bar option: they are independent (in
+  the fork the call was lost when that option was off).
+- Karazhan timers: Araxxna (Volley 9-12 s, eggs 28.5 s then 28-36 s), Grizikil
+  (Flamewave 30-32.5 s then 27-30.5 s, Rain of Fire 14.3 s then 11-15.5 s, with
+  its cast bar), Lord Blackwald II (Blackwald's Blessing and Boon bars, Empowered
+  Soul bar, Reaver Storm 5.5 -> 4.5 s), Moroes (Dust 20-26 s, Smoke Bomb 15-18 s).
+- UBRS, Rend: the waves are counted as logged on OctoWoW (whelps/dragonspawn/
+  handlers 5/1/0, 5/1/0, 4/1/1, 4/1/1, 5/1/1, 4/2/1, 4/2/1; it was 3,3,2,2,3,2,0),
+  and a wave counts as cleared with `>=` its adds dead, so an extra kill no
+  longer stalls the chain. The Gyth bar after the waves used a colour key that
+  returned nil (`flamebreathCd`). Flame Breath 12 s, first Whirlwind ~24 s after
+  the dismount, Freeze also read from the damage line (no aura on OctoWoW).
+- UBRS: Beast (first Terrifying Roar 9.5 s, then 16-18 s), Emberseer (first Fire
+  Nova 6 s after he is freed), Drakkisath (Flamestrike also read from the damage
+  line; two players hit by Conflagration together are no longer merged into one
+  alert).
+- Black Morass: Antnormi Fear 20 -> 12.5 s; Epochronos starts the Sand Breath bar
+  when his own Banish ends, not when a short player Banish does.
+- New plugin Gear Check (Plugins/GearCheck.lua): before the pull, a red bar
+  "No Ony Cloak: A, B, C +N" while a tank (on Nefarian also a rogue) in your
+  group does not wear the Onyxia Scale Cloak (Firemaw, Ebonroc, Flamegor,
+  Nefarian). Item ids checked on OctoWoW: 15138 and its 1015909 and 1026871
+  copies; the fork's 13472, 118064 and 131994 are left out. `/bwtank <name>`
+  (or `target`, `clear`, nothing to list) edits the tank list; the raid leader
+  and assists share their marks with everyone running the plugin (addon channel
+  `BWGCTank`, kept 6 h). It also reads Cursive's and GudaPlates' tank lists when
+  those addons are loaded (hooked as soon as they load, not only at startup).
+
+## 2.0.8 (2026-12-15)
+
+Not tested in game. Bug fixes carried over from the lebron/BigWigs fork; each
+was a real bug here too.
+- Kromcrush: `SendSay` does not exist, so "Retaliation hurt" raised a Lua error;
+  it now uses `Say`.
+- Ayamiss: the Larva bar never showed (`timer.larva` was nil), and `p2` was
+  declared inside OnEngage so the phase flag leaked as a global.
+- Black Morass: Mossheart's Moss Covered Hands lasts 18 s, not 180 s; Epidamu
+  warned every class except Paladins about Drain Mana (`~=` for `==`).
+- General Rajaxx and Solnius: their own HOSTILE_DEATH handler skipped the boss
+  death check, so the kill was never detected. Both now call it.
+- Living Monstrosity: the Lightning Totem death is read through OnEnemyDeath,
+  because Core re-registers the death event after OnEnable.
+- Chess fight (Karazhan): the bishop debuff scan was started in OnEnable but
+  cancelled by OnDisengage, so it never ran again after the first pull; it now
+  starts in OnEngage. The chat wrapper is restored on disable even if
+  "throttle bow" was switched off meanwhile.
+- Nil keys: Concavius (option keys `voidbolt` and `piercingshadow` were looked up
+  in camelCase, the Void Bolt icon key), Ysondre (Lightning Wave bar colour),
+  Twins (`targeticon` option) and Mar'li (first webs bar colour) all passed nil.
+- Accidental globals made local: Ayamiss, C'Thun (`cthunmap`), Loatheb
+  (`buffName`), Maexxna (`cocoonedPlayer`), Solnius (`isImmune`), Arlokk
+  (`vanished`), Mar'li (`watchForSpawn`).
+- Bars: `BigWigs_StartBar` dropped colour 7 when registering the bar, shifting
+  colours 8 to 10; CandyBar wrote colour 7's green into `gtable[3][2]`.
+- SpellRequests: `CastSpellOnPlayer` cast the spell twice with SuperWoW.
+- Core: `CancelAuraId` without SuperWoW printed its warning and went on to call
+  a nil `GetPlayerBuffID`; it now returns false.
+- RaidWarn: the self-sent whisper filter now applies to
+  `CHAT_MSG_WHISPER_INFORM` only; before, an identical line was hidden in every
+  chat channel.
+- AceEvent: `UnregisterAllEvents` indexed with an undefined `event` ("table
+  index is nil"); `UnregisterAllBucketEvents` compared `v == self` instead of
+  `v[self]`, so buckets outlived their addon.
+- Deformat: a pattern without any format code crashed (nil curry called); it is
+  now cached as "no match".
+- RosterLib: the unit iterator leaked the globals `prefix`, `limit`, `unitIndex`
+  and `petIndex`.
+
 ## 2026-12-11
 
 Not tested in game.

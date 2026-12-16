@@ -56,7 +56,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_inspire = "gains Inspire.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	bar_inspireDur = "Inspire",
-	msg_inspire = "Inspire - Attack Speed +100% & Damage +25%",
+	msg_inspire = "Inspire - Attack Speed +100%, Damage +25%, Damage Taken -30%", --OctoWoW adds the -30% (spell 44059)
 	
 	trigger_shadowWordPain = "(.+) is afflicted by Shadow Word: Pain.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	msg_shadowWordPain = "Shadow Word: Pain - Dispel!",
@@ -64,7 +64,9 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_immolate = "(.+) is afflicted by Immolate.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	msg_immolate = "Immolate - Dispel!",
 	
-	msg_addDead = "/4 Flamewaker Protectors Dead",
+	msg_addDead = "/4 Flamewaker Priests Dead",
+
+	bar_inspireCd = "Inspire CD",
 } end)
 
 local timer = {
@@ -79,6 +81,9 @@ local timer = {
 	flameSpearCast = 1,
 	
 	inspireDur = 10,
+	--OctoWoW: first at 12-13; Chronicle 10 kills (2026-12): 20.6-25.0 between casts (median 22.9)
+	inspireFirstCd = 12,
+	inspireCd = {10.5,15}, --after the 10 sec Inspire: 20.5-25 between casts
 }
 local icon = {
 	handOfRagnaros = "Spell_Fire_Fireball",
@@ -98,6 +103,7 @@ local color = {
 	flameSpearCast = "Orange",
 	
 	inspire = "Blue",
+	inspireCd = "Cyan",
 }
 local syncName = {
 	handOfRagnaros = "SulfuronKnockback"..module.revision,
@@ -149,6 +155,9 @@ function module:OnEngage()
 	end
 	if self.db.profile.flamespear then
 		self:Bar(L["bar_flameSpearCd"], timer.flameSpearFirstCd, icon.flameSpear, true, color.flameSpearCd)
+	end
+	if self.db.profile.inspire then
+		self:Bar(L["bar_inspireCd"], timer.inspireFirstCd, icon.inspire, true, color.inspireCd)
 	end
 	self:ScheduleHandArea(timer.handOfRagnarosFirstCd)
 end
@@ -269,7 +278,11 @@ function module:FlameSpear()
 end
 
 function module:Inspire()
+	self:RemoveBar(L["bar_inspireCd"])
+	self:CancelDelayedBar(L["bar_inspireCd"])
+
 	self:Bar(L["bar_inspireDur"], timer.inspireDur, icon.inspire, true, color.inspire)
+	self:DelayedIntervalBar(timer.inspireDur, L["bar_inspireCd"], timer.inspireCd[1], timer.inspireCd[2], icon.inspire, true, color.inspireCd)
 	self:Message(L["msg_inspire"], "Attention", false, nil, false)
 end
 

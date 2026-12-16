@@ -21,7 +21,8 @@ L:RegisterTranslations("enUS", function() return {
 	submergehp_cmd = "submergehp",
 	submergehp_name = "Submerge Health Alert",
 	submergehp_desc = "Warn when Ragnaros is approaching 50% HP (Submerge Phase)",
-	msg_submergeHpSoon = "Submerge soon (50% HP) - Prepare for Sons of Flame!",
+	--OctoWoW: he submerges at 50% health, not on a 3 minute timer
+	msg_submergeHpSoon = "Ragnaros near 50% - Submerge soon, get ready to STACK UP!",
 	
 	wrathofragnaros_cmd = "wrathofragnaros",
 	wrathofragnaros_name = "Wrath of Ragnaros (Knockback) Alert",
@@ -68,31 +69,36 @@ L:RegisterTranslations("enUS", function() return {
 	proximity_desc = "Show Proximity Warning Frame listing the mana users within 10 yards of you (warriors, rogues and druids in bear or cat form are left out)",
 
 
-		--74.137
-	trigger_domoStart1 = "Imprudent whelps! You've rushed headlong to your own deaths! See now, the master stirs!", --CHAT_MSG_MONSTER_YELL
+		--84.3 (to "Ragnaros attackable", see timer.domoStart1)
+	trigger_domoStart1 ="Imprudent whelps! You've rushed headlong to your own deaths! See now, the master stirs!", --CHAT_MSG_MONSTER_YELL
 	bar_domoStart = "Ragnaros Engage",
 	msg_domoStart = "Ragnaros RP has started - Tanks, equip your Fire Resist!",
-		--58.792
+		--69.0
 	trigger_domoStart2 = "Behold Ragnaros, the Firelord! He who was ancient when this world was young! Bow before him, mortals! Bow before your ending!", --CHAT_MSG_MONSTER_YELL
-		--45.457
+		--55.7
 	trigger_domoStart3 = "TOO SOON! YOU HAVE AWAKENED ME TOO SOON, EXECUTUS! WHAT IS THE MEANING OF THIS INTRUSION???", --CHAT_MSG_MONSTER_YELL
-		--32.144
+		--42.3
 	trigger_domoStart4 = "These mortal infidels, my lord! They have invaded your sanctum and seek to steal your secrets!", --CHAT_MSG_MONSTER_YELL
-		--23.9
+		--34.1
 	trigger_domoStart5 = "FOOL! YOU ALLOWED THESE INSECTS TO RUN RAMPANT THROUGH THE HALLOWED CORE, AND NOW YOU LEAD THEM TO MY VERY LAIR? YOU HAVE FAILED ME, EXECUTUS! JUSTICE SHALL BE MET, INDEED!", --CHAT_MSG_MONSTER_YELL
 		--19:44:21.439
 	trigger_engage = "NOW FOR YOU, INSECTS! BOLDLY, YOU SOUGHT THE POWER OF RAGNAROS. NOW YOU SHALL SEE IT FIRSTHAND!", --CHAT_MSG_MONSTER_YELL
-	
+		--he yells that as he kills Majordomo and can only be attacked 10 sec later
+	trigger_domoDeath = "Majordomo Executus dies.", --CHAT_MSG_COMBAT_HOSTILE_DEATH // CHAT_MSG_COMBAT_FRIENDLY_DEATH
+	bar_attackable = "Ragnaros attackable",
+
 	trigger_submerge = "COME FORTH, MY SERVANTS! DEFEND YOUR MASTER!", --CHAT_MSG_MONSTER_YELL (to be confirmed)
 	trigger_submerge2 = "YOU CANNOT DEFEAT THE LIVING FLAME! COME YOU MINIONS OF FIRE! COME FORTH YOU CREATURES OF HATE! YOUR MASTER CALLS!", --CHAT_MSG_MONSTER_YELL (to be confirmed)
 	bar_nextEmerge = "Emerge",
-	msg_submerge = "Ragnaros Submerged - Incoming Sons of Flame!",
+	msg_submerge = "Ragnaros Submerged - STACK UP! Sons of Flame incoming!",
+	warn_stack = "STACK UP",
 	
 	msg_emergeSoon = "Emerge in 10 seconds!",
 	msg_emerge = "Ragnaros Emerged!",
 	
 		--melee knockback
 	trigger_knockback = "TASTE THE FLAMES OF SULFURON!", --CHAT_MSG_MONSTER_YELL
+	trigger_knockbackLine = "^Ragnaros's Wrath of Ragnaros", --hits X / was resisted by X: CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // _PARTY_DAMAGE // _CREATURE_DAMAGE
 	bar_knockbackCd = "Knockback CD",
 	bar_knockbackSoon = "Knockback Soon...",
 	msg_knockbackSoon = "Knockback Soon - Melee Out!",
@@ -125,16 +131,25 @@ L:RegisterTranslations("enUS", function() return {
 } end)
 
 local timer = {
-	domoStart1 = 74.137,
-	domoStart2 = 58.792,
-	domoStart3 = 45.457,
-	domoStart4 = 32.144,
-	domoStart5 = 23.9,
+	-- the old values (74.137, 58.792, 45.457, 32.144, 23.9) ran to the "NOW FOR YOU,
+	-- INSECTS" yell. OctoWoW (lebron's fork, Chronicle logs): Majordomo dies with that yell,
+	-- 10.2 s before Ragnaros can be hit, so the bars now run to the moment he can be hit
+	domoStart1 = 84.3,
+	domoStart2 = 69.0,
+	domoStart3 = 55.7,
+	domoStart4 = 42.3,
+	domoStart5 = 34.1,
+	attackable = 10.2,
 
 	nextEmerge = 90,
+	emergeCast = 2.9, -- Ragnaros Emerge (20568) is cast the moment the 10th Son dies
+	stackSign = 6,
 
-	firstKnockbackCd = 31,
-	firstKnockbackSoon = 7, -- 31 + 7 = 38s (calibrated to real 36.5s-41.1s log data)
+	-- counted from Ragnaros' pull (his first melee swing), not from the engage yell: the
+	-- yell comes ~10 s before he can be attacked and raids may wait long after it (51 s
+	-- and 95 s in two MC logs). First Wrath 25.2-29.8 s after the pull (15 kills).
+	firstKnockbackCd = 24,
+	firstKnockbackSoon = 6, -- 24 + 6 = 30s
 
 	knockbackCd = 22,
 	knockbackSoon = 5, -- 22 + 5 = 27s (calibrated to recurring 25.1s-28.3s intervals)
@@ -145,6 +160,7 @@ local icon = {
 	domoStart = "inv_misc_pocketwatch_01",
 
 	emerge = "ability_stealth",
+	stack = "spell_fire_lavaspawn",
 
 	knockback = "ability_smash",
 
@@ -166,9 +182,14 @@ local color = {
 
 	melt = "Yellow",
 }
+-- new sync names must not start with an older one: older versions take any sync that
+-- starts with "RagnarosSubmerge", "RagnarosEmerge"... as that sync
 local syncName = {
+	submergeSoon = "RagnarosNearSubmerge"..module.revision,
 	submerge = "RagnarosSubmerge"..module.revision,
-	emerge = "RagnarosEmerge"..module.revision,
+	emerge = "RagnarosEmerge"..module.revision, -- target check: someone sees him fighting again
+	emergeCast = "RagnarosRiseCast"..module.revision, -- the 10th Son died: his emerge cast starts
+	emergeGo = "RagnarosRiseGo"..module.revision, -- nampower saw his emerge cast end
 
 	knockback = "RagnarosKnockback"..module.revision,
 
@@ -204,9 +225,20 @@ local phase = nil
 
 local lastKnockTime = 0
 local submergeTime = 0
+local awaitingPull = nil -- engaged, Ragnaros not attacked yet: the first knockback timer waits for his pull
+local pullTime = 0
+local introEndTime = 0 -- when the engage yell or Majordomo's death was last handled
+
+local submergeSoon = nil -- "near 50%" warning sent or shown this pull
+local submergeSeen = nil -- he submerged this pull (once, at 50%)
+local emergeSeenAt = 0
+local emergeHow = 0 -- how exact the emerge time used for the bars was: 1 target check, 2 cast start, 3 cast end
 
 local knownTank = nil
-local submergeWarned = nil
+
+-- nampower SPELL_GO casts by Ragnaros (creature entry 11502 = 0x2CEE in his GUID)
+local WRATH_SPELL = 20566
+local EMERGE_SPELL = 20568
 
 function module:OnRegister()
 	self:RegisterEvent("MINIMAP_ZONE_CHANGED")
@@ -260,6 +292,9 @@ function module:OnEnable()
 	self:ThrottleSync(5, "RagnarosEmerge30079")
 	self:ThrottleSync(5, "RagnarosEmerge30081")
 	self:ThrottleSync(5, "RagnarosEmerge30082")
+	self:ThrottleSync(5, syncName.emergeCast)
+	self:ThrottleSync(5, syncName.emergeGo)
+	self:ThrottleSync(30, syncName.submergeSoon)
 
 	self:ThrottleSync(0.5, syncName.addDead)
 	self:ThrottleSync(0.5, "RagnarosSonDead")
@@ -299,17 +334,56 @@ function module:OnEngage()
 	meltCount3 = 50
 	
 	phase = "emerged"
-	
+
 	lastKnockTime = 0
 	submergeTime = 0
+	awaitingPull = true
+	pullTime = 0
+
+	submergeSoon = nil
+	submergeSeen = nil
+	emergeSeenAt = 0
+	emergeHow = 0
 
 	knownTank = nil
-	submergeWarned = nil
 end
 
 function module:OnDisengage()
+	self:WatchSpellGo(false)
+	self:CancelScheduledEvent("CheckForEmerge")
 	self:ClearKnownTank()
 	self:TriggerEvent("BigWigs_HideProximity")
+	-- a wipe while he is submerged must not leave the next pull "submerged"
+	phase = nil
+	awaitingPull = nil
+	lastKnockTime = 0
+	submergeTime = 0
+	pullTime = 0
+end
+
+-- exact Wrath of Ragnaros and emerge casts through nampower's SPELL_GO_OTHER (needs the
+-- CVar NP_EnableSpellGoEvents, which Chronicle Companion turns on). The knockback yell
+-- and the Wrath's hit lines stay the backups. Listened for only from the end of the
+-- intro (or his pull) until disengage: it fires for every cast in range.
+function module:WatchSpellGo(on)
+	if not GetUnitField then return end -- no nampower
+	local registered = self:IsEventRegistered("SPELL_GO_OTHER")
+	if on and not registered then
+		pcall(self.RegisterEvent, self, "SPELL_GO_OTHER", "SpellGo")
+	elseif not on and registered then
+		-- checked first: pfUI's global error() prints instead of throwing, so pcall can't hide it
+		self:UnregisterEvent("SPELL_GO_OTHER")
+	end
+end
+
+function module:SpellGo(itemId, spellId, casterGuid)
+	if spellId ~= WRATH_SPELL and spellId ~= EMERGE_SPELL then return end
+	if type(casterGuid) ~= "string" or not string.find(string.upper(casterGuid), "^0XF130002CEE") then return end
+	if spellId == WRATH_SPELL then
+		self:Sync(syncName.knockback)
+	else
+		self:Sync(syncName.emergeGo)
+	end
 end
 
 function module:MINIMAP_ZONE_CHANGED(msg)
@@ -323,10 +397,16 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if (msg == string.format(UNITDIESOTHER, "Son of Flame")) then
+	if msg == L["trigger_domoDeath"] then
+		self:IntroEnd()
+	elseif (msg == string.format(UNITDIESOTHER, "Son of Flame")) then
 		addDead = addDead + 1
 		if addDead <= 10 then
 			self:Sync(syncName.addDead .. " " .. addDead)
+		end
+		-- sent on its own: the addDead throttle (by sync name) drops the 10th when two Sons die together
+		if addDead == 10 and phase == "submerged" then
+			self:Sync(syncName.emergeCast)
 		end
 	end
 end
@@ -351,9 +431,22 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	
 	elseif string.find(msg, L["trigger_engage"]) then
 		self:SendEngageSync()
-		
-			--old (bad) BigWigs will send bad engage syncs, this is the fix for it
-		self:TrueEngage()
+		self:IntroEnd()
+	end
+end
+
+-- the engage yell and Majordomo's death are the same moment, 10.2 s before Ragnaros can
+-- be attacked; whichever is seen first counts. The knockback timers still wait for his
+-- pull (Pulled): raids often wait long after the yell.
+function module:IntroEnd()
+	local now = GetTime()
+	if introEndTime > 0 and now - introEndTime < 30 then return end
+	introEndTime = now
+	self:WatchSpellGo(true)
+
+	self:RemoveBar(L["bar_domoStart"])
+	if pullTime == 0 then
+		self:Bar(L["bar_attackable"], timer.attackable, icon.domoStart, true, color.domoStart)
 	end
 end
 
@@ -383,32 +476,92 @@ function module:StopWrathArea()
 	self:RemoveArea("wrath")
 end
 
-function module:TrueEngage()
-	if self.db.profile.wrathofragnaros then
-		self:ScheduleWrathArea(timer.firstKnockbackCd - 3)
-		self:Bar(L["bar_knockbackCd"], timer.firstKnockbackCd, icon.knockback, true, color.knockbackCd)
-		self:DelayedBar(timer.firstKnockbackCd, L["bar_knockbackSoon"], timer.firstKnockbackSoon, icon.knockback, true, color.knockbackSoon)
-		
-		if not (UnitClass("Player") == "Mage" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Warlock") then
-			self:DelayedWarningSign(timer.firstKnockbackCd - 3, icon.knockback, 10)
-			self:DelayedMessage(timer.firstKnockbackCd - 3, L["msg_knockbackSoon"], "Urgent", false, nil, false)
-			self:DelayedSound(timer.firstKnockbackCd - 3, "RunAway")
+function module:CancelKnockbackBars()
+	self:StopWrathArea()
+	self:RemoveBar(L["bar_knockbackCd"])
+	self:CancelDelayedBar(L["bar_knockbackSoon"])
+	self:RemoveBar(L["bar_knockbackSoon"])
+	self:CancelDelayedWarningSign(icon.knockback)
+	self:RemoveWarningSign(icon.knockback)
+	self:CancelDelayedMessage(L["msg_knockbackSoon"])
+	self:CancelDelayedSound("RunAway")
+end
+
+-- Knockback CD bar for `cd` s, then the "soon" bar for `soon` s, with the "Melee Out"
+-- warning and the knockback range 3 s before the soon bar.
+-- cd at or below 0: the window is already open, only the rest of the soon bar is shown.
+-- quiet: bars already up are re-timed, so a warning due now doesn't play again.
+function module:KnockbackBars(cd, soon, quiet)
+	self:CancelKnockbackBars()
+	if not self.db.profile.wrathofragnaros then return end
+
+	if cd <= 0 then
+		soon = soon + cd
+		if soon < 2 then soon = 2 end
+		cd = 0
+		self:Bar(L["bar_knockbackSoon"], soon, icon.knockback, true, color.knockbackSoon)
+	else
+		self:Bar(L["bar_knockbackCd"], cd, icon.knockback, true, color.knockbackCd)
+		self:DelayedBar(cd, L["bar_knockbackSoon"], soon, icon.knockback, true, color.knockbackSoon)
+	end
+
+	local warnAt = cd - 3
+	-- the sign stays up until the knockback, or 4 s after the soon window if it is missed
+	local signDur = soon + 7
+	self:ScheduleWrathArea(warnAt)
+
+	if not (UnitClass("Player") == "Mage" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Warlock") then
+		if warnAt <= 0 then
+			self:WarningSign(icon.knockback, cd + soon + 4)
+			if not quiet then
+				self:Message(L["msg_knockbackSoon"], "Urgent", false, nil, false)
+				self:Sound("RunAway")
+			end
+		else
+			self:DelayedWarningSign(warnAt, icon.knockback, signDur)
+			self:DelayedMessage(warnAt, L["msg_knockbackSoon"], "Urgent", false, nil, false)
+			self:DelayedSound(warnAt, "RunAway")
 		end
 	end
 end
 
+-- Ragnaros is pulled (his first melee swing, synced as a new tank, or his health going
+-- down): the first knockback comes 25.2-29.8 s later. Once per fight.
+function module:Pulled()
+	if not awaitingPull then return end
+	awaitingPull = nil
+	pullTime = GetTime()
+	self:RemoveBar(L["bar_attackable"])
+	self:RemoveBar(L["bar_domoStart"])
+	self:WatchSpellGo(true)
+	-- a Wrath already seen (cast or yell) set the right timers
+	if lastKnockTime == 0 then
+		self:KnockbackBars(timer.firstKnockbackCd, timer.firstKnockbackSoon)
+	end
+end
+
+-- OctoWoW: he submerges at 50% health (lebron's fork, Chronicle logs). "Near 50%" warning
+-- from 56%, and the 50% crossing stands in for the submerge yell if it is not seen.
 function module:UNIT_HEALTH(msg)
-	if phase == "emerged" and UnitName(msg) == module.translatedName then
-		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
-		if healthPct > 50 and healthPct <= 55 and not submergeWarned then
-			submergeWarned = true
-			if self.db.profile.submergehp or self.db.profile.emerge then
-				self:Message(L["msg_submergeHpSoon"], "Urgent", false, nil, false)
-				self:Sound("Alarm")
-			end
-		elseif healthPct > 55 and submergeWarned then
-			submergeWarned = nil
+	if phase ~= "emerged" or UnitName(msg) ~= module.translatedName then return end
+
+	local health, healthMax = UnitHealth(msg), UnitHealthMax(msg)
+	if not healthMax or healthMax == 0 then return end
+	if awaitingPull and health < healthMax then
+		self:Pulled()
+	end
+	if submergeSeen then return end
+
+	local healthPct = health * 100 / healthMax
+	if healthPct <= 50 then
+		if healthPct > 40 then
+			self:Sync(syncName.submerge)
+		else
+			submergeSeen = true -- joined late, below 50%: it is long past
 		end
+	elseif healthPct <= 56 and not submergeSoon then
+		submergeSoon = true
+		self:Sync(syncName.submergeSoon)
 	end
 end
 
@@ -437,6 +590,11 @@ function module:SpellHitEvent(msg)
 		local _,_, meltWeapon, _ = string.find(msg, L["trigger_meltWeapon"])
 		self:MeltWeapon(meltWeapon)
 		return
+	end
+
+	-- the knockback itself, backup for its SPELL_GO and its yell
+	if string.find(msg, L["trigger_knockbackLine"]) then
+		self:Sync(syncName.knockback)
 	end
 
 	local _,_, wrathHitPerson = string.find(msg, L["trigger_wrathHit"])
@@ -476,6 +634,8 @@ function module:MeleeHitEvent(msg)
 	if victim ~= "none" then
 		if string.lower(victim) == "you" then victim = UnitName("Player") end
 
+		if awaitingPull then self:Pulled() end
+
 		if victim ~= knownTank then
 			self:Sync(syncName.newTank .. " " .. victim)
 		end
@@ -488,22 +648,31 @@ local function isSync(msg, prefix)
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if (sync == syncName.knockback or isSync(sync, "RagnarosKnockback")) and self.db.profile.wrathofragnaros then
+	if sync == syncName.knockback or isSync(sync, "RagnarosKnockback") then
 		self:Knockback()
 
+	elseif sync == syncName.submergeSoon then
+		self:SubmergeSoon()
 	elseif sync == syncName.submerge or isSync(sync, "RagnarosSubmerge") then
 		self:Submerge()
+	elseif sync == syncName.emergeCast then
+		self:Emerge("cast")
+	elseif sync == syncName.emergeGo then
+		self:Emerge("go")
 	elseif sync == syncName.emerge or isSync(sync, "RagnarosEmerge") then
 		self:Emerge()
-	elseif (sync == syncName.addDead or isSync(sync, "RagnarosSonDead")) and rest and self.db.profile.adds then
+	elseif (sync == syncName.addDead or isSync(sync, "RagnarosSonDead")) and rest then
+		-- counted even with the message off: the 10th death is the emerge signal
 		self:AddDead(rest)
 
-	elseif (sync == syncName.elementalFire or isSync(sync, "RagnarosElementalFire")) and rest then
-		self:ElementalFire(rest)
+	-- the fade first: "RagnarosElementalFireFade" also starts with "RagnarosElementalFire"
 	elseif (sync == syncName.elementalFireFade or isSync(sync, "RagnarosElementalFireFade")) and rest then
 		self:ElementalFireFade(rest)
+	elseif (sync == syncName.elementalFire or isSync(sync, "RagnarosElementalFire")) and rest then
+		self:ElementalFire(rest)
 
 	elseif (sync == syncName.newTank or isSync(sync, "RagnarosNewTank")) and rest then
+		self:Pulled() -- his first swing tells the raid he is pulled
 		self:NewTank(rest)
 	elseif (sync == syncName.tankWrathHit or isSync(sync, "RagnarosTankWrathHit")) and rest then
 		self:TankKnockbackHit(rest)
@@ -536,48 +705,45 @@ end
 
 
 function module:Knockback()
-	self:RemoveBar(L["bar_knockbackCd"])
-	self:CancelDelayedBar(L["bar_knockbackSoon"])
-	self:RemoveBar(L["bar_knockbackSoon"])
-	self:CancelDelayedWarningSign(icon.knockback)
-	self:RemoveWarningSign(icon.knockback)
-	self:CancelDelayedMessage(L["msg_knockbackSoon"])
-	self:CancelDelayedSound("RunAway")
-	
-	self:Message(L["msg_knockback"], "Important", false, nil, false)
-	
-	self:Bar(L["bar_knockbackCd"], timer.knockbackCd, icon.knockback, true, color.knockbackCd)
-	self:DelayedBar(timer.knockbackCd, L["bar_knockbackSoon"], timer.knockbackSoon, icon.knockback, true, color.knockbackSoon)
-	self:ScheduleWrathArea(timer.knockbackCd - 3)
+	-- its SPELL_GO, its hit lines and the yell can all report the same Wrath
+	local now = GetTime()
+	if now - lastKnockTime < 10 then return end
+	lastKnockTime = now
+	awaitingPull = nil
 
-	if not (UnitClass("Player") == "Mage" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Warlock") then
-		self:DelayedWarningSign(timer.knockbackCd - 3, icon.knockback, 12)
-		self:DelayedMessage(timer.knockbackCd - 3, L["msg_knockbackSoon"], "Urgent", false, nil, false)
-		self:DelayedSound(timer.knockbackCd - 3, "RunAway")
+	if self.db.profile.wrathofragnaros then
+		self:Message(L["msg_knockback"], "Important", false, nil, false)
 	end
-	
-	lastKnockTime = GetTime()
+	self:KnockbackBars(timer.knockbackCd, timer.knockbackSoon)
+end
+
+function module:SubmergeSoon()
+	submergeSoon = true
+	if self.db.profile.submergehp or self.db.profile.emerge then
+		self:Message(L["msg_submergeHpSoon"], "Urgent", false, nil, false)
+		self:Sound("Alarm")
+	end
 end
 
 function module:Submerge()
-	phase = "submerged"
-	submergeWarned = nil
-	self:ClearKnownTank()
-	self:StopWrathArea()
+	-- the yell and the 50% health check can both report the same submerge
+	if phase == "submerged" then return end
 
-		--knockback stuff
-	self:RemoveBar(L["bar_knockbackCd"])
-	self:CancelDelayedBar(L["bar_knockbackSoon"])
-	self:RemoveBar(L["bar_knockbackSoon"])
-	self:CancelDelayedWarningSign(icon.knockback)
-	self:RemoveWarningSign(icon.knockback)
-	self:CancelDelayedMessage(L["msg_knockbackSoon"])
-	self:CancelDelayedSound("RunAway")
-	
+	phase = "submerged"
+	submergeSoon = true
+	submergeSeen = true
+	awaitingPull = nil
+	self:ClearKnownTank()
+
+	-- the Wrath cooldown stands still until he is back (see EmergeKnockback)
+	self:CancelKnockbackBars()
+
 	submergeTime = GetTime()
 
 	if self.db.profile.emerge then
-		self:Message(L["msg_submerge"], "Attention", false, nil, false)
+		self:Message(L["msg_submerge"], "Urgent", false, nil, false)
+		self:WarningSign(icon.stack, timer.stackSign, true, L["warn_stack"])
+		self:Sound("Alarm")
 
 		self:Bar(L["bar_nextEmerge"], timer.nextEmerge, icon.emerge, true, color.emerge)
 		self:DelayedMessage(timer.nextEmerge - 10, L["msg_emergeSoon"], "Attention", false, nil, false)
@@ -586,56 +752,63 @@ function module:Submerge()
 	self:ScheduleRepeatingEvent("CheckForEmerge", self.CheckForEmerge, 1, self)
 end
 
-function module:Emerge()	
+-- how: "cast" = the 10th Son died (his emerge cast starts, ends 2.9 s later), "go" =
+-- nampower saw the emerge cast end, nil = the target check saw him fighting again (or
+-- an older version's emerge sync)
+local emergeRank = { cast = 2, go = 3 }
+
+function module:Emerge(how)
+	local now = GetTime()
+	local rank = emergeRank[how] or 1
+	local emergeEnd = now
+	if how == "cast" then emergeEnd = now + timer.emergeCast end
+
+	if phase ~= "submerged" then
+		-- a more exact signal shortly after the first one: move the bars to it, without a
+		-- second message or sound (no Wrath since the submerge, and only right after this emerge)
+		if phase == "emerged" and submergeTime > 0 and rank > emergeHow and now - emergeSeenAt < 6 and lastKnockTime < submergeTime then
+			emergeHow = rank
+			self:EmergeKnockback(emergeEnd, true)
+		end
+		return
+	end
+
 	self:CancelScheduledEvent("CheckForEmerge")
-	
+
 	phase = "emerged"
 	addDead = 0
-	submergeWarned = nil
-	
+	emergeSeenAt = now
+	emergeHow = rank
+
 	self:RemoveBar(L["bar_nextEmerge"])
 	self:CancelDelayedMessage(L["msg_emergeSoon"])
 	
 	if self.db.profile.emerge then
 		self:Message(L["msg_emerge"], "Attention", false, nil, false)
 	end
-	
-	if self.db.profile.wrathofragnaros then
-		local totalCycle = timer.knockbackCd + timer.knockbackSoon
-		local elapsedBeforeSubmerge = 0
-		if lastKnockTime and lastKnockTime > 0 and submergeTime and submergeTime >= lastKnockTime then
-			elapsedBeforeSubmerge = submergeTime - lastKnockTime
-		end
 
-		local knockbackTimeLeft = totalCycle - elapsedBeforeSubmerge
-		if knockbackTimeLeft < 5 then
-			knockbackTimeLeft = 5
-		elseif knockbackTimeLeft > totalCycle then
-			knockbackTimeLeft = totalCycle
-		end
-		
-		if knockbackTimeLeft > timer.knockbackSoon + 3 then
-			local cdBar = knockbackTimeLeft - timer.knockbackSoon
-			self:Bar(L["bar_knockbackCd"], cdBar, icon.knockback, true, color.knockbackCd)
-			self:DelayedBar(cdBar, L["bar_knockbackSoon"], timer.knockbackSoon, icon.knockback, true, color.knockbackSoon)
-			self:ScheduleWrathArea(cdBar - 3)
+	self:EmergeKnockback(emergeEnd)
+end
 
-			if not (UnitClass("Player") == "Mage" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Warlock") then
-				self:DelayedWarningSign(cdBar - 3, icon.knockback, 10)
-				self:DelayedMessage(cdBar - 3, L["msg_knockbackSoon"], "Urgent", false, nil, false)
-				self:DelayedSound(cdBar - 3, "RunAway")
-			end			
-		else
-			self:Bar(L["bar_knockbackSoon"], knockbackTimeLeft, icon.knockback, true, color.knockbackSoon)
-			self:ScheduleWrathArea(0)
-
-			if not (UnitClass("Player") == "Mage" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Warlock") then
-				self:WarningSign(icon.knockback, knockbackTimeLeft + 1)
-				self:Message(L["msg_knockbackSoon"], "Urgent", false, nil, false)
-				self:Sound("RunAway")
-			end
-		end
+-- OctoWoW: the Wrath cooldown stands still from the submerge until his emerge cast ends,
+-- so the part of it that ran before the submerge carries over. Time run before the
+-- submerge plus after the emerge cast ended, 3 kills (lebron's fork): 26.9, 27.8, 28.5 s.
+function module:EmergeKnockback(emergeEnd, quiet)
+	local ran, cd, soon
+	if lastKnockTime > 0 then
+		ran = submergeTime - lastKnockTime
+		cd, soon = timer.knockbackCd, timer.knockbackSoon
+	elseif pullTime > 0 then
+		-- submerged before the first Wrath
+		ran = submergeTime - pullTime
+		cd, soon = timer.firstKnockbackCd, timer.firstKnockbackSoon
+	else
+		-- his pull was never seen here: a full cycle from the emerge
+		ran = 0
+		cd, soon = timer.knockbackCd, timer.knockbackSoon
 	end
+
+	self:KnockbackBars(cd - ran + (emergeEnd - GetTime()), soon, quiet)
 end
 
 function module:CheckForEmerge()
@@ -658,10 +831,12 @@ function module:LavaYou()
 end
 
 function module:AddDead(rest)
-	self:Message(rest..L["msg_addDead"], "Positive", false, nil, false)
+	if self.db.profile.adds then
+		self:Message(rest..L["msg_addDead"], "Positive", false, nil, false)
+	end
 	
-	if tonumber(rest) >= 10 and phase == "submerged" then
-		self:Sync(syncName.emerge)
+	if tonumber(rest) == 10 and phase == "submerged" then
+		self:Sync(syncName.emergeCast)
 	end
 end
 
@@ -703,6 +878,12 @@ function module:ElementalFireFade(player)
 end
 
 function module:OnFriendlyDeath(msg)
+	-- Majordomo turns friendly once beaten, so his death can come here
+	if msg == L["trigger_domoDeath"] then
+		self:IntroEnd()
+		return
+	end
+
 	local _, _, player = string.find(msg, "(.+) die")
 	if player then
 		if player == "You" then player = UnitName("player") end

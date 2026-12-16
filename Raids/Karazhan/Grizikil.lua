@@ -35,6 +35,12 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_engage = "Whats this? You're here for the orb?! ITS MINE, Grellkin, get them!",--CHAT_MSG_MONSTER_YELL
 	
 	msg_pullAll = "Pull --ALL-- imp packs before engaging Grizikil!",
+
+	bar_flamewaveCd = "Flamewave CD",
+	trigger_rainOfFireCast = "Grizikil begins to cast Grellkin Rain of Fire.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
+	bar_rainOfFireCast = "Rain of Fire cast",
+	bar_rainOfFireCd = "Rain of Fire CD",
+	msg_rainOfFireCast = "Rain of Fire incoming - watch your feet!",
 } end )
 
 
@@ -69,15 +75,27 @@ L:RegisterTranslations("zhCN", function() return {
 } end )
 local timer = {
 	flamewave = 9,
+	--OctoWoW: first Flamewave 30-32.5 sec into the fight whatever his health,
+		--the next one 27.3-30.4 after it started
+	flamewaveFirstCd = {30, 32.5},
+	flamewaveCd = {27, 30.5},
+	--Rain of Fire: 3 sec cast; first cast starts 14.3-15 in, then 11-15.5 apart
+	rainOfFireCast = 3,
+	rainOfFireFirstCd = 14.3,
+	rainOfFireCd = {11, 15.5},
 }
 local icon = {
 	rainOfFire = "spell_shadow_rainoffire",
 	flamewave = "spell_fire_incinerate",
 }
 local color = {
-	flamewave = "Red"
+	flamewave = "Red",
+	flamewaveCd = "Orange",
+	rainOfFireCast = "Yellow",
+	rainOfFireCd = "White",
 }
 local syncName = {
+	rainOfFire = "GrizikilRainOfFire"..module.revision,
 	flamewave = "GrizikilFlamewave"..module.revision,
 	flamewaveFade = "GrizikilFlamewaveFade"..module.revision,
 }
@@ -94,8 +112,11 @@ function module:OnEnable()
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage
 	
+	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event")--trigger_rainOfFireCast
+
 	self:ThrottleSync(5, syncName.flamewave)
 	self:ThrottleSync(5, syncName.flamewaveFade)
+	self:ThrottleSync(5, syncName.rainOfFire)
 end
 
 function module:OnSetup()
@@ -103,6 +124,12 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	if self.db.profile.flamewave then
+		self:IntervalBar(L["bar_flamewaveCd"], timer.flamewaveFirstCd[1], timer.flamewaveFirstCd[2], icon.flamewave, true, color.flamewaveCd)
+	end
+	if self.db.profile.rainoffire then
+		self:Bar(L["bar_rainOfFireCd"], timer.rainOfFireFirstCd, icon.rainOfFire, true, color.rainOfFireCd)
+	end
 end
 
 function module:OnDisengage()
@@ -120,6 +147,8 @@ function module:Event(msg)
 		self:Message(L["msg_rainOfFireYou"], "Important", false, nil, false)
 		self:Sound("Info")
 	
+	elseif msg == L["trigger_rainOfFireCast"] then
+		self:Sync(syncName.rainOfFire)
 	elseif msg == L["trigger_flamewave"] then
 		self:Sync(syncName.flamewave)
 	
@@ -135,10 +164,19 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Flamewave()
 	elseif sync == syncName.flamewaveFade and self.db.profile.flamewave then
 		self:FlamewaveFade()
+	elseif sync == syncName.rainOfFire and self.db.profile.rainoffire then
+		self:RainOfFireCast()
 	end
 end
 
+function module:RainOfFireCast()
+	self:Bar(L["bar_rainOfFireCast"], timer.rainOfFireCast, icon.rainOfFire, true, color.rainOfFireCast)
+	self:IntervalBar(L["bar_rainOfFireCd"], timer.rainOfFireCd[1], timer.rainOfFireCd[2], icon.rainOfFire, true, color.rainOfFireCd)
+	self:Message(L["msg_rainOfFireCast"], "Attention", false, nil, false)
+end
+
 function module:Flamewave()
+	self:IntervalBar(L["bar_flamewaveCd"], timer.flamewaveCd[1], timer.flamewaveCd[2], icon.flamewave, true, color.flamewaveCd)
 	self:Bar(L["bar_flamewave"], timer.flamewave, icon.flamewave, true, color.flamewave)
 	self:Message(L["msg_flamewave"], "Urgent", false, nil, false)
 	self:WarningSign(icon.flamewave, 1)

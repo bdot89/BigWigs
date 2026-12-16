@@ -294,6 +294,9 @@ function module:CheckForWipe()
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
+	-- overriding the prototype handler skipped the kill check (no victory)
+	BigWigs:CheckForBossDeath(msg, self)
+
 	if string.find(msg, L["trigger_wave2"]) then
 		self:Sync(syncName.wave2)
 	end

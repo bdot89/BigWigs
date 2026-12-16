@@ -183,5 +183,5 @@ function module:RetaliationDown()
 end
 
 function module:RetaliationHurt()
-	self:SendSay(L["retaliationHurtMessage"])
+	self:Say(L["retaliationHurtMessage"])
 end

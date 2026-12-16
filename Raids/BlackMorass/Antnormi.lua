@@ -81,7 +81,9 @@ L:RegisterTranslations("zhCN", function() return {
 } end )
 local timer = {
 	firstFearCd = 20,
-	fearCd = 20,--25sec between each fear emote
+	--OctoWoW: Cowering Roar lands 24-26 sec after the last one, so after the 5 sec fear
+		--the next emote (7 sec before the roar) is about 12.5 sec away
+	fearCd = 12.5,
 	fearCast = 7,
 	fearDuration = 5,
 	shadowShockCd = 10,

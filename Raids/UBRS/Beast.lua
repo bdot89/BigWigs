@@ -35,7 +35,8 @@ L:RegisterTranslations("zhCN", function() return {
     bar_fearCd = "恐惧冷却",
 } end )
 local timer = {
-	fearCd = 10,
+	firstFear = 9.5, -- logs: first Terrifying Roar 7.5-9.9 s after pull
+	fearCd = {11,13.1}, -- after the 5 s fear; logs: Roar every 16.0-18.1 s (median 17.7)
 	fearDuration = 5,
 }
 
@@ -65,6 +66,9 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	if self.db.profile.fear then
+		self:Bar(L["bar_fearCd"], timer.firstFear, icon.fear, true, color.fearCd)
+	end
 end
 
 function module:OnDisengage()
@@ -83,6 +87,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Fear()
+	self:RemoveBar(L["bar_fearCd"])
 	self:Bar(L["bar_fearDuration"], timer.fearDuration, icon.fear, true, color.fearDuration)
-	self:DelayedBar(timer.fearDuration, L["bar_fearCd"], timer.fearCd, icon.fear, true, color.fearCd)
+	self:DelayedIntervalBar(timer.fearDuration, L["bar_fearCd"], timer.fearCd[1], timer.fearCd[2], icon.fear, true, color.fearCd)
 end

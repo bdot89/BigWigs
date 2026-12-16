@@ -329,11 +329,11 @@ function module:OnEngage()
 		self:DelayedSound(timer.manaBurnCd - 3, "RunAway")
 	end
 	
-	if self.db.profile.voidBolt then
-		self:IntervalBar(L["bar_voidBoltCd"], timer.voidBoltCast + timer.voidBoltCd[1], timer.voidBoltCast + timer.voidBoltCd[2], icon.voidBolt, true, color.voidBoltCd)
+	if self.db.profile.voidbolt then
+		self:IntervalBar(L["bar_voidBoltCd"], timer.voidBoltCast + timer.voidBoltCd[1], timer.voidBoltCast + timer.voidBoltCd[2], icon.voidBoltCd, true, color.voidBoltCd)
 	end
 	
-	if self.db.profile.piercingShadow then
+	if self.db.profile.piercingshadow then
 		self:Bar(L["bar_piercingShadowCd"], piercingShadowCd + timer.piercingShadowCast, icon.piercingShadow, true, color.piercingShadowCd)
 	end
 	

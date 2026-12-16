@@ -1,5 +1,6 @@
 
 local module, L = BigWigs:ModuleDeclaration("Solnius", "Emerald Sanctum")
+local isImmune -- was an accidental global
 
 module.revision = 30029
 module.enabletrigger = module.translatedName
@@ -224,6 +225,9 @@ function module:UNIT_HEALTH(arg1)
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
+	-- overriding the prototype handler skipped the kill check (no victory)
+	BigWigs:CheckForBossDeath(msg, self)
+
 	if msg == string.format(UNITDIESOTHER, "Erennius") and bwSolniusHardMode == true then
 		--[[
 		self:RemoveBar(L["bar_wailOfErenniusCast"])

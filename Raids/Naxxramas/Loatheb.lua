@@ -1,5 +1,6 @@
 
 local module, L = BigWigs:ModuleDeclaration("Loatheb", "Naxxramas")
+local buffName -- was an accidental global
 
 module.revision = 30028
 module.enabletrigger = module.translatedName

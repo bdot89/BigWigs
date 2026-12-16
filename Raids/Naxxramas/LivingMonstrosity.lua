@@ -58,7 +58,12 @@ local syncName = {
 
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", "Event")--totem up
-	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH", "Event")--totem dead
+	-- totem deaths arrive via OnEnemyDeath: Core's SetupModule re-registers
+	-- CHAT_MSG_COMBAT_HOSTILE_DEATH after OnEnable, replacing a handler set here
+end
+
+function module:OnEnemyDeath(msg)
+	self:Event(msg)
 end
 
 function module:OnSetup()

@@ -46,6 +46,8 @@ local timer = {
 	panicCd = 30,
 	panicSoon = 5,
 	
+	--OctoWoW, Chronicle 10 kills (2026-12): first Frenzy 14.4-15.0, then 15.4-20.0 apart
+	frenzyFirstCd = {14,15.5},
 	frenzyCd = {15,20},
 	frenzyDur = 8,
 }
@@ -121,7 +123,7 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.frenzy then
-		self:IntervalBar(L["bar_frenzyCd"], timer.frenzyCd[1], timer.frenzyCd[2], icon.frenzy, true, color.frenzyCd)
+		self:IntervalBar(L["bar_frenzyCd"], timer.frenzyFirstCd[1], timer.frenzyFirstCd[2], icon.frenzy, true, color.frenzyCd)
 	end
 end
 

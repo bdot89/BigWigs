@@ -395,7 +395,7 @@ function CandyBar:SetGradient(name, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 	end
 	if c7 then
 		gtable[7] = {}
-		_, gtable[7][1], gtable[3][2], gtable[7][3] = paint:GetRGBPercent(c7)
+		_, gtable[7][1], gtable[7][2], gtable[7][3] = paint:GetRGBPercent(c7)
 	end
 	if c8 then
 		gtable[8] = {}

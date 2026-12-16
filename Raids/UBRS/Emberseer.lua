@@ -48,6 +48,7 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_bossDead = "Pyroguard Emberseer dies.",--CHAT_MSG_COMBAT_HOSTILE_DEATH
 } end )
 local timer = {
+	firstFirenova = 6, -- logs: first Fire Nova 5.5-6.0 s after Emberseer's pull
 	firenova = 6,
 }
 local icon = {
@@ -97,6 +98,11 @@ end
 function module:CHAT_MSG_MONSTER_SAY(msg)
 	if msg == L["trigger_engage"] then
 		module:SendEngageSync()
+		-- first Fire Nova bar here, not in OnEngage: the Incarcerator adds are enable triggers too,
+		-- so OnEngage can already have run at the add pull, long before Emberseer is freed
+		if self.db.profile.firenova then
+			self:Bar(L["bar_firenova"], timer.firstFirenova, icon.firenova, true, color.firenova)
+		end
 	end
 end
 

@@ -69,6 +69,7 @@ local timer = {
 	wingBuffetCd = 29, --30sec - 1sec cast
 	wingBuffetCast = 1,
 	
+	shadowFlameFirstMin = 13, -- logs: 15.8-15.9 s after the pull, our engage can come later
 	shadowFlameFirstCd = 16,
 	shadowFlameCd = 14, --16 - 2sec cast
 	shadowFlameCast = 2,
@@ -153,7 +154,7 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.shadowflame then
-		self:Bar(L["bar_shadowFlameCd"], timer.shadowFlameFirstCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:IntervalBar(L["bar_shadowFlameCd"], timer.shadowFlameFirstMin, timer.shadowFlameFirstCd, icon.shadowFlame, true, color.shadowFlameCd)
 	end
 	
 	if self.db.profile.frenzy then

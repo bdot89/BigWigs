@@ -156,6 +156,10 @@ local syncName = {
 	deathCoil = "TimeLordEpochronosDeathCoil" .. module.revision,
 	deathCoilFade = "TimeLordEpochronosDeathCoilFade" .. module.revision,
 }
+--OctoWoW: Sand Breath lands exactly 2 sec after the boss's own Banish fades, so the cast starts at the fade.
+	--A player Banish (5 sec) can land right before his own; its fade brings no breath.
+local banishStart = nil
+local banishMinForBreath = 8
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
@@ -175,8 +179,8 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage
 
 	self:ThrottleSync(5, syncName.sandBreath)
-	self:ThrottleSync(5, syncName.banish)
-	self:ThrottleSync(5, syncName.banishFade)
+	self:ThrottleSync(1.5, syncName.banish)--the boss's own Banish can land 5 s after a player's
+	self:ThrottleSync(1.5, syncName.banishFade)
 	self:ThrottleSync(5, syncName.dndCast)
 	self:ThrottleSync(3, syncName.devouringPlague)
 	self:ThrottleSync(3, syncName.devouringPlagueFade)
@@ -189,6 +193,7 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	banishStart = nil
 end
 
 function module:OnDisengage()
@@ -251,10 +256,24 @@ end
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.sandBreath and self.db.profile.sandbreath then
 		self:SandBreath()
-	elseif sync == syncName.banish and self.db.profile.banish then
-		self:Banish()
-	elseif sync == syncName.banishFade and self.db.profile.banish then
-		self:BanishFade()
+	elseif sync == syncName.banish then
+		banishStart = GetTime()
+		if self.db.profile.banish then
+			self:Banish()
+		end
+	elseif sync == syncName.banishFade then
+		-- a fade under 8 s after the latest Banish is a short player Banish ending while the
+		-- boss's own 30 s Banish runs on: keep its bar and don't start a breath
+		if banishStart and GetTime() - banishStart < banishMinForBreath then
+			return
+		end
+		if self.db.profile.banish then
+			self:BanishFade()
+		end
+		if self.db.profile.sandbreath and banishStart then
+			banishStart = nil
+			self:SandBreath()
+		end
 	elseif sync == syncName.dndCast and self.db.profile.dnd then
 		self:DndCast()
 	elseif sync == syncName.devouringPlague and rest and self.db.profile.devouringplague then

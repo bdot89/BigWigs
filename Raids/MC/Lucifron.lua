@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Lucifron", "Molten Core")
 
 module.revision = 30085
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"curse", "doom", "mc", -1, "shock", -1, "adds", "bosskill"}
+module.toggleoptions = {"curse", "doom", "mc", "mcdamage", -1, "shock", -1, "adds", "enrage", "bosskill"}
 module.wipemobs = {"Flamewaker Protector"}
 
 L:RegisterTranslations("enUS", function() return {
@@ -21,6 +21,12 @@ L:RegisterTranslations("enUS", function() return {
 	mc_name = "Dominate Mind Alert",
 	mc_desc = "Warn for Dominate Mind.",
 
+	mcdamage_cmd = "mcdamage",
+	mcdamage_name = "Hitting Mind Controlled Player Alert",
+	mcdamage_desc = "Warn you when your damage lands on a mind-controlled raid member",
+	msg_mcDamage = "STOP - you are hitting %s (mind controlled)!",
+	sign_mcDamage = "STOP DPS",
+
 	shock_cmd = "shock",
 	shock_name = "Shadow Shock Alert",
 	shock_desc  = "Warn for Shadow Shock",
@@ -29,6 +35,15 @@ L:RegisterTranslations("enUS", function() return {
 	adds_name = "Add Dies Alert",
 	adds_desc = "Warn for Adds Deaths",
 
+	enrage_cmd = "enrage",
+	enrage_name = "Protector Enrage Alert",
+	enrage_desc = "Warn when the remaining Flamewaker Protectors enrage (Lucifron at 20% health)",
+
+	--OctoWoW: with Lucifron at 20% the Protectors still alive gain Enrage (spell 44057):
+		--+25% damage done, -40% damage taken, no duration
+	trigger_addEnrage = "Flamewaker Protector gains Enrage.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+	msg_addEnrageSoon = "Lucifron near 20% - Protectors still alive will Enrage!",
+	msg_addEnrage = "Protectors Enraged - Damage +25%, Damage Taken -40%",
 
 	trigger_curse = "afflicted by Lucifron's Curse.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_curse2 = "Lucifron's Curse was resisted", --CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
@@ -56,7 +71,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_mcCast = "Casting MC!",
 	msg_mcCast = "Casting MC - Interrupt!",
 	
-	msg_addDead = "/2 Flamewaker Protectors Dead",
+	msg_addDead = "/4 Flamewaker Protectors Dead", --OctoWoW: four Protectors, not two
 
 	trigger_deadYou = "You die.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
 	trigger_deadOther = "(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
@@ -69,12 +84,15 @@ local timer = {
 	impendingDoomCd = 10,
 	impendingDoomDur = 10,
 	
-	mcCd = 8,
+	--OctoWoW, Chronicle 10 kills (2026-12): first Dominate Mind lands 10.7-13.1, later ones are
+		--irregular (10-25 sec apart), so only the first gets a bar
+	mcFirstCd = {10.5,13},
 	mcCast = 2,
 	mc = 15,
-	
-	shadowShockFirstCd = {5,10}, --6
-	shadowShockCd = {5.5,6.5}, -- MC Chronicle logs (Nov 2026, 35 casts): always 5.9-6.1 s apart; was {10,20}
+
+	--OctoWoW: first at 4.9-6, then every 6 sec
+	shadowShockFirstCd = {4.9,6},
+	shadowShockCd = 6,
 }
 local icon = {
 	curse = "Spell_Shadow_BlackPlague",
@@ -105,9 +123,14 @@ local syncName = {
 	shock = "LucifronShock"..module.revision,
 	
 	addDead = "LucifronAddDead"..module.revision,
+
+	addEnrageSoon = "LucifronAddEnrageSoon"..module.revision,
+	addEnrage = "LucifronAddEnrage"..module.revision,
 }
 
 local addDead = 0
+local addsTotal = 4
+local enrageSoon = nil
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
@@ -117,6 +140,8 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_curse, trigger_doom, trigger_mcOther
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE", "Event") --trigger_mcOther
+	self:RegisterEvent("CHAT_MSG_COMBAT_SELF_HITS", "McDamage") --hitting a mind-controlled player
+	self:RegisterEvent("CHAT_MSG_SPELL_SELF_DAMAGE", "McDamage")
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_mcFade
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_mcFade
@@ -126,7 +151,9 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_curse2, trigger_doom2, trigger_shadowShock
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_curse2, trigger_doom2, trigger_shadowShock, trigger_mcCast
 	
-	self:RegisterEvent("CHAT_MSG_COMBAT_FRIENDLY_DEATH", "Event") --trigger_deadYou, trigger_deadOther
+	-- CHAT_MSG_COMBAT_FRIENDLY_DEATH (trigger_deadYou, trigger_deadOther) arrives via
+	-- OnFriendlyDeath: Core's SetupModule re-registers that event after OnEnable,
+	-- which replaced a handler registered here
 	
 	
 	self:ThrottleSync(5, syncName.curse)
@@ -136,8 +163,13 @@ function module:OnEnable()
 	self:ThrottleSync(1, syncName.mcCast)
 	self:ThrottleSync(0.1, syncName.mcFade)
 	
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_addEnrage
+	self:RegisterEvent("UNIT_HEALTH") --addEnrageSoon
+
 	self:ThrottleSync(5, syncName.shock)
 	self:ThrottleSync(0.5, syncName.addDead)
+	self:ThrottleSync(30, syncName.addEnrageSoon)
+	self:ThrottleSync(30, syncName.addEnrage)
 end
 
 function module:OnSetup()
@@ -148,7 +180,9 @@ end
 
 function module:OnEngage()
 	addDead = 0
-	
+	self:McDamageReset()
+	enrageSoon = nil
+
 	if self.db.profile.curse then
 		self:Bar(L["bar_curseCd"], timer.curseFirstCd, icon.curse, true, color.curse)
 	end
@@ -158,7 +192,7 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.mc then
-		self:Bar(L["bar_mcCd"], timer.mcCd, icon.mc, true, color.mcCd)
+		self:IntervalBar(L["bar_mcCd"], timer.mcFirstCd[1], timer.mcFirstCd[2], icon.mc, true, color.mcCd)
 	end
 	
 	if self.db.profile.shock then
@@ -174,7 +208,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 
 	if (msg == string.format(UNITDIESOTHER, "Flamewaker Protector")) then
 		addDead = addDead + 1
-		if addDead <= 2 then
+		if addDead <= addsTotal then
 			self:Sync(syncName.addDead .. " " .. addDead)
 		end
 	
@@ -186,8 +220,77 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	end
 end
 
+function module:OnFriendlyDeath(msg)
+	self:Event(msg)
+end
+
+function module:UNIT_HEALTH(msg)
+	if enrageSoon or UnitName(msg) ~= module.translatedName then return end
+
+	local healthMax = UnitHealthMax(msg)
+	if not healthMax or healthMax == 0 then return end
+
+	local healthPct = UnitHealth(msg) * 100 / healthMax
+	if healthPct > 20 and healthPct <= 26 then
+		enrageSoon = true
+		--nothing left to enrage once all four Protectors are dead
+		if addDead < addsTotal then
+			self:Sync(syncName.addEnrageSoon)
+		end
+	end
+end
+
+-- Hitting a mind-controlled raid member: tell the player doing it to stop.
+local mcNames = {} -- name -> GetTime() when the mind control runs out
+local lastMcDamage = 0
+local mcVictimPatterns = {
+	"^You hit (.+) for ",
+	"^You crit (.+) for ",
+	"^Your .+ hits (.+) for ",
+	"^Your .+ crits (.+) for ",
+	"^(.+) suffers .+ from your ",
+}
+
+function module:McDamageReset()
+	for name in pairs(mcNames) do
+		mcNames[name] = nil
+	end
+	lastMcDamage = 0
+end
+
+function module:McDamage(msg)
+	if not self.db.profile.mcdamage then return end
+	-- an attackable raid member is a charmed one, so the target check also catches a
+	-- mind control whose chat line was missed
+	local targetInRaid = UnitInRaid("target") and UnitCanAttack("player", "target")
+	if not targetInRaid and not next(mcNames) then return end
+
+	local name
+	for i = 1, table.getn(mcVictimPatterns) do
+		_, _, name = string.find(msg, mcVictimPatterns[i])
+		if name then break end
+	end
+	if not name then return end
+
+	local now = GetTime()
+	local ends = mcNames[name]
+	if not (ends and now < ends) and not (targetInRaid and UnitName("target") == name) then return end
+	if now - lastMcDamage < 3 then return end
+	lastMcDamage = now
+
+	self:Message(string.format(L["msg_mcDamage"], name), "Personal", true, nil, false)
+	self:WarningSign(icon.mc, 2, true, L["sign_mcDamage"])
+	self:Sound("Beware")
+end
+
 function module:Event(msg)
-	if string.find(msg, L["trigger_curse"]) or string.find(msg, L["trigger_curse2"]) then
+	if string.find(msg, " from your ", 1, true) then
+		self:McDamage(msg) -- your DoT ticking on a mind-controlled player
+	end
+	if msg == L["trigger_addEnrage"] then
+		self:Sync(syncName.addEnrage)
+
+	elseif string.find(msg, L["trigger_curse"]) or string.find(msg, L["trigger_curse2"]) then
 		self:Sync(syncName.curse)
 	
 	elseif string.find(msg, L["trigger_doom"]) or string.find(msg, L["trigger_doom2"]) then
@@ -228,6 +331,12 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
+	if rest and sync == syncName.mc then
+		mcNames[rest] = GetTime() + timer.mc + 1
+	elseif rest and sync == syncName.mcFade then
+		mcNames[rest] = nil
+	end
+
 	if sync == syncName.curse and self.db.profile.curse then
 		self:Curse()
 	
@@ -246,6 +355,11 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		
 	elseif sync == syncName.addDead and rest and self.db.profile.adds then
 		self:AddDead(rest)
+
+	elseif sync == syncName.addEnrageSoon and self.db.profile.enrage then
+		self:AddEnrageSoon()
+	elseif sync == syncName.addEnrage and self.db.profile.enrage then
+		self:AddEnrage()
 	end
 end
 
@@ -318,9 +432,20 @@ function module:McFade(rest)
 end
 
 function module:ShadowShock()
-	self:IntervalBar(L["bar_shadowShockCd"], timer.shadowShockCd[1], timer.shadowShockCd[2], icon.shadowShock, true, color.shadowShockCd)
+	self:Bar(L["bar_shadowShockCd"], timer.shadowShockCd, icon.shadowShock, true, color.shadowShockCd)
 end
 
 function module:AddDead(rest)
 	self:Message(rest..L["msg_addDead"], "Positive", false, nil, false)
+end
+
+function module:AddEnrageSoon()
+	enrageSoon = true
+	self:Message(L["msg_addEnrageSoon"], "Attention", false, nil, false)
+end
+
+function module:AddEnrage()
+	enrageSoon = true
+	self:Message(L["msg_addEnrage"], "Urgent", false, nil, false)
+	self:Sound("Beware")
 end

@@ -37,6 +37,11 @@ L:RegisterTranslations("enUS", function() return {
 	msg_remove = "Antimagic Pulse Removed your ",
 	
 	msg_addDead = "/8 Firesworn Dead",
+	--OctoWoW: Garr starts with 8 stacks of Firesworn Fortification (spell 44062, -5% damage
+		--taken each) and loses one per Firesworn that dies
+		--each death also gives Garr a stack of Enrage (spell 19516): +9% melee attack speed
+	msg_fortification = " - Garr: -%d%% dmg taken, +%d%% atk speed",
+	msg_fortificationGone = " - Garr: +%d%% atk speed",
 	
 	--not tracking the afflicted since many mobs do immolate, may cause conflict
 		--instead only showing the message once to remind dispels on Garr
@@ -160,7 +165,17 @@ function module:Remove(rest)
 end
 
 function module:AddDead(rest)
-	self:Message(rest..L["msg_addDead"], "Positive", false, nil, false)
+	local text = rest..L["msg_addDead"]
+	local dead = tonumber(rest)
+	--only while Garr lives; the leftover Firesworn deaths after him say nothing about it
+	if dead and fightningGarr == true then
+		if dead >= 8 then
+			text = text..string.format(L["msg_fortificationGone"], dead * 9)
+		else
+			text = text..string.format(L["msg_fortification"], (8 - dead) * 5, dead * 9)
+		end
+	end
+	self:Message(text, "Positive", false, nil, false)
 end
 
 function module:Immolate()

@@ -1,4 +1,5 @@
 local module, L = BigWigs:ModuleDeclaration("C'Thun", "Ahn'Qiraj")
+local cthunmap -- was an accidental global
 
 module.revision = 30080
 module.enabletrigger = { "Eye of C'Thun", "C'Thun" }
