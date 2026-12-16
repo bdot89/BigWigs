@@ -24,7 +24,6 @@ L:RegisterTranslations("enUS", function() return {
 	msg_adds = "Mana Fiends spawned! Moam Paralyzed for 90 seconds!",
 	
 	trigger_energyzeFade = "Energize fades from Moam.",
-	trigger_energyzeFade2 = "bristles with energy",
 	bar_paralyse = "Paralyze",
 	msg_energizeFadeSoon = "Moam unparalyzed in %s seconds!",
 	msg_energizeFade = "Moam unparalyzed! 90 seconds until Mana Fiends!",
@@ -53,7 +52,6 @@ L:RegisterTranslations("zhCN", function() return {
     msg_adds = "法力恶魔已出现！莫阿姆麻痹 90 秒！",
 	
 	trigger_energyzeFade = "充能效果从莫阿姆身上消失",
-	trigger_energyzeFade2 = "充满了能量！",
     bar_paralyse = "麻痹",
     msg_energizeFadeSoon = "莫阿姆在 %s 秒后解除麻痹！",
     msg_energizeFade = "莫阿姆解除麻痹！90 秒后出现法力恶魔！",
@@ -115,9 +113,19 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 
+local countdownSteps = { 60, 30, 15, 5 }
+
+-- drops the countdown messages still pending from the previous phase
+function module:CancelCountdown(text)
+	for i = 1, table.getn(countdownSteps) do
+		self:CancelDelayedMessage(format(L[text], countdownSteps[i]))
+	end
+end
+
 function module:Paralyze()
 	self:RemoveBar(L["bar_paralyse"])
 	self:RemoveBar(L["bar_adds"])
+	self:CancelCountdown("msg_incoming")
 	
 	if self.db.profile.adds then
 		self:Message(L["msg_adds"], "Important")
@@ -135,6 +143,7 @@ end
 function module:Unparalyze()
 	self:RemoveBar(L["bar_paralyse"])
 	self:RemoveBar(L["bar_adds"])
+	self:CancelCountdown("msg_energizeFadeSoon")
 	
 	if firstunparalyze then
 		firstunparalyze = false

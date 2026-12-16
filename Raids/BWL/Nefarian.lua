@@ -808,7 +808,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.drakonidColor and rest and self.db.profile.drakonidcolor then
 		self:DrakonidColor(rest)
 
-	elseif sync == syncName.landingParty then
+	elseif sync == syncName.landingParty and self.db.profile.landingparty then
 		self:LandingWarn()
 
 --Phase 2

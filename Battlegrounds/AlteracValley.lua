@@ -2,7 +2,7 @@ local module, L = BigWigs:ModuleDeclaration("Alterac Valley", "Alterac Valley")
 
 module.revision = 30094
 module.enabletrigger = {}
-module.toggleoptions = {"towers", "gy", "mine", "rez", "start", "captain", "korrak", "gameend", "lord", "boss"}
+module.toggleoptions = {"towers", "gy", "mine", "start", "captain", "korrak", "gameend", "boss"}
 
 L:RegisterTranslations("enUS", function()
 	return {
@@ -20,9 +20,6 @@ L:RegisterTranslations("enUS", function()
 	mine_name = "Mine Alerts",
 	mine_desc = "Warn for Mines.",
 	
-	rez_cmd = "rez",
-	rez_name = "Resurrection Timer",
-	rez_desc = "Timer for Spirit Resurrection.",
 	
 	start_cmd = "start",
 	start_name = "Game Start Timer",
@@ -40,9 +37,6 @@ L:RegisterTranslations("enUS", function()
 	gameend_name = "Game End (too few players) Alerts",
 	gameend_desc = "Timer for Game's End due to too few players.",
 	
-	lord_cmd = "lord",
-	lord_name = "Lords (Ivus and Lokholar) Alerts",
-	lord_desc = "Warn for Ivus the Forest Lord and Lokholar the Icelord Summons.",
 	
 	boss_cmd = "boss",
 	boss_name = "Bosses HP Alerts",
@@ -62,7 +56,7 @@ L:RegisterTranslations("enUS", function()
 	trigger_mine = "The (.+) has taken the (.+)! Its supplies will now be used for reinforcements!", --CHAT_MSG_MONSTER_YELL
 	
 	msg_DrekHp = "Drek'Thar HP: ",
-	msg_VannHp = "Vandarr HP: ",
+	msg_VannHp = "Vanndar HP: ",
 	
 	msg_galvDead = "Captain Galvangar Died",
 	msg_balindaDead = "Captain Balinda Stonehearth Died",
@@ -188,7 +182,7 @@ end
 function module:CHAT_MSG_MONSTER_YELL(msg)
     if string.find(msg, L["trigger_gyUnderAttack"]) then
 		local _, _, gy, faction = string.find(msg, L["trigger_gyUnderAttack"])
-		if gy and faction then
+		if gy and faction and self.db.profile.gy then
 			
 			self:RemoveBar(gy)
 			
@@ -201,7 +195,7 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	
 	elseif string.find(msg, L["trigger_towerUnderAttack"]) then
 		local _, _, tower, faction = string.find(msg, L["trigger_towerUnderAttack"])
-		if tower and faction then
+		if tower and faction and self.db.profile.towers then
 			
 			self:RemoveBar(tower)
 			
@@ -220,7 +214,7 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 		
 	elseif string.find(msg, L["trigger_mine"]) then
 		local _, _, faction, mine = string.find(msg, L["trigger_mine"])
-		if mine and faction then
+		if mine and faction and self.db.profile.mine then
 			
 			self:RemoveBar(mine)
 			

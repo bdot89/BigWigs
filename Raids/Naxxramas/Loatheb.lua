@@ -375,9 +375,9 @@ end
 function module:Event( msg )
 	if string.find(msg, L["doomtrigger"]) then
 		self:Sync(syncName.doom .. " " .. tostring(numDoom + 1))
-	elseif msg == L["trigger_corruptedMind"] then
+	elseif msg == L["trigger_corruptedMind"] and self.db.profile.corruptedmind then
 		self:Bar(L["bar_corruptedMind"], timer.corruptedMind, icon.corruptedMind, true, color.corruptedMind)
-	elseif msg == L["trigger_corruptedMindFade"] then
+	elseif msg == L["trigger_corruptedMindFade"] and self.db.profile.corruptedmind then
 		self:RemoveBar(L["bar_corruptedMind"])
 		self:WarningSign(icon.corruptedMind, 0.7)
 	end

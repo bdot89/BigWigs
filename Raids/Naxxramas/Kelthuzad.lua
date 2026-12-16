@@ -655,6 +655,9 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
+	-- the speed-rod yell comes before the pull: keep it for this pull only
+	speedRod = false
+
 	if self.db.profile.proximity then
 		self:RemoveProximity()
 	end
@@ -1047,78 +1050,55 @@ function module:Mc(rest)
 		self:Sync(syncName.mcYell)
 	end
 
+	-- one slot per player: every addon user who sees the affliction syncs it
+	if rest == mc1 or rest == mc2 or rest == mc3 or rest == mc4 then
+		return
+	end
+
+	local slot = nil
+	if mc1 == nil then
+		mc1 = rest
+		slot = 1
+	elseif mc2 == nil then
+		mc2 = rest
+		slot = 2
+	elseif mc3 == nil then
+		mc3 = rest
+		slot = 3
+	elseif mc4 == nil then
+		mc4 = rest
+		slot = 4
+	end
+	if not slot then
+		return
+	end
+
 	if self.db.profile.mcbars then
-		if mc1 == nil then
-			mc1 = rest
-			self:Bar(rest .. L["bar_mcAfflic"] .. " >Click Me<", timer.mcAfflic, icon.mc, true, color.mc)
-			self:SetCandyBarOnClick("BigWigsBar " .. rest .. L["bar_mcAfflic"] .. " >Click Me<", function(name, button, extra)
-				TargetByName(extra, true)
-			end, rest)
-			if (IsRaidLeader() or IsRaidOfficer()) and self.db.profile.mcicon then
-				for i = 1, GetNumRaidMembers() do
-					if UnitName("raid" .. i) == rest then
-						SetRaidTargetIcon("raid" .. i, 1)
-					end
-				end
-			end
-		elseif mc2 == nil then
-			mc2 = rest
-			self:Bar(rest .. L["bar_mcAfflic"] .. " >Click Me<", timer.mcAfflic, icon.mc, true, color.mc)
-			self:SetCandyBarOnClick("BigWigsBar " .. rest .. L["bar_mcAfflic"] .. " >Click Me<", function(name, button, extra)
-				TargetByName(extra, true)
-			end, rest)
-			if (IsRaidLeader() or IsRaidOfficer()) and self.db.profile.mcicon then
-				for i = 1, GetNumRaidMembers() do
-					if UnitName("raid" .. i) == rest then
-						SetRaidTargetIcon("raid" .. i, 2)
-					end
-				end
-			end
-		elseif mc3 == nil then
-			mc3 = rest
-			self:Bar(rest .. L["bar_mcAfflic"] .. " >Click Me<", timer.mcAfflic, icon.mc, true, color.mc)
-			self:SetCandyBarOnClick("BigWigsBar " .. rest .. L["bar_mcAfflic"] .. " >Click Me<", function(name, button, extra)
-				TargetByName(extra, true)
-			end, rest)
-			if (IsRaidLeader() or IsRaidOfficer()) and self.db.profile.mcicon then
-				for i = 1, GetNumRaidMembers() do
-					if UnitName("raid" .. i) == rest then
-						SetRaidTargetIcon("raid" .. i, 3)
-					end
-				end
-			end
-		elseif mc4 == nil then
-			mc4 = rest
-			self:Bar(rest .. L["bar_mcAfflic"] .. " >Click Me<", timer.mcAfflic, icon.mc, true, color.mc)
-			self:SetCandyBarOnClick("BigWigsBar " .. rest .. L["bar_mcAfflic"] .. " >Click Me<", function(name, button, extra)
-				TargetByName(extra, true)
-			end, rest)
-			if (IsRaidLeader() or IsRaidOfficer()) and self.db.profile.mcicon then
-				for i = 1, GetNumRaidMembers() do
-					if UnitName("raid" .. i) == rest then
-						SetRaidTargetIcon("raid" .. i, 4)
-					end
-				end
-			end
-		end
+		self:Bar(rest .. L["bar_mcAfflic"] .. " >Click Me<", timer.mcAfflic, icon.mc, true, color.mc)
+		self:SetCandyBarOnClick("BigWigsBar " .. rest .. L["bar_mcAfflic"] .. " >Click Me<", function(name, button, extra)
+			TargetByName(extra, true)
+		end, rest)
+	end
+
+	if self.db.profile.mcicon then
+		self:SetRaidTargetForPlayer(rest, slot)
 	end
 end
 
 function module:McFade(rest)
 	self:RemoveBar(rest .. L["bar_mcAfflic"] .. " >Click Me<")
 
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i = 1, GetNumRaidMembers() do
-			if UnitName("raid" .. i) == rest then
-				SetRaidTargetIcon("raid" .. i, 0)
-			end
-		end
-	end
+	-- (also called on every death: only a mark this module put is given back)
+	self:RestorePreviousRaidTargetForPlayer(rest)
 
-	if mc1 ~= nil and mc2 ~= nil and mc3 ~= nil and mc4 ~= nil then
+	-- free this player's slot
+	if mc1 == rest then
 		mc1 = nil
+	elseif mc2 == rest then
 		mc2 = nil
+	elseif mc3 == rest then
 		mc3 = nil
+	elseif mc4 == rest then
 		mc4 = nil
 	end
 end
@@ -1158,12 +1138,8 @@ function module:Detonate(rest)
 		SendChatMessage("Detonate on " .. UnitName("Player") .. "!", "YELL")
 	end
 
-	if (IsRaidLeader() or IsRaidOfficer()) and self.db.profile.detonateicon then
-		for i = 1, GetNumRaidMembers() do
-			if UnitName("raid" .. i) == rest then
-				SetRaidTarget("raid" .. i, 8)
-			end
-		end
+	if self.db.profile.detonateicon then
+		self:SetRaidTargetForPlayer(rest, 8)
 	end
 
 	if (UnitClass("Player") ~= "Warrior" and UnitClass("Player") ~= "Rogue") and self.db.profile.detonate then
@@ -1176,13 +1152,7 @@ end
 function module:DetonateFade(rest)
 	self:RemoveBar(rest .. L["bar_detonateAfflic"])
 
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i = 1, GetNumRaidMembers() do
-			if UnitName("raid" .. i) == rest then
-				SetRaidTarget("raid" .. i, 0)
-			end
-		end
-	end
+	self:RestorePreviousRaidTargetForPlayer(rest)
 end
 
 function module:Frostbolt()

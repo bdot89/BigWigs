@@ -294,7 +294,15 @@ function module:DeadenFade()
 	
 	deadenEndTime = GetTime()
 	
-	self:IntervalBar(L["bar_deadenCd"], timer.deadenCd[1] - (deadenEndTime - deadenStartTime), timer.deadenCd[2] - (deadenEndTime - deadenStartTime), icon.deaden, true, color.deadenCd)
+	-- the cooldown runs from the cast: if the buff lasted longer, only the rest of the window is left
+	local deadenUp = deadenEndTime - deadenStartTime
+	local cdMin = timer.deadenCd[1] - deadenUp
+	local cdMax = timer.deadenCd[2] - deadenUp
+	if cdMin > 0 then
+		self:IntervalBar(L["bar_deadenCd"], cdMin, cdMax, icon.deaden, true, color.deadenCd)
+	elseif cdMax > 0 then
+		self:Bar(L["bar_deadenCd"], cdMax, icon.deaden, true, color.deadenCd)
+	end
 end
 
 function module:EnableCheckBlink()
@@ -312,8 +320,8 @@ function module:CheckBlink()
 		else 
 			for i=1,GetNumRaidMembers() do
 				if UnitName("raid"..i.."Target") == "Shazzrah" then
-					if UnitName("TargetTarget") ~= nil then
-						shazzTarget = UnitName("TargetTarget")
+					if UnitName("raid"..i.."TargetTarget") ~= nil then
+						shazzTarget = UnitName("raid"..i.."TargetTarget")
 						break
 					end
 				end

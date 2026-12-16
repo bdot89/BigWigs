@@ -202,7 +202,7 @@ end
 -- end
 
 function module:OnEngage()
-	if not has_superwow and self.db.profile.frigid_mana_breath then
+	if not has_superwow and (self.db.profile.frigid_mana_breath or self.db.profile.draconic_thrash) then
 		-- start checking for drake changing targets
 		self:ScheduleRepeatingEvent("bwdraketargetcheck", self.CheckDrakeTarget, 0.2, self)
 		-- don't run forever if this isn't a drake pack

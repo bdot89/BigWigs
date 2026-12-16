@@ -268,8 +268,8 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.polarity)
 	self:ThrottleSync(2, syncName.checkAuras)
 
-	self:ThrottleSync(0.5, syncName.feuganTankThreat)
-	self:ThrottleSync(0.5, syncName.stalaggTankThreat)
+	self:ThrottleSync(0.5, syncName.feuganTankThreat, true) -- the threat value changes all the time
+	self:ThrottleSync(0.5, syncName.stalaggTankThreat, true)
 
 	self.checkAuras = true
 
@@ -430,7 +430,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 		stalaggDead = true
 	end
 
-	if feugenDead == true and feugenDead == true then
+	if feugenDead == true and stalaggDead == true then
 		self:Sync(syncName.phase2)
 	end
 end
@@ -438,12 +438,12 @@ end
 function module:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L["trigger_feugenDeadYell"] then
 		feugenDead = true
-		if feugenDead == true and feugenDead == true then
+		if feugenDead == true and stalaggDead == true then
 			self:Sync(syncName.phase2)
 		end
 	elseif msg == L["trigger_stalaggDeadYell"] then
 		stalaggDead = true
-		if feugenDead == true and feugenDead == true then
+		if feugenDead == true and stalaggDead == true then
 			self:Sync(syncName.phase2)
 		end
 	elseif msg == L["trigger_polarityShiftAfflic"] then
@@ -506,7 +506,9 @@ function module:Event(msg)
 		self:Sync(syncName.powerSurge)
 
 	elseif string.find(msg, L["trigger_manaBurn"]) or string.find(msg, L["trigger_manaBurn2"]) then
-		self:ManaBurn()
+		if self.db.profile.manaburn then
+			self:ManaBurn()
+		end
 
 	elseif string.find(msg, L["trigger_enrage"]) then
 		self:Sync(syncName.enrage)
@@ -533,9 +535,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		end
 	elseif sync == syncName.powerSurge and self.db.profile.power then
 		self:PowerSurge()
-	elseif sync == syncName.phase2 and self.db.profile.phase then
+	elseif sync == syncName.phase2 then
 		self:Phase2()
-	elseif sync == syncName.teslaOverload and self.db.profile.phase then
+	elseif sync == syncName.teslaOverload then
 		self:ThreeSec()
 
 	elseif sync == syncName.enrage and self.db.profile.enrage then
@@ -577,15 +579,19 @@ function module:Phase2()
 	self:RemoveBar(L["bar_powerSurge"])
 	self:CancelDelayedSound("Info")
 
-	self:Bar(L["bar_phase2"], timer.phase2, icon.phase2, true, color.phase)
-	self:Message(L["msg_positionReminder"])
+	if self.db.profile.phase then
+		self:Bar(L["bar_phase2"], timer.phase2, icon.phase2, true, color.phase)
+		self:Message(L["msg_positionReminder"])
+	end
 end
 
 function module:ThreeSec()
 	if phase2started == true then
-		self:RemoveBar(L["bar_phase2"])
-		self:Bar(L["bar_phase2"], 3, icon.phase2, true, color.phase)
-		self:Message(L["msg_positionReminder"])
+		if self.db.profile.phase then
+			self:RemoveBar(L["bar_phase2"])
+			self:Bar(L["bar_phase2"], 3, icon.phase2, true, color.phase)
+			self:Message(L["msg_positionReminder"])
+		end
 
 		if self.db.profile.enrage then
 			self:DelayedBar(3, L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)

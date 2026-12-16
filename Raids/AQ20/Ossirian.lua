@@ -208,8 +208,10 @@ function module:Event(msg)
 	end
 	
 	if ((bwOssiWeaknessTime + 46) < GetTime()) and bwOssiSupreme == false then
-		self:Bar("UNKNOWN Supreme timer", 30, icon.supreme, true, "red")
-		self:Message("WARNING! Supreme timer unknown!", "Attention", nil, "Beware")
+		if self.db.profile.supreme then
+			self:Bar("UNKNOWN Supreme timer", 30, icon.supreme, true, "red")
+			self:Message("WARNING! Supreme timer unknown!", "Attention", nil, "Beware")
+		end
 		bwOssiSupreme = nil
 	end
 	
@@ -241,9 +243,10 @@ function module:Event(msg)
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.weakness and rest and self.db.profile.weakness then
+	-- always handled: they keep the Supreme state up to date; each alert checks its own option
+	if sync == syncName.weakness and rest then
 		self:Weakness(rest)
-	elseif sync == syncName.supreme and self.db.profile.supreme then
+	elseif sync == syncName.supreme then
 		self:Supreme()
 	elseif sync == syncName.cyclone and self.db.profile.cyclone then
 		self:Cyclone()
@@ -312,7 +315,9 @@ end
 
 function module:Supreme()
 	bwOssiSupreme = true
-	self:Message(L["supremewarn"], "Attention", nil, "Beware")
+	if self.db.profile.supreme then
+		self:Message(L["supremewarn"], "Attention", nil, "Beware")
+	end
 	self:RemoveBar("UNKNOWN Supreme timer")
 end
 

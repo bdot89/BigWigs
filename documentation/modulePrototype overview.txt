@@ -89,7 +89,7 @@ table BigWigs.modulePrototype:DelayedSound(delay, sound[, id])
 void BigWigs.modulePrototype:CancelDelayedSound(sound[, id])
 
 void BigWigs.modulePrototype:Icon(name[, iconnumber])
-void BigWigs.modulePrototype:RemoveIcon()
+void BigWigs.modulePrototype:RemoveIcon([all])
 
 void BigWigs.modulePrototype:WarningSign(texturePath, duration[, force[, text]])
 void BigWigs.modulePrototype:RemoveWarningSign(texturePath[, forceHide])

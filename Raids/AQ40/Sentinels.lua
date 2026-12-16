@@ -42,21 +42,21 @@ L:RegisterTranslations("enUS", function() return {
 	bar_thunderClap = " has Thunderclap",
 	buffIcon_thunderClap = "Interface\\Icons\\Ability_ThunderClap",   
 
-	trigger_fireArcaneReflect1 = "Your Moonfire is reflected back by Anubisath Defender.",--CHAT_MSG_SPELL_SELF_DAMAGE
-	trigger_fireArcaneReflect2 = "Your Scorch is reflected back by Anubisath Defender.",--CHAT_MSG_SPELL_SELF_DAMAGE
-	trigger_fireArcaneReflect3 = "Your Flame Shock is reflected back by Anubisath Defender.",--CHAT_MSG_SPELL_SELF_DAMAGE
-	trigger_fireArcaneReflect4 = "Your Fireball is reflected back by Anubisath Defender.",--CHAT_MSG_SPELL_SELF_DAMAGE
-	trigger_fireArcaneReflect5 = "Your Flame Lash is reflected back by Anubisath Defender.",--CHAT_MSG_SPELL_SELF_DAMAGE
+	trigger_fireArcaneReflect1 = "Your Moonfire is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_SELF_DAMAGE
+	trigger_fireArcaneReflect2 = "Your Scorch is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_SELF_DAMAGE
+	trigger_fireArcaneReflect3 = "Your Flame Shock is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_SELF_DAMAGE
+	trigger_fireArcaneReflect4 = "Your Fireball is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_SELF_DAMAGE
+	trigger_fireArcaneReflect5 = "Your Flame Lash is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_SELF_DAMAGE
 	trigger_fireArcaneReflect6 = "Your Detect Magic is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_SELF_DAMAGE
 	trigger_fireArcaneReflectOther = "(.+)'s Detect Magic is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PARTY_DAMAGE
 	bar_fireArcaneReflect = " reflect Fire & Arcane",
 		--not used for TurtleWoW
 	--buffIcon_fireArcaneReflect = "nil",
 	
-	trigger_shadowFrostReflect1 = "Your Shadow Word: Pain is reflected back by Anubisath Defender.",--CHAT_MSG_SPELL_SELF_DAMAGE
-	trigger_shadowFrostReflect2 = "Your Corruption is reflected back by Anubisath Defender.",--CHAT_MSG_SPELL_SELF_DAMAGE
-	trigger_shadowFrostReflect3 = "Your Frostbolt is reflected back by Anubisath Defender.",--CHAT_MSG_SPELL_SELF_DAMAGE
-	trigger_shadowFrostReflect4 = "Your Frost Shock is reflected back by Anubisath Defender.",--CHAT_MSG_SPELL_SELF_DAMAGE
+	trigger_shadowFrostReflect1 = "Your Shadow Word: Pain is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_SELF_DAMAGE
+	trigger_shadowFrostReflect2 = "Your Corruption is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_SELF_DAMAGE
+	trigger_shadowFrostReflect3 = "Your Frostbolt is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_SELF_DAMAGE
+	trigger_shadowFrostReflect4 = "Your Frost Shock is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_SELF_DAMAGE
 	trigger_shadowFrostReflectOther = "(.+)'s Corruption is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PARTY_DAMAGE
 	bar_shadowFrostReflect = " reflect Shadow & Frost",
 		--not used for TurtleWoW
@@ -416,12 +416,12 @@ function module:Event(msg)
 	
 	-- Arcane Reflect
 	if fireArcaneReflectFound == nil and UnitName("Target") == "Anubisath Sentinel" and
-		string.find(msg, L["trigger_fireArcaneReflect1"]) or
+		(string.find(msg, L["trigger_fireArcaneReflect1"]) or
 	string.find(msg, L["trigger_fireArcaneReflect2"]) or
 	string.find(msg, L["trigger_fireArcaneReflect3"]) or
 	string.find(msg, L["trigger_fireArcaneReflect4"]) or
 	string.find(msg, L["trigger_fireArcaneReflect5"]) or
-	string.find(msg, L["trigger_fireArcaneReflect6"]) then
+	string.find(msg, L["trigger_fireArcaneReflect6"])) then
 		if GetRaidTargetIndex("Target") == nil	then raidIcon_fireArcaneReflect = "No Icon"		end
 		if GetRaidTargetIndex("Target") == 1	then raidIcon_fireArcaneReflect = "Star"		end
 		if GetRaidTargetIndex("Target") == 2	then raidIcon_fireArcaneReflect = "Circle"		end
@@ -456,10 +456,10 @@ function module:Event(msg)
 	
 	-- Shadow Reflect
 	elseif shadowFrostReflectFound == nil and UnitName("Target") == "Anubisath Sentinel" and
-		string.find(msg, L["trigger_shadowFrostReflect1"]) or
+		(string.find(msg, L["trigger_shadowFrostReflect1"]) or
 	string.find(msg, L["trigger_shadowFrostReflect2"]) or
 	string.find(msg, L["trigger_shadowFrostReflect3"]) or
-	string.find(msg, L["trigger_shadowFrostReflect4"]) then
+	string.find(msg, L["trigger_shadowFrostReflect4"])) then
 		if GetRaidTargetIndex("Target") == nil	then raidIcon_shadowFrostReflect = "No Icon"	end
 		if GetRaidTargetIndex("Target") == 1	then raidIcon_shadowFrostReflect = "Star"		end
 		if GetRaidTargetIndex("Target") == 2	then raidIcon_shadowFrostReflect = "Circle"		end

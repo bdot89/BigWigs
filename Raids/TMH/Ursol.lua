@@ -96,12 +96,12 @@ end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.transition and self.db.profile.transition then
-		self:Bar(L["bar_presenceOfWildGod"], timer.presenceOfWildGod, icon.presenceOfWildGod, color.presenceOfWildGod)
+		self:Bar(L["bar_presenceOfWildGod"], timer.presenceOfWildGod, icon.presenceOfWildGod, true, color.presenceOfWildGod)
 	elseif sync == syncName.blessingOfBearGod and self.db.profile.transition then
-		self:Bar(L["bar_blessingOfBearGod"], timer.blessingOfBearGod, icon.blessingOfBearGod, color.blessingOfBearGod)
+		self:Bar(L["bar_blessingOfBearGod"], timer.blessingOfBearGod, icon.blessingOfBearGod, true, color.blessingOfBearGod)
 	elseif sync == syncName.roarOfTerror and self.db.profile.roarofterror then
 		self:Message(L["msg_roarOfTerror"], "Urgent")
-		self:Bar(L["bar_roarOfTerror"], timer.roarOfTerror, icon.roarOfTerror, color.roarOfTerror)
+		self:Bar(L["bar_roarOfTerror"], timer.roarOfTerror, icon.roarOfTerror, true, color.roarOfTerror)
 		if UnitClass("Player") == "Shaman" then
 			self:WarningSign(icon.tremorTotem, 2)
 		end

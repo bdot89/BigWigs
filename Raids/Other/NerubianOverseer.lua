@@ -252,7 +252,7 @@ function module:Event(msg)
 	elseif string.find(msg, L["trigger_venomSpit"]) then
 		self:Sync(syncName.venomSpit)
 
-	elseif msg == L["trigger_poisonCloud"] then
+	elseif msg == L["trigger_poisonCloud"] and self.db.profile.poisoncloud then
 		self:PoisonCloud()
 	elseif msg == L["trigger_poisonCloudFade"] then
 		self:PoisonCloudFade()

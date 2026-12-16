@@ -183,7 +183,7 @@ function module:Event(msg)
 	elseif msg == L["trigger_whirlwindFade"] then
 		self:Sync(syncName.whirlwindFade)
 	
-	elseif msg == L["trigger_enrage"] then
+	elseif string.find(msg, L["trigger_enrage"]) then
 		self:Sync(syncName.enrage)
 	
 	elseif msg == L["trigger_berserk"] then

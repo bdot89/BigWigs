@@ -160,7 +160,7 @@ function module:CheckForBossDeath(msg)
 end
 
 function module:Events(msg)
-	if msg == L["trigger_mcYou"] then
+	if string.find(msg, L["trigger_mcYou"]) then
 		self:Sync(syncName.mc .. " " .. UnitName("Player"))
 
 	elseif string.find(msg, L["trigger_mcOther2"]) then
@@ -214,25 +214,13 @@ function module:Mc(rest)
 		TargetByName(extra, true)
 	end, rest)
 
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i = 1, GetNumRaidMembers() do
-			if UnitName("raid" .. i) == rest then
-				SetRaidTargetIcon("raid" .. i, 6)
-			end
-		end
-	end
+	self:SetRaidTargetForPlayer(rest, 6)
 end
 
 function module:McFade(rest)
 	self:RemoveBar(rest .. L["bar_mc"] .. " >Click Me<")
 
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i = 1, GetNumRaidMembers() do
-			if UnitName("raid" .. i) == rest then
-				SetRaidTargetIcon("raid" .. i, 0)
-			end
-		end
-	end
+	self:RestorePreviousRaidTargetForPlayer(rest)
 end
 
 function module:MindFlay(rest)

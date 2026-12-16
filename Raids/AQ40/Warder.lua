@@ -5,6 +5,7 @@ module.revision = 30075
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"fear", "silence", "roots", "dust", "warnings"}
 module.trashMod = true
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Warder",

@@ -12,9 +12,6 @@ L:RegisterTranslations("enUS", function()
 	mc_name = "Mind Control Alert",
 	mc_desc = "Warn for Mind Control",
 
-	split_cmd = "split",
-	split_name = "Split Alert",
-	split_desc = "Warn before Splitting",
 	
 	
 		trigger_mcYou = "You are afflicted by True Fulfillment", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE (unconfirmed)
@@ -26,7 +23,6 @@ L:RegisterTranslations("enUS", function()
 	
 	trigger_kill = "You only delay... the inevetable.",--CHAT_MSG_MONSTER_YELL
 
-	split_message = "Split!",
 	kill_trigger = "You only delay",
 	
 	["You have slain %s!"] = true,
@@ -43,9 +39,6 @@ L:RegisterTranslations("zhCN", function() return {
     mc_name = "精神控制警报",
     mc_desc = "精神控制出现时进行警告",
 
-    split_cmd = "split",
-    split_name = "分裂警报",
-    split_desc = "分裂前进行警告",
     
     trigger_mcYou = "You are afflicted by True Fulfillment.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE (unconfirmed)
     trigger_mcOther = "(.+) is afflicted by True Fulfillment.",--CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
@@ -55,7 +48,6 @@ L:RegisterTranslations("zhCN", function() return {
     
     trigger_kill = "You only delay... the inevetable.",--CHAT_MSG_MONSTER_YELL
 
-    split_message = "分裂！",
     kill_trigger = "You only delay",
 
     ["You have slain %s!"] = "你已经击败了%s！",
@@ -196,13 +188,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:MC(rest)
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 4)
-			end
-		end
-	end
+	self:SetRaidTargetForPlayer(rest, 4)
 		
 	self:Bar(rest..L["bar_mc"].. " >Click Me<", timer.mc, icon.mc, true, color.mc)
 	self:SetCandyBarOnClick("BigWigsBar " .. rest .. L["bar_mc"] .. " >Click Me<", function(name, button, extra)
@@ -214,11 +200,5 @@ end
 function module:McFade(rest)
 	self:RemoveBar(rest..L["bar_mc"].. " >Click Me<")
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTargetIcon("raid"..i, 0)
-			end
-		end
-	end
+	self:RestorePreviousRaidTargetForPlayer(rest)
 end

@@ -9,8 +9,8 @@ L:RegisterTranslations("enUS", function() return {
 	cmd = "Fankriss",
 	
 	wound_cmd = "wound",
-	wound_name = "Wound 5 stacks alerts",
-	wound_desc = "Alert for 5 stacks of Wound",
+	wound_name = "Mortal Wound stack bars",
+	wound_desc = "Show a bar with each player's Mortal Wound stack count",
 	
 	entangle_cmd = "entangle",
 	entangle_name = "Entangle Alert",
@@ -33,8 +33,8 @@ L:RegisterTranslations("zhCN", function() return {
 	cmd = "Fankriss",
 	
 	wound_cmd = "wound",
-    wound_name = "重伤堆叠5层警报",
-    wound_desc = "当重伤达到5层时进行警报",
+    wound_name = "重伤层数计时条",
+    wound_desc = "为每个玩家显示重伤层数计时条",
     
     entangle_cmd = "entangle",
     entangle_name = "纠缠警报",
@@ -68,6 +68,8 @@ local syncName = {
 	wound = "FankrissWound"..module.revision,
 }
 
+local woundStacks = {} -- player -> stack count shown in their bar
+
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	
@@ -88,6 +90,7 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	woundStacks = {}
 end
 
 function module:OnDisengage()
@@ -103,6 +106,7 @@ function module:Event(msg)
 		
 	elseif string.find(msg, L["trigger_entangleFade"]) then
 		local _,_,entangledFadePerson = string.find(msg, L["trigger_entangleFade"])
+		if entangledFadePerson == "you" then entangledFadePerson = UnitName("Player") end
 		self:Sync(syncName.entangleFade .. " " .. entangledFadePerson)
 		
 		
@@ -138,19 +142,17 @@ function module:EntangleFade(rest)
 end
 
 function module:Wound(rest)
-	local woundPlayer = strsub(rest,0,strfind(rest," ") - 1)
-	local woundQty = tonumber(strsub(rest,strfind(rest," "),strlen(rest)))
-	
-	self:RemoveBar(woundPlayer.." ".."1"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."2"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."3"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."4"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."5"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."6"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."7"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."8"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."9"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."10"..L["bar_wound"])
+	-- the stack count is the last word: the name may contain spaces (pets)
+	local _, _, woundPlayer, woundQty = string.find(rest, "^(.+) (%d+)$")
+	if not woundPlayer then
+		return
+	end
+
+	-- one bar per player, whatever the stack count
+	if woundStacks[woundPlayer] then
+		self:RemoveBar(woundPlayer.." "..woundStacks[woundPlayer]..L["bar_wound"])
+	end
+	woundStacks[woundPlayer] = woundQty
 
 	self:Bar(woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
 end

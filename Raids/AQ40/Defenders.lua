@@ -4,6 +4,7 @@ module.revision = 30069
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "reflect", "plague", "icon", "thunderclap", "shadowstorm", "meteor", -1, "explode", "enrage" }
 module.trashMod = true
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
 	bosskill = false,
 }
@@ -22,7 +23,7 @@ L:RegisterTranslations("enUS", function()
 
 		icon_cmd = "icon",
 		icon_name = "Raid Icon for Plague",
-		icon_desc = "Place Raid Icon on the last plagued person (requires promoted or higher)",
+		icon_desc = "Place Raid Icon on the last plagued person (requires promoted or higher, and Plague Alert on)",
 
 		thunderclap_cmd = "thunderclap",
 		thunderclap_name = "Thunder Clap Alert",
@@ -65,6 +66,7 @@ L:RegisterTranslations("enUS", function()
 
 		trigger_plagueYou = "You are afflicted by Plague.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		trigger_plagueOther = "(.+) is afflicted by Plague.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+		trigger_plagueFade = "^Plague fades from (.+)%.$", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_plague = " Plagued",
 		msg_plague = "Plague on ",
 
@@ -104,7 +106,7 @@ L:RegisterTranslations("zhCN", function() return {
 
     icon_cmd = "icon",
     icon_name = "瘟疫团队标记",
-    icon_desc = "在最后一个被瘟疫感染的人身上放置团队标记（需要助理或更高权限）",
+    icon_desc = "在最后一个被瘟疫感染的人身上放置团队标记（需要助理或更高权限，并开启瘟疫警报）",
 
     thunderclap_cmd = "thunderclap",
     thunderclap_name = "雷霆一击警报",
@@ -229,6 +231,9 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_plagueYou
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_plagueOther
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_plagueOther
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "PlagueFadeEvent") --trigger_plagueFade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "PlagueFadeEvent") --trigger_plagueFade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "PlagueFadeEvent") --trigger_plagueFade
 
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event")--Thunderclap and Shadowstorm
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event")--Thunderclap and Shadowstorm
@@ -378,15 +383,28 @@ function module:Plague(rest)
 		self:Sound("Plague")
 	end
 
-	if self.db.profile.icon and (IsRaidLeader() or IsRaidOfficer()) then
-		for i = 1, GetNumRaidMembers() do
-			if UnitName("raid" .. i) == rest then
-				SetRaidTarget("raid" .. i, 8)
-			end
-		end
+	if self.db.profile.icon and self:SetRaidTargetForPlayer(rest, 8) then
+		-- the player's own mark comes back when the Plague fades (or after its duration)
+		self:ScheduleEvent("DefenderPlagueMark" .. rest, self.PlagueMarkFade, timer.plague, self, rest)
 	end
 
 	meteorFound = nil
+end
+
+-- seen by each client that marks (no sync): gives the plagued player's mark back
+function module:PlagueFadeEvent(msg)
+	local _, _, player = string.find(msg, L["trigger_plagueFade"])
+	if player then
+		if player == "you" then
+			player = UnitName("player")
+		end
+		self:PlagueMarkFade(player)
+	end
+end
+
+function module:PlagueMarkFade(player)
+	self:CancelScheduledEvent("DefenderPlagueMark" .. player)
+	self:RestorePreviousRaidTargetForPlayer(player)
 end
 
 function module:Thunderclap()

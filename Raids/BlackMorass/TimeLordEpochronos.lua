@@ -219,7 +219,9 @@ function module:Event(msg)
 		self:Sync(syncName.dndCast)
 
 	elseif string.find(msg, L["trigger_dndDamage"]) then
-		self:DndDamage()
+		if self.db.profile.dnd then
+			self:DndDamage()
+		end
 
 
 	elseif msg == L["trigger_devouringPlagueYou"] then

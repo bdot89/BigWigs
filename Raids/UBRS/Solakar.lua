@@ -123,6 +123,9 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	if not self.db.profile.waves then
+		return
+	end
 	self:Message(L["msg_wave1"])
 	self:Bar(L["bar_timeToWave2"], timer.timeToWave2, icon.waves, true, color.waves)
 	

@@ -306,11 +306,6 @@ local syncName = {
 	arlokkAvoid = "HakkarAspectArlokkAvoid" .. module.revision,
 }
 
-module.proximityCheck = function(unit)
-	return BigWigs:CheckInteractDistance(unit, 2)
-end
-module.proximitySilent = false
-
 local thekalStart = 0
 local thekalStop = 0
 local thekalNext = 0

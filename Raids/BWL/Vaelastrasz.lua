@@ -436,9 +436,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.flameBreath and self.db.profile.flamebreath then
 		self:FlameBreath()
 		
-	elseif sync == syncName.flameBreathDot and rest and self.db.profile.flamebreath then
+	elseif sync == syncName.flameBreathDot and rest and self.db.profile.flamebreathdot then
 		self:FlameBreathDot(rest)
-	elseif sync == syncName.flameBreathDotFade and rest and self.db.profile.flamebreath then
+	elseif sync == syncName.flameBreathDotFade and rest and self.db.profile.flamebreathdot then
 		self:FlameBreathDotFade(rest)
 	
 	elseif sync == syncName.fireNova and self.db.profile.firenova then

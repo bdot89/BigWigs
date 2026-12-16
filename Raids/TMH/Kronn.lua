@@ -89,8 +89,8 @@ function module:OnSetup()
 end
 
 function module:OnEnable()
-	self:ThrottleSync(1, syncName.kronnHp)
-	self:ThrottleSync(1, syncName.dreamHp)
+	self:ThrottleSync(1, syncName.kronnHp, true) -- per name: the health changes all the time
+	self:ThrottleSync(1, syncName.dreamHp, true)
 	self:ThrottleSync(5, syncName.returnBody)
 	self:ThrottleSync(5, syncName.reformBody)
 	self:ThrottleSync(1, syncName.feverGain)

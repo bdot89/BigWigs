@@ -377,6 +377,8 @@ end
 
 function module:Enrage()
 	self:RemoveBar(L["bar_enrage"])
+	self:CancelDelayedMessage(L["msg_enrage60"])
+	self:CancelDelayedMessage(L["msg_enrage10"])
 	self:Message(L["msg_enrage"], "Important", false, nil, false)
 end
 

@@ -89,7 +89,7 @@ function module:OnEnable()
 
 	self:ThrottleSync(5, syncName.shieldGain)
 	self:ThrottleSync(5, syncName.shieldFade)
-	self:ThrottleSync(0.5, syncName.shieldAbsorbed)
+	self:ThrottleSync(0.5, syncName.shieldAbsorbed, true) -- per name: each raider sends its own total
 end
 
 function module:OnSetup()

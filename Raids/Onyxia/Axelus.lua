@@ -119,7 +119,6 @@ local timer = {
 	warderFirst = 15,    -- First Onyxian Warder spawns at 15s in logs
 	warderCd = 30,       -- Warder add cadence is ~30s in logs
 	tankDotDur = 5,      -- Searing Wound debuff duration is exactly 5s (ticks twice for 1575 dmg)
-	tankDotCd = 21,      -- Tank DoT recast interval is ~21s in logs
 }
 
 local icon = {
@@ -253,7 +252,7 @@ function module:OnEngage()
 	if self.db.profile.warder then
 		self:Bar(L["bar_warderSpawn"], timer.warderFirst, icon.warder, true, color.warder)
 		self:DelayedMessage(timer.warderFirst - 5, L["msg_warderSoon"], "Attention", false, nil, false)
-		self:ScheduleRepeatingEvent("AxelusWarderTimer", self.WarderSpawnLoop, timer.warderCd, self)
+		self:ScheduleEvent("AxelusWarderStart", self.StartWarderLoop, timer.warderFirst, self)
 	end
 
 	if self.db.profile.wardermark then
@@ -262,6 +261,7 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
+	self:CancelScheduledEvent("AxelusWarderStart")
 	self:CancelScheduledEvent("AxelusWarderTimer")
 	self:CancelScheduledEvent("AxelusWarderMarks")
 	for i = 1, 15 do
@@ -578,6 +578,12 @@ function module:MeltedChains()
 end
 
 -- 6. Warder Spawn Timers
+-- called when the first Warder bar ends
+function module:StartWarderLoop()
+	self:WarderSpawnLoop()
+	self:ScheduleRepeatingEvent("AxelusWarderTimer", self.WarderSpawnLoop, timer.warderCd, self)
+end
+
 function module:WarderSpawnLoop()
 	if not self.db.profile.warder then return end
 	self:Bar(L["bar_warderSpawn"], timer.warderCd, icon.warder, true, color.warder)

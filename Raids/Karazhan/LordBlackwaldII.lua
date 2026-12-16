@@ -172,7 +172,9 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
-	self:Bar(L["bar_summon"], timer.firstSummon, icon.summon, true, color.summon)
+	if self.db.profile.summon then
+		self:Bar(L["bar_summon"], timer.firstSummon, icon.summon, true, color.summon)
+	end
 	if self.db.profile.boon then
 		self:Bar(L["bar_boonCd"], timer.boonFirstCd, icon.boon, true, color.boonCd)
 	end

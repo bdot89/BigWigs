@@ -263,7 +263,7 @@ function module:Event(msg)
 	elseif string.find(msg, L["trigger_magmaSplash"]) then
 		local _,_, stacks, _ = string.find(msg, L["trigger_magmaSplash"])
 		local stacksNum = tonumber(stacks)
-		if stacksNum >= 12 then
+		if stacksNum and stacksNum >= 12 and self.db.profile.magma then
 			self:MagmaSplash(stacksNum)
 		end
 	end

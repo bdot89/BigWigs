@@ -441,13 +441,12 @@ function module:Enrage()
 	if self.db.profile.enrage then
 		self:Message(L["msg_enrageGain"], nil, nil, false)
 		self:Bar(L["bar_enrageGain"], timer.silencedEnrage, icon.enrage, true, "red")
-		
-		if (UnitClass("player") == "Warrior" or UnitClass("player") == "Priest") and self.db.profile.bigicon then
-			self:WarningSign(icon.enrage, 0.7)
-		end
-		if (UnitClass("player") == "Warrior" or UnitClass("player") == "Priest") and self.db.profile.sounds then
-			self:Sound("Info")
-		end
+	end
+	if (UnitClass("player") == "Warrior" or UnitClass("player") == "Priest") and self.db.profile.bigicon then
+		self:WarningSign(icon.enrage, 0.7)
+	end
+	if (UnitClass("player") == "Warrior" or UnitClass("player") == "Priest") and self.db.profile.sounds then
+		self:Sound("Info")
 	end
 end
 

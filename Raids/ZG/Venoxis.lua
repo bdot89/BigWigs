@@ -61,7 +61,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_holyFireFade = "Holy Fire fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_holyFireCast = "Casting Holy Fire!",
 	bar_holyFireDur = " Holy Fire",
-	msg_holyFire = "Holy Fire - Dispel!",
 	
 	trigger_holyWrath = "High Priest Venoxis's Holy Wrath", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_holyWrathCd = "Holy Wrath CD",
@@ -149,7 +148,6 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_holyFireFade = "Holy Fire fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_holyFireCast = "施放神圣之火！",
     bar_holyFireDur = " 神圣之火",
-    msg_holyFire = "神圣之火 - 驱散！",
 	
 	trigger_holyWrath = "High Priest Venoxis's Holy Wrath", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_holyWrathCd = "神圣愤怒冷却",
@@ -392,7 +390,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.holyNova and self.db.profile.holynova then
 		self:HolyNova()
 	
-	elseif sync == syncName.phase2 and self.db.profile.phase then
+	elseif sync == syncName.phase2 then
 		self:Phase2()
 	
 	elseif sync == syncName.venomSpit and rest and self.db.profile.venomspit then
@@ -457,7 +455,9 @@ function module:Phase2()
 	self:RemoveBar(L["bar_holyWrathCd"])
 	self:RemoveBar(L["bar_holyNovaCd"])
 	
-	self:Message(L["msg_phase2"], "Important", false, nil, false)
+	if self.db.profile.phase then
+		self:Message(L["msg_phase2"], "Important", false, nil, false)
+	end
 	
 	if self.db.profile.parasitic then
 		self:Bar(L["bar_parasiticSerpent"], timer.parasiticSerpentSpawnFirst, icon.parasiticSerpent, true, color.parasiticSerpent)

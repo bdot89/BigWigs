@@ -105,7 +105,6 @@ local syncName = {
 function module:OnEnable()
 	self:Message(L["msg_pullAll"], "Urgent", false, nil, false)
 	
-	self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_rainOfFireYou
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "Event")--trigger_flamewave
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_flamewaveFade
@@ -143,9 +142,11 @@ end
 
 function module:Event(msg)
 	if string.find(msg, L["trigger_rainOfFireYou"]) then
-		self:WarningSign(icon.rainOfFire, 0.7)
-		self:Message(L["msg_rainOfFireYou"], "Important", false, nil, false)
-		self:Sound("Info")
+		if self.db.profile.rainoffire then
+			self:WarningSign(icon.rainOfFire, 0.7)
+			self:Message(L["msg_rainOfFireYou"], "Important", false, nil, false)
+			self:Sound("Info")
+		end
 	
 	elseif msg == L["trigger_rainOfFireCast"] then
 		self:Sync(syncName.rainOfFire)

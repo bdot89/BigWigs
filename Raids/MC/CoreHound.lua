@@ -108,7 +108,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:StartDespawnTimer()
-	self:Message(L["msg_despawn"])
+	self:DelayedMessage(timer.despawn, L["msg_despawn"])
 	self:Bar(L["bar_despawn"], timer.despawn, icon.despawn, true, color.despawn)
 end
 

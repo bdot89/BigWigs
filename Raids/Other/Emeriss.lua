@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Emeriss", "Ashenvale")
 
 module.revision = 30087
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"tailsweep", "dreamfog", "noxiousbreath", -1, "sporecloud", "volatileinfection", "corruption", "drawareas", "bosskill"}
+module.toggleoptions = {"tailsweep", "dreamfog", "noxiousbreath", -1, "volatileinfection", "corruption", "drawareas", "bosskill"}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Ashenvale"],
@@ -69,7 +69,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	--when someone dies, they become a spore cloud, everyone around takes high damage
 		--Explode? DoT? Afflic?
-	trigger_sporeCloud = "To Be Determined", --TBD
+	trigger_sporeCloud = "To Be Determined", --TBD (option hidden until the trigger is known)
 	
 	trigger_volatileInfectionYou = "You are afflicted by Volatile Infection.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_volatileInfectionOther = "(.+) is afflicted by Volatile Infection.",  --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE //CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -139,7 +139,7 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	--when someone dies, they become a spore cloud, everyone around takes high damage
 		--Explode? DoT? Afflic?
-	trigger_sporeCloud = "To Be Determined", --TBD
+	trigger_sporeCloud = "To Be Determined", --TBD (option hidden until the trigger is known)
 	
 	trigger_volatileInfectionYou = "You are afflicted by Volatile Infection.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_volatileInfectionOther = "(.+) is afflicted by Volatile Infection.",  --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE //CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -439,17 +439,17 @@ function module:Corruption()
 end
 
 function module:SeventyFiveSoon()
-	seventyFiveSoon = nil
+	seventyFiveSoon = true
 	self:Message(L["msg_corruptionSoon"])
 end
 
 function module:FiftySoon()
-	fiftySoon = nil
+	fiftySoon = true
 	self:Message(L["msg_corruptionSoon"])
 end
 
 function module:TwentyFiveSoon()
-	twentyFiveSoon = nil
+	twentyFiveSoon = true
 	self:Message(L["msg_corruptionSoon"])
 end
 

@@ -4,7 +4,7 @@ local controller = AceLibrary("Babble-Boss-2.2")["Grethok the Controller"]
 
 module.revision = 30141
 module.enabletrigger = {"Razorgore the Untamed", "Grethok the Controller"}
-module.toggleoptions = {"polymorph", "dominatemind", "icon", "slow", -1, "phase", "eggs", "orb", "mindexhaustion", -1, "volley", "conflagration", "warstomp", "drawareas", "bosskill"}
+module.toggleoptions = {"polymorph", "dominatemind", "slow", -1, "phase", "eggs", "orb", "mindexhaustion", -1, "volley", "conflagration", "warstomp", "drawareas", "bosskill"}
 
 local eggsTotal = 20
 
@@ -20,9 +20,6 @@ L:RegisterTranslations("enUS", function() return {
 	dominatemind_name = "Dominate Mind Alert",
 	dominatemind_desc = "Warn for Dominate Mind",
 	
-	icon_cmd = "icon",
-	icon_name = "Raid Icon on Dominate Mind",
-	icon_desc = "Place a Raid Icon on Dominate Mind",
 	
 	slow_cmd = "slow",
 	slow_name = "Slow Alert",
@@ -384,7 +381,7 @@ function module:Event(msg)
 		self:Sync(syncName.polymorphFade .. " " .. polyFadePlayer)
 		
 		
-	elseif msg == L["trigger_mcYou"] then
+	elseif string.find(msg, L["trigger_mcYou"]) then
 		self:Sync(syncName.mc .. " " .. UnitName("Player"))
 	
 	elseif string.find(msg, L["trigger_mcOther2"]) then

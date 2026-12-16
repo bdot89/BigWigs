@@ -28,7 +28,7 @@ L:RegisterTranslations("enUS", function() return {
 	conflag_desc = "Warn for Conflagration",
 	
 	conflagproxy_cmd = "conflagproxy",
-	conflagproxy_name = "Damage from nearby Conflafration alert",
+	conflagproxy_name = "Damage from nearby Conflagration alert",
 	conflagproxy_desc = "Warn for Damage from nearby Conflagration friendly fire",
 	
 	adds_cmd = "adds",
@@ -163,7 +163,9 @@ end
 
 function module:Event(msg)
 	if msg == L["trigger_flamestrike"] then
-		self:Flamestrike()
+		if self.db.profile.flamestrike then
+			self:Flamestrike()
+		end
 	elseif msg == L["trigger_flamestrikeFade"] then
 		self:FlamestrikeFade()
 
@@ -176,7 +178,9 @@ function module:Event(msg)
 
 	elseif string.find(msg, L["trigger_conflagProxy"]) and not string.find(msg, "^General Drakkisath's") then
 		-- (CREATURE_VS_SELF is registered now too: the boss's own Conflagration hit is not friendly fire)
-		self:ConflagProxy()
+		if self.db.profile.conflagproxy then
+			self:ConflagProxy()
+		end
 	
 	
 	elseif string.find(msg, L["trigger_conflagSelf"]) then

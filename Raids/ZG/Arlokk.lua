@@ -341,6 +341,8 @@ function module:PantherPhase()
 	
 	if self.db.profile.phase then
 		self:RemoveBar(L["bar_return"])
+		self:CancelDelayedBar(L["bar_returnSoon"])
+		self:RemoveBar(L["bar_returnSoon"])
 		self:Bar(L["bar_nextVanish"], timer.vanish, icon.vanish, true, color.phase)
 		self:Message(L["msg_pantherPhase"], "Attention", false, nil, false)
 		

@@ -56,10 +56,10 @@ L:RegisterTranslations("enUS", function()
 		msg_arcanePrison = "Arcane Prison on %s!",
 
 		trigger_manaboundStrike = "(.+) is afflicted by Manabound Strikes %((%d+)%)",
-		trigger_manaboundFade = "Manabound Strikes fades from (.+)",
+		trigger_manaboundFade = "Manabound Strikes fades from (.+)%.",
 
 		trigger_arcaneDampening = "(.+) is afflicted by Arcane Dampening",
-		trigger_arcaneDampeningFade = "Arcane Dampening fades from (.+)",
+		trigger_arcaneDampeningFade = "Arcane Dampening fades from (.+)%.",
 
 		bar_manaboundExpire = "Manabound stacks expire",
 
@@ -182,17 +182,17 @@ end
 function module:CHAT_MSG_SPELL_AURA_GONE_SELF(msg)
 	local _, _, player = string.find(msg, L["trigger_manaboundFade"])
 	if player then
+		player = UnitName("player") -- "... fades from you."
 		self:Sync(syncName.manaboundStrikeFade .. " " .. player)
+		-- remove bar
+		self:RemoveBar(L["bar_manaboundExpire"])
 	end
 
 	-- Arcane Dampening faded
 	local _, _, player = string.find(msg, L["trigger_arcaneDampeningFade"])
 	if player then
-		self:Sync(syncName.arcaneDampeningFade .. " " .. player)
+		self:Sync(syncName.arcaneDampeningFade .. " " .. UnitName("player"))
 	end
-
-	-- remove bar
-	self:RemoveBar(L["bar_manaboundExpire"])
 end
 
 function module:CHAT_MSG_SPELL_AURA_GONE_PARTY(msg)
@@ -527,7 +527,7 @@ function module:Test()
 		{ time = 22, func = function()
 			print("Test: Arcane Dampening fades from raid5")
 			local name = UnitName("raid5") or "raid5"
-			module:CHAT_MSG_SPELL_AURA_GONE_PARTY("Arcane Dampening fades from " .. name)
+			module:CHAT_MSG_SPELL_AURA_GONE_PARTY("Arcane Dampening fades from " .. name .. ".")
 		end },
 		{ time = 25, func = function()
 			print("Test: raid5 gets Arcane Dampening")

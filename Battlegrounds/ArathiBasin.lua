@@ -93,7 +93,12 @@ local function getFaction(j)
 		end
 	end
 
-	return 'a'
+	-- not in your raid: the other faction
+	if faction == 'a' then
+		return 'h'
+	else
+		return 'a'
+	end
 
 end
 

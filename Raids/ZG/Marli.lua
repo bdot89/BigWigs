@@ -248,7 +248,9 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	elseif msg == string.format(UNITDIESOTHER, "Spawn of Mar'li") then
 		if addsDead < 4 then
 			addsDead = addsDead + 1
-			self:Message(addsDead..L["msg_addsDead"], "Positive", false, nil, false)
+			if self.db.profile.spider then
+				self:Message(addsDead..L["msg_addsDead"], "Positive", false, nil, false)
+			end
 		else
 			self:ScheduleRepeatingEvent("MarliSpiderAddCheck", self.SpiderAddCheck, 0.5, self)
 		end
@@ -307,9 +309,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:DrainStart()
 	elseif sync == syncName.drainOver and self.db.profile.drain then
 		self:DrainOver()
-	elseif sync == syncName.spiderPhase and self.db.profile.phase then
+	elseif sync == syncName.spiderPhase then
 		self:SpiderPhase()
-	elseif sync == syncName.trollPhase and self.db.profile.phase then
+	elseif sync == syncName.trollPhase then
 		self:TrollPhase()
 	elseif sync == syncName.spidersSpawn and self.db.profile.spider then
 		self:SpidersSpawn()
@@ -353,13 +355,15 @@ function module:SpiderPhase()
 	self:RemoveBar(L["bar_poisonVolleyCd"])
 	self:RemoveBar(L["bar_trollPhaseTimer"])
 	
-	self:Bar(L["bar_spiderPhaseTimer"], timer.spiderPhase, icon.spiderPhase, true, color.spiderPhase)
-	
 	if self.db.profile.webs then
 		self:Bar(L["bar_websCd"], timer.websFirstCd, icon.webs, true, color.websCd)
 	end
 	
-	self:DelayedSync(timer.spiderPhase, syncName.trollPhase)
+	-- the phase bars and the troll phase sync stay with "Phase Change Alert", as before
+	if self.db.profile.phase then
+		self:Bar(L["bar_spiderPhaseTimer"], timer.spiderPhase, icon.spiderPhase, true, color.spiderPhase)
+		self:DelayedSync(timer.spiderPhase, syncName.trollPhase)
+	end
 end
 
 function module:SendTrollPhaseSync()
@@ -372,7 +376,9 @@ function module:TrollPhase()
 	self:RemoveBar(L["bar_chargeCd"])
 	self:RemoveBar(L["bar_spiderPhaseTimer"])
 	
-	self:Bar(L["bar_trollPhaseTimer"], timer.trollPhase, icon.trollPhase, true, color.trollPhase)
+	if self.db.profile.phase then
+		self:Bar(L["bar_trollPhaseTimer"], timer.trollPhase, icon.trollPhase, true, color.trollPhase)
+	end
 end
 
 function module:SpidersSpawn()

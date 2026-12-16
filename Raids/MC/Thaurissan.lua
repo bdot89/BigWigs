@@ -258,11 +258,14 @@ function module:GetBossUnit()
 end
 
 function module:CheckHealth()
-	local unit = self:GetBossUnit()
-	if not unit or nextFloorWarn <= 0 then
+	if nextFloorWarn <= 0 then
 		self:CancelScheduledEvent("ThaurissanHealthCheck")
 		return
 	end
+
+	-- nobody targets the boss right now: skip this tick, keep checking
+	local unit = self:GetBossUnit()
+	if not unit then return end
 
 	local percent = BigWigs:GetHealthPercent(unit, true)
 	if percent and percent <= (nextFloorWarn + floorWarn) then

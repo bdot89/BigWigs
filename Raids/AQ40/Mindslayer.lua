@@ -5,6 +5,7 @@ module.revision = 30075
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"mc", "mindflay", "disorient"}
 module.trashMod = true
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
 	bosskill = nil,
 }
@@ -134,8 +135,6 @@ end
 
 function module:OnSetup()
 	self.started = nil
-	
-	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 end
 
 function module:OnEngage()
@@ -149,49 +148,6 @@ function module:OnDisengage()
 	disorientSoonCheck = true
 end
 
-function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	BigWigs:CheckForBossDeath(msg, self)
-end
-
-function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
-		or msg == string.format(L["You have slain %s!"], self.translatedName)
-		or msg == string.format(L["You have slain %s!"], "Qiraji Champion") then
-		local function IsBossInCombat()
-			local t = module.enabletrigger
-			if not t then return false end
-			if type(t) == "string" then t = {t} end
-
-			if UnitExists("Target") and UnitAffectingCombat("Target") then
-				local target = UnitName("Target")
-				for _, mob in pairs(t) do
-					if target == mob then
-						return true
-					end
-				end
-			end
-
-			local num = GetNumRaidMembers()
-			for i = 1, num do
-				local raidUnit = string.format("raid%starget", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					local target = UnitName(raidUnit)
-					for _, mob in pairs(t) do
-						if target == mob then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end
-
-		if not IsBossInCombat() then
-			--self:SendBossDeathSync()
-		end
-	end
-end
-
 function module:UNIT_HEALTH(msg)
 	if UnitName(msg) == self.translatedName and disorientSoonCheck == true then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
@@ -202,7 +158,7 @@ function module:UNIT_HEALTH(msg)
 end
 
 function module:Event(msg)
-	if msg == L["trigger_mcYou"] then
+	if string.find(msg, L["trigger_mcYou"]) then
 		self:Sync(syncName.mc .. " " .. UnitName("player"))
 	elseif string.find(msg, L["trigger_mcOther2"]) then
 		local _,_, mcPlayer, _ = string.find(msg, L["trigger_mcOther2"])
@@ -255,13 +211,7 @@ function module:Mc(rest)
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_mc"].. " >Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)
 	self:Message(L["msg_mc"]..rest, "Attention", false, nil, false)
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 4)
-			end
-		end
-	end
+	self:SetRaidTargetForPlayer(rest, 4)
 	
 	if UnitClass("Player") == "Mage" then
 		self:WarningSign(icon.mc, 1)
@@ -272,13 +222,7 @@ end
 function module:McFade(rest)
 	self:RemoveBar(rest..L["bar_mc"].. " >Click Me<")
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTargetIcon("raid"..i, 0)
-			end
-		end
-	end
+	self:RestorePreviousRaidTargetForPlayer(rest)
 end
 
 function module:MindFlay(rest)

@@ -5,6 +5,7 @@ local veklor = AceLibrary("Babble-Boss-2.2")["Emperor Vek'lor"]
 local veknilash = AceLibrary("Babble-Boss-2.2")["Emperor Vek'nilash"]
 local boss = AceLibrary("Babble-Boss-2.2")["The Twin Emperors"]
 local L = AceLibrary("AceLocale-2.2"):new("BigWigs" .. boss)
+local veklorMarked, veknilashMarked = nil, nil -- players wearing each emperor's target mark
 module.enabletrigger = {veklor, veknilash}
 module.toggleoptions = {"teleport", "enrage", "blizzard", "bug", "heal", "targeticon", "bosskill"}
 
@@ -185,6 +186,8 @@ function module:OnEnable()
 
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", "Event") --probably enrage
 
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "Event")--trigger_explode
+
 
 	self:ThrottleSync(28, syncName.tp)
 	self:ThrottleSync(10, syncName.enrage)
@@ -196,6 +199,7 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	veklorMarked, veknilashMarked = nil, nil
 	if self.core:IsModuleActive("Anubisath Defender", "Ahn'Qiraj") then self:TriggerEvent("BigWigs_RebootModule", "Anubisath Defender", "Ahn'Qiraj") end
 		
 	self:Sync(syncName.tp)
@@ -223,20 +227,32 @@ function module:CheckForBossDeath(msg)
 	end
 end
 
-function module:VeklorTarget()
-	if UnitName("target") ~= nil and UnitName("targettarget") ~= nil and (IsRaidLeader() or IsRaidOfficer()) then
-		if UnitName("target") == "Emperor Vek'lor" then
-			SetRaidTarget("targettarget",1)
-		end
+-- the player an emperor targets (seen through this client's target) wears its mark;
+-- the one it targeted before gets their own mark back (Core helpers, which leave a
+-- mark someone changed in the meantime). Returns the player now marked.
+function module:MarkEmperorTarget(emperor, mark, marked)
+	if UnitName("target") ~= emperor then
+		return marked
 	end
+	local name = UnitName("targettarget")
+	if not name or name == marked then
+		return marked
+	end
+	if marked then
+		self:RestorePreviousRaidTargetForPlayer(marked)
+	end
+	if self:SetRaidTargetForPlayer(name, mark) then
+		return name
+	end
+	return nil
+end
+
+function module:VeklorTarget()
+	veklorMarked = self:MarkEmperorTarget(veklor, 1, veklorMarked) -- Star
 end
 
 function module:VeknilashTarget()
-	if UnitName("target") ~= nil and UnitName("targettarget") ~= nil and (IsRaidLeader() or IsRaidOfficer()) then
-		if UnitName("target") == "Emperor Vek'nilash" then
-			SetRaidTarget("targettarget",8)
-		end
-	end
+	veknilashMarked = self:MarkEmperorTarget(veknilash, 8, veknilashMarked) -- Skull
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg)

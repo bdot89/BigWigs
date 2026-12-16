@@ -235,25 +235,14 @@ function module:CreatureOfNightmare(rest)
 		SendChatMessage(UnitName("player").." will eat you alive!","SAY")
 	end
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 4)
-			end
-		end
-	end
+	self:SetRaidTargetForPlayer(rest, 4)
 end
 
 function module:CreatureOfNightmareFade(rest)
 	self:RemoveBar(rest.." "..L["bar_creatureOfNightmareAfflic"].." >Click Me!<")
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 0)
-			end
-		end
-	end
+	-- (also called on every death: only a mark this module put is given back)
+	self:RestorePreviousRaidTargetForPlayer(rest)
 end
 
 function module:SoulCorruption()

@@ -307,7 +307,7 @@ function module:OnEngage()
 		self:DelayedMessage(timer.firstMark - 5, string.format(L["mark_warn_5"], self.marks + 1), "Urgent")
 	end
 
-	if self.db.profile.alwaysshowmeteor then
+	if self.db.profile.alwaysshowmeteor and self.db.profile.meteortimer then
 		self:Bar(L["meteorbar"], timer.firstMeteor, icon.meteor, true, "Red")
 	end
 
@@ -634,6 +634,8 @@ function module:DelayedVoidZoneEvent()
 
 	if target then
 		self:Icon(target, 3)
+		-- the Diamond shows who the Void Zone lands on, then the player's own mark comes back
+		self:ScheduleEvent("BigWigsHorsemenVoidZoneIcon", self.RemoveIcon, 5, self)
 		if target == UnitName("player") then
 			self:Message("Void Zone on YOU !!!", "Important")
 			self:TriggerEvent("BigWigs_Sound", "VoidZoneMove")
@@ -712,10 +714,14 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.mark then
 		self:Mark()
 	elseif sync == syncName.meteortimer then
+		-- keep the cast time for players out of say range too (used on retarget)
+		self.lastMeteor = GetTime()
 		self:Meteor()
 	elseif sync == syncName.wrathtimer then
+		self.lastWrath = GetTime()
 		self:Wrath()
 	elseif sync == syncName.voidzonealert or sync == syncName.voidzonetimer then
+		self.lastVoidZone = GetTime()
 		self:VoidZoneEvent()
 	elseif sync == syncName.shieldwall and rest then
 		self:Shieldwall(rest)

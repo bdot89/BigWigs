@@ -7,6 +7,201 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.24 (2026-12-16)
+
+AQ40 trash: the Mindslayer, Warder, Champion and Defender modules no longer switch
+off at the first death when several of them are pulled (#120). Tested in game on
+the test server (two and three Qiraji Mindslayers, two Anubisath Warders).
+- Core: a module marked `multipleMobs` sends the death sync half a second after a
+  death line only if no other mob of the same name is still alive and in combat.
+  It looks at the target, mouseover, the pet's, party's and raid's targets, and
+  with SuperWoW at the mobs with a nameplate and (DucielPerf) every mob within 100
+  yards (`BigWigs:IsMobInCombat`). The module ends at the last death, or at the
+  wipe check (reset) as before.
+- Mindslayer: its own in-combat check was never called; it is replaced by the Core
+  one (its check also ended the module at a Qiraji Champion's death).
+
+## 2.0.23 (2026-12-16)
+
+Raid marks: the modules now give the raid back the marks it wore before. Not
+tested in game (checked in the test client, with a raid leader and an assistant).
+- Core: the functions that remember and restore a player's mark now work for an
+  assistant too, not only for the raid leader. A mark is given back only if the
+  player still wears the module's mark: a mark someone put during the effect is
+  kept, and a previous mark now worn by someone else is not taken back from them.
+  A raid member a mark was taken from gets it back when it is free. Several
+  BigWigs clients (leader and assistants) can mark at once without leaving a wrong
+  mark. At the end of the fight the marks still placed are given back, then the
+  raid members get the mark they wore at the pull.
+- Icon() (Four Horsemen, Onyxia) gives the previous mark back instead of clearing it.
+- Tower of Karazhan: the fade lines no longer keep the final period of the name,
+  so the Anomalus, Chess, Echo of Medivh and Kruul marks, the Manabound Strikes
+  entries and the Chess decurse bar are cleared on fade. Your own Corruption fade
+  (Echo) gives your mark back, and party members' fades are seen (#13).
+- Kel'Thuzad, Grobbulus: the Chains of Kel'Thuzad, Detonate Mana and Mutating
+  Injection marks give the previous one back; a death no longer clears a player's
+  mark (#84).
+- Four Horsemen: the Void Zone Diamond is removed after 5 s and the player's mark
+  given back (#89).
+- Lord Kazzak, Twilight Corrupter, Doctor Weavil: a death no longer clears the
+  player's mark; Mark of Kazzak, Twisted Reflection, Creature of Nightmare and
+  Mental Domination marks give the previous one back, also at the end of the
+  fight (#105, #106).
+- AQ40: Skeram, Mindslayer and Brainwasher mind controls, the Defender Plague
+  Skull (on fade or after 40 s), and the Twin Emperors' and Ouro's target marks
+  give the previous mark back, also for an assistant (#131).
+- C'Thun: the last phase 1 Eye Beam Skull goes back when the Eye dies (#132).
+
+## 2.0.22 (2026-12-16)
+
+Not tested in game (read from the code).
+- Captain Kromcrush: the Retaliation, Adds and Fear options now turn their alerts
+  off (#10). No Lua error on pull for a raid leader or assist without KLH Threat
+  Meter (#11).
+- Thaurissan: the "Floor Zone moving soon" check no longer stops for the whole
+  fight when nobody targets the boss for a moment (#21).
+- Axelus: the 30 s Warder bars now start when the first one ends, at 15 s, instead
+  of leaving a 15 s gap (#43).
+- Solnius: the "Solnius is Immune" bar (600 s) and message now appear below 59%
+  health, with Transitions Alert on (#9). Never seen in game yet.
+
+## 2.0.21 (2026-12-16)
+
+Not tested in game. Dead code removed from boss modules; no new alert (#26, #34,
+#45, #53, #54, #59, #66, #68).
+- Razorgore: the "Raid Icon on Dominate Mind" option is gone, it never placed an
+  icon.
+- Ebonroc, Axelus, Jeklik, Venoxis, Hakkar, Rajaxx, Moam: removed warnings,
+  bars, timers, a trigger and a range check that nothing used.
+
+## 2.0.19 (2026-12-16)
+
+Not tested in game. Syncs that carry a player name (or another argument) are no
+longer lost when two of them come within the throttle window (#16, #41).
+- The sync throttle (Plugins/Comm.lua) is now per sync name and argument: two
+  players afflicted, chained, mind controlled or freed together each get their
+  bar, mark, message or /say, in every raid (Axelus chains, Twin Golems Slam,
+  Fankriss Wound, Skeram MC, Black Morass and Karazhan debuffs...). On Twilight
+  Corrupter, a death no longer hides the fade of the Mind Controlled player.
+  Counters (adds killed, eggs destroyed) no longer lose a kill that comes within
+  0.5 s of the previous one.
+- Unchanged: syncs without an argument, and the same sync with the same argument
+  sent by the whole raid, still go through once per window. Kronn's health,
+  Thaddius' tank threat and Perotharn's shield keep the old per-name throttle
+  (their value changes all the time). Raiders on an older version still drop
+  the second player, for themselves and in what they send.
+## 2.0.18 (2026-12-16)
+
+Not tested in game. Fixes found by reading the code of the AQ40, Naxxramas and
+world boss modules (options without effect, state never reset, timers not
+cancelled, Lua errors). Raid mark restoring is not changed here.
+- Kel'Thuzad: one Mind Control bar/mark slot per player (duplicate syncs no
+  longer fill the four slots), a fade frees its own slot, "Raid Icon on Mind
+  Control" works without "Clickable Bars", the speed-rod 160 s phase 1 is kept
+  for one pull only.
+- Heigan: Decrepit Fever and Mana Burn bars come back after each dance;
+  eruption order restarts at every phase change.
+- Grobbulus: the enrage emote is listened to (same emote as Patchwerk).
+- Razuvious: no Lua error when a Mind Control taken before the pull fades.
+- Thaddius: phase 2 waits for both Feugen and Stalagg; "Phase Alerts" off only
+  hides phase messages (enrage and Polarity Shift bars still start); "Mana Burn
+  Alerts" works.
+- Sapphiron: "Deep Breath Alert" off no longer breaks the ground phase.
+- Loatheb: "Your own Corrupted Mind Timer" works.
+- Maexxna, Fankriss: your own Web Wrap / Entangle fade removes your bar.
+- Four Horsemen: Meteor / Holy Wrath / Void Zone times also follow the syncs
+  (correct bar when you retarget a horseman out of say range); "Meteor Window
+  Timer" off also hides the pull Meteor bar.
+- Faerlina: the enrage big icon and sound follow their own options.
+- Ysondre: the Dreamers yell is matched (no pattern), Silence on other players
+  is detected. Emeriss, Taerar, Ysondre: "Adds Soon" once per threshold.
+- Emeriss: the dead "Spore Cloud Alert" option is hidden.
+- Atiesh: your own Breath of Sargeras fade removes your bar.
+- Lord Kazzak: "Raid Icon on Mark target" works; no low mana spam in bear or
+  cat form; "Healed Lord Kazzak by dying!" only during the fight.
+- Nerubian Overseer: "Poison Cloud Alert" works.
+- Concavius: the phase 2 switch no longer depends on "Shadow Shock Alert".
+- Ostarius: phase tracking and the portal loop no longer depend on "Phase
+  Alert" / "Activation"; no portals after the Rain of Fire phase; Earthquake
+  warnings come back on every pull.
+- Dark Reaver, Doctor Weavil: debug "test" engage removed; Dark Reaver's spirit
+  delay is reset at each pull.
+- Sartura: the Enrage warning shows. Twin Emperors: the Exploding Bug alert
+  fires. Mindslayer, Brainwasher: your own Mind Control is detected.
+- Anubisath Sentinel: reflect bars from your own spells (they named the
+  Defender) and the reflect guards (parentheses).
+- C'Thun: "Dark Glare ends in 5 sec" shows on screen; Eye Beam options also
+  gate the sign and /say on yourself; no stale Eye Beam target; "Second
+  Tentacle at 20%" once.
+- Viscidus: the Toxin, frost counter and glob options are respected.
+- Anubisath Defender: the Plague icon option says it needs Plague Alert.
+- Fankriss: no Lua error on names with spaces, one Wound bar per player at any
+  stack count, option renamed "Mortal Wound stack bars".
+- Ouro: submerging cancels the pending submerge sign/sound and cooldown bars;
+  an early emerge cancels the collapse message and sign; submerge detection
+  keeps looking until Ouro is targeted.
+- Huhuran: no Frenzy CD bar after Berserk. Bug Family: enrage countdown
+  messages cancelled at the enrage. Skeram: unused Split strings removed.
+
+## 2.0.17 (2026-12-16)
+
+Not tested in game. Fixes found while writing the wiki (MC, BWL, Onyxia, ZG, AQ20),
+limited to the ones that need no check in game; each was run on the mock client.
+- Options that did nothing now work: Golemagg "Magma Splash Alert", Vaelastrasz
+  "Flame Breath DoT Alert" (the DoT bars followed "Flame Breath"), Nefarian
+  "Landing Party Alert", Thekal "HP Bars in Phase 1", Gurubashi Bat Rider
+  "Toggle bars".
+- Alerts now follow their own option: Mar'li spider count (Spider Adds),
+  Jin'do "decursed" (Curse), Gahz'ranka "Mana Burned" (Frost Breath).
+- Turning a phase or wave option off no longer breaks the other alerts:
+  Onyxia still records phase 3 and starts the first Fear bar (Fear option);
+  Venoxis still shows the Parasitic Serpent bar; Mar'li still clears the troll
+  phase bars at the spider phase and the spider bars at the troll phase;
+  Rajaxx's waves still start the Fear, Shockwave, Slam and Thundercrash bars;
+  Ossirian's Supreme bar and the "Supreme timer unknown" fallback follow
+  "Supreme Alert" only, and the state they use is kept whatever the options.
+- Shazzrah: the Blink check stored your own target's target instead of the raid
+  member's, which could give false Blink alerts; the Deaden Magic cooldown bar
+  no longer gets negative times when the buff lasted more than 7 s.
+- Core Hound: "Corehounds despawned" is shown when the 11 s bar ends, not when it
+  starts.
+- Lava Surger: a Surge that crits is announced too.
+- Razorgore: your own Dominate Mind is seen by your client (the line was compared
+  without its final period).
+- Rajaxx: leaving the Lightning Cloud removes its warning sign (same cause).
+- Jeklik: the end of Mind Flay removes the Mind Flay sign (it removed the Great
+  Heal one).
+- Arlokk: the "Re-Appear Soon..." bar no longer shows after she came back early.
+- Moam: the countdown messages of the previous phase are cancelled when the phase
+  ends early.
+- Gahz'ranka: a debug handler left on (/say lines were read as combat log) is off.
+
+## 2.0.16 (2026-12-16)
+
+Not tested in game: fixes found by reading the code while writing the wiki, none
+of them depends on combat log text or changes what other raiders see.
+- Tower of Karazhan: Anomalus no longer removes your "Manabound stacks expire"
+  bar when any other aura fades from you. Keeper Gnarlmoon's Blue Moon sign
+  shows its "BLUE" text, like the Red Moon one. The Chess option "Mark Mind
+  Controlled Target" now says it marks Charming Presence (what it does). Trash:
+  without SuperWoW, the Manascale Drake pull is detected when either drake
+  option is on, so "Manascale Threat Drop" works on its own.
+- Lower Karazhan Halls: Grizikil no longer reads /say (a debug leftover that let
+  any player trigger alerts), and the "Get out of Rain of Fire!" alert follows
+  the "Rain of Fire" option. Lord Blackwald II's first "Summons add" bar follows
+  the "Summon" option.
+- Timbermaw Hold: Ursol's bars keep their white, green and orange colours.
+- Upper Blackrock Spire: Solakar's wave messages and bars follow the "Waves"
+  option. Drakkisath's Flamestrike aura alert and "Conflagration hits you" alert
+  follow their options (and the option name says "Conflagration").
+- Black Morass: Antnormi's first "Fear CD" bar follows the "Fear" option.
+  Time-Lord Epochronos's Death & Decay damage warning follows "Death & Decay".
+- Arathi Basin: an assault by a player outside your raid shows the enemy banner
+  (it was always Alliance for Alliance players).
+- Alterac Valley: graveyard, tower and mine bars follow their options; the
+  "Resurrection Timer" and "Lords" options, which did nothing, are gone; the
+  health message says "Vanndar".
+
 ## 2.0.15 (2026-12-15)
 
 The thanks to lebron at the top now covers the whole port, 2.0.8 to 2.0.14.

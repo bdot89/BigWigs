@@ -5,6 +5,7 @@ module.revision = 30067
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"fear"}
 module.trashMod = true
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
 	bosskill = false,
 }

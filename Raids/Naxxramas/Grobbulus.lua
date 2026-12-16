@@ -139,7 +139,8 @@ local amInjected = nil
 
 function module:OnEnable()
 	self:RegisterEvent("UNIT_HEALTH")
-	
+	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE", "Event")--enrage
+
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--inject
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--inject
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--inject
@@ -265,12 +266,8 @@ function module:Inject(rest)
 	self:Bar(rest..L["bar_injected"], timer.injectDuration, icon.inject, true, color.inject)
 	self:Message(rest..L["msg_inject"], "Urgent", false, nil, false)
 	
-	if (IsRaidLeader() or IsRaidOfficer()) and self.db.profile.icon then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 8)
-			end
-		end
+	if self.db.profile.icon then
+		self:SetRaidTargetForPlayer(rest, 8)
 	end
 	
 	if rest == UnitName("Player") then
@@ -284,13 +281,7 @@ end
 function module:InjectFade(rest)
 	self:RemoveBar(rest..L["bar_injected"])
 	
-	if (IsRaidLeader() or IsRaidOfficer()) and self.db.profile.icon then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 0)
-			end
-		end
-	end
+	self:RestorePreviousRaidTargetForPlayer(rest)
 	
 	if rest == UnitName("Player") and amInjected then
 		self:RemoveWarningSign(icon.inject)

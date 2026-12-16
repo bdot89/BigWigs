@@ -250,8 +250,10 @@ function module:OnEngage()
 	checkPhysical = nil
 	checkFrost = true
 
-	self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_frostDmg"], maxFreezeCount, "Interface\\Icons\\" .. icon.frostDmg, true, color.frostDmg)
-	self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_frostDmg"], frostDmgCount)
+	if self.db.profile.freezecount then
+		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_frostDmg"], maxFreezeCount, "Interface\\Icons\\" .. icon.frostDmg, true, color.frostDmg)
+		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_frostDmg"], frostDmgCount)
+	end
 
 	if self.db.profile.volley then
 		self:Volley()
@@ -287,7 +289,7 @@ function module:Event(msg)
 	if string.find(msg, L["trigger_volley"]) then
 		self:Sync(syncName.volley)
 
-	elseif msg == L["trigger_toxin"] then
+	elseif msg == L["trigger_toxin"] and self.db.profile.toxin then
 		self:Toxin()
 	elseif msg == L["trigger_toxinFade"] then
 		self:ToxinFade()
@@ -413,9 +415,9 @@ end
 
 --glob section, remove the poke bar, start the glob bar, start looking for visc
 function module:StartGlobBar()
+	self:TriggerEvent("BigWigs_StopCounterBar", self, L["bar_poke"])
+
 	if self.db.profile.glob then
-		self:TriggerEvent("BigWigs_StopCounterBar", self, L["bar_poke"])
-	
 		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_glob"], maxGlobDeathCount, "Interface\\Icons\\"..icon.glob, true, color.glob)
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_glob"], globDeathCount)
 	end

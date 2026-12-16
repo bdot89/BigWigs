@@ -253,7 +253,8 @@ function module:OnEngage()
 end
 
 function module:CheckMana()
-	if self.db.profile.lowmana and not UnitIsDeadOrGhost("Player") and UnitMana("Player") <= 1000 then
+	-- UnitMana is rage or energy in bear or cat form
+	if self.db.profile.lowmana and not UnitIsDeadOrGhost("Player") and UnitPowerType("Player") == 0 and UnitMana("Player") <= 1000 then
 		self:Message(L["msg_lowMana"], "Personal", false, nil, false)
 	end
 end
@@ -373,12 +374,8 @@ function module:MarkOfKazzak(rest)
 		self:WarningSign(icon.markOfKazzak, timer.markOfKazzakDur)
 	end
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 8)
-			end
-		end
+	if self.db.profile.puticon then
+		self:SetRaidTargetForPlayer(rest, 8)
 	end
 end
 
@@ -394,13 +391,8 @@ function module:MarkOfKazzakFade(rest)
 		self:RemoveWarningSign(icon.markOfKazzak)
 	end
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 0)
-			end
-		end
-	end
+	-- (also called on every death: only a mark this module put is given back)
+	self:RestorePreviousRaidTargetForPlayer(rest)
 end
 
 function module:TwistedReflection(rest)
@@ -413,13 +405,7 @@ function module:TwistedReflection(rest)
 		self:WarningSign(icon.twistedReflection, timer.twistedReflectionDur)
 	end
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 6)
-			end
-		end
-	end
+	self:SetRaidTargetForPlayer(rest, 6)
 end
 
 function module:TwistedReflectionFade(rest)
@@ -429,13 +415,7 @@ function module:TwistedReflectionFade(rest)
 		self:RemoveWarningSign(icon.twistedReflection)
 	end
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 0)
-			end
-		end
-	end
+	self:RestorePreviousRaidTargetForPlayer(rest)
 end
 
 function module:VoidBolt()
@@ -452,7 +432,8 @@ function module:RandomDeath(rest)
 	if self.db.profile.twistedreflection then
 		self:TwistedReflectionFade(rest)
 	end
-	if self.db.profile.corruptsoul then
+	-- only during the fight, not for deaths before the pull or after a wipe
+	if self.db.profile.corruptsoul and self.engaged then
 		self:CorruptSoul(rest)
 	end
 end

@@ -49,8 +49,18 @@ module:Sound(sound)
 module:DelayedSound(delay, sound, id)
 module:CancelDelayedSound(sound, id)
 
-module:Icon(name, iconnumber)
-module:RemoveIcon()
+module:Icon(name, iconnumber) -- RaidIcon plugin ("place" option, default icon); same rules as SetRaidTargetForPlayer
+module:RemoveIcon(all) -- gives the last player marked by Icon() their previous mark back (all: every one)
+
+-- Raid marks on players: use these, never SetRaidTarget directly. Raid leader and assistants.
+module:SetRaidTargetForPlayer(player, mark) -- remembers the player's mark, then puts `mark` (number or "Skull")
+module:RestorePreviousRaidTargetForPlayer(player) -- gives it back, only if the player still wears the module's
+	-- mark (a mark put meanwhile by someone is kept; a previous mark now worn by someone else is not taken back).
+	-- Safe to call for any player (deaths): it does nothing for a player the module did not mark.
+module:RestoreAllRaidTargets() -- every mark the module still has on players (done by Disengage, which then
+	-- gives the raid members the mark they wore at the pull)
+module:GetAvailableRaidMark(excludeMarks, reverse) -- a mark nobody in the raid wears
+BigWigs:CanMarkRaid() -- raid leader or assistant
 
 module:WarningSign(icon, duration, force, text) -- forced overwrites existing signs (but cannot overwrite forced signs)
 module:RemoveWarningSign(icon, forceHide) -- forceHide clears everything

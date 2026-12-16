@@ -286,6 +286,7 @@ end
 
 function module:Berserk()
 	--no more frenzy when she berserks
+	lastFrenzy = 0 -- a Frenzy fading after this must not bring the CD bar back
 	self:RemoveBar(L["bar_frenzyDuration"])
 	self:RemoveBar(L["bar_frenzyCd"])
 	self:RemoveWarningSign(icon.tranq)

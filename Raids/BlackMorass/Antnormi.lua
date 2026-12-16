@@ -134,7 +134,9 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
-	self:Bar(L["bar_fearCd"], timer.firstFearCd, icon.fear, true, color.fearCd)
+	if self.db.profile.fear then
+		self:Bar(L["bar_fearCd"], timer.firstFearCd, icon.fear, true, color.fearCd)
+	end
 end
 
 function module:OnDisengage()

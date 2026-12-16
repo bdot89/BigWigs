@@ -132,7 +132,7 @@ local syncName = {
 }
 
 function module:OnEnable()
-	self:RegisterEvent("CHAT_MSG_SAY", "Event")--debug
+	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--debug
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event")--trigger_slam, trigger_frostbreath, trigger_geyserBegin, trigger_geyserCast, trigger_frostbreathYou
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event")--trigger_slam, trigger_frostbreath, trigger_geyserBegin, trigger_geyserCast
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event")--trigger_slam, trigger_frostbreath, trigger_geyserBegin, trigger_geyserCast
@@ -152,7 +152,7 @@ function module:Event(msg)
 		self:Sync(syncName.frostbreath)
 	
 	
-	elseif string.find(msg, L["trigger_frostbreathYou"]) then
+	elseif string.find(msg, L["trigger_frostbreathYou"]) and self.db.profile.frostbreath then
 		if UnitClass("Player") == "Priest" then
 			self:WarningSign(icon.frostbreath, 0.7)
 			self:Sound("Info")

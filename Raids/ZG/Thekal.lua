@@ -534,14 +534,16 @@ function module:OnEngage()
 	
 	addDead = 0
 	
-	self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Zath", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
-	self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Zath", 0)
-	
-	self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Lor'Khan", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
-	self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Lor'Khan", 0)
-	
-	self:TriggerEvent("BigWigs_StartHPBar", self, "High Priest Thekal", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
-	self:TriggerEvent("BigWigs_SetHPBar", self, "High Priest Thekal", 0)
+	if self.db.profile.hpbars then
+		self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Zath", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+		self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Zath", 0)
+		
+		self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Lor'Khan", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+		self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Lor'Khan", 0)
+		
+		self:TriggerEvent("BigWigs_StartHPBar", self, "High Priest Thekal", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+		self:TriggerEvent("BigWigs_SetHPBar", self, "High Priest Thekal", 0)
+	end
 	
 	self:ScheduleRepeatingEvent("ThekalCheckHp", self.CheckHp, 0.5, self)
 end
@@ -617,18 +619,21 @@ function module:CHAT_MSG_MONSTER_EMOTE(msg)
 		
 		if zathDead then zathDead = nil end
 		zathHp = 100
-		self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Zath", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
-		self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Zath", 0)
 		
 		if lorkhanDead then lorkhanDead = nil end
 		lorkhanHp = 100
-		self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Lor'Khan", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
-		self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Lor'Khan", 0)
 		
 		if thekalDead then thekalDead = nil end
 		thekalHp = 100
-		self:TriggerEvent("BigWigs_StartHPBar", self, "High Priest Thekal", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
-		self:TriggerEvent("BigWigs_SetHPBar", self, "High Priest Thekal", 0)
+		
+		if self.db.profile.hpbars then
+			self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Zath", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+			self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Zath", 0)
+			self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Lor'Khan", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+			self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Lor'Khan", 0)
+			self:TriggerEvent("BigWigs_StartHPBar", self, "High Priest Thekal", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+			self:TriggerEvent("BigWigs_SetHPBar", self, "High Priest Thekal", 0)
+		end
 	end
 end
 

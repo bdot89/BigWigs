@@ -22,6 +22,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 	trigger_surge = "Lava Surger's Surge hits (.+) for", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
+	trigger_surgeCrit = "Lava Surger's Surge crits (.+) for", --same events, critical hit
 	msg_surge = " failed to stack on the Surger",
 	msg_surgeYou = "S T A C K on the Surger",
 } end )
@@ -58,8 +59,11 @@ function module:OnDisengage()
 end
 
 function module:Event(msg)
-	if string.find(msg, L["trigger_surge"]) then
-		local _,_, surgePerson, _ = string.find(msg, L["trigger_surge"])
+	local _,_, surgePerson = string.find(msg, L["trigger_surge"])
+	if not surgePerson then
+		_,_, surgePerson = string.find(msg, L["trigger_surgeCrit"])
+	end
+	if surgePerson then
 		if surgePerson == "you" then surgePerson = UnitName("Player") end
 		self:Sync(syncName.surge.. " ".. surgePerson)
 	end

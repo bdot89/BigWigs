@@ -6,6 +6,8 @@ assert(BigWigs, "BigWigs not found!")
 
 local L = AceLibrary("AceLocale-2.2"):new("BigWigsRaidIcon")
 local lastplayer = nil
+-- marks put by Icon(), given back as the Core does for the modules (BigWigs:PlaceRaidMark)
+local placed = {}
 
 ----------------------------
 --      Localization      --
@@ -305,28 +307,18 @@ function BigWigsRaidIcon:BigWigs_SetRaidIcon(player, iconnumber)
 	end
 	icon = self.icontonumber[icon]
 
-	for i = 1, GetNumRaidMembers() do
-		if UnitName("raid" .. i) == player then
-			if not iconnumber then
-				SetRaidTarget("raid" .. i, icon)
-				lastplayer = player
-			else
-				SetRaidTarget("raid" .. i, iconnumber)
-				lastplayer = player
-			end
-		end
+	if BigWigs:PlaceRaidMark(placed, player, iconnumber or icon) then
+		lastplayer = player
 	end
-
 end
 
-function BigWigsRaidIcon:BigWigs_RemoveRaidIcon()
-	if not self.db.profile.place or not lastplayer then
-		return
-	end
-	for i = 1, GetNumRaidMembers() do
-		if UnitName("raid" .. i) == lastplayer then
-			SetRaidTarget("raid" .. i, 0)
-		end
+-- the last player marked gets their previous mark back; `all`: every player marked
+-- (end of the fight). Also once the option is off: these marks were put while on.
+function BigWigsRaidIcon:BigWigs_RemoveRaidIcon(all)
+	if all then
+		BigWigs:RestoreAllRaidMarks(placed)
+	elseif lastplayer then
+		BigWigs:RestoreRaidMark(placed, lastplayer)
 	end
 	lastplayer = nil
 end

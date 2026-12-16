@@ -55,8 +55,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_sparkHit = "Shadowflame Spark", --CHAT_MSG_COMBAT_CREATURE_VS_PARTY_HITS // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE
 	bar_sparksCd = "Sparks",
 	bar_sparksCdCount = "Sparks (%d)",
-	msg_sparksSoon = "Sparks in 2s",
-	msg_sparksSoonCount = "Sparks (%d) in 2s",
 	msg_sparksSpawn = "Sparks!",
 	msg_sparksSpawnCount = "Sparks (%d)!",
 	msg_sparksYou = "SPARK ON YOU!",
@@ -150,9 +148,7 @@ end
 
 function module:OnDisengage()
 	self:CancelScheduledEvent("EbonrocSparks")
-	self:CancelDelayedMessage(L["msg_sparksSoon"])
 	if self.sparksWaveCount and self.sparksWaveCount > 0 then
-		self:CancelDelayedMessage(string.format(L["msg_sparksSoonCount"], self.sparksWaveCount + 1))
 		self:RemoveBar(string.format(L["bar_sparksCdCount"], self.sparksWaveCount + 1))
 		self:RemoveBar(string.format(L["bar_sparksCdCount"], self.sparksWaveCount))
 	end
@@ -197,8 +193,6 @@ function module:SparksSpawn(wave)
 	end
 
 	self:CancelScheduledEvent("EbonrocSparks")
-	self:CancelDelayedMessage(L["msg_sparksSoon"])
-	self:CancelDelayedMessage(string.format(L["msg_sparksSoonCount"], self.sparksWaveCount))
 	self:RemoveBar(string.format(L["bar_sparksCdCount"], self.sparksWaveCount))
 	self:RemoveBar(L["bar_sparksCd"])
 	

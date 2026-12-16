@@ -208,7 +208,6 @@ local syncName = {
 local forlornCount = 0
 
 function module:OnEnable()
-	self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage, trigger_addsSpawn
 	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE")--trigger_lurkingShadowSpawn
@@ -242,6 +241,7 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	forlornCount = 0
 	if self.db.profile.forlornspirit then
 		self:Bar(L["bar_forlornSpiritSpawnCd"], 22, icon.forlornSpiritSpawnCd, true, color.forlornSpiritSpawnCd)
 	end
@@ -269,9 +269,7 @@ function module:CHAT_MSG_MONSTER_EMOTE(msg, sender)
 end
 
 function module:Event(msg)
-	if msg == "test" then
-		module:SendEngageSync()
-	elseif msg == L["trigger_forlornSpiritSpawn"] or msg == L["trigger_forlornSpiritSpawn2"] then
+	if msg == L["trigger_forlornSpiritSpawn"] or msg == L["trigger_forlornSpiritSpawn2"] then
 		self:Sync(syncName.forlornSpiritSpawn)
 	end
 	

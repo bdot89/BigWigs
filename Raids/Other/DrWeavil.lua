@@ -81,7 +81,7 @@ local syncName = {
 }
 
 function module:OnEnable()
-	self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
+
 	
 	
 	
@@ -121,9 +121,6 @@ function module:OnDisengage()
 end
 
 function module:Event(msg)
-	if msg == "test" then
-		module:SendEngageSync()
-	end
 	
 	
 	
@@ -181,13 +178,7 @@ function module:Mc(rest)
 	self:Bar(rest.." "..L["bar_mc"].." >Click Me!<", timer.mc, icon.mc, true, color.mc)
 	self:SetCandyBarOnClick("BigWigsBar "..rest.." "..L["bar_mc"].." >Click Me!<", function(name, button, extra) TargetByName(extra, true) end, rest)
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 4)
-			end
-		end
-	end
+	self:SetRaidTargetForPlayer(rest, 4)
 	
 	if UnitClass("Player") == "Mage" then
 		self:WarningSign(icon.mc, 0.7)
@@ -198,11 +189,5 @@ end
 function module:McFade(rest)
 	self:RemoveBar(rest.." "..L["bar_mc"].." >Click Me!<")
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 0)
-			end
-		end
-	end
+	self:RestorePreviousRaidTargetForPlayer(rest)
 end

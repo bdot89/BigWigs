@@ -563,17 +563,17 @@ function module:ShadeDead(rest)
 end
 
 function module:SeventyFiveSoon()
-	seventyFiveSoon = nil
+	seventyFiveSoon = true
 	self:Message(L["msg_summonSoon"])
 end
 
 function module:FiftySoon()
-	fiftySoon = nil
+	fiftySoon = true
 	self:Message(L["msg_summonSoon"])
 end
 
 function module:TwentyFiveSoon()
-	twentyFiveSoon = nil
+	twentyFiveSoon = true
 	self:Message(L["msg_summonSoon"])
 end
 

@@ -77,7 +77,9 @@ end
 
 function module:Emote(msg)
 	if msg == L["explodingTrigger"] or msg == L["explodingTrigger2"] then
-		self:Bar(L["explodingBar"], timer.exploding, icon.exploding, true, "Red")
+		if self.db.profile.bars then
+			self:Bar(L["explodingBar"], timer.exploding, icon.exploding, true, "Red")
+		end
 		self:Message(L["explodingMsg"], "Important")
 		if self.db.profile.bigicon then
 			self:WarningSign(icon.exploding, 1)

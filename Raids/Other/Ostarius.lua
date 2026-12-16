@@ -402,6 +402,7 @@ local traps = nil
 local eq30 = nil
 local eq20 = nil
 local eq10 = nil
+local portalsOver = nil
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
@@ -464,6 +465,12 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	phase = 1
+	traps = nil
+	eq30 = nil
+	eq20 = nil
+	eq10 = nil
+	portalsOver = nil
 end
 
 function module:OnDisengage()
@@ -609,7 +616,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Active13()
 	elseif sync == syncName.active6 and self.db.profile.activation then
 		self:Active6()
-	elseif sync == syncName.activeNow and self.db.profile.activation then
+	elseif sync == syncName.activeNow then
+		-- always run: it also starts the portal loop
 		self:ActiveNow()
 
 	elseif sync == syncName.portals and self.db.profile.portals then
@@ -623,16 +631,17 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.chainLightning and self.db.profile.chainlightning then
 		self:ChainLightning()
 
-	elseif sync == syncName.phase2 and self.db.profile.phase then
+	-- phase changes always run (phase tracking, portal loop); "phase" only hides the messages
+	elseif sync == syncName.phase2 then
 		self:Phase2()
-	elseif sync == syncName.phase3 and self.db.profile.phase then
+	elseif sync == syncName.phase3 then
 		self:Phase3()
-	elseif sync == syncName.phase4 and self.db.profile.phase then
+	elseif sync == syncName.phase4 then
 		self:Phase4()
 
-	elseif sync == syncName.blizzardPhase and self.db.profile.phase then
+	elseif sync == syncName.blizzardPhase then
 		self:BlizzardPhase()
-	elseif sync == syncName.rainOfFirePhase and self.db.profile.phase then
+	elseif sync == syncName.rainOfFirePhase then
 		self:RainOfFirePhase()
 
 	elseif sync == syncName.traps and self.db.profile.traps then
@@ -687,14 +696,21 @@ function module:Active6()
 end
 
 function module:ActiveNow()
-	self:RemoveBar(L["bar_activeX"])
-	self:Message(L["msg_activeNow"], "Attention", false, nil, false)
-	self:Sound("Alarm")
+	if self.db.profile.activation then
+		self:RemoveBar(L["bar_activeX"])
+		self:Message(L["msg_activeNow"], "Attention", false, nil, false)
+		self:Sound("Alarm")
+	end
 
+	portalsOver = nil
 	self:Sync(syncName.portals)
 end
 
 function module:Portals()
+	-- no portals after the Rain of Fire phase, even if an older client still syncs them
+	if portalsOver then
+		return
+	end
 	self:Message(L["msg_portals"], "Urgent", false, nil, false)
 	self:Bar(L["bar_portals"], timer.portals, icon.portals, true, color.portals)
 	self:DelayedSync(timer.portals, syncName.portals)
@@ -715,12 +731,16 @@ end
 
 function module:Phase2()
 	phase = 2
-	self:Message(L["msg_phase2"], "Important", false, nil, false)
+	if self.db.profile.phase then
+		self:Message(L["msg_phase2"], "Important", false, nil, false)
+	end
 end
 
 function module:Phase3()
 	phase = 3
-	self:Message(L["msg_phase3"], "Important", false, nil, false)
+	if self.db.profile.phase then
+		self:Message(L["msg_phase3"], "Important", false, nil, false)
+	end
 
 	if self.db.profile.chainlightning then
 		self:ChainLightning()
@@ -729,18 +749,25 @@ end
 
 function module:Phase4()
 	phase = 4
-	self:Message(L["msg_phase4"], "Important", false, nil, false)
+	if self.db.profile.phase then
+		self:Message(L["msg_phase4"], "Important", false, nil, false)
+	end
 end
 
 function module:RainOfFirePhase()
+	portalsOver = true
 	self:RemoveBar(L["bar_portals"])
 	self:CancelDelayedSync(syncName.portals)
 
-	self:Message(L["msg_rainOfFirePhase"], "Important", false, nil, false)
+	if self.db.profile.phase then
+		self:Message(L["msg_rainOfFirePhase"], "Important", false, nil, false)
+	end
 end
 
 function module:BlizzardPhase()
-	self:Message(L["msg_blizzardPhase"], "Important", false, nil, false)
+	if self.db.profile.phase then
+		self:Message(L["msg_blizzardPhase"], "Important", false, nil, false)
+	end
 end
 
 function module:Traps()

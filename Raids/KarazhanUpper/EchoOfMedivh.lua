@@ -46,7 +46,7 @@ L:RegisterTranslations("enUS", function()
 		trigger_corruptionYou = "You are afflicted by Corruption of Medivh",
 		trigger_corruptionOther = "(.+) is afflicted by Corruption of Medivh",
 		trigger_corruptionFade = "Corruption of Medivh fades from you",
-		trigger_corruptionFadeOther = "Corruption of Medivh fades from (.+)",
+		trigger_corruptionFadeOther = "Corruption of Medivh fades from (.+)%.",
 
 		trigger_doomYou = "You are afflicted by Doom of Medivh %((%d+)%)",
 		trigger_doomFade = "Doom of Medivh fades from",
@@ -89,6 +89,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "AfflictionEvent")
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF")
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER")
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "CHAT_MSG_SPELL_AURA_GONE_OTHER")
 	self:ThrottleSync(1, syncName.corruption)
 end
 
@@ -125,6 +126,7 @@ end
 function module:CHAT_MSG_SPELL_AURA_GONE_SELF(msg)
 	if string.find(msg, L["trigger_corruptionFade"]) then
 		self:RemoveBar(L["bar_corruption"])
+		self:CorruptionFade(UnitName("player"))
 	end
 
 	if string.find(msg, L["trigger_doomFade"]) then
@@ -275,13 +277,13 @@ function module:Test()
 		{ time = 17, func = function()
 			local member = UnitName("raid1") or "Player1"
 			print("Test: Corruption of Medivh fades from " .. member)
-			module:CHAT_MSG_SPELL_AURA_GONE_OTHER("Corruption of Medivh fades from " .. member)
+			module:CHAT_MSG_SPELL_AURA_GONE_OTHER("Corruption of Medivh fades from " .. member .. ".")
 		end },
 
 		{ time = 18, func = function()
 			local member = UnitName("raid2") or "Player2"
 			print("Test: Corruption of Medivh fades from " .. member)
-			module:CHAT_MSG_SPELL_AURA_GONE_OTHER("Corruption of Medivh fades from " .. member)
+			module:CHAT_MSG_SPELL_AURA_GONE_OTHER("Corruption of Medivh fades from " .. member .. ".")
 		end },
 
 		{ time = 20, func = function()
@@ -304,14 +306,14 @@ function module:Test()
 		-- Player corruption fades
 		{ time = 28, func = function()
 			print("Test: Corruption fades from you")
-			module:CHAT_MSG_SPELL_AURA_GONE_SELF("Corruption of Medivh fades from you")
+			module:CHAT_MSG_SPELL_AURA_GONE_SELF("Corruption of Medivh fades from you.")
 		end },
 
 		-- Last corruption fades
 		{ time = 33, func = function()
 			local member = UnitName("raid3") or "Player3"
 			print("Test: Corruption of Medivh fades from " .. member)
-			module:CHAT_MSG_SPELL_AURA_GONE_OTHER("Corruption of Medivh fades from " .. member)
+			module:CHAT_MSG_SPELL_AURA_GONE_OTHER("Corruption of Medivh fades from " .. member .. ".")
 		end },
 
 		-- Doom fades

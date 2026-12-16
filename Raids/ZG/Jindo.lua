@@ -216,7 +216,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Curse(rest)
 	elseif sync == syncName.curseFade and self.db.profile.curse and rest then
 		self:CurseFade(rest)
-	elseif sync == syncName.curseDispel then
+	elseif sync == syncName.curseDispel and self.db.profile.curse then
 		self:CurseDispel()
 
 	elseif sync == syncName.brainWash and self.db.profile.brainwash then

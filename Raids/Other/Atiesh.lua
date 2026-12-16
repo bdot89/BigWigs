@@ -44,7 +44,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_breathOfSargerasYou = "You are afflicted by Breath of Sargeras", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE   You are afflicted by Breath of Sargeras(1)...
 	bar_breathOfSargerasAfflic = " Cursed",
 	
-	trigger_breathOfSargerasFadeYou = "Breath of Sargeras fades from You.", --CHAT_MSG_SPELL_AURA_GONE_SELF
+	trigger_breathOfSargerasFadeYou = "Breath of Sargeras fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 	trigger_breathOfSargerasFadeOther = "Breath of Sargeras fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_PARTY
 	
 	

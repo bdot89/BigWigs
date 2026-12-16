@@ -701,8 +701,10 @@ function module:DelayedEyeBeamCheck()
 		end
 
 		if name == UnitName("player") then
-			self:WarningSign(icon.eyeBeam, 2 - 0.1)
-			SendChatMessage("Eye Beam On Me !", "SAY")
+			if (phase == "phase1" and self.db.profile.cthuneyebeam) or (phase == "phase2" and self.db.profile.gianteyeeyebeam) then
+				self:WarningSign(icon.eyeBeam, 2 - 0.1)
+				SendChatMessage("Eye Beam On Me !", "SAY")
+			end
 		else
 			for i = 1, GetNumRaidMembers(), 1 do
 				if name == UnitName('Raid' .. i) and BigWigs:CheckInteractDistance("Raid" .. i, 3) then
@@ -735,9 +737,8 @@ function module:CheckTarget()
 			end
 		end
 	end
-	if newtarget then
-		eyeTarget = newtarget
-	end
+	-- nil when nobody targets the eye: "Unknown", not the previous target
+	eyeTarget = newtarget
 end
 
 function module:DarkGlare()
@@ -750,7 +751,7 @@ function module:DarkGlare()
 	self:Sound("RunAway")
 
 	self:DelayedBar(timer.darkGlareCasting, L["bar_darkGlareDur"], timer.darkGlareDur, icon.darkGlare, true, color.darkGlareDur)
-	self:DelayedMessage(timer.darkGlareCasting + timer.darkGlareDur - 5, L["msg_darkGlareEndsSoon"], "Urgent", false, nil, true)
+	self:DelayedMessage(timer.darkGlareCasting + timer.darkGlareDur - 5, L["msg_darkGlareEndsSoon"], "Urgent", false, nil, false)
 	self:DelayedBar(timer.darkGlareCasting + timer.darkGlareDur, L["bar_darkGlareCd"], timer.darkGlareCd - timer.darkGlareCasting - timer.darkGlareDur, icon.darkGlare, true, color.darkGlareCd)
 
 	self:ScheduleEvent("CthunDarkGlare", self.DarkGlare, timer.darkGlareCd, self)
@@ -792,6 +793,10 @@ end
 
 function module:Phase2()
 	phase = "phase2"
+
+	-- the Eye is dead: the last phase 1 Eye Beam target gets their own mark back
+	self:RestorePreviousRaidTargetForPlayer(lastEyeTarget)
+	lastEyeTarget = nil
 
 	doCheckForWipe = false -- disable wipe check since we get out of combat, enable it later again
 
@@ -965,7 +970,7 @@ function module:CheckTentacleHP()
 		end
 	end
 
-	if secondTentacleLowWarn == true and health and health >= 20 then
+	if secondTentacleLowWarn == true and health and health > 20 then
 		secondTentacleLowWarn = nil
 		firstTentacleHP = 1
 		secondTentacleHP = 100

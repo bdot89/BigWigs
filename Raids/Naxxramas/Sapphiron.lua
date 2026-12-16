@@ -390,7 +390,8 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.frostBreath and self.db.profile.frostbreath then
+	if sync == syncName.frostBreath then
+		-- always run: it also schedules the ground phase
 		self:FrostBreath()
 	elseif sync == syncName.lifeDrain and self.db.profile.lifedrain then
 		self:LifeDrain()

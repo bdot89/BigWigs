@@ -262,6 +262,7 @@ function module:DanceStart()
 	self:RemoveBar(L["bar_dancingSoon"])
 
 	eruption_count = 1
+	eruption_dir = 1
 	timer.eruption = timer.eruptionFast
 
 	self:ScheduleEvent("HeiganEruption", self.Eruption, timer.firstDanceEruption, self)
@@ -285,7 +286,9 @@ function module:FightStart()
 	self:CancelScheduledEvent("bwHeiganToFloor")
 	self:CancelScheduledEvent("HeiganEruption")
 
+	bwHeiganTimeFloorStarted = GetTime()
 	eruption_count = 1
+	eruption_dir = 1
 	timer.eruption = timer.eruptionSlow
 	self:ScheduleEvent("HeiganEruption", self.Eruption, timer.eruption, self)
 

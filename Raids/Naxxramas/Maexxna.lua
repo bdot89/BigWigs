@@ -221,6 +221,9 @@ function module:Event(msg)
 		self:Sync(syncName.cocoon .. " " .. cocoonedPlayer)
 	elseif string.find(msg, L["trigger_cocoonFade"]) then
 		local _, _, cocoonedPlayerFade, _ = string.find(msg, L["trigger_cocoonFade"])
+		if cocoonedPlayerFade == "you" then
+			cocoonedPlayerFade = UnitName("Player")
+		end
 		self:Sync(syncName.cocoonFade .. " " .. cocoonedPlayerFade)
 
 

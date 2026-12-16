@@ -161,7 +161,7 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
-	mcIcon = nil
+	-- mcIcon is kept: a Mind Control taken before the pull fades after it
 	if self.db.profile.shout then
 		-- start checking for razuvious changing targets
 		self:ScheduleRepeatingEvent("bwrazuvioustargetcheck", self.CheckRazuviousTarget, 0.2, self)
@@ -238,6 +238,9 @@ function module:Event(msg)
 		self:Sync(syncName.mc .. " " .. UnitName("Player") .. " " .. mcIcon)
 	end
 	if string.find(msg, L["trigger_mcFadeYou"]) then
+		if mcIcon == nil then
+			mcIcon = "NoIcon"
+		end
 		self:Sync(syncName.mcEnd .. " " .. UnitName("Player") .. " " .. mcIcon)
 		self:Sync(syncName.mcLocked .. " " .. mcIcon)
 	end

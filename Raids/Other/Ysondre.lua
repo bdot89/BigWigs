@@ -89,7 +89,7 @@ L:RegisterTranslations("enUS", function() return {
 	msg_curseOfThorns = " Curse of Thorns - Decurse!",
 	
 	trigger_silenceYou = "You are afflicted by Silence.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_silenceOther = "(.+)  is afflicted by Silence.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_silenceOther = "(.+) is afflicted by Silence.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_silenceFade = "Silence fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_silence = " Silenced",
 	msg_silence = " Silenced - Dispel!",
@@ -171,7 +171,7 @@ L:RegisterTranslations("zhCN", function() return {
     msg_curseOfThorns = " 荆棘之咒 - 驱散诅咒！",
 	
 	trigger_silenceYou = "You are afflicted by Silence.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_silenceOther = "(.+)  is afflicted by Silence.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_silenceOther = "(.+) is afflicted by Silence.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_silenceFade = "Silence fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_silence = " 沉默",
     msg_silence = " 沉默 - 驱散！",
@@ -309,7 +309,7 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L["trigger_engage"] then
 		module:SendEngageSync()
 	
-	elseif string.find(msg, L["trigger_summon"]) or string.find(msg, L["trigger_summon2"]) then
+	elseif string.find(msg, L["trigger_summon"], 1, true) or string.find(msg, L["trigger_summon2"], 1, true) then
 		self:Sync(syncName.summon)
 	end
 end
@@ -497,17 +497,17 @@ function module:Summon()
 end
 
 function module:SeventyFiveSoon()
-	seventyFiveSoon = nil
+	seventyFiveSoon = true
 	self:Message(L["msg_summonSoon"])
 end
 
 function module:FiftySoon()
-	fiftySoon = nil
+	fiftySoon = true
 	self:Message(L["msg_summonSoon"])
 end
 
 function module:TwentyFiveSoon()
-	twentyFiveSoon = nil
+	twentyFiveSoon = true
 	self:Message(L["msg_summonSoon"])
 end
 

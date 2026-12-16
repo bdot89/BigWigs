@@ -41,7 +41,6 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_heal = "High Priestess Jeklik begins to cast Great Heal.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF",
 	bar_healCast = "Heal - Interrupt!",
-	bar_healCd = "Heal CD",
 	msg_healCast = "Heal! Interrupt it!",
 	
 	trigger_attack1 = "High Priestess Jeklik attacks", --CHAT_MSG_COMBAT_CREATURE_VS_SELF_MISSES // CHAT_MSG_COMBAT_CREATURE_VS_PARTY_MISSES // CHAT_MSG_COMBAT_CREATURE_VS_CREATURE_MISSES
@@ -130,7 +129,6 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_heal = "High Priestess Jeklik begins to cast Great Heal.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF",
     bar_healCast = "治疗 - 打断！",
-    bar_healCd = "治疗冷却",
     msg_healCast = "治疗！打断它！",
 	
 	trigger_attack1 = "High Priestess Jeklik attacks", --CHAT_MSG_COMBAT_CREATURE_VS_SELF_MISSES // CHAT_MSG_COMBAT_CREATURE_VS_PARTY_MISSES // CHAT_MSG_COMBAT_CREATURE_VS_CREATURE_MISSES
@@ -181,7 +179,6 @@ L:RegisterTranslations("zhCN", function() return {
 } end )
 local timer = {
 	healCast = 4,
-	healCd = 20,--need data
 
 	firstTerrifyingScreechCd = 18,--need data
 	terrifyingScreechCd = 30,--need data
@@ -206,7 +203,6 @@ local icon = {
 }
 local color = {
 	healCast = "Green",
-	healCd = "White",
 	fearCd = "Blue",
 	mindflay = "Orange",
 	silenceCd = "Black",
@@ -430,7 +426,7 @@ end
 function module:MindFlayFade()
 	castingMindFlay = nil
 	self:RemoveBar(L["bar_mindflay"])
-	self:RemoveWarningSign(icon.heal)
+	self:RemoveWarningSign(icon.mindflay)
 end
 
 function module:Silence()

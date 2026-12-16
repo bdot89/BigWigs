@@ -176,11 +176,8 @@ function module:Ability2()
 end
 
 function module:Ability3(rest)
-	if IsRaidLeader() or IsRaidOfficer() then
-		TargetByName(rest,true)
-		SetRaidTarget("target",8)
-		TargetLastTarget()
-	end
+	-- the player's own mark comes back with self:RestorePreviousRaidTargetForPlayer(rest) on fade
+	self:SetRaidTargetForPlayer(rest, 8)
 	
 	self:Bar(rest..L["bar_ability3"].. " >Click Me<", timer.ability3, icon.ability3, true, color.ability3)
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_ability3"].. " >Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)

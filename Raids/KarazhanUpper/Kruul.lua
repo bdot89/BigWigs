@@ -51,7 +51,7 @@ L:RegisterTranslations("enUS", function()
   trigger_markofthelordYou = "You are afflicted by Mark of the Highlord",
   trigger_markofthelordOther = "(.+) is afflicted by Mark of the Highlord",
   trigger_markofthelordFade = "Mark of the Highlord fades from you",
-  trigger_markofthelordFadeOther = "Mark of the Highlord fades from (.+)",
+  trigger_markofthelordFadeOther = "Mark of the Highlord fades from (.+)%.",
   trigger_wrathOfTheHighlord = "Kruul gains Wrath of the Highlord",
 
   msg_markofthelordYou = "Mark of the Highlord on YOU - GET OUT!",
@@ -104,6 +104,7 @@ function module:OnEnable()
 
  self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF")
  self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER")
+ self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "CHAT_MSG_SPELL_AURA_GONE_OTHER")
  self:RegisterEvent("CHAT_MSG_COMBAT_FRIENDLY_DEATH", "OnFriendlyDeath")
 
  self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "DamageEvent") --trigger_ww
@@ -308,19 +309,19 @@ function module:Test()
 
   -- Marks fade after duration
   { time = 11, func = function()
-   local msg = "Mark of the Highlord fades from " .. testPlayerName1
+   local msg = "Mark of the Highlord fades from " .. testPlayerName1 .. "."
    print("Test: " .. msg)
    module:CHAT_MSG_SPELL_AURA_GONE_OTHER(msg)
   end },
 
   { time = 11.1, func = function()
-   local msg = "Mark of the Highlord fades from " .. testPlayerName2
+   local msg = "Mark of the Highlord fades from " .. testPlayerName2 .. "."
    print("Test: " .. msg)
    module:CHAT_MSG_SPELL_AURA_GONE_OTHER(msg)
   end },
 
   { time = 13.2, func = function()
-   local msg = "Mark of the Highlord fades from " .. testPlayerName3
+   local msg = "Mark of the Highlord fades from " .. testPlayerName3 .. "."
    print("Test: " .. msg)
    module:CHAT_MSG_SPELL_AURA_GONE_OTHER(msg)
   end },
@@ -360,13 +361,13 @@ function module:Test()
 
   -- Other marks fade
   { time = 22, func = function()
-   local msg = "Mark of the Highlord fades from you"
+   local msg = "Mark of the Highlord fades from you."
    print("Test: " .. msg)
    module:CHAT_MSG_SPELL_AURA_GONE_SELF(msg)
   end },
 
   { time = 23.1, func = function()
-   local msg = "Mark of the Highlord fades from " .. testPlayerName2
+   local msg = "Mark of the Highlord fades from " .. testPlayerName2 .. "."
    print("Test: " .. msg)
    module:CHAT_MSG_SPELL_AURA_GONE_OTHER(msg)
   end },

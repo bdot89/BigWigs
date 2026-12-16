@@ -185,6 +185,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event")--trigger_howlOfErenniusResist
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_hardMode
+	self:RegisterEvent("UNIT_HEALTH")--isImmune
 	
 	self:ThrottleSync(10, syncName.hardMode)
 	self:ThrottleSync(10, syncName.hardModeOff)
@@ -215,10 +216,12 @@ function module:UNIT_HEALTH(arg1)
 	if UnitName(arg1) == module.translatedName then
 		local health = UnitHealth(arg1)
 		local maxHealth = UnitHealthMax(arg1)
-		if math.ceil(100*health/maxHealth) < 59 and not isImmune then
+		if not maxHealth or maxHealth == 0 then return end
+		local healthPct = math.ceil(100*health/maxHealth)
+		if healthPct > 0 and healthPct < 59 and not isImmune then
 			self:Sync(syncName.isImmune)
 			isImmune = true
-		elseif math.ceil(health) > 60 and isImmune then
+		elseif healthPct > 60 and isImmune then
 			isImmune = nil
 		end
 	end
@@ -276,8 +279,12 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:HardMode()
 	elseif sync == syncName.hardModeOff then
 		self:HardModeOff()
-	elseif sync == syncName.isImmune and self.db.profile.transitions then
-		self:IsImmune()
+	elseif sync == syncName.isImmune then
+		-- already announced by someone: don't send it again and restart the bar
+		isImmune = true
+		if self.db.profile.transitions then
+			self:IsImmune()
+		end
 	elseif sync == syncName.isSleeping and self.db.profile.transitions then
 		self:IsSleeping()
 	elseif sync == syncName.isSleepingFade and self.db.profile.transitions then

@@ -460,7 +460,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.liangDead and self.db.profile.addhp and liangDead == false then
 		self:LiangDead()
 		
-	elseif sync == syncName.shadowShock and self.db.profile.shadowshock then
+	elseif sync == syncName.shadowShock then
+		-- always run: the first Shadow Shock also switches to phase 2
 		self:ShadowShock()
 		
 	elseif sync == syncName.manaBurnCd and self.db.profile.manaburn then
@@ -533,6 +534,7 @@ function module:ShadowShock()
 	if p2 == nil then
 		
 		p2 = true
+		piercingShadowCd = timer.piercingShadowCd_p2
 		
 		self:Message(L["msg_shadowShocking"], "Attention", false, nil, false)
 		
@@ -545,8 +547,6 @@ function module:ShadowShock()
 			self:CancelDelayedBar(L["bar_piercingShadowCd"])
 			self:RemoveBar(L["bar_piercingShadowCd"])
 			
-			piercingShadowCd = timer.piercingShadowCd_p2
-			
 			--piercing shadow happens on 12sec timer now.
 				--if less than 1sec since last cast, don't bother
 					--if less than 12sec since last, recreate accurate timer -> this is the only case where we do a timer
@@ -557,7 +557,9 @@ function module:ShadowShock()
 		end
 	end
 	
-	self:IntervalBar(L["bar_shadowShock"], timer.shadowShock[1], timer.shadowShock[2], icon.shadowShock, true, color.shadowShock)
+	if self.db.profile.shadowshock then
+		self:IntervalBar(L["bar_shadowShock"], timer.shadowShock[1], timer.shadowShock[2], icon.shadowShock, true, color.shadowShock)
+	end
 end
 
 function module:ManaBurnCd()

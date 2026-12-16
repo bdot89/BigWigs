@@ -57,7 +57,7 @@ L:RegisterTranslations("enUS", function()
 
 		markmindcontrol_cmd = "markmindcontrol",
 		markmindcontrol_name = "Mark Mind Controlled Target",
-		markmindcontrol_desc = "Marks players affected by King's Curse with X raid icon (requires assistant or leader)",
+		markmindcontrol_desc = "Marks players affected by Charming Presence with X raid icon (requires assistant or leader)",
 
 		bishoptonguesalert_cmd = "bishoptonguesalert",
 		bishoptonguesalert_name = "Bishop Curse of Tongues Alert",
@@ -76,16 +76,16 @@ L:RegisterTranslations("enUS", function()
 
 		trigger_subservienceYou = "You are afflicted by Dark Subservience",
 		trigger_subservienceOther = "(.+) is afflicted by Dark Subservience",
-		trigger_subservienceFade = "Dark Subservience fades from (.+)",
+		trigger_subservienceFade = "Dark Subservience fades from (.+)%.",
 		trigger_subservienceFailed = "Dark Subservience fails. Grounding Totem",
 
 		trigger_kingscurseYou = "You are afflicted by King's Curse",
 		trigger_kingscurseOther = "(.+) is afflicted by King's Curse",
-		trigger_kingscurseFade = "King's Curse fades from (.+)",
+		trigger_kingscurseFade = "King's Curse fades from (.+)%.",
 
 		trigger_charmingPresenceYou = "You are afflicted by Charming Presence",
 		trigger_charmingPresenceOther = "(.+) is afflicted by Charming Presence",
-		trigger_charmingPresenceFade = "Charming Presence fades from (.+)",
+		trigger_charmingPresenceFade = "Charming Presence fades from (.+)%.",
 
 		trigger_kingCastFury = "King begins to cast King(.+)Fury", -- they used special character apostrophe for this and queen's Fury
 
@@ -630,7 +630,7 @@ function module:Test()
 		end },
 
 		{ time = 9, func = function()
-			local msg = "Dark Subservience fades from you"
+			local msg = "Dark Subservience fades from you."
 			module:CHAT_MSG_SPELL_AURA_GONE_SELF(msg)
 			print("Test: " .. msg)
 		end },
@@ -644,14 +644,14 @@ function module:Test()
 		end },
 
 		{ time = 18, func = function()
-			local msg = "Dark Subservience fades from " .. testPlayerName1
+			local msg = "Dark Subservience fades from " .. testPlayerName1 .. "."
 			module:FadesEvent(msg)
 			print("Test: " .. msg)
 		end },
 
 		-- Test King's Curse fading
 		{ time = 20, func = function()
-			local msg = "King's Curse fades from " .. testPlayerName1
+			local msg = "King's Curse fades from " .. testPlayerName1 .. "."
 			module:FadesEvent(msg)
 			print("Test: " .. msg)
 		end },

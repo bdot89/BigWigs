@@ -415,10 +415,12 @@ end
 function module:Phase3()
 	if phase < 3 then
 		self:KeepArea("tailSweep", module.translatedName, tailSweepArea) -- landed
-	end
-	if self.db.profile.phase and phase < 3 then
-		self:Message(L["phase3text"], "Important", true, "Beware")
-		self:Bar(L["fear_next"], timer.firstFear + timer.fearCast, icon.fear, true, "blue")
+		if self.db.profile.phase then
+			self:Message(L["phase3text"], "Important", true, "Beware")
+		end
+		if self.db.profile.onyfear then
+			self:Bar(L["fear_next"], timer.firstFear + timer.fearCast, icon.fear, true, "blue")
+		end
 		phase = 3
 	end
 end

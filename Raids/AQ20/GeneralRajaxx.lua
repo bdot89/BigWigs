@@ -47,7 +47,6 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 	trigger_eventStarted = "Remember, Rajaxx, when I said I'd kill you last?",--CHAT_MSG_MONSTER_YELL
-	bar_eventStart = "Encounter begins",
 	
 	--not using trigger_wave1 -> bc if you body pull, will cause the trigger to happen at wave 2
 	--trigger_wave1 = "Kill first, ask questions later... Incoming!",--CHAT_MSG_MONSTER_YELL
@@ -140,7 +139,6 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	
 	trigger_eventStarted = "拉贾克斯，还记得我说过要杀光其他虫子之后再干掉你么？",--CHAT_MSG_MONSTER_YELL
-	bar_eventStart = "战斗开始",
 	
 	--not using trigger_wave1 -> bc if you body pull, will cause the trigger to happen at wave 2
 	--trigger_wave1 = "Kill first, ask questions later... Incoming!",--CHAT_MSG_MONSTER_YELL
@@ -191,7 +189,6 @@ L:RegisterTranslations("zhCN", function() return {
 	you = "你",
 } end )
 local timer = {
-	eventStart = 34.72,
 	
 	firstFear = 11,--wave1
 	fearCD = 15,--wave1
@@ -346,7 +343,7 @@ function module:Event(msg)
 		
 	elseif msg == L["trigger_lightningCloud"] and self.db.profile.lightningcloud then
 		self:LightningCloud()
-	elseif msg == L["trigger_lightningCloudFade"] and self.db.profile.lightningcloud then
+	elseif string.find(msg, L["trigger_lightningCloudFade"]) and self.db.profile.lightningcloud then
 		self:LightningCloudFade()
 		
 	elseif string.find(msg, L["trigger_shockwave"]) then
@@ -369,21 +366,21 @@ function module:Event(msg)
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.wave1 and self.db.profile.wave then
+	if sync == syncName.wave1 then
 		self:Wave1()
-	elseif sync == syncName.wave2 and self.db.profile.wave then
+	elseif sync == syncName.wave2 then
 		self:Wave2()
-	elseif sync == syncName.wave3 and self.db.profile.wave then
+	elseif sync == syncName.wave3 then
 		self:Wave3()
-	elseif sync == syncName.wave4 and self.db.profile.wave then
+	elseif sync == syncName.wave4 then
 		self:Wave4()
-	elseif sync == syncName.wave5 and self.db.profile.wave then
+	elseif sync == syncName.wave5 then
 		self:Wave5()
-	elseif sync == syncName.wave6 and self.db.profile.wave then
+	elseif sync == syncName.wave6 then
 		self:Wave6()
-	elseif sync == syncName.wave7 and self.db.profile.wave then
+	elseif sync == syncName.wave7 then
 		self:Wave7()
-	elseif sync == syncName.wave8 and self.db.profile.wave then
+	elseif sync == syncName.wave8 then
 		self:Wave8()
 	
 	elseif sync == syncName.fear and self.db.profile.fear then
@@ -414,7 +411,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Wave1()
-	self:Message(L["msg_wave1"])
+	if self.db.profile.wave then
+		self:Message(L["msg_wave1"])
+	end
 	if self.db.profile.fear then
 		self:Bar(L["bar_fear"], timer.firstFear, icon.fear, true, "Blue")
 	end
@@ -422,27 +421,37 @@ end
 
 function module:Wave2()
 	self:RemoveBar(L["bar_fear"])
-	self:Message(L["msg_wave2"])
+	if self.db.profile.wave then
+		self:Message(L["msg_wave2"])
+	end
 end
 
 function module:Wave3()
-	self:Message(L["msg_wave3"])
+	if self.db.profile.wave then
+		self:Message(L["msg_wave3"])
+	end
 end
 
 function module:Wave4()
-	self:Message(L["msg_wave4"])
+	if self.db.profile.wave then
+		self:Message(L["msg_wave4"])
+	end
 	if self.db.profile.shockwave then
 		self:Bar(L["bar_shockwave"], timer.firstShockwave, icon.shockwave, true, "Blue")
 	end
 end
 
 function module:Wave5()
-	self:Message(L["msg_wave5"])
+	if self.db.profile.wave then
+		self:Message(L["msg_wave5"])
+	end
 	self:RemoveBar(L["bar_shockwave"])
 end
 
 function module:Wave6()
-	self:Message(L["msg_wave6"])
+	if self.db.profile.wave then
+		self:Message(L["msg_wave6"])
+	end
 	self:RemoveBar(L["bar_shield"])
 	if self.db.profile.knockback then
 		self:Bar(L["bar_slam"], timer.firstSlam, icon.slam, true, "Blue")
@@ -450,12 +459,16 @@ function module:Wave6()
 end
 
 function module:Wave7()
-	self:Message(L["msg_wave7"])
+	if self.db.profile.wave then
+		self:Message(L["msg_wave7"])
+	end
 	self:RemoveBar(L["bar_slam"])
 end
 
 function module:Wave8()
-	self:Message(L["msg_wave8"])
+	if self.db.profile.wave then
+		self:Message(L["msg_wave8"])
+	end
 	self:RemoveBar(L["bar_enlarge"])
 	if self.db.profile.thundercrash then
 		self:Bar(L["bar_thundercrash"], timer.firstThundercrash, icon.thundercrash, true, "Blue")

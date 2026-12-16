@@ -163,6 +163,7 @@ local syncName = {
 
 local berserkAnnounced = nil
 local ouroCurrentTarget = nil
+local ouroMarked = nil -- player wearing the Skull of Ouro's target
 local phase = nil
 
 function module:OnEnable()
@@ -191,6 +192,7 @@ end
 function module:OnEngage()
 	berserkAnnounced = nil
 	ouroCurrentTarget = nil
+	ouroMarked = nil
 	phase = "emerged"
 
 	if self.db.profile.sweep then
@@ -236,6 +238,9 @@ end
 function module:StartSubmergeCheck()
 	if self:IsOuroVisible() then
 		self:ScheduleRepeatingEvent("OuroSubmergeCheck", self.SubmergeCheck, 0.5, self)
+	elseif phase == "emerged" then
+		-- nobody targets him yet: try again until he has been seen
+		self:ScheduleEvent("OuroSubmergeCheck", self.StartSubmergeCheck, 1, self)
 	end
 end
 
@@ -245,11 +250,23 @@ function module:SubmergeCheck()
 	end
 end
 
+-- Ouro's target wears the Skull; the player it targeted before gets their own mark
+-- back (Core helpers, which leave a mark someone changed in the meantime)
 function module:OuroTarget()
-	if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil and (IsRaidLeader() or IsRaidOfficer()) then
-		if UnitName("Target") == "Ouro" then
-			SetRaidTarget("TargetTarget",8)
-		end
+	if UnitName("Target") ~= module.translatedName then
+		return
+	end
+	local name = UnitName("TargetTarget")
+	if not name or name == ouroMarked then
+		return
+	end
+	if ouroMarked then
+		self:RestorePreviousRaidTargetForPlayer(ouroMarked)
+	end
+	if self:SetRaidTargetForPlayer(name, 8) then
+		ouroMarked = name
+	else
+		ouroMarked = nil
 	end
 end
 
@@ -336,7 +353,8 @@ function module:Emerge()
 	self:CancelScheduledEvent("OuroSubmergeCheck")
 	self:ScheduleEvent("OuroSubmergeCheck", self.StartSubmergeCheck, 5, self)
 
-	self:CancelDelayedMessage("msg_collapse")
+	self:CancelDelayedMessage(L["msg_collapse"])
+	self:CancelDelayedWarningSign(icon.collapse)
 	self:RemoveBar(L["bar_submergeDuration"])
 
 	if self.db.profile.sweep then
@@ -365,6 +383,10 @@ function module:Submerge()
 	phase = "submerged"
 
 	self:CancelDelayedWarningSign(icon.sweep)
+	self:CancelDelayedWarningSign(icon.submerge)
+	self:CancelDelayedSound("RunAway")
+	self:CancelDelayedBar(L["bar_sweepCd"])
+	self:CancelDelayedBar(L["bar_sandBlastCd"])
 
 	self:RemoveBar(L["bar_sweepCd"])
 	self:RemoveBar(L["bar_sandBlastCd"])

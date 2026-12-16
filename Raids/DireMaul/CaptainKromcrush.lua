@@ -115,12 +115,14 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
-	if playerClass == "SHAMAN" then
-		self:WarningSign(icon.tremor, 0.7)
-		self:Sound("Beware")
+	if self.db.profile.fear then
+		if playerClass == "SHAMAN" then
+			self:WarningSign(icon.tremor, 0.7)
+			self:Sound("Beware")
+		end
+		self:Bar(L["fearBar"], timer.fear, icon.fear, true, "white")
 	end
-	self:Bar(L["fearBar"], timer.fear, icon.fear, true, "white")
-	if UnitName("target") == "Captain Kromcrush" and (IsRaidLeader() or IsRaidOfficer()) then
+	if klhtm and klhtm.net and UnitName("target") == "Captain Kromcrush" and (IsRaidLeader() or IsRaidOfficer()) then
 		klhtm.net.sendmessage("target " .. "Captain Kromcrush")
 	end
 end
@@ -148,6 +150,7 @@ function module:Event(msg)
 end
 
 function module:AddsUp()
+	if not self.db.profile.adds then return end
 	if playerClass == "PRIEST" or playerClass == "WARLOCK" then
 		self:WarningSign(icon.fear, 0.7)
 	end
@@ -161,6 +164,7 @@ function module:AddsUp()
 end
 
 function module:Fear()
+	if not self.db.profile.fear then return end
 	if GetTime() > lastFear + 2 then
 		lastFear = GetTime()
 		self:Message(L["fearMessage"], "Attention", false, "Long", false)
@@ -169,6 +173,7 @@ function module:Fear()
 end
 
 function module:RetaliationUp()
+	if not self.db.profile.retaliation then return end
 	if playerClass == "WARRIOR" or playerClass == "ROGUE" then
 		self:Message(L["retaliationUpMessage"], "Important", false, "Beware", false)
 		self:WarningSign(icon.retaliation, 15)
@@ -176,6 +181,7 @@ function module:RetaliationUp()
 end
 
 function module:RetaliationDown()
+	if not self.db.profile.retaliation then return end
 	if playerClass == "WARRIOR" or playerClass == "ROGUE" then
 		self:Message(L["retaliationDownMessage"], "Important", false, "gogogo", false)
 		self:RemoveWarningSign(icon.retaliation)
@@ -183,5 +189,6 @@ function module:RetaliationDown()
 end
 
 function module:RetaliationHurt()
+	if not self.db.profile.retaliation then return end
 	self:Say(L["retaliationHurtMessage"])
 end
