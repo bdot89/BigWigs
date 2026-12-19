@@ -39,7 +39,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_wingBuffet = "Flamegor begins to cast Wing Buffet.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_wingBuffetCast = "Casting Wing Buffet!",
 	bar_wingBuffetCd = "Wing Buffet CD",
-	msg_wingBuffetCast = "Casting Wing Buffet!",
 	msg_wingBuffetSoon = "Wing Buffet in 2 seconds - Taunt now!",
 	
 	trigger_shadowFlameCast = "Flamegor begins to cast Shadow Flame.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE - seems to no longer appear in logs since 1.18

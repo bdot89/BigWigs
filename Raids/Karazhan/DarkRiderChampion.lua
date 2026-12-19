@@ -5,6 +5,7 @@ module.revision = 30026
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"reaverstorm"}
 module.trashMod = true
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -21,8 +22,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_reaverstorm = "Dark Rider Champion begins to perform Reaver Storm.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_reaverstormCd = "Reaver Storm CD",
 	bar_reaverstormCast = "Reaver Storm Cast",
-
-	["You have slain %s!"] = true,
 } end )
 
 module.defaultDB = {
@@ -43,8 +42,6 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_reaverstorm = "Dark Rider Champion begins to perform Reaver Storm.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_reaverstormCd = "掠夺者风暴冷却",
     bar_reaverstormCast = "掠夺者风暴施放",
-
-    ["You have slain %s!"] = "你杀死了%s！",
 } end )
 local timer = {
 	reaverstormCd = 5.5,
@@ -75,44 +72,6 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
-end
-
-function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
-		or msg == string.format(L["You have slain %s!"], self.translatedName) then
-		local function IsBossInCombat()
-			local t = module.enabletrigger
-			if not t then return false end
-			if type(t) == "string" then t = {t} end
-
-			if UnitExists("target") and UnitAffectingCombat("target") then
-				local target = UnitName("target")
-				for _, mob in pairs(t) do
-					if target == mob then
-						return true
-					end
-				end
-			end
-
-			local num = GetNumRaidMembers()
-			for i = 1, num do
-				local raidUnit = string.format("raid%starget", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					local target = UnitName(raidUnit)
-					for _, mob in pairs(t) do
-						if target == mob then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end
-
-		if not IsBossInCombat() then
-			self:SendBossDeathSync()
-		end
-	end
 end
 
 function module:Event(msg)

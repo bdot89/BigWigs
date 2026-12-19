@@ -69,7 +69,7 @@ local fireArea = { shape = "circle", radius = 6, r = 1, g = 0.35, b = 0, fill = 
 local reservedMarks = { 8, 7 }
 
 local lastFire = {}  -- player -> GetTime() of last handled affliction (dedupe of raid-wide syncs)
-local fireMarks = {} -- player -> { mark = n, prev = n, expires = t }
+local fireMarks = {} -- player -> when the fire ends
 
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "AfflictionEvent")
@@ -87,10 +87,7 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
-	-- scheduled un-marks were cancelled by Disengage: restore now so marks don't stick
-	for player in pairs(fireMarks) do
-		self:UnmarkFire(player)
-	end
+	-- (Disengage gave the marks back)
 	fireMarks = {}
 	lastFire = {}
 end
@@ -103,8 +100,8 @@ end
 -- group's targets); otherwise the module ends with the fight (wipe check).
 local function AlchemistAlive()
 	local name = module.translatedName
-	if BigWigsAreas and BigWigsAreas.FindNearbyCreatures and (type(DP_ScanCreatures) == "function"
-			or type(DP_GetNearbyCreatures) == "function" or type(DP_FindCreatures) == "function") then
+	if BigWigsAreas and BigWigsAreas.FindNearbyCreatures
+			and (type(DP_ScanCreatures) == "function" or type(DP_GetNearbyCreatures) == "function") then
 		return table.getn(BigWigsAreas:FindNearbyCreatures(name, 100)) > 0
 	end
 	if UnitName("target") == name and not UnitIsDead("target") then return true end
@@ -183,76 +180,57 @@ end
 
 -- marks currently on hostile units: raid members' targets, plus SuperWoW "markN" units
 local function MarksOnMobs()
-	local exclude = {}
-	for _, m in ipairs(reservedMarks) do
-		table.insert(exclude, m)
-	end
+	local worn = {}
 	for i = 1, GetNumRaidMembers() do
 		local unit = "raid" .. i .. "target"
 		if UnitExists(unit) and not UnitIsPlayer(unit) then
 			local m = GetRaidTargetIndex(unit)
-			if m then table.insert(exclude, m) end
+			if m then table.insert(worn, m) end
 		end
 	end
 	if SUPERWOW_VERSION then
 		for m = 1, 8 do
 			local ok, exists = pcall(UnitExists, "mark" .. m)
 			if ok and exists and not UnitIsPlayer("mark" .. m) then
-				table.insert(exclude, m)
+				table.insert(worn, m)
 			end
 		end
 	end
-	return exclude
+	return worn
 end
 
--- Own marking instead of the core helpers: those only work for the raid leader.
--- Raid leader or assist may mark here, so only one person should enable the option.
+-- Raid leader or assist may mark.
 function module:MarkFire(player)
 	if not (IsRaidLeader() or IsRaidOfficer()) then return end
-	local unit = FindRaidUnit(player)
-	if not unit then return end -- pets can catch it too, they can't be marked this way
+	if not FindRaidUnit(player) then return end -- pets can catch it too, they can't be marked this way
 
 	local now = GetTime()
-	local mark, prev
+	local marked
 
 	-- the fire jumps when it expires (logs: within 0.1s): hand the expiring victim's mark over
-	for name, info in pairs(fireMarks) do
-		if name ~= player and info.expires - now < 1.5 then
-			mark = info.mark
+	for name, expires in pairs(fireMarks) do
+		if name ~= player and expires - now < 1.5 then
+			marked = self:PassRaidTarget(name, player)
 			self:UnmarkFire(name)
 			break
 		end
 	end
 
-	if fireMarks[player] then
-		-- re-applied on the same player: keep their original mark to restore later
-		prev = fireMarks[player].prev
-		mark = mark or fireMarks[player].mark
-	else
-		prev = GetRaidTargetIndex(unit) or 0
+	if not marked and not fireMarks[player] then -- (re-applied on the same player: same mark)
+		local mark = self:GetAvailableRaidMark(reservedMarks, true, player, MarksOnMobs()) -- from Star upward
+		if not mark or not self:SetRaidTargetForPlayer(player, mark) then return end
 	end
 
-	if not mark then
-		mark = self:GetAvailableRaidMark(MarksOnMobs(), true) -- from Star upward
-	end
-	if not mark then return end
-
-	SetRaidTarget(unit, mark)
-	fireMarks[player] = { mark = mark, prev = prev, expires = now + timer.fire }
+	fireMarks[player] = now + timer.fire
 	self:CancelScheduledEvent("AlchemistFireUnmark" .. player)
 	self:ScheduleEvent("AlchemistFireUnmark" .. player, self.UnmarkFire, timer.fire + 0.5, self, player)
 end
 
 function module:UnmarkFire(player)
-	local info = fireMarks[player]
-	if not info then return end
+	if not fireMarks[player] then return end
 	fireMarks[player] = nil
 	self:CancelScheduledEvent("AlchemistFireUnmark" .. player)
-
-	local unit = FindRaidUnit(player)
-	if unit and GetRaidTargetIndex(unit) == info.mark then
-		SetRaidTarget(unit, info.prev or 0)
-	end
+	self:RestorePreviousRaidTargetForPlayer(player)
 end
 
 function module:Test()

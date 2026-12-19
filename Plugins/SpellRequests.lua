@@ -95,18 +95,13 @@ local Spells = {
 L:RegisterTranslations("enUS", function()
 	return {
 		spellrequests = "spellrequests",
-		iconPrefix = "Interface\\Icons\\",
 
 		enable = "Enable",
 
 		title = "Spell Requests",
 		desc = "Spell Requests",
 
-		enabledtitle = "Enable",
-		enableddesc = "Enables/Disables the spell requests module.",
-
 		fulfillrequest = "Fulfill Request",
-		fulfillrequestdesc = "Will fulfill the oldest request you have received.  To use in a macro /bw extra spellrequests fulfillrequest",
 
 		allowedrequests = "Allowed Requests",
 		triggerrequests = "Trigger Requests",
@@ -121,7 +116,6 @@ L:RegisterTranslations("enUS", function()
 		showcooldownsdesc = "Toggles a frame with buttons to check cooldowns.  To use in a macro /bw extra spellrequests userinterface showcooldownsframe.",
 
 		showrequesttitle = "Show %s requests",
-		showrequestallowtargetingdesc = "Shows a bar with the name of the player requesting %s that you can click to cast the spell on them.",
 		showrequestdesc = "Shows a bar with the name of the player requesting %s.",
 
 		showreqbuttontitle = "Show %s request button",

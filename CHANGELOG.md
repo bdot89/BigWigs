@@ -7,6 +7,228 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.40 (2026-12-19)
+
+Outside a raid group BigWigs turns itself off, and what it had registered for was lost with it.
+Checked on the mock client, not in a raid.
+- A player who entered a raid before joining the group got none of its boss modules enabled by
+  targeting their boss, until a /reload (seen in game on Incindis: no bar, no area). The modules
+  loaded while BigWigs was off are read again when it comes on.
+- After BigWigs had been off once (logging in outside a raid is enough), a boss's pull yell no
+  longer enabled its module. It does again.
+- Bar textures added by another addon while BigWigs was off are now listed in the bar settings.
+
+## 2.0.39 (2026-12-19)
+
+The areas announcing a mob's first spell after its pull (Death Talon Wyrmguard, Lava Elemental,
+Smoldaris, Molten Giant, Molten Destroyer, Majordomo Executus, Ancient Core Hound, Flameguard)
+were never drawn. Checked on the test server with summoned mobs, several pulled together: the
+first spell of each of these eight came inside its area's time (Molten Giant and Smoldaris after
+the changes below). Not tested in a raid.
+- Each pulled mob now gets its area (a Lua 5.0 loop variable was nil when the drawing came).
+- Nothing is drawn any more for a mob that died or left combat meanwhile, after a loading screen,
+  or with "Draw cast areas" or "Draw areas" turned off; turning "Draw cast areas" off also
+  removes the cast areas already drawn. A mob first seen already fighting (/reload, joining a
+  fight) gets none: its pull time is unknown.
+- Molten Giant: the first Smash's area shows 4.5 s after the pull instead of 6.5 (it came at
+  6.3 s on the test server, before its area).
+- Smoldaris: Gout of Flame is a channel, which was not heard: its area now stays while he
+  breathes and the next one is announced.
+
+## 2.0.38 (2026-12-19)
+
+Uses two functions of the DucielPerf DLL that came after its 1.2. Without them, distances are
+measured as before. Checked in the game client on a recording of a Zul'Gurub raid: same distances as
+UnitXP_SP3 and same window text, every mark read right. Marks put, taken and given back in a live raid
+were only checked outside the game (tools/tests/test_one_call_reads.lua).
+- Proximity window (C'Thun, Kel'Thuzad, Sapphiron, Ragnaros, Four Horsemen, Incantagos, Kruul):
+  the whole raid's distances are read in one call (DP_ScanPlayers), ten times a second, instead
+  of one UnitXP_SP3 call per raid member. The alert comes at the same distance as with
+  UnitXP_SP3: from edge to edge, both combat reaches taken off. It now works without UnitXP_SP3
+  too, where it used the game's rougher inspect / trade / duel ranges.
+- Raid marks put by BigWigs: a free mark is used while there is one. Marks worn by living mobs
+  count as taken, even when nobody targets the mob (DP_GetRaidTargets); marks left on dead or
+  despawned mobs count as free. The reading is checked against the game's own answers; when they
+  differ, or without SuperWoW, the raid members and their targets are gone through instead.
+  There, a raid member without a target no longer makes a free mark look taken.
+- When all 8 marks are taken, BigWigs no longer gives up: it takes one put before, the least
+  important first (Star, Circle, Diamond, Triangle, Moon, Square, Cross, Skull last). It never
+  takes a mark it has in use itself, nor one the module leaves alone (Skull and Cross for the
+  Blackwing Alchemists). This is with any DLL version, or none.
+- A mark taken this way goes back when the effect ends: to the raid member, also when they were
+  marked themselves meanwhile; to a mob still alive and in sight with the new DLL only.
+- Blackwing Alchemists and the Timbermaw trash give marks back through the Core's functions.
+- For modules: `proximityYards` (and `proximityFilter`) replace `proximityCheck`, which still works.
+
+## 2.0.37 (2026-12-19)
+
+Ground areas (Rain of Fire, Flamestrike, Molten Ground, Onyxia's Heated Ground...) show and go in
+the very frame the server sends them, with a DucielPerf DLL newer than 1.2 (not published yet).
+Before, they were looked for 4 times a second: 0.13 s late on average, 0.23 s at worst. Nothing
+changes with DucielPerf 1.2 or older.
+- The areas are still checked once a second: one the DLL did not tell of is drawn all the same,
+  one gone without a word is removed. If that happens, BigWigs looks 4 times a second again until
+  the next /reload; /bwareasdebug says so.
+- Onyxia's Deep Breath band is drawn 0.1 s after the last of its Heated Ground areas.
+- Checked in game on the test server with a player's and a Blackwing Spellbinder's areas: drawn and
+  removed in the frame of the call, also when going away and coming back and after a /reload. Not yet
+  seen in a raid; Onyxia's breath was only checked outside the game (tools/tests/test_area_calls.lua).
+
+## 2.0.36 (2026-12-19)
+
+Monsters are told by their number instead of their name, with a DucielPerf DLL newer than 1.2
+(not published yet). Nothing changes with DucielPerf 1.2 or older, or without it.
+- Areas, icons and marks on monsters found around you (cleave range, breaths and stomps before
+  they come, Garr's Firesworn, Dream Fog, Corrupted Totems, Majordomo's adds, Core Ragers,
+  Shadowflame Sparks...) also work on a client that is not in English, and on a monster the
+  client still calls "Unknown".
+- The end of a fight with several monsters of the same name (Blackwing Alchemists, AQ40 trash...)
+  finds those still alive in any language too.
+- The targets of cleaving monsters, Core Ragers and Shadowflame Sparks are read in one call
+  instead of one per monster; a cleaving monster that comes into range gets its circle within
+  0.25 s instead of 1 s.
+- The numbers (Plugins/CreatureIds.lua) come from the server's combat logs and its published
+  database; a monster without a sure number is still found by name.
+- Checked in game on the test server, English client: numbers and targets read, and DucielPerf 1.2
+  as before. Other languages were only checked outside the game (tools/tests/test_creature_ids.lua).
+
+## 2.0.35 (2026-12-19)
+
+BigWigs loads on clients that are not in English. Before, French, German, Russian, Korean and
+Chinese clients got more than 50 errors at login and no BigWigs at all; Spanish ones lost part of
+it. Checked outside the game for the 8 languages (tools/tests/test_locales.lua); not yet tested in
+game on such a client.
+- Translation tables: no more entries that stop the file (a value left to `true`, or a key English
+  does not have), in Babble-Boss, Babble-Spell, the Messages and Range plugins and 51 boss modules.
+- Boss, spell and zone names that existed in English only and stopped The Black Morass, Emerald
+  Sanctum, Karazhan, Upper Blackrock Spire and the Common Auras plugin: added in every language.
+- Zones: names corrected to what the client shows, or the boss modules of the zone did not load
+  (French: Zul'Gurub, Ahn'Qiraj, Ashenvale; German: Ashenvale; Spanish: Blasted Lands; Russian:
+  Blackrock Spire and seven outdoor zones).
+- King Gordok and Onyxia: clients in a language these modules do not have show English, not Chinese.
+- The three Babble libraries have a higher revision and load even after a broken copy of them in
+  another addon.
+- No official name was found for these, left in English: Hand of Protection and Grace of the Sunwell
+  (French, Korean, Traditional Chinese; the second in Russian too), six zones in Traditional Chinese,
+  a few options of Messages (German, Spanish) and Range (German, Korean).
+
+## 2.0.34 (2026-12-19)
+
+The last three modules with their own death check use the one of the Core. Checked outside the
+game (tools/tests/test_last_mob_death.lua); not yet tested in game.
+- Anubisath Sentinel: the module ends half a second after the last Sentinel dies. Before, it
+  ended at the fourth death counted: your own killing blows were not counted, a pull with fewer
+  than four left only ended with the wipe check, and a fifth one still alive was ignored. The
+  next pack enables the module again when someone targets it.
+- Deathknight Captain: same check as Deathknight Cavalier. A Captain just killed no longer
+  counts as still fighting, and a living one is also found by its nameplate (SuperWoW) or nearby
+  (DucielPerf), not only when someone targets it.
+- Azuregos: he is alone, so his death ends the module at once. Before, the module could stay on
+  after his death if a raid member's target still showed him in combat.
+
+## 2.0.33 (2026-12-19)
+
+Vaelastrasz and Nefarian: the raid marks on players use the shared functions of the core, as
+Baron Geddon and Lucifron do since 2.0.30. Same marks (Burning Adrenaline: Square on the tank,
+Skull on anyone else; Nefarian's mind control: Triangle), same options, still for the raid
+leader and the assistants. Nefarian's marks on the totems do not change. Checked outside the
+game (tools/tests/test_player_marks.lua); not yet seen in a raid.
+- When the Burning Adrenaline or the mind control ends, the player gets back the mark they
+  wore before, instead of losing it. If the module took its mark from someone, they get it
+  back.
+- A mark someone puts on the player meanwhile is left alone.
+- If the end of the spell is not seen, the mark goes back 1 s after it should have ended, and
+  at the latest at the end of the fight.
+- Turning the option off during the spell no longer leaves the mark on the player. For
+  Vaelastrasz, the bar, the circle and the sign go away as well.
+- Nefarian: a death in the raid no longer takes the mark off a player who was not
+  mind-controlled.
+
+## 2.0.31 (2026-12-19)
+
+One death check for the mobs that come several at a time. Checked outside the game
+(tools/tests/test_last_mob_death.lua); not yet tested in game.
+- Twelve modules use the Core check of 2.0.24 (`multipleMobs`) instead of their own copy:
+  Hive'Zara Soldier, Qiraji Brainwasher, The Prophet Skeram, Sanctum Dragonkin, Dreamer,
+  Supressor, Wyrm and Wyrmkin, Dark Rider Champion, Phantom Servant, Deathknight Cavalier and
+  Gurubashi Bat Rider. The end now comes half a second after the last death. A mob just killed
+  no longer counts as still fighting, and a living one is also found by its nameplate
+  (SuperWoW) or nearby (DucielPerf), not only when someone targets it.
+- Skeram: his own death still ends the module at once, at his yell; the check is for his images.
+- Deathknight Cavalier: a Death Lord killed last by someone else ends the module too. Before,
+  only your own killing blow on him did.
+- All modules: your own killing blow is recognized with the client's own sentence, also where
+  our translation of it was wrong (Chinese, German, Spanish).
+
+## 2.0.30 (2026-12-19)
+
+Baron Geddon and Lucifron: the raid marks on players use the shared functions of the core.
+Same marks (Skull on the bomb, Triangle on the mind-controlled player), same options, still
+for the raid leader and the assistants. Checked outside the game
+(tools/tests/test_player_marks.lua); not yet seen in a raid.
+- When the Living Bomb or the mind control ends, the player gets back the mark they wore
+  before, instead of losing it. If the module took its mark from someone, they get it back.
+- A mark someone puts on the player meanwhile is left alone.
+- If the end of the spell is not seen, the mark goes back 1 s after it should have ended,
+  and at the latest at the end of the fight.
+- Turning the option off during the spell no longer leaves the mark on the player.
+- Lucifron: a death in the raid no longer takes the mark off a player who was not
+  mind-controlled.
+- Core, for every module: when the same mark goes to two players at the same instant, before
+  the server has answered, the first one also gets their own mark back.
+
+## 2.0.29 (2026-12-19)
+
+Cleanup after the code audit. Nothing changes in the fights. Checked outside the game
+(all the test suites, with and without ClassicAPI); not yet tested in game.
+- "Priest Healer Profile" asks for a confirmation: it replaces many of your settings, and one
+  click was enough. Nothing changes if you refuse.
+- The AutoReply plugin is removed: it never sent any reply. Its old saved settings are ignored.
+- Dead code removed: functions nothing called, syncs handled but never sent, event
+  registrations without effect, unused constants, icons and texts.
+- Sentinels: the bars cleared at the start of the fight are written as one loop instead of 81
+  lines.
+
+## 2.0.28 (2026-12-19)
+
+Fixes from a code audit. Checked outside the game (tools/tests/test_fight_end.lua); not yet
+seen in a raid.
+- Thaddius: every polarity change is announced, at once. Before, any buff or debuff changing
+  on you during the 3 s cast made him say "you stayed Positive", then nothing when you became
+  Negative. "You stayed..." now comes 1 s after the shift, when it is certain. Nothing is
+  sent to the raid for it any more.
+- The end of a module (kill, wipe, disable) no longer closes what another running module
+  shows: proximity window, Frost Blast window, warning sign, raid icons. Each still goes
+  with its own module.
+- Axelus: no longer takes raid marks off the chained players at the end of the fight, nor
+  during it a mark someone else put.
+- Gri'lek and Mandokir: the Skull no longer blinks with "Sticky Markers" off, is sent once,
+  and no longer changes the pfUI focus. Lucifron: his mark is taken off once.
+- Kel'Thuzad: the combat log ranges are at their maximum during the fight only, and yours
+  come back after a kill, a wipe or a logout. After his death, the view distance changes
+  only if the Farclip plugin had lowered it.
+- C'Thun: the map is updated 10 times a second instead of at every frame.
+- Version query: no longer answers "missing module" for a raid pack loaded after the login.
+- Wormhole alert: the player's name when the destination is unknown, instead of an empty or
+  earlier text.
+- Respawn timers: two kinds of packs killed close together both keep their messages.
+
+## 2.0.27 (2026-12-19)
+
+Chromaggus: while he casts a breath, a sign says whether you are sheltered from it ("SAFE")
+or not ("EXPOSED"), and follows you as you move. Needs the DucielPerf DLL 1.1 or newer;
+without it, with an older one or when the line of sight is unknown, nothing is shown and
+nothing else changes. Information only. Option "Sheltered or exposed", on by default.
+- Checked against the server's own hits in his room, on the test server: the DLL's line of
+  sight gives the same answer up to 0.1 yard from the edge of a wall, as long as the client
+  has him where the server has him. The two can be 0.1 to 0.35 yard apart.
+- "SAFE" is therefore only said 1 yard or more inside the shelter, twice in a row (0.2
+  seconds). Closer to the edge it says "EXPOSED", even if the breath would miss you.
+- Seen in game alone, standing still; not yet seen in a raid, nor while running.
+- Time Lapse: only the players who are sheltered see the sign, since the raid stays out.
+- A hunter's "TRANQ NOW!" keeps the place of the sign while it is up.
+- The shared part is Plugins/Shelter.lua, for other bosses with the same kind of cast.
+
 ## 2.0.25 (2026-12-19)
 
 World icons: spell icons in the world, over the mob or the player a mechanic is on

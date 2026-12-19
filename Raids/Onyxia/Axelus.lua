@@ -133,8 +133,6 @@ local icon = {
 local color = {
 	chainsCast = "Orange",
 	chainsCd = "Cyan",
-	chains = "Red",
-	meltedChains = "Red",
 	warder = "Yellow",
 	tankDot = "Magenta",
 }
@@ -275,9 +273,11 @@ function module:OnDisengage()
 	self:RemoveWarningSign(icon.chains)
 	self:RemoveWarningSign(icon.meltedChains)
 
-	-- Clean up any residual raid markers placed by chains
-	for player, _ in pairs(activeChainsTargets) do
-		self:RemoveChainsMark(player)
+	-- in raid, Core's Disengage has already given the marks back; outside, they are ours to remove
+	if GetNumRaidMembers() == 0 and self.db.profile.chainsmark then
+		for player in pairs(activeChainsTargets) do
+			self:RemoveChainsMark(player)
+		end
 	end
 	activeChainsTargets = {}
 	activeChainsMarks = {}
@@ -543,18 +543,10 @@ function module:RemoveChainsMark(player)
 
 	local success = self:RestorePreviousRaidTargetForPlayer(player)
 
-	-- Fallback if RestorePreviousRaidTargetForPlayer was raid leader only, or for party/solo
-	if not success then
-		local numRaid = GetNumRaidMembers()
-		if numRaid and numRaid > 0 then
-			for i = 1, numRaid do
-				local unit = "raid" .. i
-				if UnitName(unit) == player then
-					SetRaidTarget(unit, 0)
-					break
-				end
-			end
-		elseif UnitName("player") == player then
+	-- Fallback for party/solo, where nothing is remembered. In raid, false also means there is
+	-- nothing to give back: the mark worn now is not ours.
+	if not success and GetNumRaidMembers() == 0 then
+		if UnitName("player") == player then
 			SetRaidTarget("player", 0)
 		else
 			for i = 1, GetNumPartyMembers() do

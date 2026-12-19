@@ -180,6 +180,79 @@ wow.test("mark then give back the previous one at once (stale reads)", function(
 	flush(); wow.eq(mark("Alice"), 1); wow.eq(mark("Bob"), 8)
 end)
 
+-- the same mark put on two players before the server answers the first
+wow.test("same mark on two players at once: both get theirs back, in either order", function()
+	for _, order in ipairs({ { "Alice", "Bob" }, { "Bob", "Alice" } }) do
+		setup({ Alice = 1, Bob = 2 })
+		local m = mod("Kel'Thuzad")
+		m:SetRaidTargetForPlayer("Alice", 8); m:SetRaidTargetForPlayer("Bob", 8); flush()
+		wow.eq(mark("Alice"), 0); wow.eq(mark("Bob"), 8)
+		m:RestorePreviousRaidTargetForPlayer(order[1]); flush()
+		m:RestorePreviousRaidTargetForPlayer(order[2]); flush()
+		wow.eq(mark("Alice"), 1, order[1] .. " first"); wow.eq(mark("Bob"), 2, order[1] .. " first")
+	end
+end)
+
+wow.test("same mark on two players at once: both marks go back together (end of fight)", function()
+	setup({ Alice = 1, Bob = 2 })
+	local m = mod("Kel'Thuzad")
+	m:SetRaidTargetForPlayer("Alice", 8); m:SetRaidTargetForPlayer("Bob", 8); flush()
+	m:RestoreAllRaidTargets(); flush()
+	wow.eq(mark("Alice"), 1); wow.eq(mark("Bob"), 2)
+end)
+
+wow.test("same mark on three players at once, taken from a fourth: all get theirs back", function()
+	setup({ Alice = 1, Bob = 2, Carol = 3, Dave = 8 })
+	local m = mod("Kel'Thuzad")
+	for _, p in ipairs({ "Alice", "Bob", "Carol" }) do m:SetRaidTargetForPlayer(p, 8) end
+	flush(); wow.eq(mark("Carol"), 8); wow.eq(mark("Dave"), 0)
+	for _, p in ipairs({ "Bob", "Alice", "Carol" }) do m:RestorePreviousRaidTargetForPlayer(p); flush() end
+	wow.eq(mark("Alice"), 1); wow.eq(mark("Bob"), 2); wow.eq(mark("Carol"), 3); wow.eq(mark("Dave"), 8)
+end)
+
+wow.test("same mark on two players at once, then someone marks the first: theirs is kept", function()
+	setup({ Alice = 1, Bob = 2 })
+	local m = mod("Kel'Thuzad")
+	m:SetRaidTargetForPlayer("Alice", 8); m:SetRaidTargetForPlayer("Bob", 8); flush()
+	marks.Alice = 5
+	m:RestorePreviousRaidTargetForPlayer("Alice"); flush(); wow.eq(mark("Alice"), 5)
+	m:RestorePreviousRaidTargetForPlayer("Bob"); flush(); wow.eq(mark("Bob"), 2)
+end)
+
+wow.test("a recorded mark that is out of date: nothing given back, nothing taken off", function()
+	-- the server refused it; later the same mark goes to Bob, and Alice's Star is taken off by hand
+	setup({ Alice = 1, Bob = 2 })
+	local m = mod("Kel'Thuzad")
+	m:SetRaidTargetForPlayer("Alice", 8); queue = {}
+	now = now + 3
+	m:SetRaidTargetForPlayer("Bob", 8); flush()
+	wow.eq(mark("Alice"), 1)
+	marks.Alice = nil
+	local before = nsent()
+	m:RestorePreviousRaidTargetForPlayer("Alice"); wow.eq(nsent(), before)
+	m:RestorePreviousRaidTargetForPlayer("Bob"); flush(); wow.eq(mark("Bob"), 2)
+	-- taken off (nil) or changed (5) by hand just before the same mark goes to Bob
+	for _, byHand in ipairs({ 0, 5 }) do
+		setup({ Alice = 1, Bob = 2 })
+		m = mod("Kel'Thuzad")
+		m:SetRaidTargetForPlayer("Alice", 8); flush()
+		marks.Alice = byHand ~= 0 and byHand or nil
+		m:SetRaidTargetForPlayer("Bob", 8); flush()
+		before = nsent()
+		m:RestorePreviousRaidTargetForPlayer("Alice")
+		wow.eq(nsent(), before); wow.eq(mark("Alice"), byHand)
+		m:RestorePreviousRaidTargetForPlayer("Bob"); flush(); wow.eq(mark("Bob"), 2)
+	end
+end)
+
+wow.test("same mark on two players at once, refused by the server: nobody loses theirs", function()
+	setup({ Alice = 1, Bob = 2 })
+	local m = mod("Kel'Thuzad")
+	m:SetRaidTargetForPlayer("Alice", 8); m:SetRaidTargetForPlayer("Bob", 8); queue = {}
+	m:RestoreAllRaidTargets(); flush()
+	wow.eq(mark("Alice"), 1); wow.eq(mark("Bob"), 2)
+end)
+
 -- two clients (leader and assistant) run the same module
 local function twoClients(order)
 	setup({ Alice = 1 })

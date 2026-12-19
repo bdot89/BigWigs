@@ -4,10 +4,15 @@ https://github.com/xorann/BigWigs
 
 This is a small plugin to show which raid members are in close range. This is useful for encounters like C'Thun.
 Boss modules can override the following properties:
+module.proximityYards = 11.11
+module.proximityFilter = function(unit) return UnitPowerType(unit) == 0 end
 module.proximityCheck = function(unit) return BigWigs:CheckInteractDistance(unit, 3) end
 module.proximitySilent = true
 
-module.proximityCheck defines the function to use for the range check. BigWigs:CheckInteractDistance(unit, index) measures the exact distance with the UnitXP_SP3 mod when it is loaded, and falls back on the client's CheckInteractDistance brackets: 1=10(?) yards; 2=11.11 yards; 3=9.9 yards; 4=28 yards. BigWigs:IsUnitInRange(unit, yards) checks any distance in yards.
+module.proximityYards is the distance, in yards and from edge to edge (combat reaches taken off, as UnitXP_SP3 measures it), at which a raid member is shown; 11.11 when the module gives neither this nor a proximityCheck. The whole raid is read in one call with DP_ScanPlayers (DucielPerf after 1.2), else member by member with BigWigs:IsUnitInRange(unit, yards): the exact distance with UnitXP_SP3, the closest CheckInteractDistance bracket without it.
+module.proximityFilter (optional, with proximityYards) tells which raid members count.
+
+module.proximityCheck (only used without proximityYards) defines a function of the module's own, called for each raid member. BigWigs:CheckInteractDistance(unit, index) measures the exact distance with the UnitXP_SP3 mod when it is loaded, and falls back on the client's CheckInteractDistance brackets: 1=10(?) yards; 2=11.11 yards; 3=9.9 yards; 4=28 yards. BigWigs:IsUnitInRange(unit, yards) checks any distance in yards.
 module.proximitySilent allows you to configure whether a warning sound should be played, whenever a raid member is too close
 --]]
 
@@ -21,7 +26,7 @@ assert(BigWigs, "BigWigs not found!")
 local L = AceLibrary("AceLocale-2.2"):new("BigWigsProximity")
 
 local active = false
-local activeModule = nil -- The module we're currently tracking proximity for.
+local activeModule = nil -- The module the window is for (its range check, and its owner); nil: none named.
 ---@type any
 local anchor = nil
 local lastplayed = 0 -- When we last played an alarm sound for proximity.
@@ -30,28 +35,9 @@ local tooClose2 = {} -- List of players who are too close over 5
 local hasDebuff = {} -- List of players who have the debuff.
 local debuffTexture = nil
 
-local OnOptionToggled = nil -- Function invoked when the proximity option is toggled on a module.
-
 local hexColors = {}
 
--- Function decToHex (renamed, updated): http://lua-users.org/lists/lua-l/2004-09/msg00054.html
-local function decToHex(IN)
-	local B, K, OUT, I, D = 16, "0123456789ABCDEF", "", 0, 0
-	while IN > 0 do
-		I = I + 1
-		IN, D = math.floor(IN / B), mod(IN, B) + 1
-		OUT = string.sub(K, D, D) .. OUT
-	end
-	return OUT
-end
--- Function rgbToHex: http://gameon365.net/index.php
-local function rgbToHex(r, g, b)
-	local output = decToHex(r) .. decToHex(g) .. decToHex(b);
-	return output
-end
-
 for k, v in pairs(RAID_CLASS_COLORS) do
-	--hexColors[k] = "|cff" .. rgbToHex(v.r * 256, v.g * 256, v.b * 256)
 	hexColors[k] = string.format("|cff%02x%02x%02x ", v.r * 255, v.g * 255, v.b * 255)
 	--BigWigs:Print(hexColors[k] .. k .. " " .. v.r .. " " .. v.g .. " " .. v.b)
 	--hexColors[k] = ("|cff%02x%02x%02x"):format(v.r * 255, v.g * 255, v.b * 255)
@@ -93,13 +79,11 @@ L:RegisterTranslations("enUS", function()
 
 		["Has Debuff"] = true,
 
-		proximity = "Proximity display",
-		proximity_desc = "Show the proximity window when appropriate for this encounter, listing players who are standing too close to you.",
-
 		font = "Fonts\\FRIZQT__.TTF",
 
 		["Test"] = true,
 		["Perform a Proximity test."] = true,
+		["Proximity: exact distances from DucielPerf."] = true,
 		["Proximity: exact distances from UnitXP_SP3."] = true,
 		["Proximity: UnitXP_SP3 not found, CheckInteractDistance brackets used."] = true,
 
@@ -124,9 +108,6 @@ L:RegisterTranslations("esES", function()
 
 		["Has Debuff"] = "Tiene Debuff",
 
-		proximity = "Proximity display",
-		proximity_desc = "Muestra la ventana de proximidad cuando sea apropriado para la pelea y enumera los jugadores que están demasiado cerano a ti.",
-
 		font = "Fonts\\FRIZQT__.TTF",
 
 		["Test"] = "Probar",
@@ -148,9 +129,6 @@ L:RegisterTranslations("deDE", function()
 		["Disabled"] = "Deaktivieren",
 		["Disable the proximity display for all modules that use it."] = "Deaktiviert die Nähe Anzeige für alle Module die sie benutzen.",
 		["The proximity display has been disabled for %s, please use the boss modules options to enable it again."] = "Die Nähe Anzeige wurde deaktiviert für %s, bitte benutze die Boss Modul Optionen um sie wieder zu aktivieren.",
-
-		proximity = "Nähe Anzeige",
-		proximity_desc = "Zeigt das Nähe Fenster wenn benötigt passsend zu diesem Encounter an, auflistend die Spieler die dir zu Nahe stehn.",
 
 		font = "Fonts\\FRIZQT__.TTF",
 
@@ -271,16 +249,13 @@ BigWigsProximity.consoleOptions = {
 --      Initialization
 -----------------------------------------------------------------------
 
-function BigWigsProximity:OnRegister()
-	--BigWigs:RegisterBossOption("proximity", L["proximity"], L["proximity_desc"], OnOptionToggled)
-end
-
 function BigWigsProximity:OnEnable()
 	self:RegisterEvent("Ace2_AddonDisabled")
 	self:RegisterEvent("BigWigs_ShowProximity")
 	self:RegisterEvent("BigWigs_HideProximity")
 	self:RegisterEvent("BigWigs_StartDebuffTrack")
 	self:RegisterEvent("BigWigs_StopDebuffTrack")
+	self:RegisterEvent("RAID_ROSTER_UPDATE")
 end
 
 function BigWigsProximity:OnDisable()
@@ -316,15 +291,30 @@ function BigWigsProximity:BigWigs_ShowProximity(moduleName)
 	end
 end
 
-function BigWigsProximity:BigWigs_HideProximity()
+-- is the window another module's than this one? (`module`: its name or itself; nil: not told)
+local function ownedByAnother(module)
+	if type(module) == "string" then
+		module = BigWigs:HasModule(module) and BigWigs:GetModule(module) or nil
+	end
+	return module and activeModule and activeModule ~= module
+end
+
+-- `moduleName`: who asks; a window opened by another module stays
+function BigWigsProximity:BigWigs_HideProximity(moduleName)
+	if ownedByAnother(moduleName) then
+		return
+	end
 	self:CloseProximity()
 	-- forget the module's own check (Ragnaros' mana users only), or the next boss
 	-- opening the frame without naming its module would inherit it
 	activeModule = nil
 end
 
-function BigWigsProximity:Ace2_AddonDisabled()
-	self:BigWigs_HideProximity()
+function BigWigsProximity:Ace2_AddonDisabled(module)
+	if not ownedByAnother(module) then
+		self:StopDebuffTrack()
+		self:BigWigs_HideProximity()
+	end
 end
 
 function BigWigsProximity:BigWigs_StartDebuffTrack(moduleName, debuff, title)
@@ -334,8 +324,10 @@ function BigWigsProximity:BigWigs_StartDebuffTrack(moduleName, debuff, title)
 	end
 end
 
-function BigWigsProximity:BigWigs_StopDebuffTrack()
-	self:StopDebuffTrack()
+function BigWigsProximity:BigWigs_StopDebuffTrack(moduleName)
+	if not ownedByAnother(moduleName) then
+		self:StopDebuffTrack()
+	end
 end
 
 -----------------------------------------------------------------------
@@ -368,11 +360,9 @@ function BigWigsProximity:OpenProximity(module)
 		return
 	end
 
+	self:StopDebuffTrack() -- one list at a time in the window
 	active = true
-
-	if module then
-		activeModule = module
-	end
+	activeModule = module
 
 	self:SetupFrames()
 
@@ -391,13 +381,87 @@ function BigWigsProximity:OpenProximity(module)
 	end
 end
 
+-----------------------------------------------------------------------
+--      The raid's distances in one call
+-----------------------------------------------------------------------
+
+local DEFAULT_YARDS = 11.11 -- the trade distance (CheckInteractDistance 2)
+-- DP_ScanPlayers's range is from centre to centre, ours from edge to edge: ask for this
+-- much more, to have the players of the longest combat reach (3 yards for two players of
+-- the usual size, 6.6 the most seen)
+local REACH_MARGIN = 20
+
+local raidIndex = {}  -- [player name or "0X..." GUID] = raid index: DP_ScanPlayers's filter
+local rosterSize = nil -- members raidIndex was made for; nil: to make again
+local scanned = {}    -- filled by DP_ScanPlayers, entries reused
+local edgeYards = {}  -- [raid index] = yards from edge to edge, the living in range only
+
+function BigWigsProximity:RAID_ROSTER_UPDATE()
+	rosterSize = nil
+end
+
+local function readRoster(num)
+	for k in pairs(raidIndex) do
+		raidIndex[k] = nil
+	end
+	rosterSize = num
+	for i = 1, num do
+		local name = GetRaidRosterInfo(i)
+		if name then
+			raidIndex[name] = i
+		else
+			rosterSize = nil -- not known yet: look again next time
+		end
+		-- the GUID too (SuperWoW): the client may not know the name of a player in sight yet
+		local exists, guid = UnitExists("raid" .. i)
+		if exists and type(guid) == "string" then
+			raidIndex[string.upper(guid)] = i
+		end
+	end
+end
+
+-- edgeYards for the living raid members within `yards`, or nil when DP_ScanPlayers is
+-- missing or fails
+local function scanRaid(yards, num)
+	if type(DP_ScanPlayers) ~= "function" then
+		return nil
+	end
+	if rosterSize ~= num then
+		readRoster(num)
+	end
+	for i in pairs(edgeYards) do
+		edgeYards[i] = nil
+	end
+	local ok, n = pcall(DP_ScanPlayers, scanned, yards + REACH_MARGIN, raidIndex)
+	if not ok or type(n) ~= "number" then
+		return nil
+	end
+	for j = 1, n do
+		local p = scanned[j]
+		if type(p) ~= "table" or type(p.dist) ~= "number" or type(p.reach) ~= "number" then
+			return nil
+		end
+		-- what UnitXP_SP3's distanceBetween gives: `dist` alone would warn 3 yards too late
+		local distance = math.max(0, p.dist - p.reach)
+		if distance <= yards and not p.dead then
+			local i = raidIndex[p.name or ""] or raidIndex[string.upper(p.guid or "")]
+			if i then
+				edgeYards[i] = distance
+			end
+		end
+	end
+	return edgeYards
+end
+
 function BigWigsProximity:TestProximity()
 	--[[self:SetupFrames()
 
 	anchor.text:SetText(L["|cff777777Nobody|r"])
 	anchor.cheader:SetText(L["Close Players"])
 	anchor:Show()]]
-	if BigWigs:HasUnitXP() then
+	if type(DP_ScanPlayers) == "function" then
+		BigWigs:Print(L["Proximity: exact distances from DucielPerf."])
+	elseif BigWigs:HasUnitXP() then
 		BigWigs:Print(L["Proximity: exact distances from UnitXP_SP3."])
 	else
 		BigWigs:Print(L["Proximity: UnitXP_SP3 not found, CheckInteractDistance brackets used."])
@@ -419,12 +483,7 @@ function BigWigsProximity:PlayerCanChain()
 	end
 end
 
-local function proximityCheck(unit)
-	return BigWigs:CheckInteractDistance(unit, 3)
-end
 function BigWigsProximity:UpdateProximity()
-	--mod.proximityCheck = function( unit ) return CheckInteractDistance( unit, 3 ) end
-
 	if not active then
 		return
 	end
@@ -439,27 +498,36 @@ function BigWigsProximity:UpdateProximity()
 	tooClose2 = {}
 
 	local num = GetNumRaidMembers()
-	local func = function(unit)
-		return BigWigs:CheckInteractDistance(unit, 2)
-	end -- 1=10(?) yards; 2=11.11 yards; 3=9.9 yards; 4=28 yards
-	if activeModule and type(activeModule.proximityCheck) == "function" then
-		func = activeModule.proximityCheck
+	local yards = activeModule and activeModule.proximityYards
+	local filter = activeModule and activeModule.proximityFilter
+	local check = activeModule and activeModule.proximityCheck
+	if not yards and type(check) ~= "function" then
+		yards = DEFAULT_YARDS
 	end
+	local near = yards and num > 0 and scanRaid(yards, num)
 
 	for i = 1, num do
-		local name, _, subgroup = GetRaidRosterInfo(i)
 		local unit = "raid" .. i
-		if UnitExists(unit) and not UnitIsDeadOrGhost(unit) and not UnitIsUnit(unit, "player") then
-			--if CheckInteractDistance(unit, 2) then -- 1=28 yards; 2=11.11 yards; 3=9.9 yards
-			if func(unit) then
-				-- the exact distance when UnitXP_SP3 measures it
-				local yards = BigWigs:GetUnitDistance(unit)
-				local entry = string.sub(tostring(coloredNames[unit]), 1, 20) .. "|r" .. (yards and string.format(" %dy", math.floor(yards + 0.5)) or "") .. " G" .. subgroup
-				if tablelength(tooClose) < 5 then
-					table.insert(tooClose, entry)
-				elseif tablelength(tooClose2) < 5 then
-					table.insert(tooClose2, entry)
-				end
+		local close, distance
+		if near then
+			distance = near[i]
+			close = distance and (not filter or filter(unit))
+		elseif UnitExists(unit) and not UnitIsDeadOrGhost(unit) and not UnitIsUnit(unit, "player") then
+			if yards then
+				close = (not filter or filter(unit)) and BigWigs:IsUnitInRange(unit, yards)
+			else
+				close = check(unit)
+			end
+			-- the exact distance when UnitXP_SP3 measures it
+			distance = close and BigWigs:GetUnitDistance(unit)
+		end
+		if close then
+			local _, _, subgroup = GetRaidRosterInfo(i)
+			local entry = string.sub(tostring(coloredNames[unit]), 1, 20) .. "|r" .. (distance and string.format(" %dy", math.floor(distance + 0.5)) or "") .. " G" .. subgroup
+			if tablelength(tooClose) < 5 then
+				table.insert(tooClose, entry)
+			elseif tablelength(tooClose2) < 5 then
+				table.insert(tooClose2, entry)
 			end
 		end
 	end

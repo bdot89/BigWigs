@@ -4,6 +4,7 @@ module.revision = 30021
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "reflect" }
 module.trashMod = true
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Emerald Sanctum"],
 	AceLibrary("Babble-Zone-2.2")["Emerald Sanctum"],
@@ -18,13 +19,10 @@ L:RegisterTranslations("enUS", function()
 		reflect_desc = "Warn for Reflect",
 
 		trigger_reflect = "Sanctum Dragonkin gains Reflection.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-		trigger_reflectFade = "Reflection fades from Sanctum Dragonkin.", --CHAT_MSG_SPELL_AURA_GONE_OTHER
 
 		bar_reflect = "Dragonkin Spell Reflect",
 		msg_reflect = "Dragonkin Spell Reflect",
 		next_reflect = "Dragonkin Next Reflect in",
-
-		["You have slain %s!"] = true,
 
 	}
 end)
@@ -44,12 +42,9 @@ L:RegisterTranslations("zhCN", function() return {
     reflect_desc = "圣所龙人获得反射时进行警告",
 
     trigger_reflect = "圣所龙人获得了反射的效果。",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-    trigger_reflectFade = "反射效果从圣所龙人身上消失。",--CHAT_MSG_SPELL_AURA_GONE_OTHER
         
     bar_reflect = "龙人法术反射",
     msg_reflect = "龙人法术反射",
-    
-    ["You have slain %s!"] = "你已经击败了%s！",
 } end )
 local timer = {
 	reflect = 5,
@@ -78,48 +73,6 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
-end
-
-function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
-			or msg == string.format(L["You have slain %s!"], self.translatedName) then
-		local function IsBossInCombat()
-			local t = module.enabletrigger
-			if not t then
-				return false
-			end
-			if type(t) == "string" then
-				t = { t }
-			end
-
-			if UnitExists("target") and UnitAffectingCombat("target") then
-				local target = UnitName("target")
-				for _, mob in pairs(t) do
-					if target == mob then
-						return true
-					end
-				end
-			end
-
-			local num = GetNumRaidMembers()
-			for i = 1, num do
-				local raidUnit = string.format("raid%starget", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					local target = UnitName(raidUnit)
-					for _, mob in pairs(t) do
-						if target == mob then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end
-
-		if not IsBossInCombat() then
-			self:SendBossDeathSync()
-		end
-	end
 end
 
 function module:Event(msg)

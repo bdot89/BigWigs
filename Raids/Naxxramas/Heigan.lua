@@ -79,9 +79,6 @@ L:RegisterTranslations("zhCN", function() return {
     teleport_name = "传送警报",
     teleport_desc = "传送出现时进行警告",
 
-    erruption_cmd = "erruption",
-    erruption_name = "爆发警报",
-    erruption_desc = "爆发出现时进行警告",
 
     trigger_engage1 = "你现在是我的了！",--CHAT_MSG_MONSTER_YELL
     trigger_engage2 = "你是下一个！",--CHAT_MSG_MONSTER_YELL
@@ -107,10 +104,7 @@ L:RegisterTranslations("zhCN", function() return {
     msg_fightStart = "战斗开始！",
     bar_fighting = "开始跳舞",
     
-    bar_erruption = "爆发",	
 
-    ["Eye Stalk"] = "眼柄",
-    ["Rotting Maggot"] = "腐烂的蛆虫",
 } end )
 local timer = {
 	firstDiseaseCD = 30,
@@ -143,13 +137,11 @@ local syncName = {
 	disease = "HeiganDisease" .. module.revision,
 	manaBurn = "HeiganManaBurn" .. module.revision,
 	danceStart = "HeiganToPlatform" .. module.revision,
-	fightStart = "HeiganToFloor" .. module.revision,
 }
 
 local eruption_count = 1
 local eruption_dir = 1
 local bwHeiganTimeFloorStarted = 0
-local bwHeiganTimePlatformStarted = 0
 
 local function eruption_help(inp)
 	return ' ' .. inp
@@ -172,7 +164,6 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.disease)
 	self:ThrottleSync(1, syncName.manaBurn)
 	self:ThrottleSync(1, syncName.danceStart)
-	self:ThrottleSync(10, syncName.fightStart)
 end
 
 function module:OnSetup()
@@ -231,8 +222,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:ManaBurn()
 	elseif sync == syncName.danceStart then
 		self:DanceStart()
-	elseif sync == syncName.fightStart then
-		self:FightStart()
 	end
 end
 

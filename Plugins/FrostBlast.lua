@@ -10,6 +10,7 @@ local L = AceLibrary("AceLocale-2.2"):new("BigWigsFrostBlast")
 ---@type any
 local anchor = nil
 local FrostblastTargets = {}
+local shownBy = nil -- the module the window is for, if it said so
 
 local hexColors = {}
 
@@ -217,21 +218,25 @@ function BigWigsFrostBlast:Unlock()
 	end
 end
 
-function BigWigsFrostBlast:Ace2_AddonDisabled()
-	self:FBClose()
+function BigWigsFrostBlast:Ace2_AddonDisabled(module)
+	self:FBClose(module)
 end
 
 -----------------------------------------------------------------------
 --      Util
 -----------------------------------------------------------------------
 
-function BigWigsFrostBlast:FBClose()
+-- `owner`: the module asking; a window shown by another module stays
+function BigWigsFrostBlast:FBClose(owner)
+	if owner and shownBy and shownBy ~= owner then return end
+	shownBy = nil
 	if anchor then anchor:Hide() end
 	self:StopFrostBlastUpdate()
 end
 
-function BigWigsFrostBlast:FBShow()
+function BigWigsFrostBlast:FBShow(owner)
 	if not BigWigsFrostBlast.db.profile.disabled then
+		shownBy = owner
 		self:SetupFrames()
 		if anchor then anchor:Show() end
 	end

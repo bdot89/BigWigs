@@ -76,8 +76,6 @@ L:RegisterTranslations("zhCN", function() return {
     bar_swellOfSouls = " 攻击力增益",
 	
     subStringDead = "(.+) dies.",
-    clickme = " >点击我！<",
-    you = "you",
 } end )
 local timer = {
 	creatureOfNightmareAfflic = 30,

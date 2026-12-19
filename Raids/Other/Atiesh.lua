@@ -96,8 +96,6 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_eyeOfNaxx = "这儿有活人！", --CHAT_MSG_MONSTER_YELL
 	bar_eyeOfNaxx = "纳克萨玛斯之眼！",
 	--trigger_eyeOfNaxxDead = "Eye of Naxxramas dies." --CHAT_MSG_COMBAT_HOSTILE_DEATH
-	EyeofNaxxramas = "纳克萨玛斯之眼",
-	Atiesh = "埃提耶什",
 } end )
 local timer = {
 	unholyAura = 2,

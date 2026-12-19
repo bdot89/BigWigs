@@ -13,7 +13,6 @@ local tablet = AceLibrary("Tablet-2.0")
 
 L:RegisterTranslations("enUS", function()
 	return {
-		["|cff00ff00Module running|r"] = true,
 		["|cffeda55fClick|r to reset all running modules. |cffeda55fCtrl+Click|r to force reboot for everyone (Requires assistant or higher). |cffeda55fAlt+Click|r to disable them. |cffeda55fCtrl+Alt+Click|r to disable Big Wigs completely."] = true,
 		["|cffeda55fClick|r to enable."] = true,
 		["Big Wigs is currently disabled."] = true,
@@ -36,7 +35,6 @@ end)
 
 L:RegisterTranslations("esES", function()
 	return {
-		["|cff00ff00Module running|r"] = "|cff00ff00Módulo activado|r",
 		["|cffeda55fClick|r to reset all running modules. |cffeda55fCtrl+Click|r to force reboot for everyone (Requires assistant or higher). |cffeda55fAlt+Click|r to disable them. |cffeda55fCtrl+Alt+Click|r to disable Big Wigs completely."] = "|cffeda55fHaz Clic|r para reiniciar todos los módulos activos. |cffeda55fCtrl+Clic|r para reiniciar para todos (Requiere asistente o líder). |cffeda55fAlt+Clic|r para desactivarlos. |cffeda55fCtrl+Alt+Clic|r para desactivar Big Wigs.",
 		["|cffeda55fClick|r to enable."] = "|cffeda55fHaz Clic|r para activar.",
 		["Big Wigs is currently disabled."] = "Big Wigs está desactivo",
@@ -59,7 +57,6 @@ end)
 
 L:RegisterTranslations("deDE", function()
 	return {
-		["|cff00ff00Module running|r"] = "|cff00ff00Modul aktiviert|r",
 		["|cffeda55fClick|r to reset all running modules. |cffeda55fCtrl+Click|r to force reboot for everyone (Requires assistant or higher). |cffeda55fAlt+Click|r to disable them. |cffeda55fCtrl+Alt+Click|r to disable Big Wigs completely."] = "|cffeda55fKlicken|r, um alle laufenden Module zurückzusetzen. |cffeda55fStrg+Klick|r um Reset für jedermann zu erzwingen (Benötigt Assistent oder höher). |cffeda55fAlt+Klick|r um alle laufenden Module zu beenden. |cffeda55fStrg+Shift+Klick|r um BigWigs komplett zu beenden.",
 		["|cffeda55fClick|r to enable."] = "|cffeda55fKlicken|r um zu aktivieren.",
 		["Big Wigs is currently disabled."] = "Big Wigs ist momentan deaktiviert.",
@@ -81,7 +78,6 @@ end)
 
 L:RegisterTranslations("zhCN", function()
 	return {
-		["|cff00ff00Module running|r"] = "|cff00ff00模块运行中|r",
 		["|cffeda55fClick|r to reset all running modules. |cffeda55fCtrl+Click|r to force reboot for everyone (Requires assistant or higher). |cffeda55fAlt+Click|r to disable them. |cffeda55fCtrl+Alt+Click|r to disable Big Wigs completely."] = "|cffeda55f点击|r重置所有运行中的模块。|cffeda55fCtrl+点击|r为全团强制重启（需要助理或更高权限）。|cffeda55fAlt+点击|r禁用这些模块。|cffeda55fCtrl+Alt+点击|r完全禁用 Big Wigs。",
 		["|cffeda55fClick|r to enable."] = "|cffeda55f点击|r启用。",
 		["Big Wigs is currently disabled."] = "Big Wigs 当前已禁用。",

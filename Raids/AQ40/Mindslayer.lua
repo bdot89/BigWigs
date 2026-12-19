@@ -41,8 +41,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_disorient = "afflicted by Mana Burn.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 	bar_disorient = "Mana Burn & Disorient",
 	msg_disorientSoon = "Qiraji Mindslayer < 20% HP - 30 Yards Mana Burn & Disorient Soon!",
-	
-	["You have slain %s!"] = true,
 } end )
 
 
@@ -79,9 +77,6 @@ L:RegisterTranslations("zhCN", function() return {
     bar_disorient = "法力燃烧&迷惑",
     msg_disorientSoon = "其拉斩灵者血量 < 20% HP - 即将出现30码范围法力燃烧&迷惑！",
 
-    ["You have slain %s!"] = "你已经击败了%s！",
-    clickme = " >点击我！<",
-    you = "你",
 } end )
 local timer = {
 	mc = 9.5,

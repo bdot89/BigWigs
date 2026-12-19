@@ -91,7 +91,6 @@ L:RegisterTranslations("enUS", function()
 		["Options for sounds."] = true,
 
 		["toggle"] = true,
-		["Use sounds"] = true,
 		["Toggle sounds on or off."] = true,
 		["default"] = true,
 		["Default only"] = true,
@@ -106,7 +105,6 @@ L:RegisterTranslations("esES", function()
 		["Options for sounds."] = "Opciones para sonidos",
 
 		--["toggle"] = "Alternar",
-		["Use sounds"] = "Usar sonidos",
 		["Toggle sounds on or off."] = "Alterna los sonidos activos o desactivos",
 		--["default"] = "defecto",
 		["Default only"] = "Solamente defecto",
@@ -119,7 +117,6 @@ L:RegisterTranslations("koKR", function()
 		["Sounds"] = "효과음",
 		["Options for sounds."] = "효과음 옵션.",
 
-		["Use sounds"] = "효과음 사용",
 		["Toggle sounds on or off."] = "효과음을 켜거나 끔.",
 		["Default only"] = "기본음",
 		["Use only the default sound."] = "기본음만 사용.",
@@ -130,7 +127,6 @@ L:RegisterTranslations("deDE", function()
 	return {
 		["Sounds"] = "Sound",
 		["Options for sounds."] = "Optionen f\195\188r Sound.",
-		["Use sounds"] = "Sound nutzen",
 		["Toggle sounds on or off."] = "Sound aktivieren/deaktivieren.",
 		["Default only"] = "Nur Standard",
 		["Use only the default sound."] = "Nur Standard Sound.",
@@ -143,7 +139,6 @@ L:RegisterTranslations("zhCN", function()
 		["sounds"] = "声音",
 		["Options for sounds."] = "声音相关设置。",
 		["toggle"] = "切换",
-		["Use sounds"] = "启用声音",
 		["Toggle sounds on or off."] = "打开或关闭声音提醒。",
 		["default"] = "默认",
 		["Default only"] = "仅默认音效",

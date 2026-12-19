@@ -23,7 +23,6 @@ L:RegisterTranslations("zhCN", function() return {
 	cmd = "FleshHunter",
 	consumeother_trigger = "(.*)受到了吞噬效果的影响。",
 	consume_bar = " 被吞噬!",
-	clickme = " >点击我！<",
 } end )
 local timer = {
 	consume = 15,
@@ -66,7 +65,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Event(msg)
-	local _,_,consumeother, mcverb = string.find(msg, L["consumeother_trigger"])
+	local _,_,consumeother = string.find(msg, L["consumeother_trigger"])
 	if consumeother then
 		self:Sync(syncName.consume .. " " .. consumeother)
 	end

@@ -36,7 +36,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_wingBuffet = "Ebonroc begins to cast Wing Buffet.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_wingBuffetCast = "Casting Wing Buffet!",
 	bar_wingBuffetCd = "Wing Buffet CD",
-	msg_wingBuffetCast = "Casting Wing Buffet!",
 	msg_wingBuffetSoon = "Wing Buffet in 2 seconds - Taunt now!",
 	
 	trigger_shadowFlameCast = "Ebonroc begins to cast Shadow Flame.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE - seems to no longer appear in logs since 1.18
@@ -55,7 +54,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_sparkHit = "Shadowflame Spark", --CHAT_MSG_COMBAT_CREATURE_VS_PARTY_HITS // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE
 	bar_sparksCd = "Sparks",
 	bar_sparksCdCount = "Sparks (%d)",
-	msg_sparksSpawn = "Sparks!",
 	msg_sparksSpawnCount = "Sparks (%d)!",
 	msg_sparksYou = "SPARK ON YOU!",
 	msg_sparks = "Sparks: Immune - Dodge!",
@@ -100,7 +98,6 @@ local syncName = {
 	shadowFlameHit = "EbonrocShadowflameHit"..module.revision,
 	shadowOfEbonroc = "EbonrocShadow"..module.revision,
 	shadowOfEbonrocFade = "EbonrocShadowFade"..module.revision,
-	sparks = "EbonrocSparks"..module.revision,
 }
 local spellId = {
 	shadowFlame = 22539,
@@ -138,7 +135,6 @@ function module:OnEnable()
 	self:ThrottleSync(3, syncName.shadowFlameHit)
 	self:ThrottleSync(3, syncName.shadowOfEbonroc)
 	self:ThrottleSync(3, syncName.shadowOfEbonrocFade)
-	self:ThrottleSync(5, syncName.sparks)
 end
 
 function module:OnSetup()
@@ -184,13 +180,9 @@ function module:OnEngage()
 	end
 end
 
-function module:SparksSpawn(wave)
+function module:SparksSpawn()
 	if not self.db.profile.sparks then return end
-	if wave and tonumber(wave) then
-		self.sparksWaveCount = tonumber(wave)
-	else
-		self.sparksWaveCount = (self.sparksWaveCount or 0) + 1
-	end
+	self.sparksWaveCount = (self.sparksWaveCount or 0) + 1
 
 	self:CancelScheduledEvent("EbonrocSparks")
 	self:RemoveBar(string.format(L["bar_sparksCdCount"], self.sparksWaveCount))
@@ -278,8 +270,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:ShadowOfEbonroc(rest)
 	elseif sync == syncName.shadowOfEbonrocFade and rest and self.db.profile.curse then
 		self:ShadowOfEbonrocFade(rest)
-	elseif sync == syncName.sparks and self.db.profile.sparks then
-		self:SparksSpawn(rest)
 	end
 end
 

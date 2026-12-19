@@ -111,7 +111,6 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_cloudHitsYou = "瘟疫毒云的中毒击中你",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 	
     msg_lowHp = "格罗布鲁斯生命值低于30% - 更频繁注射",
-	you = "你",
 } end )
 local timer = {
 	enrage = 720,

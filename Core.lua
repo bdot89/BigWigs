@@ -22,11 +22,8 @@ surface:Register("BantoBar", "Interface\\AddOns\\BigWigs\\Textures\\default")
 L:RegisterTranslations("enUS", function()
 	return {
 		["%s mod enabled"] = true,
-		["Target monitoring enabled"] = true,
-		["Target monitoring disabled"] = true,
 		["%s engaged!"] = true,
 		["%s has been defeated"] = true, -- "<boss> has been defeated"
-		["%s have been defeated"] = true, -- "<bosses> have been defeated"
 
 		-- AceConsole strings
 		["boss"] = true,
@@ -57,11 +54,6 @@ L:RegisterTranslations("enUS", function()
 		bosskill_name = "Boss death",
 		bosskill_desc = "Announce when boss is defeated",
 
-		["Other"] = true,
-		["Load"] = true,
-		["Load All"] = true,
-		["Load all %s modules."] = true,
-
 		-- AceConsole zone commands
 		["Zul'Gurub"] = "ZG",
 		["Molten Core"] = "MC",
@@ -72,6 +64,7 @@ L:RegisterTranslations("enUS", function()
 		["Naxxramas"] = "Naxxramas",
 		["Emerald Sanctum"] = "EmeraldSanctum",
 		["Tower of Karazhan"] = "Karazhan",
+		["Karazhan"] = "Karazhan", -- one name for both in Russian, the options group must not depend on which one is found
 		["Dire Maul"] = "DireMaul",
 		["Blackrock Spire"] = "BlackrockSpire",
 		["The Black Morass"] = "BlackMorass",
@@ -97,11 +90,8 @@ end)
 L:RegisterTranslations("esES", function()
 	return {
 		["%s mod enabled"] = "Módulo de %s activado",
-		["Target monitoring enabled"] = "Monitorización del objetivo activado",
-		["Target monitoring disabled"] = "Monitorización del objetivo desactivado",
 		["%s engaged!"] = "¡Entrando en combate con %s!",
 		["%s has been defeated"] = "%s fue derrotado", -- "<boss> has been defeated"
-		["%s have been defeated"] = "%s fueron derrotados", -- "<bosses> have been defeated"
 
 		-- AceConsole strings
 		--["boss"] = "jefe",
@@ -132,11 +122,6 @@ L:RegisterTranslations("esES", function()
 		bosskill_name = "Muerte del Jefe",
 		bosskill_desc = "Anuncia cuando sea derrotado el jefe",
 
-		["Other"] = "Otro",
-		["Load"] = "Cargar",
-		["Load All"] = "Cargar todos",
-		["Load all %s modules."] = "Carga todos los módulos %s",
-
 		-- AceConsole zone commands
 		["Zul'Gurub"] = "ZG",
 		["Molten Core"] = "NM",
@@ -161,11 +146,8 @@ end)
 L:RegisterTranslations("deDE", function()
 	return {
 		["%s mod enabled"] = "%s Modul aktiviert",
-		["Target monitoring enabled"] = "Zielüberwachung aktiviert",
-		["Target monitoring disabled"] = "Zielüberwachung deaktiviert",
 		["%s engaged!"] = "%s angegriffen!",
 		["%s has been defeated"] = "%s wurde besiegt", -- "<boss> has been defeated"
-		["%s have been defeated"] = "%s wurden besiegt", -- "<bosses> have been defeated"
 
 		-- AceConsole strings
 		-- ["boss"] = true,
@@ -215,11 +197,8 @@ end)
 L:RegisterTranslations("zhCN", function()
 	return {
 		["%s mod enabled"] = "%s 模块已启用",
-		["Target monitoring enabled"] = "目标监视已启用",
-		["Target monitoring disabled"] = "目标监视已禁用",
 		["%s engaged!"] = "%s 开战！",
 		["%s has been defeated"] = "%s 已被击败",
-		["%s have been defeated"] = "%s 已被击败",
 
 		["boss"] = "boss",
 		["Bosses"] = "Boss 模块",
@@ -248,11 +227,6 @@ L:RegisterTranslations("zhCN", function()
 		bosskill_cmd = "kill",
 		bosskill_name = "Boss 死亡",
 		bosskill_desc = "当 Boss 被击败时通告",
-
-		["Other"] = "其他",
-		["Load"] = "加载",
-		["Load All"] = "加载全部",
-		["Load all %s modules."] = "加载所有 %s 模块。",
 
 		["Zul'Gurub"] = "ZG",
 		["Molten Core"] = "MC",
@@ -343,7 +317,7 @@ BigWigs.cmdtable = {
 			order = 5,
 			desc = "Optimize BigWigs for Priest Healers (compact bars, no screen flash, clutter disabled).",
 			func = function()
-				BigWigs:OptimizeHealerProfile()
+				BigWigs:ConfirmHealerProfile()
 			end,
 		},
 		["test"] = {
@@ -501,6 +475,23 @@ end
 BigWigs.debugFrame = ChatFrame1
 BigWigs.revision = tonumber(GetAddOnMetadata("BigWigs", "X-Revision")) or 0
 BigWigs.markUnitsWhenNotRaidLeader = false -- true: clients that are neither raid leader nor assistant try to mark too (see CanMarkRaid)
+
+-- the profile overwrites the user's settings: nothing changes until "Apply" is clicked
+function BigWigs:ConfirmHealerProfile()
+	StaticPopupDialogs["BigWigsHealerProfileDialog"] = {
+		text = "Apply the Priest Healer Profile?\n\nIt replaces your settings for bars, messages, common auras, chat blocking, spell requests and warning signs, and turns some plugins on or off. This cannot be undone.",
+		button1 = "Apply",
+		button2 = CANCEL or "Cancel",
+		OnAccept = function()
+			BigWigs:OptimizeHealerProfile()
+		end,
+		timeout = 0,
+		whileDead = true,
+		hideOnEscape = true,
+		preferredIndex = 3, -- avoid some UI taint, see http://www.wowace.com/announcements/how-to-avoid-some-ui-taint/
+	}
+	StaticPopup_Show("BigWigsHealerProfileDialog")
+end
 
 function BigWigs:OptimizeHealerProfile()
 	if not self:IsActive() then
@@ -684,7 +675,9 @@ BigWigs.modulePrototype.zonename = nil -- AceLibrary("Babble-Zone-2.2")["Ahn'Qir
 BigWigs.modulePrototype.enabletrigger = nil -- boss
 BigWigs.modulePrototype.wipemobs = nil -- adds that will be considered in CheckForEngage
 BigWigs.modulePrototype.toggleoptions = nil -- {"sweep", "sandblast", "scarab", -1, "emerge", "submerge", -1, "berserk", "bosskill"}
-BigWigs.modulePrototype.proximityCheck = nil -- function(unit) return BigWigs:CheckInteractDistance(unit, 2) end
+BigWigs.modulePrototype.proximityYards = nil -- 11.11: players this close (edge to edge) are shown, see Plugins/Proximity.lua
+BigWigs.modulePrototype.proximityFilter = nil -- function(unit) return UnitPowerType(unit) == 0 end
+BigWigs.modulePrototype.proximityCheck = nil -- function(unit): a check of its own, only without proximityYards
 BigWigs.modulePrototype.proximitySilent = nil -- false
 
 -- do not override
@@ -700,9 +693,6 @@ function BigWigs.modulePrototype:OnInitialize()
 	-- Unconditionally register, this shouldn't happen from any other place
 	-- anyway.
 	self.core:RegisterModule(self.name, self)
-
-	-- Notify observers that we have loaded.
-	self:TriggerEvent("BigWigs_ModuleLoaded", self.name, self)
 
 	-- workaround to trigger OnSetup if enabled manually
 	self:RegisterEvent("Ace2_AddonEnabled")
@@ -777,16 +767,11 @@ function BigWigs.modulePrototype:Disengage()
 			for key in pairs(self.targetMarks) do self:StopTargetMarks(key) end
 		end
 
-		BigWigsAutoReply:EndBossfight()
-
 		self:RemoveIcon(true)
 		if not (BigWigsPlayerDebuffs and BigWigsWarningSign and BigWigsPlayerDebuffs:KeepsSign(BigWigsWarningSign:GetShown())) then
 			self:RemoveWarningSign("", true)
 		end
 		BigWigsBars:Disable(self)
-		if BigWigsBars.BigWigs_HideCounterBars then
-			BigWigsBars:BigWigs_HideCounterBars()
-		end
 
 		self:RemoveProximity()
 
@@ -814,7 +799,7 @@ function BigWigs.modulePrototype:Disengage()
 		end
 		if self.initialPlayerMarks then
 			for player in pairs(self.initialPlayerMarks) do
-				if not handled[player] then
+				if not handled[player] and not BigWigs:IsMarkedByAnother(self, player) then
 					self:RestoreInitialRaidTargetForPlayer(player)
 				end
 			end
@@ -861,13 +846,6 @@ end
 function BigWigs.modulePrototype:GetWipeSync()
 	return "BossWipe"
 end
---[[function BigWigs.modulePrototype:SendWipeSync()
-if self.bossSync then
---self:TriggerEvent("BigWigs_SendSync", "BossEngaged "..self:ToString())
-self:Sync(self:GetWipeSync() .. " " .. self.bossSync)
-end
-end]]
-
 function BigWigs.modulePrototype:GetBossDeathSync()
 	return "BossDeath"
 end
@@ -932,9 +910,69 @@ local function raidHolderOf(mark, except)
 	return nil
 end
 
+-- Which marks are taken
+-- ---------------------
+-- DP_GetRaidTargets (DucielPerf after 1.2) gives the wearer of the 8 marks in one call,
+-- mobs nobody targets included. It was never checked in a group, so it is only believed
+-- where the game agrees: SuperWoW's "mark1".."mark8" units and GetRaidTargetIndex on the
+-- wearer. One contradiction, or no SuperWoW, and the raid is gone through as before.
+-- The client also keeps the mark of a mob that died or despawned: such a mark is free,
+-- or a raid would run out of them after a few packs.
+local markHolders, markTaken = {}, {} -- reused
+
+-- fills markTaken[1..8]; false when the reading is missing or can't be believed
+local function readTakenMarks()
+	if type(DP_GetRaidTargets) ~= "function" or not SUPERWOW_VERSION then return false end
+	for mark = 1, 8 do markHolders[mark] = nil end
+	local ok, n = pcall(DP_GetRaidTargets, markHolders)
+	if not ok or type(n) ~= "number" then return false end
+	for mark = 1, 8 do
+		local guid = markHolders[mark]
+		if guid ~= false and type(guid) ~= "string" then return false end
+		local okMark, shown, wearer = pcall(UnitExists, "mark" .. mark)
+		if okMark and shown then
+			if not guid then return false end
+			if type(wearer) == "string" and string.upper(wearer) ~= string.upper(guid) then return false end
+		end
+		markTaken[mark] = false
+		if guid then
+			local okUnit, known = pcall(UnitExists, guid)
+			known = okUnit and known
+			if known then
+				local okIndex, index = pcall(GetRaidTargetIndex, guid)
+				if not okIndex or index ~= mark then return false end
+			end
+			-- a raid member keeps their mark dead or out of sight
+			markTaken[mark] = (known and not UnitIsDead(guid)) or raidHolderOf(mark) ~= nil
+		end
+	end
+	return true
+end
+
+-- used[mark] = true for every mark worn: read from the DLL (returns true), else by the
+-- raid members and their targets
+local function addUsedMarks(used)
+	if readTakenMarks() then
+		for mark = 1, 8 do
+			if markTaken[mark] then used[mark] = true end
+		end
+		return true
+	end
+	for i = 1, GetNumRaidMembers() do
+		local ok, mark = pcall(GetRaidTargetIndex, "raid" .. i)
+		if ok and mark then used[mark] = true end
+		-- (for a unit that is not there, the client answers the first mark nobody wears)
+		if UnitExists("raid" .. i .. "target") then
+			ok, mark = pcall(GetRaidTargetIndex, "raid" .. i .. "target")
+			if ok and mark then used[mark] = true end
+		end
+	end
+	return false
+end
+
 -- GetRaidTargetIndex only changes when the server answers: a mark this client has
 -- just taken off someone still shows on them for a moment.
-local releasedMarks = {} -- [mark] = { name, time }
+local releasedMarks = {} -- [mark] = { name, time, mark given to them instead }
 
 local function justReleased(mark, name)
 	local r = releasedMarks[mark]
@@ -943,7 +981,112 @@ end
 
 -- store[player] = { mark = mark put (0 once another of our marks took it from them),
 --   was = that mark then, prev = mark to give back (nil: nothing to give back),
---   displaced = raid member `mark` was taken from, displacedMark }
+--   before = mark they showed when it was put, time = when,
+--   taken = { [mark] = who it was taken from: a raid member's name or a mob's GUID } }
+local mobMarksTaken = {} -- [mark] = { GUID, time }: just chosen by PickRaidMark off a mob
+
+local function rememberTaken(rec, mark, who)
+	rec.taken = rec.taken or {}
+	rec.taken[mark] = who
+end
+
+-- `rec` gets the mark another record of ours had: who it was taken from goes along
+local function passTaken(rec, other, mark)
+	if other.taken and other.taken[mark] then
+		rememberTaken(rec, mark, other.taken[mark])
+		other.taken[mark] = nil
+	end
+end
+
+-- `mark` goes back to who it was taken from, if they wear none now and it is free.
+-- except: a player being given another mark right now, who still shows this one.
+local function giveMarkBack(store, mark, who, except)
+	if string.sub(who, 1, 2) == "0x" then
+		-- a mob: only a living one in sight, and when the DLL tells that the mark is free
+		if not readTakenMarks() then return end
+		local ok, exists = pcall(UnitExists, who)
+		if not ok or not exists or UnitIsDead(who) or GetRaidTargetIndex(who) then return end
+		local worn = markTaken[mark] and UnitName(markHolders[mark])
+		if markTaken[mark] and (not worn or worn ~= except) then return end
+		pcall(SetRaidTarget, who, mark)
+		return
+	end
+	local unit = raidUnitOf(who)
+	if not unit then return end
+	local now = raidMarkOf(unit)
+	if now ~= 0 and not (justReleased(now, who) and releasedMarks[now][3] == 0) then
+		-- they wear another of our marks meanwhile: theirs comes back after it
+		local rec = store and store[who]
+		if rec and rec.prev == 0 and (now == rec.mark or now == rec.was) then rec.prev = mark end
+		return
+	end
+	local holder = raidHolderOf(mark, except)
+	if not holder or justReleased(mark, holder) then
+		SetRaidTarget(unit, mark)
+	end
+end
+
+-- A mark for a new effect
+-- -----------------------
+-- A mark BigWigs puts matters more than one put before the fight: a free mark is taken
+-- while there is one, then the least important of the others, in the game's order (Star 1
+-- first ... Skull 8 last). Never one BigWigs itself has in use.
+
+-- own[mark] = true for the marks of BigWigs in use: worn by the player they were put on, or
+-- put less than 2 s ago (the server's answer may be on its way)
+local function addStoreMarks(own, store)
+	for player, rec in pairs(store) do
+		if rec.mark and rec.mark ~= 0 and not own[rec.mark] then
+			local unit = raidUnitOf(player)
+			if unit and (raidMarkOf(unit) == rec.mark or GetTime() - rec.time < 2) then
+				own[rec.mark] = true
+			end
+		end
+	end
+end
+
+local function addOwnMarks(own, module)
+	for _, other in BigWigs:IterateModules() do
+		if other == module or BigWigs:IsModuleActive(other) then
+			if other.storedPlayerMarks then addStoreMarks(own, other.storedPlayerMarks) end
+			for _, state in pairs(other.targetMarks or {}) do
+				for _, mark in pairs(state.mark) do own[mark] = true end
+			end
+		end
+	end
+	if BigWigsRaidIcon then
+		for _, store in pairs(BigWigsRaidIcon:PlacedMarks()) do addStoreMarks(own, store) end
+	end
+end
+
+-- the mark for `module` to put: candidates = the marks it accepts, in its order of
+-- preference; kept = { [mark] = true }: never to give; worn = list of marks known to be worn.
+-- Then, when nothing was free: who to give it back to later (or nil), and true.
+function BigWigs:PickRaidMark(module, candidates, kept, worn)
+	local used, accepted = {}, {}
+	local read = addUsedMarks(used)
+	for _, mark in ipairs(worn or {}) do used[mark] = true end
+	addOwnMarks(kept, module)
+	for _, mark in ipairs(candidates) do
+		if not used[mark] and not kept[mark] then return mark end
+		accepted[mark] = true
+	end
+	for mark = 1, 8 do
+		if accepted[mark] and not kept[mark] then
+			local who = raidHolderOf(mark)
+			-- (a player out of the raid is not given theirs back)
+			if not who and read and markHolders[mark] and not UnitIsPlayer(markHolders[mark]) then
+				who = markHolders[mark]
+				mobMarksTaken[mark] = { who, GetTime() }
+			elseif who and justReleased(mark, who) then
+				who = nil -- our own mark, coming off them right now
+			end
+			return mark, who, true
+		end
+	end
+	return nil
+end
+
 function BigWigs:PlaceRaidMark(store, player, mark)
 	if not store or not player or not self:CanMarkRaid() then
 		return false
@@ -966,7 +1109,7 @@ function BigWigs:PlaceRaidMark(store, player, mark)
 		-- already marked here: keep the first remembered mark, unless someone changed it
 		if current ~= rec.mark and current ~= rec.was and current ~= mark then
 			rec.prev = current
-			rec.displaced = nil
+			rec.taken = nil
 		end
 	else
 		rec = {}
@@ -984,15 +1127,39 @@ function BigWigs:PlaceRaidMark(store, player, mark)
 				-- our own mark moves on: that player gets theirs back later all the same
 				other.was = mark
 				other.mark = 0
+				passTaken(rec, other, mark)
 			else
-				rec.displaced = holder
-				rec.displacedMark = mark
+				rememberTaken(rec, mark, holder)
+			end
+		elseif not holder and mobMarksTaken[mark] and GetTime() - mobMarksTaken[mark][2] < 1 then
+			rememberTaken(rec, mark, mobMarksTaken[mark][1])
+		end
+		mobMarksTaken[mark] = nil
+	end
+
+	-- the same mark put on another player a moment ago, the server not having answered yet
+	-- (they still show the mark they wore before): it moves on as well
+	if mark ~= 0 then
+		for name, other in pairs(store) do
+			if name ~= player and other.mark == mark and other.before ~= mark and GetTime() - other.time < 2 then
+				local otherUnit = raidUnitOf(name)
+				if otherUnit and raidMarkOf(otherUnit) == other.before then
+					other.was = mark
+					other.mark = 0
+					if rec.taken and rec.taken[mark] then
+						if other.taken then other.taken[mark] = nil end
+					else
+						passTaken(rec, other, mark)
+					end
+				end
 			end
 		end
 	end
 
 	rec.mark = mark
 	rec.was = nil
+	rec.before = current
+	rec.time = GetTime()
 	SetRaidTarget(unit, mark)
 	return true
 end
@@ -1013,26 +1180,25 @@ function BigWigs:RestoreRaidMark(store, player)
 		local current = raidMarkOf(unit)
 		if current == rec.mark or (rec.was and current == rec.was) then
 			local prev = rec.prev
-			if prev and prev ~= 0 and raidHolderOf(prev, player) then
-				prev = 0 -- given to someone else meanwhile: leave it to them
+			if prev and prev ~= 0 then
+				local holder = raidHolderOf(prev, player)
+				if holder and not justReleased(prev, holder) then
+					prev = 0 -- given to someone else meanwhile: leave it to them
+				end
 			end
 			if prev and prev ~= current then
 				SetRaidTarget(unit, prev)
 				if current ~= 0 then
-					releasedMarks[current] = { player, GetTime() }
+					releasedMarks[current] = { player, GetTime(), prev }
 				end
 				restored = true
 			end
 		end
 	end
 
-	-- the raid member the mark was taken from gets it back, if free and they wear none
-	local displaced = rec.displaced and raidUnitOf(rec.displaced)
-	if displaced and raidMarkOf(displaced) == 0 then
-		local holder = raidHolderOf(rec.displacedMark, restored and player or nil)
-		if not holder or justReleased(rec.displacedMark, holder) then
-			SetRaidTarget(displaced, rec.displacedMark)
-		end
+	-- who the mark was taken from gets it back, if free and they wear none
+	for mark, who in pairs(rec.taken or {}) do
+		giveMarkBack(store, mark, who, restored and player or nil)
 	end
 
 	return restored
@@ -1048,6 +1214,25 @@ function BigWigs:RestoreAllRaidMarks(store)
 	for _, player in ipairs(players) do
 		self:RestoreRaidMark(store, player)
 	end
+end
+
+-- does this player wear a mark another running module put on them?
+function BigWigs:IsMarkedByAnother(module, player)
+	local unit = raidUnitOf(player)
+	local current = unit and raidMarkOf(unit)
+	if not current or current == 0 then
+		return false
+	end
+	if BigWigsRaidIcon and BigWigsRaidIcon:HasPlaced(player, current) then
+		return true
+	end
+	for _, other in self:IterateModules() do
+		local rec = other ~= module and other.storedPlayerMarks and other.storedPlayerMarks[player]
+		if rec and rec.mark == current and self:IsModuleActive(other) then
+			return true
+		end
+	end
+	return false
 end
 
 function BigWigs.modulePrototype:SetRaidTargetForPlayer(player, mark)
@@ -1075,14 +1260,39 @@ function BigWigs.modulePrototype:RestorePreviousRaidTargetForPlayer(player)
 	return BigWigs:RestoreRaidMark(self.storedPlayerMarks, player)
 end
 
+-- an effect jumping from one player to another takes its mark along
+function BigWigs.modulePrototype:PassRaidTarget(from, to)
+	local store = self.storedPlayerMarks
+	local rec = store and store[from]
+	if not rec or not rec.mark or rec.mark == 0 or from == to then return false end
+	local mark, taken = rec.mark, rec.taken
+	rec.taken = nil
+	self:RestorePreviousRaidTargetForPlayer(from)
+	local done = self:SetRaidTargetForPlayer(to, mark)
+	for m, who in pairs(taken or {}) do
+		if not done then
+			giveMarkBack(store, m, who, from)
+		elseif who ~= to then
+			rememberTaken(store[to], m, who)
+		end
+	end
+	return done
+end
+
 -- gives back every mark this module still has on players
 function BigWigs.modulePrototype:RestoreAllRaidTargets()
 	BigWigs:RestoreAllRaidMarks(self.storedPlayerMarks)
 end
 
-function BigWigs.modulePrototype:GetAvailableRaidMark(excludeMarks, reverse)
+local MARKS_DOWN, MARKS_UP = { 8, 7, 6, 5, 4, 3, 2, 1 }, { 1, 2, 3, 4, 5, 6, 7, 8 }
+-- A mark to put with SetRaidTargetForPlayer: a free one, from Skull down to Star (reverse:
+-- from Star up), else the least important of those worn (see PickRaidMark). nil when every
+-- mark is excluded or one of BigWigs' own in use.
+-- player: who it is for; with no free mark, the one this module has on them is kept.
+-- worn: list of marks the module knows to be worn (they are taken last).
+function BigWigs.modulePrototype:GetAvailableRaidMark(excludeMarks, reverse, player, worn)
 	excludeMarks = excludeMarks or {}
-	local usedMarks = {}
+	local keptMarks = {}
 	local currentTime = GetTime()
 
 	-- Initialize recentlyUsedMarks if needed
@@ -1090,42 +1300,33 @@ function BigWigs.modulePrototype:GetAvailableRaidMark(excludeMarks, reverse)
 		self.recentlyUsedMarks = {}
 	end
 
-	-- Mark existing raid targets as used
-	for i = 1, GetNumRaidMembers() do
-		local mark = GetRaidTargetIndex("raid" .. i)
-		if mark then
-			usedMarks[mark] = true
-		end
-	end
-
-	-- Add excluded marks to used marks
+	-- Excluded marks
 	for _, mark in ipairs(excludeMarks) do
 		local markIndex = type(mark) == "string" and BigWigs:RaidTargetLookup(mark) or mark
 		if markIndex then
-			usedMarks[markIndex] = true
+			keptMarks[markIndex] = true
 		end
 	end
+	local rec = player and self.storedPlayerMarks and self.storedPlayerMarks[player]
+	local own = {}
+	if rec then addStoreMarks(own, { [player] = rec }) end
+	local theirs = rec and own[rec.mark] and not keptMarks[rec.mark] and rec.mark
 
-	-- Add recently used marks (within the last second) to used marks
+	-- Recently used marks (within the last second)
 	for mark, timestamp in pairs(self.recentlyUsedMarks) do
 		if currentTime - timestamp < 1 then
-			usedMarks[mark] = true
+			keptMarks[mark] = true
 		end
 	end
 
-	local start, stop, step = 8, 1, -1
-	if reverse then start, stop, step = 1, 8, 1 end
-
-	-- Find first available mark (prioritizing skull/8, then down to 1)
-	for i = start, stop, step do
-		if not usedMarks[i] then
-			-- Record this mark as recently used with current timestamp
-			self.recentlyUsedMarks[i] = currentTime
-			return i
-		end
+	local mark, _, taken = BigWigs:PickRaidMark(self, reverse and MARKS_UP or MARKS_DOWN, keptMarks, worn)
+	if theirs and (not mark or taken) then
+		mark = theirs
 	end
-
-	return nil -- No marks available
+	if mark then
+		self.recentlyUsedMarks[mark] = currentTime
+	end
+	return mark
 end
 
 function BigWigs.modulePrototype:RestoreInitialRaidTargetForPlayer(player)
@@ -1225,18 +1426,7 @@ end
 function BigWigs:CheckForWipe(module)
 	if module and module:IsBossModule() then
 		-- prevent reset from someone outside the instance
-		local isInZone = false
-		if type(module.zonename) == "string" and module.zonename == GetRealZoneText() then
-			isInZone = true
-		elseif type(module.zonename) == "table" then
-			for _, v in pairs(module.zonename) do
-				if v == GetRealZoneText() then
-					isInZone = true
-					break
-				end
-			end
-		end
-		if not isInZone then
+		if not self:ZoneIsTrigger(module, GetRealZoneText()) then
 			return
 		end
 
@@ -1283,7 +1473,6 @@ function BigWigs:CheckForWipe(module)
 			module:DebugMessage("Wipe detected for module [" .. module:ToString() .. "].")
 			module:CancelScheduledEvent(module:ToString() .. "_CheckWipe")
 			self:TriggerEvent("BigWigs_RebootModule", module:ToString())
-			--module:SendWipeSync()
 		end
 	end
 end
@@ -1320,9 +1509,12 @@ local function mobNameSet(names)
 	return set
 end
 
+-- set (optional): only if its name is one of these
 local function guidMobInCombat(guid, set)
-	local ok, name = pcall(UnitName, guid)
-	if not ok or not name or not set[name] then return false end
+	if set then
+		local ok, name = pcall(UnitName, guid)
+		if not ok or not name or not set[name] then return false end
+	end
 	local okDead, dead = pcall(UnitIsDead, guid)
 	local okCombat, combat = pcall(UnitAffectingCombat, guid)
 	return okDead and okCombat and combat and not dead and true or false
@@ -1346,15 +1538,16 @@ function BigWigs:IsMobInCombat(names)
 		for name in pairs(set) do
 			local found = BigWigsAreas:FindNearbyCreatures(name, 100)
 			for i = 1, table.getn(found) do
-				if guidMobInCombat(found[i], set) then return true end
+				-- (no name to compare: it may have been found by its number)
+				if guidMobInCombat(found[i]) then return true end
 			end
 		end
 	end
 	return false
 end
 
--- module.multipleMobs: trash that comes several at a time with the same name (AQ40
--- Mindslayers, Warders, Champions, Defenders). The death of one of them ends the module
+-- module.multipleMobs: mobs that come several at a time under the names in enabletrigger
+-- (most trash modules, Skeram and his images). The death of one of them ends the module
 -- only when no other one is still alive and in combat; the check runs half a second
 -- after the death line, once the dead mob shows as dead. Otherwise the module stays
 -- active until the last one dies or the wipe check resets it.
@@ -1364,9 +1557,28 @@ function BigWigs:CheckForLastMobDeath(module)
 	end
 end
 
+-- Is msg the death line of this mob? The killing blow of the player has its own sentence:
+-- the client's (SELFKILLOTHER); our translation of it differs on some clients (zhCN...).
+local function isDeathLine(msg, name)
+	return msg == string.format(UNITDIESOTHER, name)
+		or msg == string.format(L["You have slain %s!"], name)
+		or (SELFKILLOTHER and msg == string.format(SELFKILLOTHER, name))
+end
+
+-- the module's own mob or, with multipleMobs, any of those in enabletrigger
+local function isModuleMobDeath(msg, module)
+	if isDeathLine(msg, module.translatedName or module:ToString()) then return true end
+	if module.multipleMobs and type(module.enabletrigger) == "table" then
+		for _, name in pairs(module.enabletrigger) do
+			if isDeathLine(msg, name) then return true end
+		end
+	end
+	return false
+end
+
 function BigWigs:CheckForBossDeath(msg, module)
 	if module and module:IsBossModule() then
-		if msg == string.format(UNITDIESOTHER, module:ToString()) or msg == string.format(L["You have slain %s!"], module.translatedName) then
+		if isModuleMobDeath(msg, module) then
 			if module.multipleMobs then
 				module:ScheduleEvent(module:ToString() .. "_LastMobDeath", self.CheckForLastMobDeath, 0.5, self, module)
 			else
@@ -1724,11 +1936,12 @@ function BigWigs.modulePrototype:CancelDelayedSound(sound, id)
 end
 
 function BigWigs.modulePrototype:Icon(name, iconnumber)
-	self:TriggerEvent("BigWigs_SetRaidIcon", name, iconnumber)
+	self:TriggerEvent("BigWigs_SetRaidIcon", name, iconnumber, self)
 end
--- the last player marked by Icon() gets their mark back; `all`: every player it marked
+-- the last player this module marked with Icon() gets their mark back; `all`: every player
+-- it marked
 function BigWigs.modulePrototype:RemoveIcon(all)
-	self:TriggerEvent("BigWigs_RemoveRaidIcon", all)
+	self:TriggerEvent("BigWigs_RemoveRaidIcon", all, self)
 end
 
 -- World Markers (worldmarkers.dll, see Plugins/WorldMarkers.lua)
@@ -1799,7 +2012,9 @@ end
 -- around (DucielPerf's mob list, else raid members' targets) gets one raid mark of
 -- `marks` that is put on the player it targets, and moves when its target changes
 -- (a mark is on one unit at a time). Marks on raid members or their targets are not
--- taken. A mob gone takes its mark off its last target. Raid leader or assist only.
+-- taken while one of `marks` is free, nor on any living mob around with DP_GetRaidTargets;
+-- then the least important is (see PickRaidMark), and goes back to who wore it at the end.
+-- A mob gone takes its mark off its last target. Raid leader or assist only.
 -- StopTargetMarks(key) (also at the end of the fight) clears them.
 local function markIndexOf(unit)
 	local ok, mark = pcall(GetRaidTargetIndex, unit)
@@ -1824,11 +2039,27 @@ local function mobTargetOf(mob)
 	return nil
 end
 
+-- takes a mob's mark off its target, for who it was taken from
+local function releaseTargetMark(state, mob)
+	local mark, target = state.mark[mob], state.target[mob]
+	if mark then
+		if markIndexOf(target) == mark then
+			pcall(SetRaidTarget, target, 0)
+			if state.taken[mark] then
+				giveMarkBack(nil, mark, state.taken[mark], UnitName(target))
+			end
+		end
+		state.taken[mark] = nil
+	end
+	state.target[mob] = nil
+	state.mark[mob] = nil
+end
+
 function BigWigs.modulePrototype:StartTargetMarks(key, mobName, marks, interval)
 	if not (IsRaidLeader() or IsRaidOfficer()) then return end
 	self.targetMarks = self.targetMarks or {}
 	self:StopTargetMarks(key)
-	local state = { name = mobName, marks = marks, mark = {}, target = {}, mobs = {}, scans = 0 }
+	local state = { name = mobName, marks = marks, mark = {}, target = {}, taken = {}, mobs = {}, scans = 0 }
 	self.targetMarks[key] = state
 	self:ScheduleRepeatingEvent("BigWigsTargetMarks" .. key, self.UpdateTargetMarks, interval or 0.3, self, key)
 	self:UpdateTargetMarks(key)
@@ -1839,9 +2070,7 @@ function BigWigs.modulePrototype:StopTargetMarks(key)
 	self:CancelScheduledEvent("BigWigsTargetMarks" .. key)
 	if not state then return end
 	if IsRaidLeader() or IsRaidOfficer() then
-		for mob, target in pairs(state.target) do
-			if state.mark[mob] and markIndexOf(target) == state.mark[mob] then pcall(SetRaidTarget, target, 0) end
-		end
+		for mob in pairs(state.target) do releaseTargetMark(state, mob) end
 	end
 	self.targetMarks[key] = nil
 end
@@ -1871,33 +2100,24 @@ function BigWigs.modulePrototype:UpdateTargetMarks(key)
 		-- mobs gone: their mark leaves their last target
 		local alive = {}
 		for _, m in ipairs(mobs) do alive[m] = true end
-		for mob, target in pairs(state.target) do
-			if not alive[mob] then
-				if state.mark[mob] and markIndexOf(target) == state.mark[mob] then pcall(SetRaidTarget, target, 0) end
-				state.target[mob] = nil
-				state.mark[mob] = nil
-			end
+		for mob in pairs(state.target) do
+			if not alive[mob] then releaseTargetMark(state, mob) end
 		end
 	end
 
+	-- their targets in one call (DucielPerf after 1.2), else one call per mob
+	local _, targets
+	if BigWigsAreas and BigWigsAreas.CreatureTargets then _, targets = BigWigsAreas:CreatureTargets(state.name) end
 	for _, mob in ipairs(state.mobs) do
-		local target = mobTargetOf(mob)
+		local target
+		if targets then target = targets[mob] else target = mobTargetOf(mob) end
 		if type(target) == "string" and string.sub(target, 1, 6) == "0x0000" and target ~= state.target[mob] then
-			local mark = state.mark[mob]
+			local mark, from = state.mark[mob], nil
 			if not mark then
-				local used = {}
-				for i = 1, GetNumRaidMembers() do
-					local m = markIndexOf("raid" .. i)
-					if m then used[m] = true end
-					m = markIndexOf("raid" .. i .. "target")
-					if m then used[m] = true end
-				end
-				for _, other in pairs(state.mark) do used[other] = true end
-				for _, candidate in ipairs(state.marks) do
-					if not used[candidate] then mark = candidate break end
-				end
+				mark, from = BigWigs:PickRaidMark(self, state.marks, {})
 			end
 			if mark and pcall(SetRaidTarget, target, mark) then
+				if from then state.taken[mark] = from end
 				state.mark[mob] = mark
 				state.target[mob] = target
 			end
@@ -1982,18 +2202,21 @@ function BigWigs.modulePrototype:CanShowWorldIcons()
 	return BigWigsWorldIcons and BigWigsWorldIcons:CanShow() or false
 end
 
+-- The warning sign, the proximity window, the Frost Blast window and the raid icon are shared:
+-- each belongs to the module that showed it last, and only that module's calls (or a call
+-- that names no module) remove it.
 function BigWigs.modulePrototype:WarningSign(icon, duration, force, text)
-	self:TriggerEvent("BigWigs_ShowWarningSign", "Interface\\Icons\\" .. icon, duration, force, text)
+	self:TriggerEvent("BigWigs_ShowWarningSign", "Interface\\Icons\\" .. icon, duration, force, text, self)
 end
 function BigWigs.modulePrototype:RemoveWarningSign(icon, forceHide)
 	if BigWigsPlayerDebuffs then BigWigsPlayerDebuffs:ForgetSign(self, "Interface\\Icons\\" .. icon) end
-	self:TriggerEvent("BigWigs_HideWarningSign", "Interface\\Icons\\" .. icon, forceHide)
+	self:TriggerEvent("BigWigs_HideWarningSign", "Interface\\Icons\\" .. icon, forceHide, self)
 end
 function BigWigs.modulePrototype:DelayedWarningSign(delay, icon, duration, id)
 	if not id then
 		id = "_"
 	end
-	self:ScheduleEvent(delayPrefix .. "WarningSign" .. self:ToString() .. icon .. id, "BigWigs_ShowWarningSign", delay, "Interface\\Icons\\" .. icon, duration)
+	self:ScheduleEvent(delayPrefix .. "WarningSign" .. self:ToString() .. icon .. id, "BigWigs_ShowWarningSign", delay, "Interface\\Icons\\" .. icon, duration, nil, nil, self)
 end
 function BigWigs.modulePrototype:CancelDelayedWarningSign(icon, id)
 	if not id then
@@ -2014,11 +2237,11 @@ function BigWigs.modulePrototype:Proximity()
 	BigWigs:Proximity(self:ToString())
 end
 
-function BigWigs:RemoveProximity()
-	self:TriggerEvent("BigWigs_HideProximity")
+function BigWigs:RemoveProximity(moduleName)
+	self:TriggerEvent("BigWigs_HideProximity", moduleName)
 end
 function BigWigs.modulePrototype:RemoveProximity()
-	BigWigs:RemoveProximity()
+	BigWigs:RemoveProximity(self:ToString())
 end
 
 
@@ -2071,6 +2294,8 @@ function BigWigs:AceEvent_FullyInitialized()
 		self:RegisterEvent("BigWigs_RebootModule")
 
 		self:RegisterEvent("BigWigs_RecvSync")
+		-- (turning the core off drops the registration made when this file loads)
+		self:RegisterEvent("CHAT_MSG_MONSTER_YELL")
 	else
 		self:ToggleActive(false)
 	end
@@ -2448,19 +2673,7 @@ function BigWigs:BigWigs_RecvSync(sync, moduleName, nick)
 	if module and sync == "EnableModule" then
 		moduleName = BB:HasTranslation(moduleName) and BB[moduleName] or moduleName
 
-		local isInZone = false
-		if type(module.zonename) == "string" and module.zonename == GetRealZoneText() then
-			isInZone = true
-		elseif type(module.zonename) == "table" then
-			for _, v in pairs(module.zonename) do
-				if v == GetRealZoneText() then
-					isInZone = true
-					break
-				end
-			end
-		end
-
-		if isInZone then
+		if self:ZoneIsTrigger(module, GetRealZoneText()) then
 			self:EnableModule(moduleName, true)
 		end
 	elseif module and sync == "EnableExternal" then
@@ -2476,10 +2689,6 @@ function BigWigs:BigWigs_RecvSync(sync, moduleName, nick)
 		if module:IsBossModule() then
 			module:Engage()
 		end
-		--[[elseif module and sync == module:GetWipeSync() then
-		if module:IsBossModule() and BigWigs:IsModuleActive(module) then
-		self:TriggerEvent("BigWigs_RebootModule", moduleName)
-		end]]
 	elseif module and sync == module:GetBossDeathSync() then
 		if module:IsBossModule() and BigWigs:IsModuleActive(module) then
 			module:Victory()

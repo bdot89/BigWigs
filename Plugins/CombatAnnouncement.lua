@@ -15,7 +15,6 @@ local name = "Combat Announcement"
 local L = AceLibrary("AceLocale-2.2"):new("BigWigs" .. name)
 local BS = AceLibrary("Babble-Spell-2.3")
 
-local spellStatus = AceLibrary("SpellStatusV2-2.0")
 local _, class = UnitClass("player")
 
 ------------------------------
@@ -41,17 +40,6 @@ end)
 
 BigWigsCombatAnnouncement = BigWigs:NewModule(name, "AceHook-2.1")
 BigWigsCombatAnnouncement.synctoken = name
-
-local RaidMarkerIndexToText = {
-	[1] = "(Star)",
-	[2] = "(Circle)",
-	[3] = "(Diamond)",
-	[4] = "(Triangle)",
-	[5] = "(Moon)",
-	[6] = "(Square)",
-	[7] = "(Cross)",
-	[8] = "(Skull)",
-}
 
 local SpellTranslation = {
 	["pummel"] = BS["Pummel"],

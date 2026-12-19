@@ -63,7 +63,6 @@ L:RegisterTranslations("enUS", function() return {
 	msg_iceBlock = "Ice Block on ",
 	
 		--unused
-	trigger_iceboltFade = "Icebolt fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	
 	trigger_iceboltHits = "Icebolt hits", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	--bar_iceBlock1 = "Ice Block 1",
@@ -153,7 +152,6 @@ L:RegisterTranslations("zhCN", function() return {
     msg_iceBlock = "冰冻术在 ",
 	
 		--unused
-	trigger_iceboltFade = "寒冰箭效果从(.+)身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	
 	trigger_iceboltHits = "萨菲隆的寒冰箭击中", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     --bar_iceBlock1 = "冰块 1",
@@ -226,7 +224,6 @@ local syncName = {
 	frostBreath = "SapphironBreath"..module.revision,
 	lifeDrain = "SapphironLifeDrain"..module.revision,
 	iceBlock = "SapphironIceBlock"..module.revision,
-	enrage = "SapphironEnrage"..module.revision,
 	groundPhase = "SapphironGroundPhase"..module.revision,
 	--airPhase = "SapphironAirPhase"..module.revision,
 	iceboltHits = "SapphironIceboltHits"..module.revision,
@@ -241,7 +238,7 @@ local remainingLifeDrainTimer = nil
 local lowHp = nil
 local phase = "ground"
 
-module.proximityCheck = function(unit) return BigWigs:CheckInteractDistance(unit, 2) end
+module.proximityYards = 11.11
 module.proximitySilent = false
 
 function module:OnRegister()
@@ -271,7 +268,6 @@ function module:OnEnable()
 	self:ThrottleSync(3, syncName.frostBreath)
 	self:ThrottleSync(3, syncName.lifeDrain)
 	self:ThrottleSync(3, syncName.iceBlock)
-	self:ThrottleSync(3, syncName.enrage)
 	self:ThrottleSync(3, syncName.groundPhase)
 	--self:ThrottleSync(3, syncName.airPhase)
 	self:ThrottleSync(30, syncName.iceboltHits)
@@ -480,7 +476,7 @@ function module:IceboltHits()
 	self:RemoveBar(L["bar_timeToAirPhase"])
 	
 	if self.db.profile.proximity then
-		self:TriggerEvent("BigWigs_ShowProximity")
+		self:Proximity()
 	end
 	
 	if self.db.profile.phase then
@@ -548,11 +544,7 @@ function module:GroundPhase()
 end
 
 function module:EnableProximity()
-	self:TriggerEvent("BigWigs_ShowProximity")
-end
-
-function module:RemoveProximity()
-	self:TriggerEvent("BigWigs_HideProximity")
+	self:Proximity()
 end
 
 function module:LowHp()

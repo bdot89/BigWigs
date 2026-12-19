@@ -175,8 +175,6 @@ L:RegisterTranslations("zhCN", function() return {
     msg_parasiticSerpent = "杀死寄生蛇（低血量） - AoE！",
 	
     msg_addDead = "/4 蛇增援已死",
-    c_razzashicobra = "拉扎什眼镜蛇",
-    you = "you",
 } end )
 local timer = {
 	renew = 15,

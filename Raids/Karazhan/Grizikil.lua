@@ -30,8 +30,6 @@ L:RegisterTranslations("enUS", function() return {
 	bar_flamewave = "Flamewave",
 	msg_flamewave = "Flamewave, melee run out!",
 	
-	trigger_yellSmt = "You-you-you no defeat me, I am strong!",--CHAT_MSG_MONSTER_YELL
-	
 	trigger_engage = "Whats this? You're here for the orb?! ITS MINE, Grellkin, get them!",--CHAT_MSG_MONSTER_YELL
 	
 	msg_pullAll = "Pull --ALL-- imp packs before engaging Grizikil!",
@@ -66,8 +64,6 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_flamewaveFade = "Flamewave fades from Grizikil.",--CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_flamewave = "烈焰波",
     msg_flamewave = "烈焰波，近战快躲开！",
-    
-    trigger_yellSmt = "You-you-you no defeat me, I am strong!",--CHAT_MSG_MONSTER_YELL
     
     trigger_engage = "Whats this? You're here for the orb?! ITS MINE, Grellkin, get them!",--CHAT_MSG_MONSTER_YELL
     

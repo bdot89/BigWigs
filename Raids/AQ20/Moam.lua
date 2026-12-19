@@ -16,8 +16,6 @@ L:RegisterTranslations("enUS", function() return {
 	paralyze_desc = "Warn for Paralyze",
 
 
-	trigger_start = "%s senses your fear.",
-	
 	trigger_adds = "drains your mana and turns to stone.",
 	bar_adds = "Adds",
 	msg_incoming = "Mana Fiends incoming in %s seconds!",
@@ -44,8 +42,6 @@ L:RegisterTranslations("zhCN", function() return {
     paralyze_desc = "麻痹出现时进行警告",
 
 
-	trigger_start = "%s感觉到了你的恐惧。",
-	
 	trigger_adds = " 耗尽你的法力并变成石头。",
     bar_adds = "小怪",
     msg_incoming = "法力恶魔即将在 %s 秒内到来！",
@@ -63,9 +59,6 @@ local timer = {
 local icon = {
 	paralyze = "Spell_Shadow_CurseOfTounges",
 	unparalyze = "Spell_Shadow_CurseOfTounges"
-}
-local color = {
-
 }
 local syncName = {
 	paralyze = "MoamParalyze"..module.revision,

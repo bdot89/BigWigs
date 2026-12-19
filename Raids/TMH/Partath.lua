@@ -108,12 +108,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	end
 end
 
-function module:StartMightBar(stacks)
-	self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_might"], timer.mightCap, "Interface\\Icons\\"..icon.might, true, "White")
-	self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_might"], timer.mightCap - stacks)
-	self:ApplyMightTextColor(stacks)
-end
-
 function module:UpdateMight(stacks)
 	if stacks <= self.mightStacks then return end
 	local prev = self.mightStacks

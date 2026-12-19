@@ -160,7 +160,6 @@ L:RegisterTranslations("zhCN", function() return {
     
     trigger_dispel = "(.+) casts Dispel Magic on Naxxramas Worshipper.",--CHAT_MSG_SPELL_FRIENDLYPLAYER_BUFF
     msg_dispelCast = "驱散了一个信徒！请勿驱散心灵控制！",
-    you = "你",
 } end )
 local timer = {
 	silencedEnrage = 61,
@@ -317,10 +316,6 @@ end
 function module:Rain()
 	self:WarningSign(icon.rain, 10)
 	self:Sound("Info")
-end
-
-function module:RainFade()
-	self:RemoveWarningSign(icon.rain)
 end
 
 

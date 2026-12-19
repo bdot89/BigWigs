@@ -48,14 +48,9 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_totemDead = "闪电图腾死亡了。",--CHAT_MSG_COMBAT_HOSTILE_DEATH
     msg_totemDead = "图腾死了 =)",
 } end )
-local timer = {
-}
 local icon = {
 	lightningTotem = "Spell_Nature_Lightning"
 }
-local syncName = {
-}
-
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", "Event")--totem up
 	-- totem deaths arrive via OnEnemyDeath: Core's SetupModule re-registers

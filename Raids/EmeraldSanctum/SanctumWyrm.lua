@@ -5,6 +5,7 @@ module.revision = 30020
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"volley"}
 module.trashMod = true
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Emerald Sanctum"],
 	AceLibrary("Babble-Zone-2.2")["Emerald Sanctum"],
@@ -22,8 +23,6 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_volleyYou = "Sanctum Wyrm's Poison Bolt Volley hits you",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 	msg_volley = "Get max range to avoid Poison Volley!",
-	
-	["You have slain %s!"] = true,
 	
 } end )
 
@@ -47,8 +46,6 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_volleyYou = "圣所巨龙的毒箭之雨击中你造成",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
     msg_volley = "保持最远距离以躲避毒箭齐射！",
     
-    ["You have slain %s!"] = "你已击败了%s！",
-	
 } end )
 local timer = {
 	volley = 15,
@@ -79,44 +76,6 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
-end
-
-function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
-		or msg == string.format(L["You have slain %s!"], self.translatedName) then
-		local function IsBossInCombat()
-			local t = module.enabletrigger
-			if not t then return false end
-			if type(t) == "string" then t = {t} end
-
-			if UnitExists("target") and UnitAffectingCombat("target") then
-				local target = UnitName("target")
-				for _, mob in pairs(t) do
-					if target == mob then
-						return true
-					end
-				end
-			end
-
-			local num = GetNumRaidMembers()
-			for i = 1, num do
-				local raidUnit = string.format("raid%starget", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					local target = UnitName(raidUnit)
-					for _, mob in pairs(t) do
-						if target == mob then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end
-
-		if not IsBossInCombat() then
-			self:SendBossDeathSync()
-		end
-	end
 end
 
 function module:Event(msg)

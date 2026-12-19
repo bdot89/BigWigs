@@ -6,8 +6,6 @@ local spellStatus = nil
 local has_superwow = SUPERWOW_STRING or SetAutoloot
 
 local whZone = nil
-local whColor = nil
-local whText = nil
 
 local portalColor = nil
 local portalText = nil
@@ -37,7 +35,6 @@ L:RegisterTranslations("enUS", function()
 		msg_challengingRoar = " Challenging Roar",
 		bar_challengingRoar = " Challenging Roar",
 
-		msg_spiritLink = "Spirit Link on ",
 		bar_spiritLink = " Spirit Link",
 
 		msg_divineIntervention = "Divine Intervention on ",
@@ -93,7 +90,6 @@ L:RegisterTranslations("enUS", function()
 
 		["Invisibility"] = true,
 		["Deepwood Pipe"] = true,
-		["Lesser Invisibility"] = true,
 		["Limited Invulnerability Potion"] = true,
 		["Hand of Protection"] = true,
 		["Power Infusion"] = true,
@@ -690,7 +686,7 @@ function BigWigsCommonAuras:CHAT_MSG_SYSTEM(msg)
 
 			if not shutdownBigWarning then
 				self:TriggerEvent("BigWigs_Sound", "Beware")
-				self:TriggerEvent("BigWigs_ShowWarningSign", icon.shutdown, 2)
+				self:TriggerEvent("BigWigs_ShowWarningSign", icon.shutdown, 2, nil, nil, self)
 				shutdownBigWarning = true
 			end
 		end
@@ -712,7 +708,7 @@ function BigWigsCommonAuras:CHAT_MSG_SYSTEM(msg)
 
 			if not shutdownBigWarning then
 				self:TriggerEvent("BigWigs_Sound", "Beware")
-				self:TriggerEvent("BigWigs_ShowWarningSign", icon.shutdown, 2)
+				self:TriggerEvent("BigWigs_ShowWarningSign", icon.shutdown, 2, nil, nil, self)
 				shutdownBigWarning = true
 			end
 		end
@@ -824,7 +820,6 @@ function BigWigsCommonAuras:BigWigs_RecvSync(sync, rest, nick)
 
 
 	elseif self.db.profile.spiritlink and sync == "BWCASL" and rest then
-		-- self:TriggerEvent("BigWigs_Message", L["msg_spiritLink"] .. rest, "Important", false, nil, false) -- noise
 		self:TriggerEvent("BigWigs_Sound", "Info")
 		self:TriggerEvent("BigWigs_StartBar", self, rest .. L["bar_spiritLink"], timer.spiritLink, icon.spiritLink, true, color.spiritLink)
 		self:SetCandyBarOnClick("BigWigsBar " .. rest .. L["bar_spiritLink"], function(name, button, extra)
@@ -866,6 +861,8 @@ function BigWigsCommonAuras:BigWigs_RecvSync(sync, rest, nick)
 
 
 	elseif self.db.profile.wormhole and sync == "BWCAWH" and rest then
+		-- the player's name when their faction is unknown (opened outside a group)
+		local whColor, whText = color.wormhole, rest .. L["msg_wormhole"]
 		if rest == "Orgrimmar" then
 			whColor = "Red"
 			whText = "--HORDE-- wormhole to Orgrimmar"
@@ -876,7 +873,7 @@ function BigWigsCommonAuras:BigWigs_RecvSync(sync, rest, nick)
 		self:TriggerEvent("BigWigs_Message", whText, "Attention", false, nil, false)
 		self:TriggerEvent("BigWigs_StartBar", self, rest .. L["bar_wormhole"], timer.wormhole, icon.wormhole, true, whColor)
 		self:TriggerEvent("BigWigs_Sound", "Info")
-		self:TriggerEvent("BigWigs_ShowWarningSign", icon.wormhole, 2)
+		self:TriggerEvent("BigWigs_ShowWarningSign", icon.wormhole, 2, nil, nil, self)
 
 
 	elseif self.db.profile.orange and sync == "BWCAOR" then
@@ -885,14 +882,14 @@ function BigWigsCommonAuras:BigWigs_RecvSync(sync, rest, nick)
 			self:TriggerEvent("BigWigs_Message", L["msg_orange"], "Positive", false, nil, false)
 			self:TriggerEvent("BigWigs_StartBar", self, L["bar_orange"], timer.orange, icon.orange, true, color.orange)
 			self:TriggerEvent("BigWigs_Sound", "Info")
-			self:TriggerEvent("BigWigs_ShowWarningSign", icon.orange, 5)
+			self:TriggerEvent("BigWigs_ShowWarningSign", icon.orange, 5, nil, nil, self)
 		end
 
 	elseif self.db.profile.orange and sync == "BWCAWL" then
 		self:TriggerEvent("BigWigs_Message", L["msg_soulwell"], "Positive", false, nil, false)
 		self:TriggerEvent("BigWigs_StartBar", self, L["bar_soulwell"], timer.soulwell, icon.soulwell, true, color.soulwell)
 		self:TriggerEvent("BigWigs_Sound", "Info")
-		self:TriggerEvent("BigWigs_ShowWarningSign", icon.soulwell, 5)
+		self:TriggerEvent("BigWigs_ShowWarningSign", icon.soulwell, 5, nil, nil, self)
 
 	elseif self.db.profile.aq40insignia and sync == "BWCAAQ40INSIGNIA" then
 		-- check rep

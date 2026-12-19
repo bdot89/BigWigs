@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Chromaggus", "Blackwing Lair")
 
 module.revision = 30142
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"frenzy", "tranq", "enrage", -1, "breath", "vulnerability", "affliction", "bosskill"}
+module.toggleoptions = {"frenzy", "tranq", "enrage", -1, "breath", "shelter", "vulnerability", "affliction", "bosskill"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Chromaggus",
@@ -19,6 +19,12 @@ L:RegisterTranslations("enUS", function() return {
 	breath_cmd = "breath",
 	breath_name = "Breaths Alert",
 	breath_desc = "Warn for Breaths",
+
+	shelter_cmd = "shelter",
+	shelter_name = "Sheltered or exposed",
+	shelter_desc = "While a breath is cast, a sign says whether you are sheltered from it (a wall or a door between you and Chromaggus) or exposed, and follows you as you move. During Time Lapse only the players who are sheltered see it (requires the DucielPerf DLL 1.1 or newer)",
+	sign_sheltered = "|cff20ff20SAFE|r",
+	sign_exposed = "|cffff3030EXPOSED|r",
 
 	vulnerability_cmd = "vulnerability",
 	vulnerability_name = "Vulnerability Alert",
@@ -108,7 +114,6 @@ L:RegisterTranslations("enUS", function() return {
 } end )
 
 local timer = {
-	frenzyCd = {14.8,17}, --saw 14.829 to 16.995
 	frenzyDur = 8,
 	-- OctoWoW: 2nd frenzy 17 s after the 1st, then every 15 s from its start
 	frenzyNext = 15,
@@ -157,11 +162,7 @@ local icon = {
 	vulnerability_nature = "spell_nature_protectionformnature",
 	vulnerability_shadow = "spell_shadow_shadowbolt",
 
-	affliction_black = "inv_misc_head_dragon_black",
-	affliction_blue = "inv_misc_head_dragon_blue",
 	affliction_bronze = "inv_misc_head_dragon_bronze",
-	affliction_green = "inv_misc_head_dragon_green",
-	affliction_red = "inv_misc_head_dragon_red",
 }
 local color = {
 	frenzyCd = "Black",
@@ -182,7 +183,6 @@ local color = {
 	vulnerability_nature = "Green",
 	vulnerability_shadow = "Black",
 
-	affliction = "White",
 	--curse = "White",
 	--magic = "White",
 	--poison = "White",
@@ -198,8 +198,6 @@ local syncName = {
 
 	vulnerability = "ChromaggusVulnerability2"..module.revision,
 	shield = "ChromaggusShield"..module.revision,
-
-	affliction = "ChromaggusAffliction"..module.revision,
 }
 
 -- Every ~20s Chromaggus gets a new Elemental Shield; its spell id names the one school that gets through.
@@ -300,7 +298,6 @@ function module:OnEnable()
 	self:ThrottleSync(0.5, syncName.vulnerability)
 	self:ThrottleSync(2, syncName.shield) --every nampower user sends the same change
 
-	self:ThrottleSync(1, syncName.affliction)
 end
 
 function module:OnSetup()
@@ -431,6 +428,7 @@ function module:PLAYER_TARGET_CHANGED()
 end
 
 function module:OnDisengage()
+	if BigWigsShelter then BigWigsShelter:Stop(self) end
 end
 
 function module:UNIT_HEALTH( msg )
@@ -579,8 +577,13 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.shield and rest and self.db.profile.vulnerability then
 		self:Shield(rest)
 
-	elseif sync == syncName.breath and rest and self.db.profile.breath then
-		self:Breath(rest)
+	elseif sync == syncName.breath and rest then
+		if self.db.profile.breath then
+			self:Breath(rest)
+		end
+		if self.db.profile.shelter then
+			self:Shelter(rest)
+		end
 				end
 			end
 
@@ -704,6 +707,24 @@ function module:Enrage()
 	self:Sound("Beware")
 	self:WarningSign(icon.enrage, 0.7)
 					end
+
+-- The breaths hit everyone Chromaggus sees, all around him, when the cast ends: tell the
+-- player whether a wall or a door is in the way (Plugins/Shelter.lua).
+function module:Shelter(breath)
+	if not BigWigsShelter then return end
+	local breathIcon = {
+		["Corrosive Acid"] = icon.breath_corrosiveAcid,
+		["Frost Burn"] = icon.breath_frostBurn,
+		["Ignite Flesh"] = icon.breath_igniteFlesh,
+		["Incinerate"] = icon.breath_incinerate,
+	}
+	BigWigsShelter:Watch(self, module.translatedName, timer.breathCast, {
+		shelteredText = L["sign_sheltered"],
+		-- Time Lapse: the raid stays out for it (see HideWarning), a red sign would send them away
+		exposedText = breath ~= "Time Lapse" and L["sign_exposed"] or nil,
+		exposedIcon = breathIcon[breath] or "INV_Misc_QuestionMark",
+	})
+end
 
 function module:Breath(rest)
 	breathCount = breathCount + 1

@@ -185,8 +185,6 @@ L:RegisterTranslations("zhCN", function() return {
 	msg_wave8 = "第8/8波 -- 拉贾克斯将军",
 	trigger_thundercrash = "雷霆碰撞",
 	bar_thundercrash = "雷霆冲击 CD",
-	clickme = " >点击我！<",
-	you = "你",
 } end )
 local timer = {
 	
@@ -205,7 +203,6 @@ local timer = {
 }
 local icon = {
 	eventStart = "Inv_Misc_PocketWatch_01",
-	wave = "Inv_Misc_PocketWatch_01",
 	
 	fear = "Ability_GolemThunderClap",--wave1
 	attackOrder = "Ability_Hunter_SniperShot",--wave2

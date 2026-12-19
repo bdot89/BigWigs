@@ -146,8 +146,6 @@ usage = L["<duration>"],
 end
 
 function BigWigsPulltimer:OnEnable()
-	self:RegisterEvent("BigWigs_Pulltimer")
-	self:RegisterEvent("BigWigs_PullCommand")
 	self:RegisterEvent("BigWigs_RecvSync")
 	self:ThrottleSync(0.5, syncName.pulltimer)
 	self:ThrottleSync(0.5, syncName.broadcasttimer)

@@ -1,6 +1,5 @@
 
 local module, L = BigWigs:ModuleDeclaration("Razorgore the Untamed", "Blackwing Lair")
-local controller = AceLibrary("Babble-Boss-2.2")["Grethok the Controller"]
 
 module.revision = 30141
 module.enabletrigger = {"Razorgore the Untamed", "Grethok the Controller"}
@@ -211,7 +210,6 @@ local syncName = {
 	mcFade = "RazorgoreMcFade"..module.revision,
 	
 	slow = "RazorgoreSlow"..module.revision,
-	slowFade = "RazorgoreSlowFade"..module.revision,
 	
 --Phase 2
 	orb = "RazorgoreOrbStart2"..module.revision,
@@ -284,7 +282,6 @@ function module:OnEnable()
 	self:ThrottleSync(3, syncName.mc)
 	self:ThrottleSync(3, syncName.mcFade)
 	self:ThrottleSync(3, syncName.slow)
-	self:ThrottleSync(3, syncName.slowFade)
 	
 	self:ThrottleSync(1, syncName.orb)
 	self:ThrottleSync(1, syncName.orbFade)

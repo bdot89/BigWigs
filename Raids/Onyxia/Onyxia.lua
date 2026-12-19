@@ -18,65 +18,6 @@ module.zonename = {
 ---------------------------------
 
 
-L:RegisterTranslations("zhCN", function() return {
-	-- Wind汉化修复Turtle-WOW中文数据
-	-- Last update: 2024-06-22
-    cmd = "Onyxia",
-    engage_trigger = "必须离开巢穴去觅食",
-
-    deepbreath_cmd = "deepbreath",
-    deepbreath_name = "深呼吸警报",
-    deepbreath_desc = "奥妮克希亚开始施放深呼吸时进行警告",
-
-    flamebreath_cmd = "flamebreath",
-    flamebreath_name = "烈焰吐息警报",
-    flamebreath_desc = "奥妮克希亚开始施放烈焰吐息时进行警告",
-
-    wingbuffet_cmd = "wingbuffet",
-    wingbuffet_name = "龙翼打击警报",
-    wingbuffet_desc = "龙翼打击出现时进行警告",
-
-    fireball_cmd = "fireball",
-    fireball_name = "火球术警报",
-    fireball_desc = "火球术出现时进行警告",
-
-    phase_cmd = "phase",
-    phase_name = "阶段警报",
-    phase_desc = "阶段改变时进行警告",
-
-    onyfear_cmd = "onyfear",
-    onyfear_name = "低沉咆哮警报",
-    onyfear_desc = "第三阶段低沉咆哮时进行警告",
-
-    -- zhCN is registered first, so AceLocale uses it as the base locale: every key
-    -- of the other locales has to be here too, or enUS errors and the module stops
-    -- loading (no OnEngage: no Tail Sweep, no Deep Breath warning)
-    drawareas_cmd = "drawareas",
-    drawareas_name = "Draw Tail Sweep",
-    drawareas_desc = "Draw the Tail Sweep zone (90 degrees, 30 yd) behind Onyxia while she is on the ground. Needs the DucielPerf DLL; does nothing without it. Her breaths, Fireball and Deep Breath are drawn by the Areas plugin.",
-
-    deepbreath_trigger = "深吸了一口气",
-    flamebreath_trigger = "奥妮克希亚开始施放火息术。",
-    wingbuffet_trigger = "奥妮克希亚开始施放龙翼攻击。",
-    fireball_trigger = "奥妮克希亚开始施放火球术。",
-    phase2_trigger = "从上面把你们",
-    phase3_trigger = "看来你还需要再上一课",
-    fear_trigger = "奥妮克希亚开始施放低沉咆哮。",
-    fear_over_trigger = "低沉咆哮" ,
-
-    warn1 = "深呼吸即将到来！",
-    phase1text = "第一阶段",
-    phase2text = "第二阶段",
-    phase3text = "第三阶段",
-    feartext = "即将恐惧！",
-    fear_cast = "低沉咆哮",
-    fear_next = "下一次低沉咆哮",
-    deepbreath_cast = "深呼吸",
-    flamebreath_cast = "烈焰吐息",
-    flamebreath_next = "下一次烈焰吐息",
-    wingbuffet_cast = "龙翼打击",
-	fireball_cast = "火球目标 %s",
-} end )
 local timer = {
 	firstFear = 5,
 	-- Onyxia Chronicle logs (Nov 2026, 40 fears): 17.3-28.7 s from one fear to the next
@@ -166,6 +107,66 @@ L:RegisterTranslations("enUS", function() return {
 	flamebreath_next = "Next Flame Breath",
 	wingbuffet_cast = "Wing Buffet",
 	fireball_cast = "Fireball on %s",
+} end )
+
+L:RegisterTranslations("zhCN", function() return {
+	-- Wind汉化修复Turtle-WOW中文数据
+	-- Last update: 2024-06-22
+    cmd = "Onyxia",
+    engage_trigger = "必须离开巢穴去觅食",
+
+    deepbreath_cmd = "deepbreath",
+    deepbreath_name = "深呼吸警报",
+    deepbreath_desc = "奥妮克希亚开始施放深呼吸时进行警告",
+
+    flamebreath_cmd = "flamebreath",
+    flamebreath_name = "烈焰吐息警报",
+    flamebreath_desc = "奥妮克希亚开始施放烈焰吐息时进行警告",
+
+    wingbuffet_cmd = "wingbuffet",
+    wingbuffet_name = "龙翼打击警报",
+    wingbuffet_desc = "龙翼打击出现时进行警告",
+
+    fireball_cmd = "fireball",
+    fireball_name = "火球术警报",
+    fireball_desc = "火球术出现时进行警告",
+
+    phase_cmd = "phase",
+    phase_name = "阶段警报",
+    phase_desc = "阶段改变时进行警告",
+
+    onyfear_cmd = "onyfear",
+    onyfear_name = "低沉咆哮警报",
+    onyfear_desc = "第三阶段低沉咆哮时进行警告",
+
+    -- zhCN is registered first, so AceLocale uses it as the base locale: every key
+    -- of the other locales has to be here too, or enUS errors and the module stops
+    -- loading (no OnEngage: no Tail Sweep, no Deep Breath warning)
+    drawareas_cmd = "drawareas",
+    drawareas_name = "Draw Tail Sweep",
+    drawareas_desc = "Draw the Tail Sweep zone (90 degrees, 30 yd) behind Onyxia while she is on the ground. Needs the DucielPerf DLL; does nothing without it. Her breaths, Fireball and Deep Breath are drawn by the Areas plugin.",
+
+    deepbreath_trigger = "深吸了一口气",
+    flamebreath_trigger = "奥妮克希亚开始施放火息术。",
+    wingbuffet_trigger = "奥妮克希亚开始施放龙翼攻击。",
+    fireball_trigger = "奥妮克希亚开始施放火球术。",
+    phase2_trigger = "从上面把你们",
+    phase3_trigger = "看来你还需要再上一课",
+    fear_trigger = "奥妮克希亚开始施放低沉咆哮。",
+    fear_over_trigger = "低沉咆哮" ,
+
+    warn1 = "深呼吸即将到来！",
+    phase1text = "第一阶段",
+    phase2text = "第二阶段",
+    phase3text = "第三阶段",
+    feartext = "即将恐惧！",
+    fear_cast = "低沉咆哮",
+    fear_next = "下一次低沉咆哮",
+    deepbreath_cast = "深呼吸",
+    flamebreath_cast = "烈焰吐息",
+    flamebreath_next = "下一次烈焰吐息",
+    wingbuffet_cast = "龙翼打击",
+	fireball_cast = "火球目标 %s",
 } end )
 
 L:RegisterTranslations("esES", function() return {

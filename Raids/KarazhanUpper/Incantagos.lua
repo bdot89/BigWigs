@@ -54,11 +54,9 @@ L:RegisterTranslations("enUS", function()
 		proximity_desc = "Show Proximity Warning Frame",
 
 		trigger_summonSeekerCast = "Watcher Incantagos begins to cast Summon Manascale Ley",
-		bar_summonSeekerCast = "Ley-Seeker Summoning",
 		msg_summonSeeker = "Manascale Ley-Seeker spawning in 2 sec!",
 
 		trigger_summonWhelpsCast = "Watcher Incantagos begins to cast Summon Manascale Whelps",
-		bar_summonWhelpsCast = "Whelps Summoning",
 		msg_summonWhelps = "Manascale Whelps spawning in 2 sec!",
 
 		trigger_leyLineCast = "Watcher Incantagos begins to cast (.+)Line Disturbance",
@@ -105,8 +103,6 @@ local timer = {
 	firstLeyLine = { 70, 80 }, -- 1:10 to 1:20
 	leyLineCD = { 53, 63 },
 	leyLineCast = 3,
-	summonSeekerCast = 2,
-	summonWhelpsCast = 2,
 	affinity = 15,
 	initalBeamCD = 28,
 	beam = 13, -- 10 sec duration, starts 3 sec after initial targeting buff
@@ -125,8 +121,6 @@ local icon = {
 
 local color = {
 	leyLine = "Blue",
-	summonSeeker = "Yellow",
-	summonWhelps = "Orange",
 }
 
 local syncName = {
@@ -143,9 +137,7 @@ local syncName = {
 }
 
 -- Proximity Plugin
-module.proximityCheck = function(unit)
-	return BigWigs:CheckInteractDistance(unit, 2)
-end
+module.proximityYards = 11.11
 module.proximitySilent = true
 
 -- module functions

@@ -29,7 +29,6 @@ L:RegisterTranslations("enUS", function() return {
 	["Debugging"] = true,
 	["Show debug messages."] = true,
 
-	["Suppressing Chatframe"] = true,
 	["Suppressing RaidWarningFrame"] = true,
 	["Suppressing CT_RAMessageFrame"] = true,
 
@@ -61,7 +60,6 @@ L:RegisterTranslations("esES", function() return {
 	["Debugging"] = "Depurar",
 	["Show debug messages."] = "Mostrar mensajes de depura",
 
-	["Suppressing Chatframe"] = "Bloquea el marco de chat",
 	["Suppressing RaidWarningFrame"] = "Bloquea el marco de Advertencia de la Banda",
 	["Suppressing CT_RAMessageFrame"] = "Bloquea CT_RAMessageFrame",
 
@@ -93,7 +91,6 @@ L:RegisterTranslations("koKR", function() return {
 	["Debugging"] = "디버깅",
 	["Show debug messages."] = "디버그 메세지 표시",
 
-	["Suppressing Chatframe"] = "대화창 차단됨",
 	["Suppressing RaidWarningFrame"] = "공격대경고창 차단됨",
 	["Suppressing CT_RAMessageFrame"] = "CR_RA메세지창 차단됨",
 
@@ -124,7 +121,6 @@ L:RegisterTranslations("zhCN", function() return {
 	["Debugging"] = "除错",
 	["Show debug messages."] = "显示除错信息",
 
-	["Suppressing Chatframe"] = "正在阻挡Chatframe",
 	["Suppressing RaidWarningFrame"] = "正在阻挡RaidWarningFrame",
 	["Suppressing CT_RAMessageFrame"] = "正在阻挡CT_RAMessageFrame",
 
@@ -155,7 +151,6 @@ L:RegisterTranslations("zhTW", function() return {
 	["Debugging"] = "除錯",
 	["Show debug messages."] = "顯示除錯訊息",
 
-	["Suppressing Chatframe"] = "正在阻擋Chatframe",
 	["Suppressing RaidWarningFrame"] = "正在阻擋RaidWarningFrame",
 	["Suppressing CT_RAMessageFrame"] = "正在阻擋CT_RAMessageFrame",
 
@@ -187,7 +182,6 @@ L:RegisterTranslations("deDE", function() return {
 	["Debugging"] = "Debugging",
 	["Show debug messages."] = "Debug Nachrichten anzeigen.",
 
-	["Suppressing Chatframe"] = "Chatframe unterdrückt",
 	["Suppressing RaidWarningFrame"] = "RaidWarningFrame unterdrücket",
 	["Suppressing CT_RAMessageFrame"] = "CT_RAMessageFrame unterdrückt",
 
@@ -219,7 +213,6 @@ L:RegisterTranslations("frFR", function() return {
 	["Debugging"] = "Débogage",
 	["Show debug messages."] = "Affiche les messages de débogage.",
 
-	["Suppressing Chatframe"] = "Suppression de la fenêtre de discussion",
 	["Suppressing RaidWarningFrame"] = "Suppression du cadre de l'Avertissement Raid",
 	["Suppressing CT_RAMessageFrame"] = "Suppression du cadre du RaidSay de CTRA",
 

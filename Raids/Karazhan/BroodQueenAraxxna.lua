@@ -75,7 +75,6 @@ L:RegisterTranslations("zhCN", function() return {
 	msg_eggSpawn = "2个卵即将孵化！",
 	
 	trigger_engage = "What goes there, new prey to be entangled?",--CHAT_MSG_MONSTER_YELL
-	you = "you",
 } end )
 local timer = {
 	--OctoWoW: first volley lands 9-12 sec into the fight, then 9-12 apart

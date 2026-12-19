@@ -32,31 +32,22 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_engage = "Brazenly you have disregarded powers beyond your understanding.",
 	trigger_bossDead = "I... am... undone.",
 	
-	name_trainee = "Unrelenting Trainee",
-	name_traineeSpectral = "Spectral Trainee",
 	bar_trainee = "Trainee - ",
 	msg_traineeSoon = "/11 Trainees in 3 seconds",
 	
-	name_deathKnight = "Unrelenting Deathknight",
-	name_deathKnightSpectral = "Spectral Deathknight",
 	bar_dk = "Deathknight - ",
 	msg_dkSoon = "/7 Deathknight in 3 seconds",
 	msg_dkDead = "Death Knight dead!",
 	
-	name_rider = "Unrelenting Rider",
-	name_riderSpectral = "Spectral Rider",
 	bar_rider = "Rider - ",
 	msg_riderSoon = "/4 Rider in 3 seconds",
 	msg_riderDead = "Rider dead!",
 	
 	trigger_inRoom = "I have waited long enough! Now, you face the harvester of souls!",
 	bar_inRoom = "In Room",
-	msg_inRoom = "Gothik the Harvester teleports into the Fray!",
 	msg_inRoom10 = "Gothik Incoming in 10 seconds",
 
 	teleporttext = "Teleport",
-
-	msg_gateOpen = "The Central gate opens!",
 } end )
 
 
@@ -81,31 +72,21 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_engage = "你公然无视超出你理解范围的力量",
     trigger_bossDead = "完蛋了！",
     
-    name_trainee = "无情的训练师",
-    name_traineeSpectral = "鬼灵训练师",
     bar_trainee = "训练师 - ",
     msg_traineeSoon = "3秒后出现11个训练师",
     
-    name_deathKnight = "无情的死亡骑士",
-    name_deathKnightSpectral = "鬼灵死亡骑士",
     bar_dk = "死亡骑士 - ",
     msg_dkSoon = "3秒后出现7个死亡骑士",
     msg_dkDead = "死亡骑士已死！",
     
-    name_rider = "无情的骑兵",
-    name_riderSpectral = "鬼灵骑兵",
     bar_rider = "骑兵 - ",
     msg_riderSoon = "3秒后出现4个骑兵",
     msg_riderDead = "骑兵已死！",
     
     trigger_inRoom = "我已经等够久了",
     bar_inRoom = "进入房间",
-    msg_inRoom = "收割者戈提克传送到战场中！",
     msg_inRoom10 = "10秒后戈提克即将到来",
     
-    msg_gateOpen = "中央大门打开！",
-    c_unrelentingrider = "无情的骑兵",
-    c_unrelentingdeathknight = "无情的死亡骑士",
 } end )
 local timer = {
 	inroom = 274, --4:34
@@ -267,11 +248,11 @@ function module:InRoom()
 	
 	self:ResetModule()
 	
-	--self:Message(L["msg_inRoom"], "Important", false, nil, false) --useless, there is already an in-game message
+	-- no message: there is already one in game
 end
 
 function module:GateOpen()
-	--self:Message(L["msg_gateOpen"], "Important", false, nil, false) --useless, there is already an in-game message
+	-- no message: there is already one in game
 end
 
 function module:Trainee()

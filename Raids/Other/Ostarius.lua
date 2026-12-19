@@ -307,7 +307,6 @@ L:RegisterTranslations("zhCN", function() return {
 	The yells?
 	Gate Construct, there is 8, do they spawn at the same time?
 	]]--
-	you = "you",
 } end )
 local timer = {
 	active33 = 33,

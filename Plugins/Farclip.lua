@@ -194,13 +194,18 @@ function BigWigsFarclip:ZONE_CHANGED_NEW_AREA()
 			end)
 		end
 	else
-		if isAtLowFarclip then
-			if self.db.profile.notify then
-				local msg = string.format(L["restoring_farclip"], tonumber(self.db.profile.defaultFarclip))
-				self:Message(msg, "Cyan", false, nil, false)
-			end
+		self:Restore()
+	end
+end
 
-			SetCVar("farclip", self.db.profile.defaultFarclip)
+-- gives back the farclip saved when it was lowered, unless it was changed since
+function BigWigsFarclip:Restore()
+	if tonumber(GetCVar("farclip")) == tonumber(self.db.profile.lowFarClip) then
+		if self.db.profile.notify then
+			local msg = string.format(L["restoring_farclip"], tonumber(self.db.profile.defaultFarclip))
+			self:Message(msg, "Cyan", false, nil, false)
 		end
+
+		SetCVar("farclip", self.db.profile.defaultFarclip)
 	end
 end

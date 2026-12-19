@@ -47,8 +47,6 @@ L:RegisterTranslations("enUS", function()
 		["Draw spell areas on the ground (Rain of Fire...) with their exact size."] = true,
 
 		["casts"] = true,
-		["Draw breath cones"] = true,
-		["Draw boss breaths (Shadow Flame, Wing Buffet, Flame Breath) in front of the boss while they are cast. Needs SuperWoW."] = true,
 		["Draw cast areas"] = true,
 		["Draw areas of spells while they are cast: breath cones (Shadow Flame, Wing Buffet, Flame Breath, Sand Breath), Blinding Sand, Temporal Dust's Whirlwind. Needs SuperWoW."] = true,
 
@@ -125,7 +123,10 @@ BigWigsAreas.consoleOptions = {
 			desc = L["Draw areas of spells while they are cast: breath cones (Shadow Flame, Wing Buffet, Flame Breath, Sand Breath), Blinding Sand, Temporal Dust's Whirlwind. Needs SuperWoW."],
 			order = 3,
 			get = function() return BigWigsAreas.db.profile.casts end,
-			set = function(v) BigWigsAreas.db.profile.casts = v end,
+			set = function(v)
+					BigWigsAreas.db.profile.casts = v
+					if not v then BigWigsAreas:ClearCasts() end
+				end,
 		},
 		[L["cleaves"]] = {
 			type = "toggle",
@@ -438,8 +439,9 @@ local castSpells = {
 	-- BWL 10, Onyxia 11); "95%" = 95% of the hits on players within that distance.
 	-- Molten Core: Molten Giant's Smash, instant, 10 yd (95% within 9.6, ~11 players a
 	-- cast). First 7.5-8.1 s after its pull (41), then every 9.3-11.0 s (21).
+	-- On the test server the first comes 6.3 s after the combat flag (4 pulls): from 4.5.
 	[18944] = { name = "Smash (Molten Giant)", zones = { "Molten Core" }, every = 9, window = 2.5,
-	            mob = "Molten Giant", firstFrom = 6.5, firstUntil = 9,
+	            mob = "Molten Giant", firstFrom = 4.5, firstUntil = 9,
 	            spec = { shape = "circle", radius = 10, r = 0.85, g = 0.6, b = 0.2, fill = 0.15 } },
 	-- Molten Core: Molten Destroyer's Massive Tremor, instant, 13 yd (95% within 12.0,
 	-- ~14 players a cast). First 9.6-14.2 s after its pull (31), then every 10.8-12.8 s.
@@ -736,10 +738,9 @@ BigWigsAreas.UnitState = unitState
 BigWigsAreas.ResolveTarget = resolveTarget
 
 -- GUIDs of living mobs named `name` within `range` yards (DucielPerf), in the
--- DLL's order, or an empty table. Uses the DLL's name filter when it has one,
--- else DP_GetNearbyCreatures plus UnitName on each GUID (needs SuperWoW).
+-- DLL's order, or an empty table (needs SuperWoW's GUIDs for UnitName).
 -- `prefix`: match names starting with `name` (Corrupted Totems).
--- Without DP_FindCreatures, every lookup used to fetch the DLL's list of all the
+-- Every lookup used to fetch the DLL's list of all the
 -- creatures around (a new table) and call UnitName on each: per name, several times
 -- a second (10 cleaving mob names in BWL, pull watches, tracked mobs, and the boss
 -- modules on pull). Now one snapshot, name -> guids, serves every lookup made within
@@ -749,6 +750,21 @@ local SNAPSHOT_SLOW = 0.9
 local snapshotAt = nil
 local snapshotNames = {} -- name -> { guid, ... } (tables reused)
 local scanOutCreatures = {} -- filled by DP_ScanCreatures, entries reused
+
+-- Does DP_ScanCreatures give each creature's number, target and facing, and filter by
+-- number (DucielPerf after 1.2: scanVersion 2)? Looked at once per set of functions (the
+-- statistics are a new table each call).
+local checkedScan, checkedScanStats, scanNumbers = nil, nil, false
+local function scanHasNumbers()
+	if type(DP_ScanCreatures) ~= "function" or type(DP_GetModelStats) ~= "function" then return false end
+	if checkedScan ~= DP_ScanCreatures or checkedScanStats ~= DP_GetModelStats then
+		local ok, stats = pcall(DP_GetModelStats)
+		if not ok or type(stats) ~= "table" then return false end -- (asked again next time)
+		checkedScan, checkedScanStats = DP_ScanCreatures, DP_GetModelStats
+		scanNumbers = (tonumber(stats.scanVersion) or 0) >= 2
+	end
+	return scanNumbers
+end
 
 local function addToSnapshot(unitName, g)
 	local list = snapshotNames[unitName]
@@ -775,12 +791,25 @@ local function creatureSnapshot(maxAge)
 	-- DP_ScanCreatures (DucielPerf 0.9.64): guid and name of every creature in one
 	-- call, into entries reused scan after scan: no new list, no UnitName per GUID.
 	-- Unfiltered: the snapshot answers any name a boss module asks for.
+	-- With the creatures' numbers, those of Plugins/CreatureIds.lua are also listed under
+	-- the names the modules ask for (the English one, and its translation), whatever the
+	-- client calls them: its language, or "Unknown" for one it has just met.
 	if type(DP_ScanCreatures) == "function" then
+		local numbers = scanHasNumbers()
 		local ok, n = pcall(DP_ScanCreatures, scanOutCreatures, 100)
 		if ok and type(n) == "number" then
 			for i = 1, n do
 				local c = scanOutCreatures[i]
-				if c and c.guid and c.name and c.name ~= "" then addToSnapshot(c.name, c.guid) end
+				if c and c.guid then
+					local shown = c.name
+					if shown and shown ~= "" then addToSnapshot(shown, c.guid) end
+					local name = numbers and c.entry and BigWigs.creatureNames[c.entry]
+					if name then
+						if name ~= shown then addToSnapshot(name, c.guid) end
+						local translated = BigWigs.creatureLocalNames[c.entry]
+						if translated and translated ~= shown then addToSnapshot(translated, c.guid) end
+					end
+				end
 			end
 			return snapshotNames
 		end
@@ -799,7 +828,52 @@ end
 
 -- every creature within 100 yards, name -> list of GUIDs, dead ones included (shared
 -- table, read it at once), at most `maxAge` s old. Needs DucielPerf, not SuperWoW.
+-- One creature may be under several names (see above).
 BigWigsAreas.NearbyCreatures = creatureSnapshot
+
+-- The living creatures of a name within 100 yards and their targets, in one DLL call:
+-- list of GUIDs, GUID -> GUID of its target (false: none). Both tables are used again by
+-- the next call for that name. nil when the DLL does not give targets (1.2 and older):
+-- ask DP_UnitTarget for each.
+local targetScans = {} -- name -> { filter, list, targets }
+local targetScanOut = {}
+function BigWigsAreas:CreatureTargets(name)
+	if not name or not scanHasNumbers() then return nil end
+	local s = targetScans[name]
+	if not s then
+		s = { filter = { [name] = true }, list = {}, targets = {} }
+		for _, entry in ipairs(BigWigs:GetCreatureIds(name) or {}) do s.filter[entry] = true end
+		targetScans[name] = s
+	end
+	local ok, n = pcall(DP_ScanCreatures, targetScanOut, 100, s.filter)
+	if not ok or type(n) ~= "number" then return nil end
+	for i = table.getn(s.list), 1, -1 do s.list[i] = nil end
+	table.setn(s.list, 0)
+	for g in pairs(s.targets) do s.targets[g] = nil end
+	for i = 1, n do
+		local c = targetScanOut[i]
+		if c and c.guid and not c.dead then
+			table.insert(s.list, c.guid)
+			s.targets[c.guid] = c.target or false
+		end
+	end
+	return s.list, s.targets
+end
+
+-- Is this GUID one of these creatures (English name -> true)? By name, else by number.
+local function isOneOf(guid, names)
+	local ok, name = pcall(UnitName, guid)
+	if ok and name and names[name] then return true end
+	if not scanHasNumbers() then return false end
+	local around = creatureSnapshot()
+	for wanted in pairs(names) do
+		local list = around[wanted]
+		for i = 1, list and table.getn(list) or 0 do
+			if list[i] == guid then return true end
+		end
+	end
+	return false
+end
 
 local function forgetSnapshot()
 	snapshotAt = nil
@@ -820,7 +894,7 @@ function BigWigsAreas:FindNearbyCreatures(name, range, prefix, maxAge)
 	local found = {}
 	range = range or 100
 	local list
-	if range == 100 and type(DP_FindCreatures) ~= "function" and hasCreatureList() then
+	if range == 100 and hasCreatureList() then
 		local names = creatureSnapshot(maxAge)
 		if prefix then
 			local len = string.len(name)
@@ -831,16 +905,6 @@ function BigWigsAreas:FindNearbyCreatures(name, range, prefix, maxAge)
 			addLiving(found, names[name])
 		end
 		return found
-	end
-	if type(DP_FindCreatures) == "function" then
-		local ok, result = pcall(DP_FindCreatures, name, range, prefix and true or false)
-		if ok and type(result) == "table" then
-			for _, g in ipairs(result) do
-				local okDead, dead = pcall(UnitIsDead, g)
-				if not (okDead and dead) then table.insert(found, g) end
-			end
-			return found
-		end
 	end
 	if type(DP_GetNearbyCreatures) ~= "function" then return found end
 	local ok, result = pcall(DP_GetNearbyCreatures, range)
@@ -1445,11 +1509,16 @@ end
 -- asked, state, done, castAt }, kept after the fight for /bwareasdebug
 local expected = {}
 
+-- bumped by ClearCasts: the drawings scheduled before it do nothing when their time comes
+local castGen = 0
+
 function BigWigsAreas:Debug()
 	local self = BigWigsAreas
 	debugPrint("CanDraw " .. tostring(self.db and self:CanDraw()) .. ", draw " .. tostring(self.db and self.db.profile.draw)
 		.. ", DP_ScanCreatures " .. type(DP_ScanCreatures) .. ", DP_GetNearbyCreatures " .. type(DP_GetNearbyCreatures)
 		.. ", DP_AttachGroundShape " .. type(DP_AttachGroundShape) .. ", groundunits " .. tostring(self.db and self.db.profile.groundunits))
+	debugPrint("ground areas told by the DLL: " .. self:AreaCallState())
+	debugPrint("creatures told by " .. (scanHasNumbers() and "number and name" or "name only"))
 	if type(DP_ScanCreatures) == "function" then
 		local out = {}
 		local ok, n = pcall(DP_ScanCreatures, out, 100)
@@ -1547,6 +1616,9 @@ local cleaveSpecs = {}  -- radius -> spec
 local cleaveFound = {}  -- mob guid -> radius (the cleaving mobs around, refreshed every second)
 local cleaveDrawn = {}  -- mob guid -> guid of the target its circle is on
 local cleaveKeys = {}   -- mob guid -> area key (made once per mob)
+local cleaveTargets = {} -- mob guid -> its target or false, when the scan gives it
+local cleaveFilters = {} -- zone -> DP_ScanCreatures filter: name or number -> radius
+local cleaveScanOut = {}
 
 local function cleaveSpec(radius)
 	local spec = cleaveSpecs[radius]
@@ -1569,11 +1641,40 @@ end
 local function cleavesWanted()
 	local self = BigWigsAreas
 	return self.db and self.db.profile.cleaves and self:CanDraw()
-		and type(DP_UnitTarget) == "function" and cleaveMobs[currentZone()]
+		and (type(DP_UnitTarget) == "function" or scanHasNumbers()) and cleaveMobs[currentZone()]
 end
 
--- every second: the cleaving mobs around (DucielPerf's mob list)
+-- DucielPerf after 1.2: the cleaving mobs around and their targets in one call, every
+-- scan. false: not with this DLL (findCleavers and DP_UnitTarget do it instead).
+local function scanCleavers(list)
+	if not scanHasNumbers() then return false end
+	local zone = currentZone()
+	local filter = cleaveFilters[zone]
+	if not filter then
+		filter = {}
+		for name, radius in pairs(list) do
+			filter[name] = radius
+			for _, entry in ipairs(BigWigs:GetCreatureIds(name) or {}) do filter[entry] = radius end
+		end
+		cleaveFilters[zone] = filter
+	end
+	local ok, n = pcall(DP_ScanCreatures, cleaveScanOut, 100, filter)
+	if not ok or type(n) ~= "number" then return false end
+	for mob in pairs(cleaveFound) do cleaveFound[mob] = nil end
+	for mob in pairs(cleaveTargets) do cleaveTargets[mob] = nil end
+	for i = 1, n do
+		local c = cleaveScanOut[i]
+		if c and c.guid and not c.dead then
+			cleaveFound[c.guid] = filter[c.entry or 0] or filter[c.name or ""]
+			cleaveTargets[c.guid] = c.target or false
+		end
+	end
+	return true
+end
+
+-- every second: the cleaving mobs around (DucielPerf 1.2 and older: its mob list)
 local function findCleavers()
+	if scanHasNumbers() then return end -- (updateCleaves lists them itself)
 	local self = BigWigsAreas
 	local list = cleavesWanted()
 	for mob in pairs(cleaveFound) do cleaveFound[mob] = nil end
@@ -1589,9 +1690,13 @@ end
 -- First casts after a pull (castSpells `mob` + `firstFrom` / `firstUntil`, or `firsts`): every scan
 -- the watched mobs around (listed about once a second) are checked; when one enters
 -- combat, its spell is drawn on it from firstFrom s after that until firstUntil
--- (removed earlier when the cast comes, see onCastEvent). Leaving combat resets it.
-local pulledMobs = {}   -- mob guid -> true while in combat
+-- (removed earlier when the cast comes, see onCastEvent). Only a mob seen out of combat
+-- before: one first seen already fighting (/reload, joining a fight) has been pulled
+-- for an unknown time. Its death or leaving combat drops what was scheduled or drawn.
+local pulledMobs = {}   -- mob guid -> its pullWatch entries, while in combat
+local idleMobs = {}     -- mob guid -> true: seen out of combat, its pull will be noticed
 local pullMobs = {}     -- name -> guids around (refreshed once a second)
+local instantDrawn = {} -- key -> GetTime() of the last draw (one draw per cast)
 
 ------------------------------
 --   Game object areas      --
@@ -1656,6 +1761,50 @@ local function scanGameObjects()
 	end
 end
 
+-- the fight of a pulled mob is over for it (dead, or back to idle): nothing of what
+-- was to come is drawn on it, what is drawn goes
+local function dropPull(guid)
+	local self = BigWigsAreas
+	for _, e in ipairs(pulledMobs[guid]) do
+		local key = "cast" .. e.spell .. guid
+		self:CancelScheduledEvent("BigWigsAreaFirst" .. key)
+		self:CancelScheduledEvent("BigWigsAreaEvery" .. key)
+		self:Remove(self, key)
+		instantDrawn[key] = nil
+	end
+	pulledMobs[guid] = nil
+end
+
+-- every scan, in any zone: a mob out of sight ("gone") is left alone, it can't be told
+local function checkPulledMobs()
+	for guid in pairs(pulledMobs) do
+		local state = unitState(guid)
+		local ok, inCombat = pcall(UnitAffectingCombat, guid)
+		if state == "dead" then
+			dropPull(guid)
+		elseif not state and ok and not inCombat then
+			dropPull(guid) -- (allowed while iterating: only removes this guid)
+			idleMobs[guid] = true
+		end
+	end
+end
+
+local function scheduleFirst(guid, e)
+	local self = BigWigsAreas
+	local key = "cast" .. e.spell .. guid
+	-- its first cast came before this scan noticed the pull
+	local last = instantDrawn[key]
+	if last and GetTime() - last < e.untilT then return end
+	local spec, length, gen = e.info.spec, e.untilT - e.from, castGen
+	self:ScheduleEvent("BigWigsAreaFirst" .. key, function()
+		if gen ~= castGen or friendlyMob(guid) then return end
+		-- back to idle since the last scan (dead: Draw draws nothing)
+		local ok, inCombat = pcall(UnitAffectingCombat, guid)
+		if ok and not inCombat and not unitState(guid) then return end
+		self:Draw(self, key, guid, spec, length)
+	end, e.from)
+end
+
 -- refresh: list the watched mobs around again (once a second)
 local function checkPulls(refresh)
 	local self = BigWigsAreas
@@ -1669,17 +1818,14 @@ local function checkPulls(refresh)
 			end
 			for _, guid in ipairs(pullMobs[name]) do
 				local ok, inCombat = pcall(UnitAffectingCombat, guid)
-				if ok and inCombat and not pulledMobs[guid] and not friendlyMob(guid) then
-					pulledMobs[guid] = true
-					for _, e in ipairs(entries) do
-						local key = "cast" .. e.spell .. guid
-						local spec, length = e.info.spec, e.untilT - e.from
-						self:ScheduleEvent("BigWigsAreaFirst" .. key, function()
-							self:Draw(self, key, guid, spec, length)
-						end, e.from)
+				if ok and not pulledMobs[guid] and not friendlyMob(guid) then
+					if not inCombat then
+						idleMobs[guid] = true
+					elseif idleMobs[guid] then
+						idleMobs[guid] = nil
+						pulledMobs[guid] = entries
+						for _, e in ipairs(entries) do scheduleFirst(guid, e) end
 					end
-				elseif ok and not inCombat and pulledMobs[guid] then
-					pulledMobs[guid] = nil
 				end
 			end
 		end
@@ -1688,12 +1834,19 @@ end
 
 local function updateCleaves()
 	local self = BigWigsAreas
-	if not cleavesWanted() then
+	local list = cleavesWanted()
+	if not list then
 		if next(cleaveDrawn) then self:ClearCleaves() end
 		return
 	end
+	local scanned = scanCleavers(list)
 	for mob, radius in pairs(cleaveFound) do
-		local ok, target = pcall(DP_UnitTarget, mob)
+		local ok, target
+		if scanned then
+			ok, target = true, cleaveTargets[mob]
+		else
+			ok, target = pcall(DP_UnitTarget, mob)
+		end
 		if not ok or type(target) ~= "string" or target == "" or target == "0x0000000000000000" then
 			target = nil
 		end
@@ -1861,6 +2014,7 @@ function BigWigsAreas:RemoveAll()
 		trackedMobs[owner] = nil
 	end
 	self:ClearCleaves()
+	self:ClearCasts()
 	for owner in pairs(unitAreas) do
 		self:RemoveOwner(owner) -- (no keepAuras: the areas kept after their fight go too)
 	end
@@ -1899,7 +2053,10 @@ local function clearPrediction()
 	predicted.spot = nil
 end
 
+local stopAreaCalls -- (with the ground scanner, below)
+
 function BigWigsAreas:ClearGround()
+	stopAreaCalls() -- the next scan asks again, and is told of every area still there
 	for guid, id in pairs(drawnGround) do
 		if id then removeModel(id) end
 		drawnGround[guid] = nil
@@ -2027,15 +2184,141 @@ local function groundSpec(spellId, info, radius)
 	return spec
 end
 
-local function scanGround()
+local function makeGroundFilter()
+	if groundFilter then return end
+	groundFilter = {}
+	for id in pairs(groundSpells) do groundFilter[id] = true end
+end
+
+-- Draws an area not drawn yet. Returns true when it has to wait (spawn budget spent).
+local function drawGroundArea(guid, spellId, caster, radius, x, y, z)
+	if drawnGround[guid] ~= nil then return false end
+	if friendlyMob(caster) then
+		-- left by an enslaved mob (a Mad Servant's Flamestrike): not drawn
+		drawnGround[guid] = false
+	elseif spawnBusy() then
+		return true
+	else
+		drawnGround[guid] = spawnSafe(DP_SpawnGroundShape, groundSpec(spellId, groundSpells[spellId], radius or 5),
+		                              x, y, z) or false
+	end
+	return false
+end
+
+-- Areas told by the DLL as they come and go (DP_SetAreaCallback, DucielPerf after 1.2): drawn
+-- and removed in that same frame. The scans below go on as a check, once a second instead of
+-- four times: an area not told is drawn all the same, one gone without a word is removed.
+-- When the calls and the scan still disagree on an area AREA_DOUBT s later, the calls are
+-- not enough (never seen so far, but not tried in a raid yet): the scans go back to four a
+-- second until the next /reload, and the calls that do come still help.
+-- /bwareasdebug shows it.
+local AREA_DOUBT = 0.5
+local AREA_CALL_RANGE = 500 -- yards: the calls have no range, the check has to see as far
+local GONE_TRUST = 3        -- s
+local BREATH_SETTLE = 0.1   -- s without a new Heated Ground before the line is read
+local areaCalls = { on = false, tried = false, missed = nil, told = 0, gone = 0 }
+local toldAreas = {}  -- area guid -> true: told, not gone since
+local goneAreas = {}  -- area guid -> GetTime() when told gone (see toldGone)
+local doubtAreas = {} -- area guid -> GetTime() when calls and scan first disagreed on it
+local groundScanAt = nil -- GetTime() of a scan wanted before the next check
+
+-- The client may list an area a little after it was told gone: not drawn again from a scan.
+-- Not for ever, in case it came back and nothing told it.
+local function toldGone(guid, now)
+	local at = goneAreas[guid]
+	return at and now - at < GONE_TRUST
+end
+
+local function onAreaCall(what, guid, spellId, caster, radius, x, y, z)
+	if not areaCalls.on or not guid or not groundSpells[spellId] then return end
+	if what == "add" then
+		areaCalls.told = areaCalls.told + 1
+		toldAreas[guid], goneAreas[guid], doubtAreas[guid] = true, nil, nil
+		if x and y and z and drawGroundArea(guid, spellId, caster, radius, x, y, z) then
+			groundScanAt = GetTime() -- drawn by the scan of the next frame with budget left
+		end
+	elseif what == "remove" then
+		areaCalls.gone = areaCalls.gone + 1
+		toldAreas[guid], goneAreas[guid], doubtAreas[guid] = nil, GetTime(), nil
+		if drawnGround[guid] then removeModel(drawnGround[guid]) end
+		drawnGround[guid] = nil
+	end
+	-- Onyxia's breath: the band needs the whole line, read by a scan once it is all there
+	if breathPathSpells[spellId] then groundScanAt = GetTime() + BREATH_SETTLE end
+end
+
+local function areaCall(a1, a2, a3, a4, a5, a6, a7, a8)
+	pcall(onAreaCall, a1, a2, a3, a4, a5, a6, a7, a8)
+end
+
+local function startAreaCalls()
+	if areaCalls.tried then return end
+	if type(DP_SetAreaCallback) ~= "function" or type(DP_RemoveAreaCallback) ~= "function"
+	   or type(DP_ScanAreaEffects) ~= "function" then return end
+	areaCalls.tried = true
+	makeGroundFilter()
+	local ok, done = pcall(DP_SetAreaCallback, areaCall, groundFilter)
+	areaCalls.on = ok and done and true or false
+end
+
+stopAreaCalls = function()
+	if areaCalls.on and type(DP_RemoveAreaCallback) == "function" then pcall(DP_RemoveAreaCallback, areaCall) end
+	areaCalls.on, areaCalls.tried, groundScanAt = false, false, nil
+	for guid in pairs(toldAreas) do toldAreas[guid] = nil end
+	for guid in pairs(goneAreas) do goneAreas[guid] = nil end
+	for guid in pairs(doubtAreas) do doubtAreas[guid] = nil end
+end
+
+-- after a scan: do the calls and the scan know the same areas?
+local function checkAreaCalls()
+	local now = GetTime()
+	for guid, serial in pairs(seenGround) do
+		if serial == scanSerial and not toldAreas[guid] and not toldGone(guid, now) then
+			doubtAreas[guid] = doubtAreas[guid] or now
+		end
+	end
+	for guid in pairs(toldAreas) do
+		if seenGround[guid] ~= scanSerial then doubtAreas[guid] = doubtAreas[guid] or now end
+	end
+	for guid, since in pairs(doubtAreas) do
+		local seen = seenGround[guid] == scanSerial
+		if seen == (toldAreas[guid] or false) then
+			doubtAreas[guid] = nil -- they agree again
+		elseif now - since >= AREA_DOUBT and not areaCalls.missed then
+			areaCalls.missed = (seen and "area never told: " or "area gone without a call: ") .. guid
+		end
+	end
+	for guid in pairs(goneAreas) do
+		if seenGround[guid] ~= scanSerial then goneAreas[guid] = nil end
+	end
+end
+
+local function predictInLair(zone)
+	if zone == "Onyxia's Lair" then
+		-- (a breath's fire still up, drawn or not: no prediction yet)
+		predictBreath(next(breathBands) and true or false)
+	end
+end
+
+-- every POLL s; `check`: the one of them in four that is the check scan of areaCalls
+local function scanGround(check)
 	local self = BigWigsAreas
 	if not (self.db and self.db.profile.draw and self.db.profile.ground) or not hasGroundDll() then
-		if next(drawnGround) then self:ClearGround() end
+		if next(drawnGround) or areaCalls.tried then self:ClearGround() end
 		return
 	end
 	local zone = currentZone()
 	if not watchedZones[zone] then
-		if next(drawnGround) then self:ClearGround() end
+		if next(drawnGround) or areaCalls.tried then self:ClearGround() end
+		return
+	end
+	startAreaCalls()
+	local now = GetTime()
+	local wanted = groundScanAt and now >= groundScanAt
+	if wanted then groundScanAt = nil end
+	-- (groundScanAt still to come: a breath's line is being told, not to be read half way)
+	if not wanted and areaCalls.on and (groundScanAt or not areaCalls.missed and not check) then
+		predictInLair(zone)
 		return
 	end
 
@@ -2044,11 +2327,8 @@ local function scanGround()
 	-- table for every spell area around, 4 times a second
 	local list, n
 	if type(DP_ScanAreaEffects) == "function" then
-		if not groundFilter then
-			groundFilter = {}
-			for id in pairs(groundSpells) do groundFilter[id] = true end
-		end
-		local ok, count = pcall(DP_ScanAreaEffects, scanOut, RANGE, groundFilter)
+		makeGroundFilter()
+		local ok, count = pcall(DP_ScanAreaEffects, scanOut, areaCalls.on and AREA_CALL_RANGE or RANGE, groundFilter)
 		if not ok or type(count) ~= "number" then return end
 		list, n = scanOut, count
 	else
@@ -2068,7 +2348,8 @@ local function scanGround()
 		local info = a and groundSpells[a.spellId]
 		if info and a.guid then
 			seenGround[a.guid] = scanSerial
-			if breathPathSpells[a.spellId] and a.caster and a.x and a.y then
+			local gone = toldGone(a.guid, now)
+			if not gone and breathPathSpells[a.spellId] and a.caster and a.x and a.y then
 				local points = breathPoints[a.caster]
 				if not points then
 					points = {}
@@ -2076,14 +2357,8 @@ local function scanGround()
 				end
 				table.insert(points, a)
 			end
-			if drawnGround[a.guid] == nil then
-				if friendlyMob(a.caster) then
-					-- left by an enslaved mob (a Mad Servant's Flamestrike): not drawn
-					drawnGround[a.guid] = false
-				elseif not spawnBusy() then -- (budget spent: drawn at the next scan)
-					drawnGround[a.guid] = spawnSafe(DP_SpawnGroundShape, groundSpec(a.spellId, info, a.radius or 5),
-					                                a.x, a.y, a.z) or false
-				end
+			if not gone and drawGroundArea(a.guid, a.spellId, a.caster, a.radius, a.x, a.y, a.z) and areaCalls.on then
+				groundScanAt = now -- (budget spent: next frame; without the calls, at the next scan)
 			end
 		end
 	end
@@ -2093,26 +2368,29 @@ local function scanGround()
 			drawnGround[guid] = nil
 		end
 	end
+	if areaCalls.on then checkAreaCalls() end
 	-- forget areas gone since (also those dropped by ClearGround)
 	for guid, serial in pairs(seenGround) do
 		if serial ~= scanSerial then seenGround[guid] = nil end
 	end
 
 	updateBreathBands(breathPoints)
+	predictInLair(zone)
+end
 
-	if zone == "Onyxia's Lair" then
-		local breathing = false
-		for _, b in pairs(breathBands) do
-			breathing = true -- a breath's fire is still up (drawn or not): no prediction yet
-		end
-		predictBreath(breathing)
-	end
+-- for /bwareasdebug
+function BigWigsAreas:AreaCallState()
+	if type(DP_SetAreaCallback) ~= "function" then return "not in this DLL: scanned 4 times a second" end
+	if not areaCalls.on then return areaCalls.tried and "refused by the DLL" or "not asked here (no ground area watched in this zone, or the option is off)" end
+	return string.format("on, %d areas told, %d told gone; %s", areaCalls.told, areaCalls.gone,
+		areaCalls.missed and "scanned 4 times a second since a miss, " .. areaCalls.missed or "checked once a second")
 end
 
 -- Every POLL s, one scan. The once-a-second jobs take turns (scan phase 0-3) instead
 -- of all landing on the same frame: phase 0 lists the mobs around (one shared
 -- snapshot, see creatureSnapshot) for the tracked mobs and the cleavers, phase 1
--- re-lists the pull watches (same snapshot), phase 2 scans the game objects.
+-- re-lists the pull watches (same snapshot), phase 2 scans the game objects, phase 3
+-- checks the ground areas when the DLL tells them (else they are scanned at every phase).
 -- Every frame: the spawn budget starts again, and draws put off by it are retried.
 local scanner = CreateFrame("Frame")
 scanner.elapsed = 0
@@ -2126,7 +2404,7 @@ scanner:SetScript("OnUpdate", function()
 		local phase = this.phase
 		scanZone = GetRealZoneText()
 		retrySoon = false
-		scanGround()
+		scanGround(phase == 3)
 		if BigWigsAreas.db then
 			removeAreasOfDeadUnits()
 			updateGroundFollowers()
@@ -2138,13 +2416,17 @@ scanner:SetScript("OnUpdate", function()
 				updateTrackedMobs(true)
 			end
 			updateCleaves()
+			checkPulledMobs()
 			checkPulls(phase == 1)
 			if phase == 2 then scanGameObjects() end
 		end
-	elseif retrySoon and BigWigsAreas.db then
-		-- draws put off by the spawn budget: next frame, not next scan
-		retrySoon = false
-		BigWigsAreas:RetryPending()
+	else
+		if groundScanAt and GetTime() >= groundScanAt then scanGround() end
+		if retrySoon and BigWigsAreas.db then
+			-- draws put off by the spawn budget: next frame, not next scan
+			retrySoon = false
+			BigWigsAreas:RetryPending()
+		end
 	end
 end)
 ------------------------------
@@ -2155,8 +2437,6 @@ local castZones = {}
 for _, info in pairs(castSpells) do
 	for _, zone in ipairs(info.zones) do castZones[zone] = true end
 end
-
-local instantDrawn = {} -- key -> GetTime() of the last draw (one draw per cast)
 
 -- a unit token ("target", "raid3target"...) currently showing this GUID, or nil
 local function tokenIs(token, guid)
@@ -2207,10 +2487,7 @@ local function onCastEvent(caster, target, action, spell, castTime)
 	if not info or not caster then return end
 	local self = BigWigsAreas
 	if not (self.db and self.db.profile.casts) then return end
-	if info.casters then
-		local ok, name = pcall(UnitName, caster)
-		if not ok or not info.casters[name] then return end
-	end
+	if info.casters and not isOneOf(caster, info.casters) then return end
 	local key = "cast" .. spell .. caster
 	if friendlyMob(caster) then
 		-- enslaved / mind-controlled: nothing of it is drawn, and what was is dropped
@@ -2237,8 +2514,9 @@ local function onCastEvent(caster, target, action, spell, castTime)
 		return
 	end
 	if info.every then
-		-- instant spell recast on a fixed timer by each mob: draw it before the next one
-		if action ~= "START" and action ~= "CAST" then return end
+		-- instant spell recast on a fixed timer by each mob: draw it before the next one.
+		-- A channel (Gout of Flame) is only sent as CHANNEL.
+		if action ~= "START" and action ~= "CAST" and action ~= "CHANNEL" then return end
 		if not castZones[GetRealZoneText()] then return end
 		local now = GetTime()
 		if instantDrawn[key] and now - instantDrawn[key] < 1 then return end
@@ -2249,7 +2527,9 @@ local function onCastEvent(caster, target, action, spell, castTime)
 		self:Remove(self, key) -- this cast is the one the circle was warning about
 		-- `during`: also drawn now, for as long as the spell hits (a channel)
 		if info.during then self:Draw(self, key, caster, info.spec, info.during) end
+		local gen = castGen
 		self:ScheduleEvent("BigWigsAreaEvery" .. key, function()
+			if gen ~= castGen then return end
 			local ok, dead = pcall(UnitIsDead, caster)
 			if ok and dead then return end
 			if friendlyMob(caster) then return end -- enslaved meanwhile
@@ -2261,6 +2541,7 @@ local function onCastEvent(caster, target, action, spell, castTime)
 			local a = info.after
 			local afterKey = "after" .. spell .. caster
 			self:ScheduleEvent("BigWigsAreaAfter" .. afterKey, function()
+				if gen ~= castGen then return end
 				local ok, dead = pcall(UnitIsDead, caster)
 				if ok and dead then return end
 				self:Draw(self, afterKey, caster, a.spec, a.length)
@@ -2391,6 +2672,34 @@ function BigWigsAreas:ExpectCast(spell, who, from, untilT)
 	if e and now - e.asked < e.untilT then return end
 	expected[spell] = { who = who, untilT = untilT, asked = now, state = "scheduled" }
 	self:ScheduleEvent("BigWigsAreaExpect" .. spell, tryExpected, from or 0, spell)
+end
+
+local function isCastKey(key)
+	return string.find(key, "^cast") or string.find(key, "^after")
+end
+
+-- The cast areas go, with those still scheduled and what was known of the mobs' pulls:
+-- the "casts" option turned off, and RemoveAll (loading screen, "draw" turned off).
+function BigWigsAreas:ClearCasts()
+	castGen = castGen + 1
+	for _, e in pairs(expected) do
+		e.done, e.untilT, e.state = true, 0, "cleared"
+	end
+	for guid in pairs(pulledMobs) do pulledMobs[guid] = nil end
+	for guid in pairs(idleMobs) do idleMobs[guid] = nil end
+	for name in pairs(pullMobs) do pullMobs[name] = nil end
+	for key in pairs(instantDrawn) do instantDrawn[key] = nil end
+	local keys = {}
+	local function collect(list)
+		if not list then return end
+		for key in pairs(list) do
+			if isCastKey(key) then table.insert(keys, key) end
+		end
+	end
+	collect(unitAreas[self])
+	collect(pendingAreas[self])
+	collect(pendingSpots[self])
+	for _, key in ipairs(keys) do self:Remove(self, key) end
 end
 
 local castWatcher = CreateFrame("Frame")

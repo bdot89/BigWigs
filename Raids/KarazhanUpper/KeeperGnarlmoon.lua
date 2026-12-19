@@ -51,11 +51,6 @@ L:RegisterTranslations("enUS", function()
 		owlhpframe_name = "Owl HP Frame",
 		owlhpframe_desc = "Shows a frame with the owl HP during owl phases",
 
-		lowRedOwl = "Low Red Owl",
-		lowBlueOwl = "Low Blue Owl",
-		highRedOwl = "High Red Owl",
-		highBlueOwl = "High Blue Owl",
-
 		trigger_lunarShiftCast = "Keeper Gnarlmoon begins to perform Lunar Shift",
 		bar_lunarShiftCast = "Lunar Shift Casting!",
 		bar_lunarShiftCD = "Next Lunar Shift",
@@ -97,7 +92,6 @@ end)
 local timer = {
 	lunarShiftCast = 5,
 	lunarShiftCD = 30,
-	owlPhase = 67, -- approximately based on logs
 	owlEnrage = 60,
 	ravenSummon = { 15, 35 },
 	bloodBoil = 11,
@@ -105,7 +99,6 @@ local timer = {
 
 local icon = {
 	lunarShift = "Spell_Nature_StarFall",
-	owlPhase = "Ability_EyeOfTheOwl",
 	owlEnrage = "Spell_Shadow_UnholyFrenzy",
 	redMoon = "inv_misc_orb_05",
 	blueMoon = "inv_ore_arcanite_02",
@@ -115,7 +108,6 @@ local icon = {
 
 local color = {
 	lunarShift = "Blue",
-	owlPhase = "Green",
 	owlEnrage = "Red",
 	bloodBoil = "Red",
 	ravens = "Black",

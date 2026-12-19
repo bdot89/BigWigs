@@ -85,15 +85,10 @@ L:RegisterTranslations("enUS", function() return {
 	
 	--unused
 			--hits the tank every 3-5 seconds for 150-200 dmg
-		trigger_drainLife = "Concavius's Drain Life hits (.+) for", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 			
 			--only stacks to (1)? shadow bolt hits for 150 dmg, the DoT does 40dmg per 2 seconds, doesn't stack
-		trigger_shadowBoltStack_you = "You are afflicted by Shadow Bolt %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_shadowBoltStack_other = "(.+) is afflicted by Shadow Bolt %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-		trigger_shadowBoltStack_fade = "Shadow Bolt fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 		
 			--does he gain a buff? or just like to nag?
-		trigger_someoneDies = "Your struggle is futile.", --CHAT_MSG_MONSTER_YELL
 } end )
 
 
@@ -173,17 +168,11 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	--unused
 			--hits the tank every 3-5 seconds for 150-200 dmg
-		trigger_drainLife = "Concavius's Drain Life hits (.+) for", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 			
 			--only stacks to (1)? shadow bolt hits for 150 dmg, the DoT does 40dmg per 2 seconds, doesn't stack
-		trigger_shadowBoltStack_you = "You are afflicted by Shadow Bolt %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_shadowBoltStack_other = "(.+) is afflicted by Shadow Bolt %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
-		trigger_shadowBoltStack_fade = "Shadow Bolt fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 		
 			--does he gain a buff? or just like to nag?
-		trigger_someoneDies = "Your struggle is futile.", --CHAT_MSG_MONSTER_YELL
 		
-		["you"] = "你",
 } end )
 local timer = {
 	shadowShock = {8,16}, --saw 8.5, 9, 15.8
@@ -272,7 +261,7 @@ local piercingShadowCd = 0
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	
-	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --trigger_engage, trigger_manaBurnCd, trigger_someoneDies, trigger_tp, trigger_vacuum
+	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --trigger_engage, trigger_manaBurnCd, trigger_tp, trigger_vacuum
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_p2
 	
@@ -280,13 +269,13 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_shadowShock
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_shadowShock, trigger_voidBolt, trigger_piercingShadow_cast
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_manaBurnAfflic, trigger_shadowBoltStack_you, trigger_veilOfShadow_you, trigger_piercingShadow_you
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_manaBurnAfflic, trigger_shadowBoltStack_other, trigger_veilOfShadow_other, trigger_piercingShadow_other
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_manaBurnAfflic, trigger_shadowBoltStack_other, trigger_veilOfShadow_other, trigger_piercingShadow_other
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_manaBurnAfflic, trigger_veilOfShadow_you, trigger_piercingShadow_you
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_manaBurnAfflic, trigger_veilOfShadow_other, trigger_piercingShadow_other
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_manaBurnAfflic, trigger_veilOfShadow_other, trigger_piercingShadow_other
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_shadowBoltStack_fade, trigger_veilOfShadow_fade, trigger_piercingShadow_fade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_shadowBoltStack_fade, trigger_veilOfShadow_fade, trigger_piercingShadow_fade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_shadowBoltStack_fade, trigger_veilOfShadow_fade, trigger_piercingShadow_fade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_veilOfShadow_fade, trigger_piercingShadow_fade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_veilOfShadow_fade, trigger_piercingShadow_fade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_veilOfShadow_fade, trigger_piercingShadow_fade
 	
 	
 	self:ThrottleSync(30, syncName.gozzoAlive)

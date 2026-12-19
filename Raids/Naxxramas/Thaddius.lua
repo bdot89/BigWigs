@@ -67,7 +67,6 @@ L:RegisterTranslations("enUS", function()
 
 		trigger_3sec = "%s overloads!", --CHAT_MSG_RAID_BOSS_EMOTE
 		bar_phase2 = "Thaddius Active",
-		msg_phase2 = "Phase 2",
 		msg_positionReminder = "- - - - -  Thaddius  + + + + +",
 
 		trigger_enrage = "Thaddius gains Berserk", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
@@ -94,11 +93,6 @@ L:RegisterTranslations("enUS", function()
 
 		trigger_polarityShiftAfflic = "Now YOU feel pain!", --CHAT_MSG_MONSTER_YELL
 		bar_polarityShiftCd = "Polarity Shift CD",
-
-		msg_noChange = "Your debuff did not change!",
-		msg_changeToPositive = "You changed to a Positive Charge!",
-		msg_changeToNegative = "You changed to a Negative Charge!",
-		bar_polarityTick = "Polarity tick",
 	}
 end)
 
@@ -155,7 +149,6 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_3sec = "%s 超载！",--CHAT_MSG_RAID_BOSS_EMOTE
 	bar_phase2 = "塔迪乌斯激活",
-	msg_phase2 = "第二阶段",
 	msg_positionReminder = "+ + + + +  塔迪乌斯  - - - - -",
 	
 	trigger_enrage = "塔迪乌斯获得了狂暴的效果。", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
@@ -170,11 +163,6 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_polarityShiftAfflic = "现在你感到疼痛了！", --CHAT_MSG_MONSTER_YELL
 	bar_polarityShiftCd = "极性转换倒计时",
-	
-	msg_noChange = "你的增益效果没有变化！",
-	msg_changeToPositive = "你变成了正电荷！",
-	msg_changeToNegative = "你变成了负电荷！",
-	bar_polarityTick = "跑位时间",
 } end )
 local timer = {
 	powerSurge = 10,
@@ -188,6 +176,7 @@ local timer = {
 	polarityShiftCd = 27, --{25,35},
 	polarityShiftCast = 3,
 	polarityTick = 5,
+	polaritySettle = 1, -- after the shift: the charge still the same by then was kept
 }
 local icon = {
 	powerSurge = "Spell_Shadow_UnholyFrenzy",
@@ -216,9 +205,6 @@ local color = {
 	polarityShiftCd = "Cyan",
 	polarityShiftCast = "Green",
 
-	positive = "Blue",
-	negative = "Red",
-
 	hpBar = "Magenta"
 }
 local syncName = {
@@ -229,8 +215,6 @@ local syncName = {
 	teslaOverload = "ThaddiusTeslaOverload" .. module.revision,
 
 	enrage = "ThaddiusEnrage" .. module.revision,
-
-	checkAuras = "ThaddiusCheckAuras" .. module.revision,
 
 	feuganTankThreat = "feuganTankThreat" .. module.revision,
 	stalaggTankThreat = "stalaggTankThreat" .. module.revision,
@@ -266,12 +250,12 @@ function module:OnEnable()
 	self:ThrottleSync(10, syncName.enrage)
 	self:ThrottleSync(5, syncName.polarityShiftCast)
 	self:ThrottleSync(5, syncName.polarity)
-	self:ThrottleSync(2, syncName.checkAuras)
 
 	self:ThrottleSync(0.5, syncName.feuganTankThreat, true) -- the threat value changes all the time
 	self:ThrottleSync(0.5, syncName.stalaggTankThreat, true)
 
 	self.checkAuras = true
+	self.shiftSettled = 0
 
 	self:UpdateTankStatusFrame()
 end
@@ -543,12 +527,16 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.enrage and self.db.profile.enrage then
 		self:Enrage()
 
-	elseif sync == syncName.polarity and self.db.profile.polarity then
-		self:PolarityShift()
-	elseif sync == syncName.polarityShiftCast and self.db.profile.polarity then
-		self:PolarityShiftCast()
-	elseif sync == syncName.checkAuras then
-		self:CheckAuras()
+	elseif sync == syncName.polarity then
+		self:ExpectCharge(0)
+		if self.db.profile.polarity then
+			self:PolarityShift()
+		end
+	elseif sync == syncName.polarityShiftCast then
+		self:ExpectCharge(timer.polarityShiftCast)
+		if self.db.profile.polarity then
+			self:PolarityShiftCast()
+		end
 	end
 end
 
@@ -617,8 +605,6 @@ function module:Enrage()
 end
 
 function module:PolarityShiftCast()
-	self.checkAuras = true
-
 	self:RemoveBar(L["bar_polarityShiftCd"])
 	self:Message(L["msg_polarityShift"], "Important", false, nil, false)
 	self:Bar(L["bar_polarityShiftCast"], timer.polarityShiftCast, icon.polarityShift, true, color.polarityShiftCast)
@@ -626,47 +612,62 @@ end
 
 function module:PolarityShift()
 	self:Bar(L["bar_polarityShiftCd"], timer.polarityShiftCd, icon.polarityShift, true, color.polarityShiftCd)
-	self:DelayedSync(1, syncName.checkAuras) -- PLAYER_AURAS_CHANGED doesn't seem to always fire, use this as a backup
+end
+
+-- The polarity shifts in `delay` seconds. The old charge lasts 60 s: the player still has it
+-- during the cast, and for a moment after the yell. So another charge than the last one told
+-- is always new, and told at once; the same one is told as kept only once the shift has settled.
+function module:ExpectCharge(delay)
+	self.checkAuras = true
+	self.shiftSettled = math.max(self.shiftSettled or 0, GetTime() + delay + timer.polaritySettle)
+	-- (also if PLAYER_AURAS_CHANGED doesn't fire, which happens)
+	self:ScheduleEvent("ThaddiusCheckCharge", self.CheckAuras, self.shiftSettled - GetTime(), self)
 end
 
 function module:PLAYER_AURAS_CHANGED(msg)
-	self:Sync(syncName.checkAuras)
+	self:CheckAuras()
 end
 
 function module:UNIT_AURA(unit)
 	if not unit or unit == "player" then
-		self:Sync(syncName.checkAuras)
+		self:CheckAuras()
 	end
 end
 
-function module:CheckAuras(msg)
-	if self.checkAuras == false then
+function module:CheckAuras()
+	if not self.db.profile.selfcharge then
 		return
 	end
 
-	local chargetype = nil
-	local iIterator = 1
-	while UnitDebuff("Player", iIterator) do
-		local texture, applications = UnitDebuff("Player", iIterator)
-		if texture == L["positivetype"] or texture == L["negativetype"] then
-			if applications > 1 then
-				return
-			end
-			chargetype = texture
+	local same, other = nil, nil -- the last charge told, another one
+	local i = 1
+	local texture = UnitDebuff("player", i)
+	while texture do
+		if texture == self.previousCharge then
+			same = texture
+		elseif texture == L["positivetype"] or texture == L["negativetype"] then
+			other = texture
 		end
-		iIterator = iIterator + 1
+		i = i + 1
+		texture = UnitDebuff("player", i)
 	end
-	if not chargetype then
+
+	if self.checkAuras then
+		if not other and (not same or GetTime() < self.shiftSettled) then
+			return
+		end
+	elseif not other or same or (self.previousCharge or "") == "" then
+		-- nothing new: an old charge still fading, or one left from before the pull
 		return
 	end
-	if self.db.profile.selfcharge then
-		self:NewPolarity(chargetype)
-		self.checkAuras = false
-	end
+	self:NewPolarity(other or same)
+	self.checkAuras = false
 end
 
 function module:NewPolarity(chargeType)
 	if self.db.profile.selfcharge then
+		-- (a charge that was kept is told once the shift has settled)
+		local tick = self.previousCharge == chargeType and timer.polarityTick - timer.polaritySettle or timer.polarityTick
 		if self.previousCharge and self.previousCharge ~= chargeType then
 			if chargeType == L["positivetype"] then
 				self:WarningSign(icon.positive, 3, false, L["posicontext"])
@@ -696,9 +697,9 @@ function module:NewPolarity(chargeType)
 		end
 
 		if chargeType == L["positivetype"] then
-			self:Bar(L["polaritytickbar"], timer.polarityTick, icon.positive, true, "blue")
+			self:Bar(L["polaritytickbar"], tick, icon.positive, true, "blue")
 		elseif chargeType == L["negativetype"] then
-			self:Bar(L["polaritytickbar"], timer.polarityTick, icon.negative, true, "red")
+			self:Bar(L["polaritytickbar"], tick, icon.negative, true, "red")
 		end
 	end
 	self.previousCharge = chargeType

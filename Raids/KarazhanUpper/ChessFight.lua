@@ -66,7 +66,6 @@ L:RegisterTranslations("enUS", function()
 		voidzone_cmd = "voidzone",
 		voidzone_name = "Void Zone Alert",
 		voidzone_desc = "Warns when King casts Blunder (Void Zone)",
-		trigger_voidzone = "King casts Blunder.",
 		msg_voidzone = "Void Zone MOVE!",
 
 		shieldbashbar_cmd = "shieldbashbar",
@@ -79,11 +78,8 @@ L:RegisterTranslations("enUS", function()
 		trigger_subservienceFade = "Dark Subservience fades from (.+)%.",
 		trigger_subservienceFailed = "Dark Subservience fails. Grounding Totem",
 
-		trigger_kingscurseYou = "You are afflicted by King's Curse",
-		trigger_kingscurseOther = "(.+) is afflicted by King's Curse",
 		trigger_kingscurseFade = "King's Curse fades from (.+)%.",
 
-		trigger_charmingPresenceYou = "You are afflicted by Charming Presence",
 		trigger_charmingPresenceOther = "(.+) is afflicted by Charming Presence",
 		trigger_charmingPresenceFade = "Charming Presence fades from (.+)%.",
 
@@ -142,7 +138,6 @@ local syncName = {
 local spellIds = {
 	subservience = 41647, -- Dark Subservience
 	charmingpresence = 41644,
-	kingscurse = 41635,
 	blunder = 52667, -- Void Zone
 	shieldbash = 51219, -- Shield Bash
 }

@@ -5,6 +5,7 @@ module.revision = 30067
 module.enabletrigger = {"Deathknight Cavalier", "Death Lord"}
 module.toggleoptions = {"deathcoil"}
 module.trashMod = true
+module.multipleMobs = true -- several at a time, of both names: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
 	bosskill = nil,
 }
@@ -21,8 +22,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_deathCoilOther = "(.+) is afflicted by Death Coil.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_deathCoilFade = "Death Coil fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_PARTY_OTHER // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_deathCoil = " Death Coil",
-	
-	["You have slain %s!"] = true,
 } end )
 
 module.defaultDB = {
@@ -45,8 +44,6 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_deathCoilFade = "死亡缠绕效果从(.+)身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_PARTY_OTHER // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_deathCoil = " 死亡缠绕",
 
-    ["You have slain %s!"] = "你杀死了%s！",
-    you = "你",
 } end )
 local timer = {
 	deathCoil = 3,
@@ -85,45 +82,6 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
-end
-
-function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
-		or msg == string.format(L["You have slain %s!"], "Deathknight Cavalier")
-		or msg == string.format(L["You have slain %s!"], "Death Lord") then
-		local function IsBossInCombat()
-			local t = module.enabletrigger
-			if not t then return false end
-			if type(t) == "string" then t = {t} end
-
-			if UnitExists("target") and UnitAffectingCombat("target") then
-				local target = UnitName("target")
-				for _, mob in pairs(t) do
-					if target == mob then
-						return true
-					end
-				end
-			end
-
-			local num = GetNumRaidMembers()
-			for i = 1, num do
-				local raidUnit = string.format("raid%starget", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					local target = UnitName(raidUnit)
-					for _, mob in pairs(t) do
-						if target == mob then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end
-
-		if not IsBossInCombat() then
-			self:SendBossDeathSync()
-		end
-	end
 end
 
 function module:Event(msg)

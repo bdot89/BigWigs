@@ -20,6 +20,7 @@ local c = {
 	texture = "", -- contains the texturePath
 	endTime = 0, -- to hide it appropriately
 	force = false, -- will prevent it from being overwritten
+	owner = nil, -- the module that showed it, if it said so
 }
 
 
@@ -224,7 +225,7 @@ end
 --      Event Handlers      --
 ------------------------------
 
-function BigWigsWarningSign:BigWigs_ShowWarningSign(texturePath, duration, force, text)
+function BigWigsWarningSign:BigWigs_ShowWarningSign(texturePath, duration, force, text, owner)
 	if self.db.profile.disabled then
 		return
 	end
@@ -243,6 +244,7 @@ function BigWigsWarningSign:BigWigs_ShowWarningSign(texturePath, duration, force
 		c.texture = texturePath;
 		c.endTime = GetTime() + duration;
 		c.force = force;
+		c.owner = owner;
 
 		self.texture:SetTexture(texturePath)
 		if type(text) == "string" then
@@ -271,7 +273,11 @@ function BigWigsWarningSign:GetShown()
 	return c.texture
 end
 
-function BigWigsWarningSign:BigWigs_HideWarningSign(texturePath, forceHide)
+function BigWigsWarningSign:BigWigs_HideWarningSign(texturePath, forceHide, owner)
+	-- owner is the module asking: the icon shown by another module stays
+	if owner and c.owner and c.owner ~= owner then
+		return
+	end
 	-- will only work if texturePath is still the icon displayed, this might not be the case when an icon gets forced
 	-- forceHide is used upon BossDeath to hide no matter what is being displayed
 	if forceHide or c.texture == texturePath then

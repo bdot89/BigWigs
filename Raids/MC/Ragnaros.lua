@@ -205,9 +205,10 @@ local syncName = {
 -- Proximity frame: only mana users count (their power bar is mana when checked), so
 -- warriors, rogues and druids in bear or cat form are left out. 10 yards, the radius of
 -- the splashes Ragnaros puts on players (Elemental Fire 44058, Lava Shield of the Sons
--- of Flame); CheckInteractDistance's 9.9 yd bracket without UnitXP_SP3.
-module.proximityCheck = function(unit)
-	return UnitPowerType(unit) == 0 and BigWigs:IsUnitInRange(unit, 10)
+-- of Flame); CheckInteractDistance's 9.9 yd bracket without DucielPerf nor UnitXP_SP3.
+module.proximityYards = 10
+module.proximityFilter = function(unit)
+	return UnitPowerType(unit) == 0
 end
 module.proximitySilent = false
 
@@ -320,7 +321,7 @@ function module:OnEngage()
 	self:RemoveBar(L["bar_domoStart"])
 
 	if self.db.profile.proximity then
-		self:TriggerEvent("BigWigs_ShowProximity", module.translatedName)
+		self:Proximity()
 	end
 	
 	addDead = 0
@@ -352,7 +353,7 @@ function module:OnDisengage()
 	self:WatchSpellGo(false)
 	self:CancelScheduledEvent("CheckForEmerge")
 	self:ClearKnownTank()
-	self:TriggerEvent("BigWigs_HideProximity")
+	self:RemoveProximity()
 	-- a wipe while he is submerged must not leave the next pull "submerged"
 	phase = nil
 	awaitingPull = nil

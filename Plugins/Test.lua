@@ -16,10 +16,8 @@ L:RegisterTranslations("enUS", function()
 		["Test Bar 2"] = true,
 		["Test Bar 3"] = true,
 		["Test Bar 4"] = true,
-		["Testing"] = true,
 		["OMG Bear!"] = true,
 		["*RAWR*"] = true,
-		["Victory!"] = true,
 		["Options for testing."] = true,
 		["local"] = true,
 		["Local test"] = true,
@@ -39,10 +37,8 @@ L:RegisterTranslations("esES", function()
 		["Test Bar 2"] = "Barra de Prueba 2",
 		["Test Bar 3"] = "Barra de Prueba 3",
 		["Test Bar 4"] = "Barra de Prueba 4",
-		["Testing"] = "Probando",
 		["OMG Bear!"] = "¡Dios mío OSO!",
 		["*RAWR*"] = "*RAWR*",
-		["Victory!"] = "¡Victoria!",
 		["Options for testing."] = "Opciones para probar",
 		["local"] = "local",
 		["Local test"] = "Prueba local",
@@ -62,10 +58,8 @@ L:RegisterTranslations("deDE", function()
 		["Test Bar 2"] = "Test Balken 2",
 		["Test Bar 3"] = "Test Balken 3",
 		["Test Bar 4"] = "Test Balken 4",
-		["Testing"] = "Teste",
 		["OMG Bear!"] = "OMG Bär!",
 		["*RAWR*"] = "RAWR",
-		["Victory!"] = "Sieg!",
 		["Options for testing."] = "Optionen für den Test von BigWigs.",
 		["local"] = "Lokal",
 		["Local test"] = "Lokaler Test",
@@ -116,7 +110,6 @@ BigWigsTest.testRunning = false
 
 function BigWigsTest:OnEnable()
 	self:RegisterEvent("BigWigs_Test")
-	self:RegisterEvent("BigWigs_StopTest")
 	self:RegisterEvent("BigWigs_RecvSync")
 	self:TriggerEvent("BigWigs_ThrottleSync", "TestSync", 5)
 	self:RegisterEvent("BigWigs_SyncTest")

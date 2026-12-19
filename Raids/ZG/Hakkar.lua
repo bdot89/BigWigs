@@ -211,9 +211,6 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_aspectOfArlokkFade = "Aspect of Arlokk fades from (.+).", --guessing CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_aspectOfArlokkCd = "哈卡隐身冷却 - 娅尔罗",
     bar_aspectOfArlokkDur = "隐身 - 娅尔罗",
-    c_sonofhakkar = "哈卡之子",
-    you = "你",
-    clickme = " >点击我<",
 } end)
 local timer = {
 	causeInsanityFirstCd = 17,

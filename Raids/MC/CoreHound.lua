@@ -30,8 +30,6 @@ L:RegisterTranslations("enUS", function() return {
 
 	bar_despawn = "Despawn",
 	msg_despawn = "Corehounds despawned",
-
-	["You have slain %s!"] = true,
 } end )
 L:RegisterTranslations("zhCN", function() return {
 	-- Wind汉化修复Turtle-WOW中文数据
@@ -46,8 +44,6 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_smolder = "熔火恶犬.*开始.*smolder",
     bar_respawn = "重生",
     msg_respawn = "在10秒内杀死所有熔火恶犬",
-
-    ["You have slain %s!"] = "你击杀了 %s！",
 } end )
 
 local timer = {

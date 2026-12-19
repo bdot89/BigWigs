@@ -71,9 +71,7 @@ L:RegisterTranslations("enUS", function()
  }
 end)
 
-module.proximityCheck = function(unit)
- return BigWigs:CheckInteractDistance(unit, 2)
-end
+module.proximityYards = 11.11
 module.proximitySilent = true
 
 module:RegisterYellEngage(L.trigger_engage)
@@ -267,7 +265,7 @@ function module:MarkOfTheLordFade(player)
 end
 
 function module:SetCurseMark(player)
- local markToUse = self:GetAvailableRaidMark()
+ local markToUse = self:GetAvailableRaidMark(nil, nil, player)
  if markToUse then
   self:SetRaidTargetForPlayer(player, markToUse)
  end

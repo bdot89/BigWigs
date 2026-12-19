@@ -10,7 +10,7 @@ Dependencies: AceLibrary, AceLocale-2.2
 ]]
 
 local MAJOR_VERSION = "Babble-Zone-2.2"
-local MINOR_VERSION = 30141
+local MINOR_VERSION = 30142
 
 if not AceLibrary then error(MAJOR_VERSION .. " requires AceLibrary") end
 
@@ -21,6 +21,9 @@ MINOR_VERSION = MINOR_VERSION * 100000 + x
 
 if not AceLibrary:IsNewVersion(MAJOR_VERSION, MINOR_VERSION) then return end
 
+-- Another addon's copy may have failed while it loaded its translations: it then left an
+-- unregistered instance, which would refuse ours ("same locale more than once").
+AceLibrary("AceLocale-2.2").registry[MAJOR_VERSION] = nil
 local BabbleZone = AceLibrary("AceLocale-2.2"):new(MAJOR_VERSION)
 
 -- uncomment below for debug information
@@ -202,6 +205,12 @@ end)
 
 BabbleZone:RegisterTranslations("esES", function()
 	return {
+		["The Black Morass"] = "El Morass Negro",
+		["Emerald Sanctum"] = "Santuario Esmeralda",
+		["Karazhan Crypt"] = "Cripta de Karazhan",
+		["Lower Karazhan Halls"] = "Salas Inferiores de Karazhan",
+		["Tower of Karazhan"] = "Torre de Karazhan",
+		["Timbermaw Hold"] = "Bastión Fauces de Madera",
 		["Ahn'Qiraj"] = "Ahn'Qiraj",
 		["Alterac Mountains"] = "Montañas de Alterac",
 		["Alterac Valley"] = "Valle de Alterac",
@@ -217,7 +226,7 @@ BabbleZone:RegisterTranslations("esES", function()
 		["Blackrock Mountain"] = "Montaña Roca Negra",
 		["Blackrock Spire"] = "Cumbre de Roca Negra",
 		["Blackwing Lair"] = "Guarida Alanegra",
-		["Blasted Lands"] = "Las Tierras Devastadas",
+		["Blasted Lands"] = "Tierras Devastadas",
 		["Booty Bay"] = "Bahía del Botín",
 		["Burning Steppes"] = "Las Estepas Ardientes",
 		["Darkshore"] = "Costa Oscura",
@@ -351,12 +360,18 @@ end)
 
 BabbleZone:RegisterTranslations("ruRU", function()
 	return {
+		["The Black Morass"] = "Черные Топи",
+		["Emerald Sanctum"] = "Изумрудное Святилище",
+		["Karazhan Crypt"] = "Склеп Каражана",
+		["Lower Karazhan Halls"] = "Нижний Ярус Каражана",
+		["Tower of Karazhan"] = "Каражан",
+		["Timbermaw Hold"] = "Крепость Древобрюхов",
 		["Ahn'Qiraj"] = "Ан'Кираж",
 		["Alterac Mountains"] = "Альтеракские горы",
-		["Alterac Valley"] = "Альтеракская долина",
+		["Alterac Valley"] = "Альтеракская Долина",
 		["Arathi Basin"] = "Низина Арати",
 		["Arathi Highlands"] = "Нагорье Арати",
-		["Ashenvale"] = "Ясеневый лес",
+		["Ashenvale"] = "Ясеневый Лес",
 		["Auberdine"] = "Аубердин",
 		["Azshara"] = "Азшара",
 		["Badlands"] = "Бесплодные земли",
@@ -364,9 +379,9 @@ BabbleZone:RegisterTranslations("ruRU", function()
 		["Blackfathom Deeps"] = "Непроглядная Пучина",
 		["Blackrock Depths"] = "Глубины Черной горы",
 		["Blackrock Mountain"] = "Черная гора",
-		["Blackrock Spire"] = "Пик Черной горы",
+		["Blackrock Spire"] = "Пик Черной Горы",
 		["Blackwing Lair"] = "Логово Крыла Тьмы",
-		["Blasted Lands"] = "Выжженные земли",
+		["Blasted Lands"] = "Выжженные Земли",
 		["Booty Bay"] = "Пиратская Бухта",
 		["Burning Steppes"] = "Пылающие степи",
 		["Darkshore"] = "Темные берега",
@@ -381,10 +396,10 @@ BabbleZone:RegisterTranslations("ruRU", function()
 		["Dire Maul (North)"] = "Забытый город (Север)",
 		["Dun Morogh"] = "Дун Морог",
 		["Durotar"] = "Дуротар",
-		["Duskwood"] = "Сумеречный лес",
-		["Dustwallow Marsh"] = "Пылевые топи",
+		["Duskwood"] = "Сумеречный Лес",
+		["Dustwallow Marsh"] = "Пылевые Топи",
 		["Eastern Kingdoms"] = "Восточные королевства",
-		["Eastern Plaguelands"] = "Восточные Чумные земли",
+		["Eastern Plaguelands"] = "Восточные Чумные Земли",
 		["Elwynn Forest"] = "Элвиннский лес",
 		["Everlook"] = "Круговзор",
 		["Felwood"] = "Оскверненный лес",
@@ -397,7 +412,7 @@ BabbleZone:RegisterTranslations("ruRU", function()
 		["Grom'gol Base Camp"] = "Лагерь Гром'гол",
 		["Hall of Legends"] = "Зал Легенд",
 		["Hillsbrad Foothills"] = "Предгорья Хилсбрада",
-		["The Hinterlands"] = "Внутренние земли",
+		["The Hinterlands"] = "Внутренние Земли",
 		["Hyjal"] = "Хиджал",
 		["Ironforge"] = "Стальгорн",
 		["Kalimdor"] = "Калимдор",
@@ -502,12 +517,18 @@ end)
 local expansion = loadstring("return function(...) return ... end") and true or false
 BabbleZone:RegisterTranslations("deDE", function()
 	return {
+		["The Black Morass"] = "Der schwarze Morast",
+		["Emerald Sanctum"] = "Smaragdsanktum",
+		["Karazhan Crypt"] = "Karazhan Krypta",
+		["Lower Karazhan Halls"] = "Untere Hallen von Karazhan",
+		["Tower of Karazhan"] = "Turm von Karazhan",
+		["Timbermaw Hold"] = "Holzschlundfeste",
 		["Ahn'Qiraj"] = "Ahn'Qiraj",
 		["Alterac Mountains"] = "Alteracgebirge",
 		["Alterac Valley"] = "Alteractal",
 		["Arathi Basin"] = "Arathibecken",
 		["Arathi Highlands"] = "Arathihochland",
-		["Ashenvale"] = "Ashenvale",
+		["Ashenvale"] = "Eschental",
 		["Auberdine"] = "Auberdine",
 		["Azshara"] = "Azshara",
 		["Badlands"] = "\195\150dland",
@@ -650,12 +671,18 @@ end)
 
 BabbleZone:RegisterTranslations("frFR", function()
 	return {
-		["Ahn'Qiraj"] = "Ahn'Qiraj",
+		["The Black Morass"] = "Le Noir Marécage",
+		["Emerald Sanctum"] = "Sanctum d'émeraude",
+		["Karazhan Crypt"] = "Crypte de Karazhan",
+		["Lower Karazhan Halls"] = "Salles inférieures de Karazhan",
+		["Tower of Karazhan"] = "Tour de Karazhan",
+		["Timbermaw Hold"] = "Repaire des Grumegueules",
+		["Ahn'Qiraj"] = "Ahn’Qiraj",
 		["Alterac Mountains"] = "Montagnes d'Alterac",
 		["Alterac Valley"] = "Vall\195\169e d'Alterac",
 		["Arathi Basin"] = "Bassin d'Arathi",
 		["Arathi Highlands"] = "Hautes-terres d'Arathi",
-		["Ashenvale"] = "Ashenvale",
+		["Ashenvale"] = "Orneval",
 		["Auberdine"] = "Auberdine",
 		["Azshara"] = "Azshara",
 		["Badlands"] = "Terres ingrates (Badlands)",
@@ -745,7 +772,7 @@ BabbleZone:RegisterTranslations("frFR", function()
 		["Wetlands"] = "Les Paluns (Wetlands)",
 		["Winterspring"] = "Berceau-de-l'Hiver (Winterspring)",
 		["Zul'Farrak"] = "Zul'Farrak",
-		["Zul'Gurub"] = "Zul'Gurub",
+		["Zul'Gurub"] = "Zul’Gurub",
 
 		-- Burning Crusade
 		
@@ -798,6 +825,12 @@ end)
 
 BabbleZone:RegisterTranslations("zhCN", function()
 	return {
+		["The Black Morass"] = "黑色沼泽",
+		["Emerald Sanctum"] = "翡翠圣殿",
+		["Karazhan Crypt"] = "卡拉赞墓穴",
+		["Lower Karazhan Halls"] = "卡拉赞下层大厅",
+		["Tower of Karazhan"] = "卡拉赞之塔",
+		["Timbermaw Hold"] = "木喉要塞",
 		["Ahn'Qiraj"] = "安其拉",
 		["Alterac Mountains"] = "奥特兰克山脉",
 		["Alterac Valley"] = "奥特兰克山谷",
@@ -950,6 +983,12 @@ end)
 
 BabbleZone:RegisterTranslations("zhTW", function()
 	return {
+		["The Black Morass"] = "The Black Morass", -- not translated
+		["Emerald Sanctum"] = "Emerald Sanctum", -- not translated
+		["Karazhan Crypt"] = "Karazhan Crypt", -- not translated
+		["Lower Karazhan Halls"] = "Lower Karazhan Halls", -- not translated
+		["Tower of Karazhan"] = "Tower of Karazhan", -- not translated
+		["Timbermaw Hold"] = "Timbermaw Hold", -- not translated
 		["Ahn'Qiraj"] = "安其拉",
 		["Alterac Mountains"] = "奧特蘭克山脈",
 		["Alterac Valley"] = "奧特蘭克山谷",
@@ -1102,6 +1141,12 @@ end)
 
 BabbleZone:RegisterTranslations("koKR", function()
 	return {
+		["The Black Morass"] = "검은늪",
+		["Emerald Sanctum"] = "에메랄드 성소",
+		["Karazhan Crypt"] = "카라잔 납골당",
+		["Lower Karazhan Halls"] = "카라잔 하층 전당",
+		["Tower of Karazhan"] = "카라잔 탑",
+		["Timbermaw Hold"] = "나무구렁 요새",
 		["Ahn'Qiraj"] = "안퀴라즈",
 		["Alterac Mountains"] = "알터랙 산맥",
 		["Alterac Valley"] = "알터랙 계곡",

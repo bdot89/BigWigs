@@ -41,7 +41,6 @@ L:RegisterTranslations("enUS", function() return {
 
 	-- Bars / Messages
 	bar_ignite_rock      = "Flamestrike",
-	bar_ignite_rock_soon = "Flamestrike soon",
 	bar_ls_earthstomp    = "Living Stone STOMP",
 	msg_dm_quake         = "Dirt Mound Quake!  MOVE AWAY!",
 	msg_dm_target_near   = "Get away from %s!",
@@ -55,12 +54,10 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_ls_fades     = "Crash Landing fades from Living Stone",
 	trigger_dm_quake     = "Dirt Mound's Quake .?.its (.+) for",
 	trigger_dm_spawn     = "Rupturan commands the earth to crush (.+)!",
-	trigger_dm_die       = "Dirt Mound dies",
 } end)
 
 local timer = {
 	earthstomp = 5,
-	igniteRockCD = {20,53},
 	igniteRock = 3,
 }
 

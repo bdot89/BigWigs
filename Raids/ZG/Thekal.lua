@@ -149,7 +149,6 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_forcePunch = "High Priest Thekal's Force Punch", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_forcePunch = "Force Punch CD",
-	bar_forcePunchCast = "Casting Force Punch!",
 	
 	trigger_charge = "High Priest Thekal's Charge", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_charge = "Charge CD",
@@ -299,7 +298,6 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_forcePunch = "古拉巴什食腐者的重击击中", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_forcePunch = "重击冷却",
-    bar_forcePunchCast = "施放重击！",
 	
 	trigger_charge = "受到了冲锋效果的影响。", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_charge = "冲锋冷却",
@@ -319,9 +317,6 @@ L:RegisterTranslations("zhCN", function() return {
     msg_addDead = "/2 猛虎增援已死",
 	
 	trigger_bossDead = "哈卡不再束缚我！终于平安了！", --CHAT_MSG_MONSTER_YELL
-	c_zuliantiger = "祖利安猛虎",
-	c_zulianguardian = "祖利安守护者",
-	you ="你",
 } end )
 local timer = {
 	heal = 4,

@@ -171,7 +171,6 @@ L:RegisterTranslations("enUS", function()
 		bar_frostBlastAfflic = "Frost Blast",
 		msg_frostBlast = "Frost Blast!",
 		--unused
-		trigger_frostBlastFade = "Frost Blast fades from (.+)", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 
 		trigger_detonateYou = "You are afflicted by Detonate Mana.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		trigger_detonateOther = "(.+) is afflicted by Detonate Mana.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
@@ -207,7 +206,6 @@ L:RegisterTranslations("enUS", function()
 		trigger_shackle = "Guardian of Icecrown is afflicted by Shackle Undead.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE
 		trigger_shackleFade = "Shackle Undead fades from Guardian of Icecrown.", --CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_shackle = "Shackles (max 3)",
-		msg_shackle = "%s/3",
 
 		trigger_bloodTap = "Guardian of Icecrown gains Blood Tap %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 		bar_bloodTapA = "Blood Tap +",
@@ -329,13 +327,11 @@ L:RegisterTranslations("zhCN", function() return {
     bar_frostBlastAfflic = "冰墓",
     msg_frostBlast = "冰墓！",
 		--unused
-	trigger_frostBlastFade = "冰霜冲击效果从(.+)身上消失。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 
 	trigger_detonateYou = "你受到了自爆法力效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_detonateOther = "(.+)受到了自爆法力效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 	trigger_detonateFade = "自爆法力效果从(.+)身上消失。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_detonateAfflic = " 法力爆炸",
-	bar_detonateCd = "法力爆炸 CD",
 	msg_detonate = "法力爆炸在 ",
 
 	trigger_frostbolt = "克尔苏加德开始施放冰霜箭。", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
@@ -366,13 +362,10 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_shackle = "寒冰皇冠卫士受到了束缚亡灵效果的影响。", --CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE
 	trigger_shackleFade = "束缚亡灵效果从寒冰皇冠卫士身上消失。", --CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_shackle = "束缚亡灵（最多3个）",
-	msg_shackle = "%s/3",
 
 	trigger_bloodTap = "寒冰皇冠卫士获得了鲜血分流的效果%（(.+)%）。", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	bar_bloodTapA = "血液分流 +",
 	bar_bloodTapB = "% 伤害",
-	clickme = " >点击我！<",
-	you = "你",
 
 } end )
 local timer = {
@@ -393,9 +386,7 @@ local timer = {
 	frostBlastCd = { 25, 55 }, --30,60, minus the 5sec afflic
 	frostBlastAfflic = 5,
 
-	firstDetonate = 20,
 	detonateAfflic = 5,
-	detonateCd = { 15, 20 }, --was{20,30} vMangos says {20,25} minus the 5sec afflic
 
 	--5-7sec CD, can't happen less than 5sec after fissure, 8sec after volley
 	frostbolt = 2,
@@ -474,14 +465,11 @@ local syncName = {
 	volley = "KelVolley" .. module.revision,
 
 	shackle = "KelShackle" .. module.revision,
-	shackleFade = "KelShackleFade" .. module.revision,
 
 	bloodTap = "KelBloodTap" .. module.revision,
 }
 
-module.proximityCheck = function(unit)
-	return BigWigs:CheckInteractDistance(unit, 2)
-end
+module.proximityYards = 11.11
 module.proximitySilent = true
 
 local speedRod = false
@@ -537,9 +525,9 @@ function module:OnEnable()
 
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE", "Event") --trigger_volley, trigger_frostBlastOther, trigger_detonateOther
 
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_frostBlastFade, trigger_detonateFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_frostBlastFade, trigger_detonateFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_frostBlastFade, trigger_detonateFade, trigger_shackleFade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_detonateFade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_detonateFade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_detonateFade, trigger_shackleFade
 
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "Event") --trigger_shackle
 
@@ -572,19 +560,10 @@ function module:OnEnable()
 	self:ThrottleSync(3, syncName.volley)
 
 	self:ThrottleSync(0, syncName.shackle)
-	self:ThrottleSync(0, syncName.shackleFade)
 
 	self:ThrottleSync(0, syncName.bloodTap)
 
-	-- Set combat range to max to make sure players don't miss any events.
-	SetCVar("CombatDeathLogRange", 200)
-	SetCVar("CombatLogRangeParty", 200)
-	SetCVar("CombatLogRangePartyPet", 200)
-	SetCVar("CombatLogRangeFriendlyPlayers", 200)
-	SetCVar("CombatLogRangeFriendlyPlayersPets", 200)
-	SetCVar("CombatLogRangeHostilePlayers", 200)
-	SetCVar("CombatLogRangeHostilePlayersPets", 200)
-	SetCVar("CombatLogRangeCreature", 200)
+	self:RegisterEvent("PLAYER_LOGOUT") -- the client saves its settings right after it
 
 	-- check if spellEffectLevel is set to 0 and warn
 	if GetCVar("spellEffectLevel") == "0" then
@@ -593,12 +572,54 @@ function module:OnEnable()
 	end
 end
 
+-- Combat log ranges at their maximum during the fight, so that players don't miss any event;
+-- the player's own ranges come back at its end.
+local LOG_RANGE = 200
+local logRanges = {
+	"CombatDeathLogRange",
+	"CombatLogRangeParty",
+	"CombatLogRangePartyPet",
+	"CombatLogRangeFriendlyPlayers",
+	"CombatLogRangeFriendlyPlayersPets",
+	"CombatLogRangeHostilePlayers",
+	"CombatLogRangeHostilePlayersPets",
+	"CombatLogRangeCreature",
+}
+local savedRanges = nil
+
+function module:RaiseLogRanges()
+	if savedRanges then
+		return
+	end
+	savedRanges = {}
+	for _, name in ipairs(logRanges) do
+		savedRanges[name] = GetCVar(name)
+		SetCVar(name, LOG_RANGE)
+	end
+end
+
+function module:RestoreLogRanges()
+	for name, value in pairs(savedRanges or {}) do
+		-- (a range the player changed during the fight stays)
+		if tonumber(GetCVar(name)) == LOG_RANGE then
+			SetCVar(name, value)
+		end
+	end
+	savedRanges = nil
+end
+
+function module:PLAYER_LOGOUT()
+	self:RestoreLogRanges()
+end
+
 function module:OnSetup()
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH") --p1adds
 	self:RegisterEvent("CHAT_MSG_COMBAT_FRIENDLY_DEATH") --trigger_friendlyDead
 end
 
 function module:OnEngage()
+	self:RaiseLogRanges()
+
 	p3warn = nil
 	mcYellTime = GetTime()
 	frostBlastYellTime = GetTime()
@@ -658,18 +679,18 @@ function module:OnDisengage()
 	-- the speed-rod yell comes before the pull: keep it for this pull only
 	speedRod = false
 
-	if self.db.profile.proximity then
-		self:RemoveProximity()
-	end
+	self:RestoreLogRanges()
 
-	if self.db.profile.frostblastframe then
-		BigWigsFrostBlast:FBClose()
-	end
+	-- (also if their option was turned off during the fight)
+	self:RemoveProximity()
+	BigWigsFrostBlast:FBClose(self)
 end
 
 function module:Victory()
-	-- reset farclip back to saved value
-	SetCVar("farclip", BigWigsFarclip.db.profile.defaultFarclip)
+	-- the raid is over: the Farclip plugin gives back the view distance it lowered
+	if BigWigs:IsModuleActive(BigWigsFarclip) and BigWigsFarclip.db.profile.naxx then
+		BigWigsFarclip:Restore()
+	end
 	-- fall through to the base prototype so the module actually disables
 	-- (Core.lua Victory fires bosskill msg, ends BossRecords, DisableModule)
 	BigWigs.modulePrototype.Victory(self)
@@ -966,7 +987,7 @@ function module:Phase2()
 
 	if self.db.profile.frostblastframe then
 		self:ScheduleEvent("bwShowFBFrame", function()
-			BigWigsFrostBlast:FBShow()
+			BigWigsFrostBlast:FBShow(self)
 		end, timer.phase2, self)
 	end
 end

@@ -7,10 +7,6 @@ module.enabletrigger = { "Stoneskin Gargoyle", "Plagued Gargoyle" }
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Stoneskin",
 
-	stoneskin_cmd = "stoneskin",
-	stoneskin_name = "Stoneskin Alert",
-	stoneskin_desc = "Warn for Stoneskin",
-
 	stoneskintrigger = "%s emits a strange noise.",
 	stoneskinwarn = "Casting Stoneskin!",
 } end )
@@ -18,19 +14,11 @@ L:RegisterTranslations("enUS", function() return {
 L:RegisterTranslations("esES", function() return {
 	--cmd = "Defender",
 
-	stoneskin_cmd = "stoneskin",
-	stoneskin_name = "Stoneskin Alert",
-	stoneskin_desc = "Warn for Stoneskin",
-
 	stoneskintrigger = "Stoneskin Gargoyle emits a strange noise.",
 	stoneskinwarn = "Casting Stoneskin!",
 } end )
 
 L:RegisterTranslations("deDE", function() return {
-	stoneskin_cmd = "stoneskin",
-	stoneskin_name = "Stoneskin Alert",
-	stoneskin_desc = "Warn for Stoneskin",
-
 	stoneskintrigger = "Stoneskin Gargoyle emits a strange noise.",
 	stoneskinwarn = "Casting Stoneskin!",
 } end )
@@ -44,10 +32,6 @@ L:RegisterTranslations("zhCN", function() return {
 	-- Wind汉化修复Turtle-WOW中文数据
 	-- Last update: 2024-06-22
     cmd = "Stoneskin",
-
-    stoneskin_cmd = "stoneskin",
-    stoneskin_name = "石肤术警报",
-    stoneskin_desc = "石肤术出现时进行警告",
 
     stoneskintrigger = "%s发出奇怪的声音。",
     stoneskinwarn = "正在施放石肤术！",

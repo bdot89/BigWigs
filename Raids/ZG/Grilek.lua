@@ -116,7 +116,6 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_sweepingStrikes2 = "Gri'lek is afflicted Sweeping Strikes.", --guessing CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE
     trigger_sweepingStrikesFade = "Sweeping Strikes fades from Gri'lek.", --guessing CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_sweepingStrikes = "横扫攻击！",
-    you = "you",
 } end )
 local timer = {
 	firstAvatar = 25,
@@ -221,8 +220,10 @@ end
 
 function module:GrilekTarget()
 	if (IsRaidLeader() or IsRaidOfficer()) and UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil then
-		if UnitName("Target") == "Gri'lek" and UnitName("TargetTarget") ~= nil then
-			SetRaidTargetIcon("TargetTarget",8)
+		-- runs every 0.5 s: only mark when Skull isn't already there (SetRaidTargetIcon would
+		-- take it off again)
+		if UnitName("Target") == "Gri'lek" and GetRaidTargetIndex("TargetTarget") ~= 8 then
+			SetRaidTarget("TargetTarget",8)
 		end
 	end
 end

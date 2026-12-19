@@ -117,7 +117,6 @@ end)
 -- timer and icon variables
 local timer = {
 	defiler_defiling = 12,
-	ursa_command = 3,
 	ursa_roar = 3,
 	corruption_euyonaliaCast = 2,
 }
@@ -139,14 +138,6 @@ local syncName = {
 	shaman_blessing = "THShamanBlessing" .. module.revision,
 	corruption_euyonaliaCast = "THCorruptionEuyonaliaCast" .. module.revision,
 	ursa_roar = "THUrsaRoar" .. module.revision,
-}
-
-local guid = {
-	boss = "0xF13000FE7C279933",
-}
-
-local spellId = {
-	one = 30196,
 }
 
 function module:OnEnable()
@@ -315,10 +306,10 @@ function module:WitheredDefiling(player)
 		self:Message(string.format(L["msg_defiler_defilingOther"],player), "Urgent")
 	end
 	if self.db.profile.defiler_defilingmark then
-		local markToUse = self:GetAvailableRaidMark()
+		local markToUse = self:GetAvailableRaidMark(nil, nil, player)
 		if markToUse then
 			self:SetRaidTargetForPlayer(player, markToUse)
-			self:ScheduleEvent("RemoveDefilingMark"..player, self.RestoreInitialRaidTargetForPlayer, timer.defiler_defiling, self, player)
+			self:ScheduleEvent("RemoveDefilingMark"..player, self.RestorePreviousRaidTargetForPlayer, timer.defiler_defiling, self, player)
 		end
 	end
 end

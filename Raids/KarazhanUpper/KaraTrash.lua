@@ -86,18 +86,15 @@ L:RegisterTranslations("enUS", function()
 		bar_draconic_thrash    = "Wing Buffet soon",
 
 		msg_mana_buildup_remove = "Mana Buildup dispelled.",
-		msg_mana_buildup = "You are a bomb, get dispelled or get out of the raid!",
 		warn_mana_buildup = "Mana Buildup (bomb) on %s!",
 		bar_mana_buildup = "Mana Buildup (bomb)",
 
-		msg_unstable_mana = "You are a bomb, get out of the raid!",
 		warn_unstable_mana = "Unstable Mana (bomb) on %s!",
 		bar_unstable_mana = "Unstable Mana (bomb)",
 
 		warn_overflowing_arcana = "Flee from Arcane Anomaly!",
 		bar_overflowing_arcana = "Overflowing Arcana dot stacks",
 
-		warn_self_destruct = "Flee from Crumbling Protector!",
 		bar_self_destruct = "Self Destruction Protocol",
 	}
 end)
@@ -143,7 +140,6 @@ local syncName = {
 	drake_engage = "DrakeEngage" .. module.revision,
 }
 
-local debuffedPlayers = {}
 local maguses = {}
 local tracked_guids = {}
 

@@ -347,7 +347,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:McCast()
 	elseif sync == syncName.mc and rest and self.db.profile.mc then
 		self:Mc(rest)
-	elseif sync == syncName.mcFade and rest and self.db.profile.mc then
+	elseif sync == syncName.mcFade and rest then -- also with the option turned off meanwhile
 		self:McFade(rest)
 	
 	elseif sync == syncName.shock and self.db.profile.shock then
@@ -399,14 +399,11 @@ end
 function module:Mc(rest)
 	self:RemoveBar(L["bar_mcCast"])
 	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 4)
-			end
-		end
+	if self:SetRaidTargetForPlayer(rest, 4) then
+		-- in case the fade is missed
+		self:ScheduleEvent("LucifronMcMark" .. rest, self.McMarkFade, timer.mc + 1, self, rest)
 	end
-		
+
 	self:Bar(rest..L["bar_mc"].. ">Click Me<", timer.mc, icon.mc, true, color.mc)
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_mc"].. ">Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)
 	
@@ -417,18 +414,16 @@ function module:Mc(rest)
 	end
 end
 
-
-
 function module:McFade(rest)
 	self:RemoveBar(rest..L["bar_mc"].. ">Click Me<")
-	
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTargetIcon("raid"..i, 0)
-			end
-		end
-	end
+	self:McMarkFade(rest)
+end
+
+-- the player's own mark comes back. Also called for every death in the raid: nothing
+-- happens for a player this module did not mark.
+function module:McMarkFade(player)
+	self:CancelScheduledEvent("LucifronMcMark" .. player)
+	self:RestorePreviousRaidTargetForPlayer(player)
 end
 
 function module:ShadowShock()

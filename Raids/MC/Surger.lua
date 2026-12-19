@@ -27,12 +27,8 @@ L:RegisterTranslations("enUS", function() return {
 	msg_surgeYou = "S T A C K on the Surger",
 } end )
 
-local timer = {
-}
 local icon = {
 	surge = "ability_warrior_charge",
-}
-local color = {
 }
 local syncName = {
 	surge = "LavaSurgerSurge"..module.revision,

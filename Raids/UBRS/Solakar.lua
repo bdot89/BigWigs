@@ -82,7 +82,6 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_bossSpawn = "I am here! Now, puny little worms, you will pay for your intrusion!",--CHAT_MSG_MONSTER_YELL
     msg_bossSpawn = "索拉卡·火冠出现了！",
-    z_nightmareillusion = "孵化间",
 } end )
 local timer = {
 	timeToWave2 = 40,--need more data

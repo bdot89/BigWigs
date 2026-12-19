@@ -21,15 +21,12 @@ L:RegisterTranslations("enUS", function()
 		["Enable message display."] = true,
 		["anchor"] = true,
 		["reset"] = true,
-		["rw"] = true,
 		["color"] = true,
 		["scale"] = true,
 
 		["Options for the message frame."] = true,
 		["Anchor"] = true,
 		["Show the message anchor frame."] = true,
-		["Use RaidWarning"] = true,
-		["Toggle sending messages to the RaidWarnings frame."] = true,
 		["Use colors"] = true,
 		["Toggles white only messages ignoring coloring."] = true,
 		["Message frame scale"] = true,
@@ -37,20 +34,12 @@ L:RegisterTranslations("enUS", function()
 		["Reset position"] = true,
 		["Reset the anchor position, moving it to the default location"] = true,
 
-		["Message frame"] = true,
-		["Show anchor"] = true,
-		["Send messages to RaidWarning frame"] = true,
 		["Set the message frame scale."] = true,
-		["Colorize messages"] = true,
-		["Scale"] = true,
 
 		["|cffff0000Co|cffff00fflo|cff00ff00r|r"] = true,
 		["White"] = true,
 		["BigWigs frame"] = true,
 		["RaidWarning frame"] = true,
-		["Scale is set to %s"] = true,
-		["Messages are now sent to the %2$s"] = true,
-		["Messages are currently sent to the %2$s"] = true,
 
 		["display"] = true,
 		["Display"] = true,
@@ -76,37 +65,26 @@ L:RegisterTranslations("esES", function()
 		["Enable"] = "Activar",
 		["Enable message display."] = "Activar la pantalla de mensajes.",
 		["anchor"] = "ancla",
-		["reset"] = true,
-		["rw"] = "rw",
+		["reset"] = "reset", -- not translated
 		["color"] = "color",
 		["scale"] = "escala",
 
 		["Options for the message frame."] = "Opciones para el marco del mensajes",
 		["Anchor"] = "Ancla",
 		["Show the message anchor frame."] = "Muestra la ancla del marco del mensaje",
-		["Use RaidWarning"] = "Usar Advertencia de la Banda",
-		["Toggle sending messages to the RaidWarnings frame."] = "Alterna de enviar mensajes al marco Advertencia de la Banda",
 		["Use colors"] = "Usar colores",
 		["Toggles white only messages ignoring coloring."] = "Alterna solamente los mensajes blancos y ignora los coloreados.",
 		["Message frame scale"] = "Escala del marco del mensaje",
 
-		["Message frame"] = "Marco del mensaje",
-		["Show anchor"] = "Mostrar Ancla",
-		["Send messages to RaidWarning frame"] = "Envia mensajes al marco de Advertencia de la Banda",
 		["Set the message frame scale."] = "Define la escala del marco del mensaje",
-		["Colorize messages"] = "Colorea los mensajes",
-		["Scale"] = "Escala",
 
-		["Reset position"] = true,
-		["Reset the anchor position, moving it to the default location"] = true,
+		["Reset position"] = "Restablecer posición",
+		["Reset the anchor position, moving it to the default location"] = "Reset the anchor position, moving it to the default location", -- not translated
 
 		["|cffff0000Co|cffff00fflo|cff00ff00r|r"] = "|cffff0000Co|cffff00fflo|cff00ff00r|r",
 		["White"] = "Blanco",
 		["BigWigs frame"] = "Marco de BigWigs",
 		["RaidWarning frame"] = "Marco de Advertencia de la Banda",
-		["Scale is set to %s"] = "Escala se define a %s",
-		["Messages are now sent to the %2$s"] = "Mensajes están enviados al %2$s",
-		["Messages are currently sent to the %2$s"] = "Mensajes actuales están enviados al %2$s",
 
 		["display"] = "display",
 		["Display"] = "Muestra",
@@ -132,37 +110,26 @@ L:RegisterTranslations("deDE", function()
 		["Enable"] = "Aktivieren",
 		["Enable message display."] = "Nachrichtenanzeige aktivieren.",
 		["anchor"] = "verankerung",
-		["reset"] = true,
-		["rw"] = "rw",
+		["reset"] = "reset", -- not translated
 		["color"] = "farbe",
 		["scale"] = "skalierung",
 
 		["Options for the message frame."] = "Optionen f\195\188r das Nachrichtenfenster.",
 		["Anchor"] = "Verankerung",
 		["Show the message anchor frame."] = "Verankerung des Nachrichtenfensters anzeigen.",
-		["Use RaidWarning"] = "RaidWarning benutzen",
-		["Toggle sending messages to the RaidWarnings frame."] = "Nachrichten \195\188ber RaidWarning senden.",
 		["Use colors"] = "Farben benutzen",
 		["Toggles white only messages ignoring coloring."] = "Nachrichten farbig/wei\195\159 anzeigen.",
 		["Message frame scale"] = "Nachrichtenfenster Skalierung",
 
-		["Reset position"] = true,
-		["Reset the anchor position, moving it to the default location"] = true,
+		["Reset position"] = "Position zurücksetzen",
+		["Reset the anchor position, moving it to the default location"] = "Reset the anchor position, moving it to the default location", -- not translated
 
-		["Message frame"] = "Nachrichtenfenster",
-		["Show anchor"] = "Verankerung anzeigen",
-		["Send messages to RaidWarning frame"] = "Nachrichten \195\188ber RaidWarning senden.",
 		["Set the message frame scale."] = "Skalierung des Nachrichtenfensters w\195\164hlen.",
-		["Colorize messages"] = "Farbige Nachrichten",
-		["Scale"] = "Skalierung",
 
 		["|cffff0000Co|cffff00fflo|cff00ff00r|r"] = "|cffff0000Fa|cffff00ffr|cff00ff00be|r",
 		["White"] = "Wei\195\159",
 		["BigWigs frame"] = "BigWigs",
 		["RaidWarning frame"] = "RaidWarning",
-		["Scale is set to %s"] = "Skalierung jetzt: %s",
-		["Messages are now sent to the %2$s"] = "Nachrichten werden nun gesendet an: %2$s",
-		["Messages are currently sent to the %2$s"] = "Nachrichten werden zur Zeit gesendet an: %2$s",
 
 		["display"] = "anzeige",
 		["Display"] = "Anzeige",
@@ -189,15 +156,12 @@ L:RegisterTranslations("zhCN", function()
 		["Enable message display."] = "启用信息提示。",
 		["anchor"] = "框体锚点",
 		["reset"] = "重置",
-		["rw"] = "团队警报",
 		["color"] = "颜色",
 		["scale"] = "大小",
 
 		["Options for the message frame."] = "消息显示模式及相关设置。",
 		["Anchor"] = "信息框锚点",
 		["Show the message anchor frame."] = "显示信息框锚点。",
-		["Use RaidWarning"] = "使用团队通告",
-		["Toggle sending messages to the RaidWarnings frame."] = "切换是否发送到团队通告框。",
 		["Use colors"] = "使用彩色消息",
 		["Toggles white only messages ignoring coloring."] = "切换为仅显示白色消息。",
 		["Message frame scale"] = "信息框缩放",
@@ -205,20 +169,12 @@ L:RegisterTranslations("zhCN", function()
 		["Reset position"] = "重置位置",
 		["Reset the anchor position, moving it to the default location"] = "将锚点重置到默认位置。",
 
-		["Message frame"] = "信息框",
-		["Show anchor"] = "显示锚点",
-		["Send messages to RaidWarning frame"] = "发送到团队通告框",
 		["Set the message frame scale."] = "设置消息框缩放。",
-		["Colorize messages"] = "彩色消息",
-		["Scale"] = "缩放",
 
 		["|cffff0000Co|cffff00fflo|cff00ff00r|r"] = "|cffff0000颜|cffff00ff色|cff00ff00色|r",
 		["White"] = "白色",
 		["BigWigs frame"] = "BigWigs 窗口",
 		["RaidWarning frame"] = "团队通告框",
-		["Scale is set to %s"] = "缩放已设置为 %s",
-		["Messages are now sent to the %2$s"] = "消息现在发送到 %2$s",
-		["Messages are currently sent to the %2$s"] = "消息当前发送到 %2$s",
 
 		["display"] = "显示",
 		["Display"] = "显示",
@@ -374,8 +330,6 @@ end
 
 function BigWigsMessages:OnEnable()
 	self:RegisterEvent("BigWigs_Message")
-	self:RegisterEvent("BigWigs_ShowAnchors")
-	self:RegisterEvent("BigWigs_HideAnchors")
 end
 
 function BigWigsMessages:CreateMsgFrame()

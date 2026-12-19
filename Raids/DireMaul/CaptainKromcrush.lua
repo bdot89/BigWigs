@@ -78,7 +78,6 @@ L:RegisterTranslations("zhCN", function() return {
     addsUpMessage = "增援出现了！",
 } end)
 local timer = {
-	retaliation = 15,
 	fear = 11.4,
 }
 
@@ -88,9 +87,6 @@ local icon = {
 	sheep = "spell_nature_polymorph",
 	trap = "spell_frost_chainsofice",
 	tremor = "spell_nature_tremortotem",
-}
-
-local syncName = {
 }
 
 local _, playerClass = UnitClass("player")

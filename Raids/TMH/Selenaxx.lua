@@ -38,16 +38,6 @@ local icon = {
 	rainoffire = "Spell_Shadow_RainOfFire",
 }
 
-local syncName = {
-}
-
-local guid = {
-	selenaxx = "0xF13000F5DC279589",
-}
-
-local spellId = {
-}
-
 module:RegisterYellEngage(L["trigger_engage"])
 
 function module:OnEnable()

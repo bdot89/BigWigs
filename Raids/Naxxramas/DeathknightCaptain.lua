@@ -5,6 +5,7 @@ module.revision = 30071
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"whirlwind"}
 module.trashMod = true
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
 	bosskill = false,
 }
@@ -23,8 +24,6 @@ L:RegisterTranslations("enUS", function() return {
 	bar_whirlwind2 = "Whirlwind 2",
 	bar_whirlwindCd1 = "Whirlwind CD 1",
 	bar_whirlwindCd2 = "Whirlwind CD 2",
-
-	["You have slain %s!"] = true,
 } end )
 
 
@@ -44,8 +43,6 @@ L:RegisterTranslations("zhCN", function() return {
     bar_whirlwind2 = "旋风斩 2",
     bar_whirlwindCd1 = "旋风斩 CD 1",
     bar_whirlwindCd2 = "旋风斩 CD 2",
-
-    ["You have slain %s!"] = "你杀死了%s！",
 } end )
 local timer = {
 	whirlwindDur = 6,
@@ -85,44 +82,6 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
-end
-
-function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
-		or msg == string.format(L["You have slain %s!"], self.translatedName) then
-		local function IsBossInCombat()
-			local t = module.enabletrigger
-			if not t then return false end
-			if type(t) == "string" then t = {t} end
-
-			if UnitExists("Target") and UnitAffectingCombat("Target") then
-				local target = UnitName("Target")
-				for _, mob in pairs(t) do
-					if target == mob then
-						return true
-					end
-				end
-			end
-
-			local num = GetNumRaidMembers()
-			for i = 1, num do
-				local raidUnit = string.format("raid%starget", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					local target = UnitName(raidUnit)
-					for _, mob in pairs(t) do
-						if target == mob then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end
-
-		if not IsBossInCombat() then
-			self:SendBossDeathSync()
-		end
-	end
 end
 
 function module:Event(msg)

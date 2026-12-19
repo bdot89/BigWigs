@@ -3,6 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("The Prophet Skeram", "Ahn'Qiraj")
 module.revision = 30067
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"mc", "bosskill"}
+module.multipleMobs = true -- his images have his name: the death of one does not end the module (Core: CheckForBossDeath)
 
 L:RegisterTranslations("enUS", function()
 	return {
@@ -21,11 +22,7 @@ L:RegisterTranslations("enUS", function()
 	msg_mc = " is MC",
 	bar_mc = " MC",
 	
-	trigger_kill = "You only delay... the inevetable.",--CHAT_MSG_MONSTER_YELL
-
 	kill_trigger = "You only delay",
-	
-	["You have slain %s!"] = true,
 	}
 end)
 
@@ -46,13 +43,8 @@ L:RegisterTranslations("zhCN", function() return {
     msg_mc = " 被精神控制，快羊他！",
     bar_mc = " 精神控制",
     
-    trigger_kill = "You only delay... the inevetable.",--CHAT_MSG_MONSTER_YELL
-
     kill_trigger = "You only delay",
 
-    ["You have slain %s!"] = "你已经击败了%s！",
-    you = "你",
-    clickme = " >点击我！<",
 } end )
 local timer = {
 	mc = 20,
@@ -69,7 +61,7 @@ local syncName = {
 }
 
 function module:OnEnable()
-	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_kill
+	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--mcYou
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE", "Event")--mcOther
@@ -99,48 +91,6 @@ function module:OnDisengage()
 end
 
 function module:CheckForWipe()
-end
-
-function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
-		or msg == string.format(L["You have slain %s!"], self.translatedName) then
-		local function IsBossInCombat()
-			local t = module.enabletrigger
-			if not t then
-				return false
-			end
-			if type(t) == "string" then
-				t = { t }
-			end
-
-			if UnitExists("target") and UnitAffectingCombat("target") then
-				local target = UnitName("target")
-				for _, mob in pairs(t) do
-					if target == mob then
-						return true
-					end
-				end
-			end
-
-			local num = GetNumRaidMembers()
-			for i = 1, num do
-				local raidUnit = string.format("raid%starget", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					local target = UnitName(raidUnit)
-					for _, mob in pairs(t) do
-						if target == mob then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end
-
-		if not IsBossInCombat() then
-			self:SendBossDeathSync()
-		end
-	end
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg)

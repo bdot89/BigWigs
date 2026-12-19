@@ -47,11 +47,6 @@ L:RegisterTranslations("enUS", function() return {
 	doomtimerwarn = "Doom timerchange in %s seconds!",
 	doomtimerwarnnow = "Inevitable Doom now happens every 15sec!",
 
-	cursetimerbar = "Remove Curse Timer",
-	cursetimerwarn = "Curses removed, next in %s seconds!",
-
-	startwarn = "Loatheb engaged, 2 min to Inevitable Doom!",
-	
 	trigger_corruptedMind = "You are afflicted by Corrupted Mind.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	bar_corruptedMind = "Your Corrupted Mind",
 	trigger_corruptedMindFade = "Corrupted Mind fades from you.",--CHAT_MSG_SPELL_AURA_GONE_SELF
@@ -60,8 +55,6 @@ L:RegisterTranslations("enUS", function() return {
 	sporebar = "Next Spore %d",
 	sporebar_group = "Next Spore - Group %d",
 
-	you = "You",
-	are = "are",
 	fungalBloom = "Fungal Bloom",
 
 	--LoathebTactical
@@ -87,7 +80,6 @@ L:RegisterTranslations("enUS", function() return {
 	soundbandage = "Interface\\Addons\\BigWigs\\Sounds\\bandage.wav",
 	soundwrtorhs = "Interface\\Addons\\BigWigs\\Sounds\\healthstone.wav",
 	soundshadowpotandbandage = "Interface\\Addons\\BigWigs\\Sounds\\potionandbandage.wav",
-	soundgoforbuff = "Interface\\Addons\\BigWigs\\Sounds\\goforbuff.wav",
 
 } end )
 
@@ -130,11 +122,6 @@ L:RegisterTranslations("esES", function() return {
 	doomtimerwarn = "¡Cambio del Temporizador de Condena en %s segundos!",
 	doomtimerwarnnow = "¡Condena inevitable pasa cada 15sec!",
 
-	cursetimerbar = "Temporizador de Deshacer maldición",
-	cursetimerwarn = "¡Maldiciones quitadas, la próxima en %s segundos!",
-
-	startwarn = "Entrando en combate con Loatheb, 2 minutos hasta Condena inevitable!",
-
 	--sporewarn = "Spore spawned",
 	sporebar = "Próxima Espora",
 
@@ -158,9 +145,6 @@ L:RegisterTranslations("esES", function() return {
 	shadowpotandbandage = "-- ¡ Toma Poción de Protección contra las Sombras y Venda ! --",
 	noconsumable = "-- ¡ No usa Consumibles por ahora ! --",
 
-
-	you = "Tu",
-	are = "estás",
 } end )
 
 local LoathebDebuff = CreateFrame( "GameTooltip", "LoathebDebuff", nil, "GameTooltipTemplate" );
@@ -212,11 +196,6 @@ L:RegisterTranslations("zhCN", function() return {
     doomtimerwarn = "厄运计时器在 %s 秒后改变！",
     doomtimerwarnnow = "必然厄运现在每15秒发生一次！",
 
-    cursetimerbar = "必然厄运计时器",
-    cursetimerwarn = "厄运爆炸，下一次在 %s 秒后！",
-
-    startwarn = "洛欧塞布已激活，2分钟后将出现必然厄运！",
-	
 	trigger_corruptedMind = "你受到了堕落心灵效果的影响。",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     bar_corruptedMind = "你的堕落心灵倒计时",
 	trigger_corruptedMindFade = "堕落心灵效果从你身上消失了。",--CHAT_MSG_SPELL_AURA_GONE_SELF
@@ -225,8 +204,6 @@ L:RegisterTranslations("zhCN", function() return {
     sporebar = "下一个孢子 %d",
     sporebar_group = "下一孢子 - 分组 %d",
 
-    you = "你",
-    are = "受到了",
 	fungalBloom = "蘑菇花",
 
 	--LoathebTactical
@@ -252,7 +229,6 @@ L:RegisterTranslations("zhCN", function() return {
 	soundbandage = "Interface\\Addons\\BigWigs\\Sounds\\bandage.wav",
 	soundwrtorhs = "Interface\\Addons\\BigWigs\\Sounds\\healthstone.wav",
 	soundshadowpotandbandage = "Interface\\Addons\\BigWigs\\Sounds\\potionandbandage.wav",
-	soundgoforbuff = "Interface\\Addons\\BigWigs\\Sounds\\goforbuff.wav",
 
 } end )
 local timer = {
@@ -280,7 +256,6 @@ local color = {
 }
 local syncName = {
 	doom = "LoathebDoom"..module.revision,
-	spore = "LoathebSporeSpawn"..module.revision,
 	curse = "LoathebRemoveCurse"..module.revision,
 }
 local consumableslist = {L["shadowpot"],L["noconsumable"],L["bandage"],L["wrtorhs"],L["shadowpotandbandage"],L["noconsumable"],L["bandage"],L["noconsumable"],L["wrtorhs"]}
@@ -297,7 +272,6 @@ function module:OnEnable()
 	-- 2: Doom and SporeSpawn versioned up because of the sync including the
 	-- doom/spore count now, so we don't hold back the counter.
 	self:ThrottleSync(10, syncName.doom)
-	self:ThrottleSync(5, syncName.spore)
 	self:ThrottleSync(5, syncName.curse)
 
 	self.consumableseq = 0
@@ -355,7 +329,6 @@ function module:OnEngage()
 		-- soft enrage after 5min: Doom every 15s instead of every 30s
 		--self:ScheduleEvent("bwloathebdoomtimerreduce", function() module.doomTime = 15 end, 300)
 		self:ScheduleEvent("bwloathebdoomtimerreduce", self.SoftEnrage, timer.softEnrage)
-		--self:Message(L["startwarn"], "Red")
 		self:Bar(string.format(L["doombar"], numDoom + 1), timer.doom, icon.doom, true, "Red")
 		self:DelayedMessage(timer.doom - 5, string.format(L["doomwarn5sec"], numDoom + 1), "Urgent")
 		timer.doom = timer.doomLong -- reduce doom timer from 120s to 30s
@@ -460,9 +433,9 @@ function module:CheckDebuff()
 			if ( buffName and strfind(strlower(buffName), debuff )) then
 				local timeleft = GetPlayerBuffTimeLeft(id)
 				if timeleft < timer.getNextSpore then
-					self:TriggerEvent("BigWigs_ShowWarningSign", icon.sieni, timer.getNextSpore)
+					self:TriggerEvent("BigWigs_ShowWarningSign", icon.sieni, timer.getNextSpore, nil, nil, self)
 				elseif timeleft > timer.getNextSpore then
-					self:TriggerEvent("BigWigs_HideWarningSign", icon.sieni)
+					self:TriggerEvent("BigWigs_HideWarningSign", icon.sieni, nil, self)
 				end
 			elseif ( buffName==nil ) then
 				break;

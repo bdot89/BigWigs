@@ -17,7 +17,6 @@ end
 -----------------------------------------------------------------------
 local name = "MageTools"
 local L = AceLibrary("AceLocale-2.2"):new("BigWigs" .. name)
-local paint = AceLibrary("PaintChips-2.0")
 local candybar = AceLibrary("CandyBar-2.2")
 local surface = AceLibrary("Surface-1.0")
 
@@ -26,11 +25,6 @@ local timer = {
 	ignite = 4,
 }
 local syncName = {
-	scorch = "ScorchHit",
-	scorchSpace = "ScorchHit ",
-	ignite = "IgniteHit",
-	igniteSpace = "IgniteHit ",
-
 	ignitePlayerWarning = "IgnitePlayerWarning",
 	ignitePlayerWarningSpace = "IgnitePlayerWarning ",
 
@@ -68,8 +62,6 @@ L:RegisterTranslations("enUS", function()
 		["MageToolsCmd"] = "magetools",
 		["MageTools"] = "Mage Tools",
 		["MageToolsDesc"] = "Scorch/Ignite tools for mages",
-		["Enable"] = "Enable",
-		["EnableDesc"] = "Whether to check talents to see if tools should activate",
 		["Active"] = "Active",
 		["ActiveDesc"] = "Activate Mage tools (only works if you are a fire mage)",
 		["Debug"] = "Debug",

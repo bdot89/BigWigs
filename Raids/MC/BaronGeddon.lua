@@ -228,7 +228,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 
 	if sync == syncName.bomb and rest and self.db.profile.bomb then
 		self:Bomb(rest)
-	elseif sync == syncName.bombFade and rest and self.db.profile.bomb then
+	elseif sync == syncName.bombFade and rest then -- also with the options turned off meanwhile
 		self:BombFade(rest)
 	
 	elseif sync == syncName.inferno and self.db.profile.inferno then
@@ -280,13 +280,16 @@ function module:Bomb(rest)
 	self:PlayerDebuff("bomb" .. rest, rest, { aura = "Living Bomb", check = bombAura,
 		bar = rest..L["bar_bomb"], sign = rest == UnitName("Player") and icon.bomb or nil }, timer.bomb)
 	
-	if self.db.profile.icon and (IsRaidLeader() or IsRaidOfficer()) then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 8)
-			end
-		end
+	if self.db.profile.icon and self:SetRaidTargetForPlayer(rest, 8) then
+		-- in case the fade is missed
+		self:ScheduleEvent("GeddonBombMark" .. rest, self.BombMarkFade, timer.bomb + 1, self, rest)
 	end
+end
+
+-- the player's own mark comes back
+function module:BombMarkFade(player)
+	self:CancelScheduledEvent("GeddonBombMark" .. player)
+	self:RestorePreviousRaidTargetForPlayer(player)
 end
 
 function module:BombFade(rest)
@@ -296,14 +299,7 @@ function module:BombFade(rest)
 	if rest == UnitName("Player") then
 		self:RemoveWarningSign(icon.bomb)
 	end
-	
-	if self.db.profile.icon and (IsRaidLeader() or IsRaidOfficer()) then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 0)
-			end
-		end
-	end
+	self:BombMarkFade(rest)
 end
 
 function module:Inferno()

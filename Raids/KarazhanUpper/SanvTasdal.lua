@@ -162,8 +162,6 @@ function module:Test()
 	self:OnSetup()
 	self:Engage()
 
-	-- Store original player name
-	local originalPlayer = UnitName("player")
 	local testPlayerName1 = UnitName("raid1") or "TestPlayer1"
 	local testPlayerName2 = UnitName("raid2") or "TestPlayer2"
 

@@ -163,8 +163,6 @@ L:RegisterTranslations("zhCN", function() return {
     bar_pierceArmor = " 破甲",
 
     trigger_engage = "You desecrate the Master's lands with your filthy footsteps!",--CHAT_MSG_MONSTER_YELL
-    clickme = " >点击我！<",
-    you = "you",
 } end )
 local timer = {
 	--forlornSpiritSpawnCd = 22,

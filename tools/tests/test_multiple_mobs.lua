@@ -118,9 +118,8 @@ end)
 
 wow.test("a boss module without the flag still sends at once", function()
 	reset(); SUPERWOW_VERSION = nil
-	local m = mod("Qiraji Brainwasher")
-	wow.ok(not m.multipleMobs)
 	local s = BigWigs:GetModule("Battleguard Sartura")
+	wow.ok(not s.multipleMobs)
 	s.bossSync = s.bossSync or "Sartura"
 	s.Sync = function(self, x) table.insert(sent, x) end
 	BigWigs:CheckForBossDeath("Battleguard Sartura dies.", s)

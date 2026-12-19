@@ -34,8 +34,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_volley = "afflicted by Poison Bolt Volley",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	bar_volley = "Poison Bolt Volley",
 	--Erennius ^^
-	
-	trigger_someYell = "Your efforts...",
 } end )
 
 
@@ -70,8 +68,6 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_volley = "受到了毒箭之雨效果的影响。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     bar_volley = "毒箭齐射",
     --Erennius ^^
-    
-    trigger_someYell = "Your efforts...",
 } end )
 local timer = {
 	wailOfErenniusCast = 6,

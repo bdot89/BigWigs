@@ -76,11 +76,11 @@ L:RegisterTranslations("koKR", function() return {
 	["Range"] = "범위",
 	["Options for the combat log's range."] = "전투 로그의 범위에 대한 설정",
 
-	["Party"] = true,
-	["Party combat log range."] = true,
+	["Party"] = "Party", -- not translated
+	["Party combat log range."] = "Party combat log range.", -- not translated
 
-	["Friendlies"] = true,
-	["Friendly players combat log range."] = true,
+	["Friendlies"] = "Friendlies", -- not translated
+	["Friendly players combat log range."] = "Friendly players combat log range.", -- not translated
 
 	["Creatures"] = "NPC",
 	["Creature combat log range."] = "NPC 전투 로그 범위",
@@ -141,13 +141,13 @@ L:RegisterTranslations("deDE", function() return {
 	-- ["range"] = true,
 	["Options for the combat log's range."] = "Optionen f\195\188r die Reichweite des Kampflogs.",
 
-	["party"] = true,
-	["Party"] = true,
-	["Party combat log range."] = true,
+	["party"] = "party", -- not translated
+	["Party"] = "Party", -- not translated
+	["Party combat log range."] = "Party combat log range.", -- not translated
 
-	["friend"] = true,
-	["Friendlies"] = true,
-	["Friendly players combat log range."] = true,
+	["friend"] = "friend", -- not translated
+	["Friendlies"] = "Friendlies", -- not translated
+	["Friendly players combat log range."] = "Friendly players combat log range.", -- not translated
 
 	-- ["mob"] = true,
 	["Creatures"] = "Kreaturen",

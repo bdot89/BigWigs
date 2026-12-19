@@ -153,7 +153,6 @@ local syncName = {
 	frozen = "ViscidusFrozen" .. module.revision,
 	crack = "ViscidusCrack" .. module.revision,
 	shatter = "ViscidusShatter" .. module.revision,
-	glob = "ViscidusGlob" .. module.revision,
 }
 
 local frostDmgCount = 0
@@ -235,7 +234,6 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.frozen)
 	self:ThrottleSync(5, syncName.crack)
 	self:ThrottleSync(5, syncName.shatter)
-	self:ThrottleSync(5, syncName.glob)
 end
 
 function module:OnSetup()
@@ -315,8 +313,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Crack()
 	elseif sync == syncName.shatter then
 		self:Shatter()
-	elseif sync == syncName.glob then
-		self:Glob()
 	end
 end
 

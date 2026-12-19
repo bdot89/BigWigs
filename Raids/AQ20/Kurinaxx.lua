@@ -62,7 +62,6 @@ L:RegisterTranslations("zhCN", function() return {
 
     trigger_enrage = "库林纳克斯获得了狂怒的效果。", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
     msg_enrage = "库林纳克斯激怒了！",
-    you = "你",
 } end )
 local timer = {
 	wound = 15,
@@ -75,7 +74,6 @@ local icon = {
 }
 local color = {
 	wound = "Black",
-	trap = "White",
 }
 local syncName = {
 	wound = "KurinaxxWound"..module.revision,

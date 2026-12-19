@@ -80,7 +80,6 @@ local syncName = {
 	corruption = "EchoMedivhCorruption" .. module.revision,
 }
 
-local maxCorruptedPlayers = 10
 local doomStackCount = 0
 local playerMarks = {}
 
@@ -158,8 +157,6 @@ end
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.corruption and rest then
 		self:CorruptionOfMedivh(rest)
-	elseif sync == syncName.corruptionFade and rest then
-		self:CorruptionFade(rest)
 	end
 end
 
@@ -193,7 +190,7 @@ function module:CorruptionFade(player)
 end
 
 function module:SetCorruptionMark(player)
-	local markToUse = self:GetAvailableRaidMark()
+	local markToUse = self:GetAvailableRaidMark(nil, nil, player)
 	if markToUse then
 		self:SetRaidTargetForPlayer(player, markToUse)
 	end

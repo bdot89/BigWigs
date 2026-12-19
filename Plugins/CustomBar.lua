@@ -19,7 +19,6 @@ L:RegisterTranslations("enUS", function() return {
 	["<seconds> <bar text>"] = true,
 	["Starts a custom bar with the given parameters."] = true,
 	["%s: %s"] = true,
-	["%s: Timer [%s] finished."] = true,
 } end)
 
 L:RegisterTranslations("koKR", function() return {
@@ -30,7 +29,6 @@ L:RegisterTranslations("koKR", function() return {
 	["<seconds> <bar text>"] = "<초> <바 텍스트>",
 	["Starts a custom bar with the given parameters."] = "입력한 매개변수로 사용자 바 시작",
 	["%s: %s"] = "%s: %s",
-	["%s: Timer [%s] finished."] = "%s: 타이머 [%s] 종료되었습니다.",
 } end)
 
 L:RegisterTranslations("esES", function() return {
@@ -44,7 +42,6 @@ L:RegisterTranslations("esES", function() return {
 	["<seconds> <bar text>"] = "<segundos> <texto de barra>",
 	["Starts a custom bar with the given parameters."] = "Empieza una barra personalizada con parámetros determinados",
 	["%s: %s"] = "%s: %s",
-	["%s: Timer [%s] finished."] = "%s: Temporizador [%s] terminado.",
 } end)
 
 L:RegisterTranslations("zhCN", function() return {
@@ -58,7 +55,6 @@ L:RegisterTranslations("zhCN", function() return {
 	["<seconds> <bar text>"] = "<seconds> <bar text>",
 	["Starts a custom bar with the given parameters."] = "激活一条带参数的自制时间条",
 	["%s: %s"] = "%s: %s",
-	["%s: Timer [%s] finished."] = "%s: 计时器 [%s] 到时间",
 } end)
 
 L:RegisterTranslations("zhTW", function() return {
@@ -72,7 +68,6 @@ L:RegisterTranslations("zhTW", function() return {
 	["<seconds> <bar text>"] = "<秒> <列文字>",
 	["Starts a custom bar with the given parameters."] = "開始一個包含參數的自定時間條",
 	["%s: %s"] = "%s: %s",
-	["%s: Timer [%s] finished."] = "%s: 計時器 [%s] 終了。",
 } end)
 
 L:RegisterTranslations("deDE", function() return {
@@ -86,7 +81,6 @@ L:RegisterTranslations("deDE", function() return {
 	["<seconds> <bar text>"] = "<Sekunden> <Balkentext>",
 	["Starts a custom bar with the given parameters."] = "Einen individuellen Anzeigebalken mit den gegebenen Parametern starten. \n<Sekunden> <Balkentext>",
 	-- ["%s: %s"] = true,
-	["%s: Timer [%s] finished."] = "%s: Timer [%s] beendet.",
 } end)
 
 L:RegisterTranslations("frFR", function() return {
@@ -96,7 +90,6 @@ L:RegisterTranslations("frFR", function() return {
 	["Global"] = "Globale",
 	["<seconds> <bar text>"] = "<secondes> <texte de la barre>",
 	["Starts a custom bar with the given parameters."] = "D\195\169marre une barre personnalis\195\169e avec les param\195\168tres indiqu\195\169s",
-	["%s: Timer [%s] finished."] = "%s: Compteur [%s] termin\195\169.",
 } end)
 
 ----------------------------------

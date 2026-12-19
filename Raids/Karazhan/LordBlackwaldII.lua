@@ -99,8 +99,6 @@ L:RegisterTranslations("zhCN", function() return {
     msg_yellSummon = "影刃怒牙已被召唤！",
     
     trigger_engage = "You dare disturb the Dark Rider Lord?",--CHAT_MSG_MONSTER_YELL
-    clickme = " >点击我！<",
-    you = "you",
 } end )
 local timer = {
 	--OctoWoW: the boss casts again as soon as 6.3 sec after the last cast began

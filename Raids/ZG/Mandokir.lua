@@ -136,8 +136,6 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_levelUp = "叮！", --CHAT_MSG_MONSTER_YELL
     msg_levelUp = "血领主曼多基尔通过杀人升级 - 他现在是等级 ",
-    c_ohgan = "奥根",
-    you = "你",
 } end )
 local timer = {
 	gazeFirstCd = 33,
@@ -353,7 +351,7 @@ function module:Gaze(rest)
 	if IsRaidLeader() or IsRaidOfficer() then
 		for i=1,GetNumRaidMembers() do
 			if UnitName("raid"..i) == rest then
-				SetRaidTargetIcon("raid"..i, 8)
+				SetRaidTarget("raid"..i, 8)
 			end
 		end
 	end
@@ -380,7 +378,7 @@ function module:GazeFade(rest)
 	if IsRaidLeader() or IsRaidOfficer() then
 		for i=1,GetNumRaidMembers() do
 			if UnitName("raid"..i) == rest then
-				SetRaidTargetIcon("raid"..i, 0)
+				SetRaidTarget("raid"..i, 0)
 			end
 		end
 	end

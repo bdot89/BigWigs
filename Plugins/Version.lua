@@ -29,7 +29,6 @@ L:RegisterTranslations("enUS", function()
 		["Querying versions for "] = true,
 		["Big Wigs Version Query"] = true,
 		["Close window"] = true, -- I know, it's really a Tablet.
-		["Showing version for "] = true,
 		["Green versions are newer than yours, red are older, and white are the same."] = true,
 		["Player"] = true,
 		["Version"] = true,
@@ -149,6 +148,7 @@ function BigWigsVersionQuery:OnEnable()
 	BWL = AceLibrary("AceLocale-2.2"):new("BigWigs")
 
 	self:RegisterEvent("BigWigs_RecvSync")
+	self:RegisterEvent("BigWigs_ModulePackLoaded")
 	self:TriggerEvent("BigWigs_ThrottleSync", "BWVQ", 0)
 	self:TriggerEvent("BigWigs_ThrottleSync", "BWVR", 0)
 	self:TriggerEvent("BigWigs_ThrottleSync", "PEPO_BWVR", 0)
@@ -173,6 +173,13 @@ function BigWigsVersionQuery:PopulateRevisions()
 		end
 	end
 	self.zoneRevisions["BigWigs"] = self.core.revision
+end
+
+-- the raid's modules are loaded on entering it, after the first list was made
+function BigWigsVersionQuery:BigWigs_ModulePackLoaded()
+	if self.zoneRevisions then
+		self:PopulateRevisions()
+	end
 end
 
 ------------------------------
@@ -350,10 +357,6 @@ function BigWigsVersionQuery:OnTooltipUpdate()
 	tablet:SetHint(L["Green versions are newer than yours, red are older, and white are the same."])
 end
 
-function BigWigsVersionQuery:QueryVersionAndShowWindow(zone)
-	self:QueryVersion(zone)
-	self:UpdateVersions()
-end
 function BigWigsVersionQuery:QueryVersion(zone)
 	if self.queryRunning then
 		self.core:Print(L["Query already running, please wait 5 seconds before trying again."])

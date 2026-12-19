@@ -201,8 +201,12 @@ function module:UpdateRagerMarks()
 		end
 	end
 
+	-- their targets in one call (DucielPerf after 1.2), else one call per dog
+	local _, targets
+	if BigWigsAreas and BigWigsAreas.CreatureTargets then _, targets = BigWigsAreas:CreatureTargets(RAGER_NAME) end
 	for _, dog in ipairs(ragerDogs) do
-		local target = ragerTargetOf(dog)
+		local target
+		if targets then target = targets[dog] else target = ragerTargetOf(dog) end
 		if isPlayerGuid(target) and target ~= ragerTarget[dog] then
 			local mark = ragerMark[dog]
 			if not mark then

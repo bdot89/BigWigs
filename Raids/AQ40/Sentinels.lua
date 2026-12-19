@@ -5,6 +5,7 @@ module.revision = 30082
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"abilities", "selfreflect"}
 module.trashMod = true
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
 	bosskill = nil,
 }
@@ -64,8 +65,6 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_selfReflect = "Your (.*) is reflected back by Anubisath Sentinel.",--CHAT_MSG_SPELL_SELF_DAMAGE
 	msg_selfReflect = "STOP KILLING YOURSELF!",
-	
-	["You have slain %s!"] = true,
 } end )
 
 
@@ -126,8 +125,6 @@ L:RegisterTranslations("zhCN", function() return {
     
     trigger_selfReflect = "你的(.*)被阿努比萨斯哨兵反弹回来。",--CHAT_MSG_SPELL_SELF_DAMAGE
     msg_selfReflect = "停止自残！",
-    
-    ["You have slain %s!"] = "你杀死了%s！",
 } end )
 local timer = {
 	knockBack = 600,
@@ -172,8 +169,6 @@ local syncName = {
 	thunderClap = "SentinelThunderclap"..module.revision,
 	fireArcaneReflect = "SentinelArcref2"..module.revision,
 	shadowFrostReflect = "SentinelSharef2"..module.revision,
-	
-	addDead = "SentinelAddDead"..module.revision,
 }
 
 local raidIcon_knockBack = 2
@@ -196,8 +191,6 @@ local thunderClapFound = nil
 local fireArcaneReflectFound = nil
 local shadowFrostReflectFound = nil
 
-local addDead = 0
-
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	
@@ -215,19 +208,13 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.thunderClap)
 	self:ThrottleSync(5, syncName.fireArcaneReflect)
 	self:ThrottleSync(5, syncName.shadowFrostReflect)
-	
-	self:ThrottleSync(3, syncName.addDead)
 end
 
 function module:OnSetup()
 	self.started = nil
-	
-	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 end
 
 function module:OnEngage()
-	addDead = 0
-	
 	self:ResetAllBars()
 	
 	raidIcon_knockBack = 2
@@ -253,162 +240,26 @@ function module:OnEngage()
 	self:ScheduleRepeatingEvent("AbilitiesScan", self.AbilitiesScan, 0.5, self)
 end
 
+-- bars received before the pull (the core takes the others off at the end of the fight)
 function module:ResetAllBars()
-	self:RemoveBar("No Icon"..L["bar_knockBack"])
-	self:RemoveBar("Star"..L["bar_knockBack"])
-	self:RemoveBar("Circle"..L["bar_knockBack"])
-	self:RemoveBar("Diamond"..L["bar_knockBack"])
-	self:RemoveBar("Triangle"..L["bar_knockBack"])
-	self:RemoveBar("Moon"..L["bar_knockBack"])
-	self:RemoveBar("Square"..L["bar_knockBack"])
-	self:RemoveBar("X"..L["bar_knockBack"])
-	self:RemoveBar("Skull"..L["bar_knockBack"])
-	
-	self:RemoveBar("No Icon"..L["bar_manaBurn"])
-	self:RemoveBar("Star"..L["bar_manaBurn"])
-	self:RemoveBar("Circle"..L["bar_manaBurn"])
-	self:RemoveBar("Diamond"..L["bar_manaBurn"])
-	self:RemoveBar("Triangle"..L["bar_manaBurn"])
-	self:RemoveBar("Moon"..L["bar_manaBurn"])
-	self:RemoveBar("Square"..L["bar_manaBurn"])
-	self:RemoveBar("X"..L["bar_manaBurn"])
-	self:RemoveBar("Skull"..L["bar_manaBurn"])
-	
-	self:RemoveBar("No Icon"..L["bar_mending"])
-	self:RemoveBar("Star"..L["bar_mending"])
-	self:RemoveBar("Circle"..L["bar_mending"])
-	self:RemoveBar("Diamond"..L["bar_mending"])
-	self:RemoveBar("Triangle"..L["bar_mending"])
-	self:RemoveBar("Moon"..L["bar_mending"])
-	self:RemoveBar("Square"..L["bar_mending"])
-	self:RemoveBar("X"..L["bar_mending"])
-	self:RemoveBar("Skull"..L["bar_mending"])
-	
-	self:RemoveBar("No Icon"..L["bar_mortalStrike"])
-	self:RemoveBar("Star"..L["bar_mortalStrike"])
-	self:RemoveBar("Circle"..L["bar_mortalStrike"])
-	self:RemoveBar("Diamond"..L["bar_mortalStrike"])
-	self:RemoveBar("Triangle"..L["bar_mortalStrike"])
-	self:RemoveBar("Moon"..L["bar_mortalStrike"])
-	self:RemoveBar("Square"..L["bar_mortalStrike"])
-	self:RemoveBar("X"..L["bar_mortalStrike"])
-	self:RemoveBar("Skull"..L["bar_mortalStrike"])
-	
-	self:RemoveBar("No Icon"..L["bar_shadowStorm"])
-	self:RemoveBar("Star"..L["bar_shadowStorm"])
-	self:RemoveBar("Circle"..L["bar_shadowStorm"])
-	self:RemoveBar("Diamond"..L["bar_shadowStorm"])
-	self:RemoveBar("Triangle"..L["bar_shadowStorm"])
-	self:RemoveBar("Moon"..L["bar_shadowStorm"])
-	self:RemoveBar("Square"..L["bar_shadowStorm"])
-	self:RemoveBar("X"..L["bar_shadowStorm"])
-	self:RemoveBar("Skull"..L["bar_shadowStorm"])
-	
-	self:RemoveBar("No Icon"..L["bar_thorns"])
-	self:RemoveBar("Star"..L["bar_thorns"])
-	self:RemoveBar("Circle"..L["bar_thorns"])
-	self:RemoveBar("Diamond"..L["bar_thorns"])
-	self:RemoveBar("Triangle"..L["bar_thorns"])
-	self:RemoveBar("Moon"..L["bar_thorns"])
-	self:RemoveBar("Square"..L["bar_thorns"])
-	self:RemoveBar("X"..L["bar_thorns"])
-	self:RemoveBar("Skull"..L["bar_thorns"])
-	
-	self:RemoveBar("No Icon"..L["bar_thunderClap"])
-	self:RemoveBar("Star"..L["bar_thunderClap"])
-	self:RemoveBar("Circle"..L["bar_thunderClap"])
-	self:RemoveBar("Diamond"..L["bar_thunderClap"])
-	self:RemoveBar("Triangle"..L["bar_thunderClap"])
-	self:RemoveBar("Moon"..L["bar_thunderClap"])
-	self:RemoveBar("Square"..L["bar_thunderClap"])
-	self:RemoveBar("X"..L["bar_thunderClap"])
-	self:RemoveBar("Skull"..L["bar_thunderClap"])
-	
-	self:RemoveBar("No Icon"..L["bar_fireArcaneReflect"])
-	self:RemoveBar("Star"..L["bar_fireArcaneReflect"])
-	self:RemoveBar("Circle"..L["bar_fireArcaneReflect"])
-	self:RemoveBar("Diamond"..L["bar_fireArcaneReflect"])
-	self:RemoveBar("Triangle"..L["bar_fireArcaneReflect"])
-	self:RemoveBar("Moon"..L["bar_fireArcaneReflect"])
-	self:RemoveBar("Square"..L["bar_fireArcaneReflect"])
-	self:RemoveBar("X"..L["bar_fireArcaneReflect"])
-	self:RemoveBar("Skull"..L["bar_fireArcaneReflect"])
-	
-	self:RemoveBar("No Icon"..L["bar_shadowFrostReflect"])
-	self:RemoveBar("Star"..L["bar_shadowFrostReflect"])
-	self:RemoveBar("Circle"..L["bar_shadowFrostReflect"])
-	self:RemoveBar("Diamond"..L["bar_shadowFrostReflect"])
-	self:RemoveBar("Triangle"..L["bar_shadowFrostReflect"])
-	self:RemoveBar("Moon"..L["bar_shadowFrostReflect"])
-	self:RemoveBar("Square"..L["bar_shadowFrostReflect"])
-	self:RemoveBar("X"..L["bar_shadowFrostReflect"])
-	self:RemoveBar("Skull"..L["bar_shadowFrostReflect"])
+	for _, mark in ipairs({ "No Icon", "Star", "Circle", "Diamond", "Triangle", "Moon", "Square", "Skull" }) do
+		self:RemoveBar(mark .. L["bar_knockBack"])
+		self:RemoveBar(mark .. L["bar_manaBurn"])
+		self:RemoveBar(mark .. L["bar_mending"])
+		self:RemoveBar(mark .. L["bar_mortalStrike"])
+		self:RemoveBar(mark .. L["bar_shadowStorm"])
+		self:RemoveBar(mark .. L["bar_thorns"])
+		self:RemoveBar(mark .. L["bar_thunderClap"])
+		self:RemoveBar(mark .. L["bar_fireArcaneReflect"])
+		self:RemoveBar(mark .. L["bar_shadowFrostReflect"])
+	end
 end
 
 function module:OnDisengage()
-	self:ResetAllBars()
 	self:CancelScheduledEvent("AbilitiesScan")
 end
 
-function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	--BigWigs:CheckForBossDeath(msg, self)
-
-	if (msg == string.format(UNITDIESOTHER, "Anubisath Sentinel")) then
-		addDead = addDead + 1
-		if addDead <= 4 then
-			self:Sync(syncName.addDead .. " " .. addDead)
-		end
-	end
-end
-
-function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
-		or msg == string.format(L["You have slain %s!"], self.translatedName) then
-		local function IsBossInCombat()
-			local t = module.enabletrigger
-			if not t then return false end
-			if type(t) == "string" then t = {t} end
-
-			if UnitExists("Target") and UnitAffectingCombat("Target") then
-				local target = UnitName("Target")
-				for _, mob in pairs(t) do
-					if target == mob then
-						return true
-					end
-				end
-			end
-
-			local num = GetNumRaidMembers()
-			for i = 1, num do
-				local raidUnit = string.format("raid%starget", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					local target = UnitName(raidUnit)
-					for _, mob in pairs(t) do
-						if target == mob then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end
-
-		if not IsBossInCombat() then
-			self:SendBossDeathSync()
-			self:TriggerEvent("BigWigs_RebootModule", module.translatedName)
-		end
-	end
-end
-
 function module:Event(msg)
-	if msg == "add" then
-		addDead = addDead + 1
-		if addDead <= 4 then
-			self:Sync(syncName.addDead .. " " .. addDead)
-		end
-	end
-	--debug
-	
 	if string.find(msg, L["trigger_selfReflect"]) and self.db.profile.selfreflect and not (string.find(msg, "Elemental Vulnerability") or string.find(msg, "Fire Strike")) then
 		self:SelfReflect()
 	end
@@ -649,9 +500,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:FireArcaneReflect(rest)
 	elseif sync == syncName.shadowFrostReflect and rest and shadowFrostReflectFound == nil then
 		self:ShadowFrostReflect(rest)
-		
-	elseif sync == syncName.addDead and rest then
-		self:AddDead(rest)
 	end
 end
 
@@ -759,11 +607,4 @@ end
 function module:SelfReflect()
 	self:Message(L["msg_selfReflect"], "Personal", false, nil, false)
 	self:Sound("Beware")
-end
-
-function module:AddDead(rest)
-	if tonumber(rest) == 4 then
-		self:SendBossDeathSync()
-		self:TriggerEvent("BigWigs_RebootModule", module.translatedName)
-	end
 end

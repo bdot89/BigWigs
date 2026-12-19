@@ -1,5 +1,4 @@
 local module, L = BigWigs:ModuleDeclaration("Nefarian", "Blackwing Lair")
-local victor = AceLibrary("Babble-Boss-2.2")["Lord Victor Nefarius"]
 
 module.revision = 30142
 module.enabletrigger = {"Nefarian", "Lord Victor Nefarius"}
@@ -177,7 +176,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_classCall_Warlock = "Warlocks, you shouldn't be playing with magic you don't understand. See what happens%?", --CHAT_MSG_MONSTER_YELL
 	trigger_classCall_Warrior = "Warriors, I know you can hit harder than that! Lets see it!", --CHAT_MSG_MONSTER_YELL
 	
-	bar_classCall = "Class Call",
 	bar_classCallSingle = "%s Class Call",
 	bar_classCallPair = "%s & %s Class Call",
 	bar_classCallFirst = "First Class Call",
@@ -358,8 +356,6 @@ local syncName = {
 	curseFade = "NefarianCurseFade"..module.revision,
 
 	classCall = "NefarianClassCall"..module.revision,
-	classCallA = "NefarianClassCallA"..module.revision,
-	classCallB = "NefarianClassCallB"..module.revision,
 	classCall_Druid = "NefCallDruid"..module.revision,
 	classCall_Hunter = "NefCallHunter"..module.revision,
 	classCall_Mage = "NefCallMage"..module.revision,
@@ -477,8 +473,6 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.classCall_Warrior)
 
 	self:ThrottleSync(0, syncName.classCall)
-	self:ThrottleSync(3, syncName.classCallA)
-	self:ThrottleSync(3, syncName.classCallB)
 
 	self:ThrottleSync(0.5, syncName.wildPolymorph)
 	self:ThrottleSync(0.25, syncName.wildPolymorphFade)
@@ -816,11 +810,11 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		mcNames[rest] = GetTime() + timer.mcDur + 1
 	elseif rest and sync == syncName.mcFade then
 		mcNames[rest] = nil
+		self:McMarkFade(rest) -- whatever the options: they may have been turned off since
 	end
 
 	-- an icon over every Corrupted Totem (its own option)
-	if classCallSyncs[sync] == "SHAMAN" or (rest and string.upper(rest) == "SHAMAN"
-		and (sync == syncName.classCall or sync == syncName.classCallA or sync == syncName.classCallB)) then
+	if classCallSyncs[sync] == "SHAMAN" or (rest and string.upper(rest) == "SHAMAN" and sync == syncName.classCall) then
 		self:TrackMobIcons("totems", totemIcons, timer.classCallDur + 2)
 	end
 
@@ -865,7 +859,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 
 	elseif self.db.profile.classcall and classCallSyncs[sync] then
 		self:ClassCall(classCallSyncs[sync])
-	elseif self.db.profile.classcall and (sync == syncName.classCall or sync == syncName.classCallA or sync == syncName.classCallB) and rest then
+	elseif sync == syncName.classCall and rest and self.db.profile.classcall then
 		self:ClassCall(rest)
 
 	elseif sync == syncName.wildPolymorph and rest and self.db.profile.wildpolymorph then
@@ -895,25 +889,22 @@ function module:Mc(rest)
 		self:Sound("Info")
 	end
 
-	if self.db.profile.icon and (IsRaidLeader() or IsRaidOfficer()) then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 4)
-			end
-		end
+	if self.db.profile.icon and self:SetRaidTargetForPlayer(rest, 4) then
+		-- in case the fade is missed
+		self:ScheduleEvent("NefarianMcMark" .. rest, self.McMarkFade, timer.mcDur + 1, self, rest)
 	end
 end
+
+-- the player's own mark comes back. Also called for every death in the raid: nothing
+-- happens for a player this module did not mark.
+function module:McMarkFade(player)
+	self:CancelScheduledEvent("NefarianMcMark" .. player)
+	self:RestorePreviousRaidTargetForPlayer(player)
+end
+
 function module:McFade(rest)
 	self:RemoveBar(rest..L["bar_mc"])
 	self:RemoveWarningSign(icon.mc)
-
-	if self.db.profile.icon and (IsRaidLeader() or IsRaidOfficer()) then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 0)
-			end
-		end
-	end
 end
 
 function module:DrakonidCounter(rest)

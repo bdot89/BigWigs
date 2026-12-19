@@ -359,9 +359,7 @@ local syncName = {
 	firstStomachTentacleDead = "CThunFleshTentacleDead2" .. module.revision,
 }
 
-module.proximityCheck = function(unit)
-	return BigWigs:CheckInteractDistance(unit, 2)
-end
+module.proximityYards = 11.11
 module.proximitySilent = false
 
 local doCheckForWipe = false
@@ -481,7 +479,7 @@ function module:OnEngage()
 	end
 
 	if self.db.profile.proximity then
-		self:TriggerEvent("BigWigs_ShowProximity")
+		self:Proximity()
 	end
 
 	self:ScheduleRepeatingEvent("CthunCheckTarget", self.CheckTarget, 0.5, self)
@@ -490,8 +488,8 @@ end
 function module:OnDisengage()
 	cthunmap:Hide()
 
-	self:TriggerEvent("BigWigs_HideProximity")
-	self:TriggerEvent("BigWigs_StopDebuffTrack")
+	self:TriggerEvent("BigWigs_StopDebuffTrack", self:ToString())
+	self:RemoveProximity()
 
 	self:CancelScheduledEvent("CthunP1Claw")
 	self:CancelScheduledEvent("CthunDarkGlare")
@@ -525,8 +523,8 @@ function module:ResetModule()
 
 	lastspawn = 0
 
-	self:TriggerEvent("BigWigs_HideProximity")
-	self:TriggerEvent("BigWigs_StopDebuffTrack")
+	self:TriggerEvent("BigWigs_StopDebuffTrack", self:ToString())
+	self:RemoveProximity()
 
 	self:CancelScheduledEvent("CthunP1Claw")
 	self:CancelScheduledEvent("CthunDarkGlare")
@@ -1014,10 +1012,16 @@ function GetCthunCoords(unit)
 	return posX, posY
 end
 
+local MAP_UPDATE = 0.1 -- seconds between two updates of the map
 function UpdateCthunMap()
 	if not cthunmap.map then
 		return
 	end
+	cthunmap.wait = cthunmap.wait - arg1
+	if cthunmap.wait > 0 then
+		return
+	end
+	cthunmap.wait = MAP_UPDATE
 	local tooltipText = ""
 	local tooltipAnchor
 	for i = 1, 40 do
@@ -1048,19 +1052,24 @@ function UpdateCthunMap()
 end
 
 function CthunMapUnitIcon(i)
+	local size, texture = 16, "Interface\\WorldMap\\WorldMapPartyIcon"
 	if GetRaidRosterInfo(i) == UnitName("player") then
-		cthunmap.map.unit[i]:SetWidth(32)
-		cthunmap.map.unit[i]:SetHeight(32)
-
+		size = 32
 		if BigWigsProximity:PlayerCanChain() then
-			cthunmap.map.unit[i].texture:SetTexture("Interface\\Addons\\BigWigs\\Textures\\PlayerMapIconRed")
+			texture = "Interface\\Addons\\BigWigs\\Textures\\PlayerMapIconRed"
 		else
-			cthunmap.map.unit[i].texture:SetTexture("Interface\\Addons\\BigWigs\\Textures\\PlayerMapIconGreen")
+			texture = "Interface\\Addons\\BigWigs\\Textures\\PlayerMapIconGreen"
 		end
-	else
-		cthunmap.map.unit[i]:SetWidth(16)
-		cthunmap.map.unit[i]:SetHeight(16)
-		cthunmap.map.unit[i].texture:SetTexture("Interface\\WorldMap\\WorldMapPartyIcon")
+	end
+	local unit = cthunmap.map.unit[i]
+	if unit.size ~= size then
+		unit.size = size
+		unit:SetWidth(size)
+		unit:SetHeight(size)
+	end
+	if unit.icon ~= texture then
+		unit.icon = texture
+		unit.texture:SetTexture(texture)
 	end
 end
 
@@ -1097,7 +1106,11 @@ function module:SetupMap()
 		self.db.profile.mapX = cthunmap:GetLeft();
 		self.db.profile.mapY = cthunmap:GetTop()
 	end)
+	cthunmap.wait = 0
 	cthunmap:SetScript("OnUpdate", UpdateCthunMap)
+	cthunmap:SetScript("OnShow", function()
+		cthunmap.wait = 0
+	end)
 	cthunmap:Hide()
 
 	cthunmap.tooltip = CreateFrame("GameTooltip", "CthunMapTooltip", cthunmap, "GameTooltipTemplate")

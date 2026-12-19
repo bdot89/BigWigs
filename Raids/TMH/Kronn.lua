@@ -395,7 +395,7 @@ function module:FeverGain(target)
 	if self.feverTargets[target] then return end
 	self.feverTargets[target] = true
 
-	local mark = self:GetAvailableRaidMark()
+	local mark = self:GetAvailableRaidMark(nil, nil, target)
 	if mark then
 		self:SetRaidTargetForPlayer(target, mark)
 	end

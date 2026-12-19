@@ -56,7 +56,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_wingBuffet = "Firemaw begins to cast Wing Buffet.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_wingBuffetCast = "Casting Wing Buffet!",
 	bar_wingBuffetCd = "Wing Buffet CD",
-	msg_wingBuffetCast = "Casting Wing Buffet!",
 	msg_wingBuffetSoon = "Wing Buffet in 2 seconds - Taunt now!",
 	
 	trigger_shadowFlameCast = "Firemaw begins to cast Shadow Flame.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE - seems to no longer appear in logs since 1.18
@@ -89,7 +88,6 @@ local timer = {
 	wingBuffetCd = 29, --30sec - 1sec cast
 	wingBuffetCast = 1,
 	
-	shadowFlameFirstCd = 16,
 	shadowFlameCd = 14, --16 - 2sec cast
 	shadowFlameCast = 2,
 	
@@ -120,7 +118,6 @@ local syncName = {
 	shadowFlameCast = "FiremawShadowflame"..module.revision,
 	shadowFlameHit = "FiremawShadowflameHit"..module.revision,
 	sfexplosion = "FiremawShadowflameExplosion"..module.revision,
-	flameBuffet = "FiremawFlameBuffet"..module.revision,
 }
 local spellId = {
 	shadowFlame = 22539,
@@ -148,7 +145,6 @@ function module:OnEnable()
 	self:ThrottleSync(3, syncName.shadowFlameCast)
 	self:ThrottleSync(3, syncName.shadowFlameHit)
 	self:ThrottleSync(1.5, syncName.sfexplosion)
-	self:ThrottleSync(1.5, syncName.flameBuffet)
 end
 
 function module:OnSetup()
@@ -233,8 +229,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:ShadowFlameHit()
 	elseif sync == syncName.sfexplosion then
 		self:ShadowflameExplosion()
-	elseif sync == syncName.flameBuffet and self.db.profile.flamebuffet then
-		self:FlameBuffet()
 	end
 end
 

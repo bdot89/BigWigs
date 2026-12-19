@@ -50,15 +50,11 @@ L:RegisterTranslations("enUS", function()
 		["Options for the timer bars."] = true,
 		["Show the bar anchor frame."] = true,
 		["Set the bar scale."] = true,
-		["Group upwards"] = true,
 		["Toggle bars grow upwards/downwards from anchor."] = true,
-		["Timer bars"] = true,
 		["Show anchor"] = true,
 		["Grow bars upwards"] = true,
-		["Scale"] = true,
 		["Bar scale"] = true,
 		["Bars now grow %2$s"] = true,
-		["Scale is set to %2$s"] = true,
 		["Up"] = true,
 		["Down"] = true,
 		["Test"] = "Start/Stop Test",
@@ -78,7 +74,6 @@ L:RegisterTranslations("enUS", function()
 		["Move"] = true,
 		["Move bars that are emphasized to a second anchor."] = true,
 		["Set the scale for emphasized bars."] = true,
-		["Emphasize Bars"] = true,
 		["Enable IntervalBars"] = true,
 		["Keep timers visible untill the timed event happens"] = true,
 		["HP"] = true,
@@ -94,15 +89,11 @@ L:RegisterTranslations("deDE", function()
 		["Options for the timer bars."] = "Optionen für die Timer Anzeigebalken.",
 		["Show the bar anchor frame."] = "Verankerung der Anzeigebalken anzeigen.",
 		["Set the bar scale."] = "Skalierung der Anzeigebalken wählen.",
-		["Group upwards"] = "Nach oben fortsetzen",
 		["Toggle bars grow upwards/downwards from anchor."] = "Anzeigebalken von der Verankerung aus nach oben/unten fortsetzen.",
-		["Timer bars"] = "Timer Anzeigebalken",
 		["Show anchor"] = "Verankerung anzeigen",
 		["Grow bars upwards"] = "Anzeigebalken nach oben fortsetzen",
-		["Scale"] = "Skalierung",
 		["Bar scale"] = "Anzeigebalken Skalierung",
 		["Bars now grow %2$s"] = "Anzeigebalken werden nun fortgesetzt nach: %2$s",
-		["Scale is set to %2$s"] = "Skalierung jetzt: %2$s",
 		["Up"] = "oben",
 		["Down"] = "unten",
 		["Test"] = "Start/Stop Test",
@@ -122,7 +113,6 @@ L:RegisterTranslations("deDE", function()
 		["Move"] = "Bewegen",
 		["Move bars that are emphasized to a second anchor."] = "Hervorgehobene Anzeigebalken zu einem zweiten Ankerpunkt bewegen.",
 		["Set the scale for emphasized bars."] = "Die Skalierung für hervorgehobene Anzeigebalken festlegen.",
-		["Emphasize Bars"] = "Hervorgehobene Balken",
 		["HP"] = "HP",
 		["Mana"] = "Mana",
 		["dead"] = "tot",
@@ -136,15 +126,11 @@ L:RegisterTranslations("esES", function()
 		["Options for the timer bars."] = "Opciones para las barras temporizadoras",
 		["Show the bar anchor frame."] = "Muestra el marco de ancla de la barra",
 		["Set the bar scale."] = "Define la escala de la barra",
-		["Group upwards"] = "Grupo hacia arriba",
 		["Toggle bars grow upwards/downwards from anchor."] = "Alterna que las barras crecen hacia arriba/abajo de la ancla",
-		["Timer bars"] = "Barras Temporizadoras",
 		["Show anchor"] = "Mostrar Ancla",
 		["Grow bars upwards"] = "Crecer las barras hacia arriba",
-		["Scale"] = "Escala",
 		["Bar scale"] = "Escala de la barra",
 		["Bars now grow %2$s"] = "Barras crecen %2$s",
-		["Scale is set to %2$s"] = "Escala define a %2$s",
 		["Up"] = "Arriba",
 		["Down"] = "Abajo",
 		["Test"] = "Start/Stop Test",
@@ -164,7 +150,6 @@ L:RegisterTranslations("esES", function()
 		["Move"] = "Mover",
 		["Move bars that are emphasized to a second anchor."] = "Mueve las barras que están enfatizadas a la ancla segunda",
 		["Set the scale for emphasized bars."] = "Define la escala para las barras de alerta",
-		["Emphasize Bars"] = "Barras de Alerta",
 		["Enable IntervalBars"] = "Activar las Barras de Intervalo",
 		["Keep timers visible untill the timed event happens"] = "Se queda visibles los temporizadores hasta que un evento medido occura",
 		["HP"] = "HP",
@@ -199,33 +184,6 @@ BigWigsBars.defaultDB = {
 	intervalbar = true,
 }
 BigWigsBars.consoleCmd = L["bars"]
-
-local function getOption(key)
-	if key == "anchor" then
-		return BigWigsBars.frames.anchor and BigWigsBars.frames.anchor:IsShown()
-	else
-		return BigWigsBars.db.profile[key]
-	end
-end
-
-local function setOption(key, value)
-	if key == "anchor" then
-		if value then
-			BigWigsBars:BigWigs_ShowAnchors()
-		else
-			BigWigsBars:BigWigs_HideAnchors()
-		end
-	else
-		BigWigsBars.db.profile[key] = value
-	end
-	if key == "growup" and BigWigsBars.frames.anchor then
-		BigWigsBars:SetCandyBarGroupPoint("BigWigsGroup", value and "BOTTOM" or "TOP", BigWigsBars.frames.anchor, value and "TOP" or "BOTTOM", 0, 0)
-		BigWigsBars:SetCandyBarGroupGrowth("BigWigsGroup", value)
-	elseif key == "emphasizeGrowup" and BigWigsBars.frames.emphasizeAnchor then
-		BigWigsBars:SetCandyBarGroupPoint("BigWigsEmphasizedGroup", value and "BOTTOM" or "TOP", BigWigsBars.frames.emphasizeAnchor, value and "TOP" or "BOTTOM", 0, 0)
-		BigWigsBars:SetCandyBarGroupGrowth("BigWigsEmphasizedGroup", value)
-	end
-end
 
 local function shouldDisableEmphasizeOption()
 	return not BigWigsBars.db.profile.emphasize
@@ -424,10 +382,11 @@ BigWigsBars.consoleOptions = {
 -- Initialization      --
 ------------------------------
 function BigWigsBars:OnRegister()
+	self:UpdateTextureList()
+end
+
+function BigWigsBars:UpdateTextureList()
 	self.consoleOptions.args.texture.validate = surface:List()
-	self:RegisterEvent("Surface_Registered", function()
-		self.consoleOptions.args.texture.validate = surface:List()
-	end)
 end
 
 function BigWigsBars:OnEnable()
@@ -437,8 +396,9 @@ function BigWigsBars:OnEnable()
 	self.frames = {}
 	self:SetupFrames()
 	self:SetupFrames(true)
-	self:RegisterEvent("BigWigs_ShowAnchors")
-	self:RegisterEvent("BigWigs_HideAnchors")
+	-- textures registered while the plugin was off are listed too
+	self:UpdateTextureList()
+	self:RegisterEvent("Surface_Registered", "UpdateTextureList")
 	self:RegisterEvent("BigWigs_StartBar")
 	self:RegisterEvent("BigWigs_StopBar")
 	self:RegisterEvent("BigWigs_UpdateBar")
@@ -589,7 +549,7 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 		self.frames.emphasizeAnchor.moduleBars[module][id] = true
 	end
 
-	local bc, balpha, txtc
+	local txtc
 	if BigWigsColors and type(BigWigsColors) == "table" then
 		if type(otherc) ~= "boolean" or not otherc then
 			c1, c2, c3, c4, c5, c6, c7, c8, c9, c10 = BigWigsColors:BarColor(time)
@@ -983,10 +943,6 @@ function BigWigsBars:BigWigs_StopCounterBar(module, text)
 	BigWigsBars:BigWigs_StopBar(module, text)
 end
 
-function BigWigsBars:BigWigs_HideCounterBars()
-	-- All module bars are cleaned up via BigWigsBars:Disable(module)
-end
-
 function BigWigsBars:BigWigs_SetCounterBar(module, text, value)
 	if (not text) or (value == nil) or (value < 0) then
 		return
@@ -1322,14 +1278,6 @@ function BigWigsBars:SetScale(msg, supressreport)
 		if not supressreport then
 			self.core:Print(L["Scale is set to %s"], scale)
 		end
-	end
-end
-
-function BigWigsBars:ToggleUp(supressreport)
-	self.db.profile.growup = not self.db.profile.growup
-	local t = self.db.profile.growup
-	if not supressreport then
-		self.core:Print(L["Bars now grow %s"], (t and L["Up"] or L["Down"]))
 	end
 end
 

@@ -5,9 +5,9 @@ assert(BigWigs, "BigWigs not found!")
 ------------------------------
 
 local L = AceLibrary("AceLocale-2.2"):new("BigWigsRaidIcon")
-local lastplayer = nil
--- marks put by Icon(), given back as the Core does for the modules (BigWigs:PlaceRaidMark)
-local placed = {}
+-- marks put by Icon(), given back as the Core does for the modules (BigWigs:PlaceRaidMark):
+-- module -> its store and the last player it marked (key "none": events that name no module)
+local placed, lastplayer = {}, {}
 
 ----------------------------
 --      Localization      --
@@ -23,19 +23,15 @@ L:RegisterTranslations("enUS", function()
 		["sticky"] = true,
 		["chat"] = true,
 
-		["Place"] = true,
 		["Place Raid Icons"] = true,
 		["Toggle placing of Raid Icons on players."] = true,
 
-		["Icon"] = true,
 		["Set Icon"] = true,
 		["Set which icon to place on players."] = true,
 
-		["Sticky"] = true,
 		["Sticky Markers"] = true,
 		["Markers are not removed by reapplying the same mark on a unit."] = true,
 
-		["Chat"] = true,
 		["Chat Markers"] = true,
 		["Type {marker} to post it in chat channels."] = true,
 
@@ -60,11 +56,9 @@ L:RegisterTranslations("esES", function()
 		--["place"] = "colocar",
 		--["icon"] = "icono",
 
-		["Place"] = "Marcar",
 		["Place Raid Icons"] = "Marcar con los iconos de banda",
 		["Toggle placing of Raid Icons on players."] = "Alterna marcar los Iconos de Banda a los jugadores",
 
-		["Icon"] = "Icono",
 		["Set Icon"] = "Definir Icono",
 		["Set which icon to place on players."] = "Define cual icono que marcar al jugador",
 
@@ -85,11 +79,9 @@ L:RegisterTranslations("koKR", function()
 	return {
 		["Raid Icons"] = "공격대 아이콘",
 
-		["Place"] = "지정",
 		["Place Raid Icons"] = "공격대 아이콘 지정",
 		["Toggle placing of Raid Icons on players."] = "플레이어에 공격대 아이콘 지정 토글",
 
-		["Icon"] = "아이콘",
 		["Set Icon"] = "아이콘 설정",
 		["Set which icon to place on players."] = "플레이어에 아이콘 지정을 위한 설정",
 
@@ -111,11 +103,9 @@ L:RegisterTranslations("zhCN", function()
 	return {
 		["Raid Icons"] = "团队图标",
 
-		["Place"] = "标记",
 		["Place Raid Icons"] = "标记团队图标",
 		["Toggle placing of Raid Icons on players."] = "切换是否在玩家身上标记团队图标",
 
-		["Icon"] = "图标",
 		["Set Icon"] = "设置图标",
 		["Set which icon to place on players."] = "设置玩家身上标记的图标。",
 
@@ -136,11 +126,9 @@ L:RegisterTranslations("zhTW", function()
 	return {
 		["Raid Icons"] = "團隊圖示",
 
-		["Place"] = "標記",
 		["Place Raid Icons"] = "標記團隊圖示",
 		["Toggle placing of Raid Icons on players."] = "切換是否在玩家身上標記團隊圖示",
 
-		["Icon"] = "圖標",
 		["Set Icon"] = "設置圖示",
 		["Set which icon to place on players."] = "設置玩家身上標記的圖示。",
 
@@ -165,11 +153,9 @@ L:RegisterTranslations("deDE", function()
 		--["place"] = "position",
 		--["icon"] = "symbol",
 
-		["Place"] = "Platzierung",
 		["Place Raid Icons"] = "Schlachtzug-Symbole platzieren",
 		["Toggle placing of Raid Icons on players."] = "Schlachtzug-Symbole auf Spieler setzen.",
 
-		["Icon"] = "Symbol",
 		["Set Icon"] = "Symbol platzieren",
 		["Set which icon to place on players."] = "W\195\164hle, welches Symbol auf Spieler gesetzt wird.",
 
@@ -190,11 +176,9 @@ L:RegisterTranslations("frFR", function()
 	return {
 		["Raid Icons"] = "Icônes de raid",
 
-		["Place"] = "Placement",
 		["Place Raid Icons"] = "Placer les icônes de raid",
 		["Toggle placing of Raid Icons on players."] = "Place ou non les icônes de raid sur les joueurs.",
 
-		["Icon"] = "Icône",
 		["Set Icon"] = "Déterminer l'icône",
 		["Set which icon to place on players."] = "Détermine quelle icône sera placée sur les joueurs.",
 
@@ -297,7 +281,7 @@ function BigWigsRaidIcon:OnEnable()
 	self:Hook("SendChatMessage", "ConvertRaidMarkers")
 end
 
-function BigWigsRaidIcon:BigWigs_SetRaidIcon(player, iconnumber)
+function BigWigsRaidIcon:BigWigs_SetRaidIcon(player, iconnumber, owner)
 	if not self.db.profile.place or not player then
 		return
 	end
@@ -307,20 +291,42 @@ function BigWigsRaidIcon:BigWigs_SetRaidIcon(player, iconnumber)
 	end
 	icon = self.icontonumber[icon]
 
-	if BigWigs:PlaceRaidMark(placed, player, iconnumber or icon) then
-		lastplayer = player
+	owner = owner or "none"
+	placed[owner] = placed[owner] or {}
+	if BigWigs:PlaceRaidMark(placed[owner], player, iconnumber or icon) then
+		lastplayer[owner] = player
 	end
+end
+
+-- the stores of the marks put by Icon(), one per module
+function BigWigsRaidIcon:PlacedMarks()
+	return placed
+end
+
+-- did a module put this mark on this player?
+function BigWigsRaidIcon:HasPlaced(player, mark)
+	for _, store in pairs(placed) do
+		if store[player] and store[player].mark == mark then
+			return true
+		end
+	end
+	return false
 end
 
 -- the last player marked gets their previous mark back; `all`: every player marked
 -- (end of the fight). Also once the option is off: these marks were put while on.
-function BigWigsRaidIcon:BigWigs_RemoveRaidIcon(all)
-	if all then
-		BigWigs:RestoreAllRaidMarks(placed)
-	elseif lastplayer then
-		BigWigs:RestoreRaidMark(placed, lastplayer)
+-- `owner`: the module asking; the marks of the other modules stay.
+function BigWigsRaidIcon:BigWigs_RemoveRaidIcon(all, owner)
+	for who, store in pairs(placed) do
+		if not owner or who == owner or who == "none" then
+			if all then
+				BigWigs:RestoreAllRaidMarks(store)
+			elseif lastplayer[who] then
+				BigWigs:RestoreRaidMark(store, lastplayer[who])
+			end
+			lastplayer[who] = nil
+		end
 	end
-	lastplayer = nil
 end
 
 function BigWigsRaidIcon:StickySetRaidTarget(unit, index)

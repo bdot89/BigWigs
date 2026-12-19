@@ -5,6 +5,7 @@ module.revision = 20001
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"bigicon", "bars"}
 module.trashMod = true
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "BatRider",
@@ -21,8 +22,6 @@ L:RegisterTranslations("enUS", function() return {
 	explodingTrigger2 = "Gurubashi Bat Rider becomes fully engulfed in flames.",
 	explodingBar = "Exploding",
 	explodingMsg = "Exploding!",
-	
-	["You have slain %s!"] = true,
 } end )
 
 module.defaultDB = {
@@ -47,8 +46,6 @@ L:RegisterTranslations("zhCN", function() return {
     explodingTrigger2 = "Gurubashi Bat Rider becomes fully engulfed in flames.",
     explodingBar = "即将爆炸",
     explodingMsg = "即将爆炸！",
-
-    ["You have slain %s!"] = "你已经击败了%s！",
 } end )
 local timer = {
 	exploding = 3,
@@ -56,9 +53,6 @@ local timer = {
 
 local icon = {
 	exploding = "spell_fire_incinerate",
-}
-
-local syncName = {
 }
 
 function module:OnEnable()
@@ -86,43 +80,5 @@ function module:Emote(msg)
 		end
 		
 		self:Sound("RunAway")
-	end
-end
-
-function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
-		or msg == string.format(L["You have slain %s!"], self.translatedName) then
-		local function IsBossInCombat()
-			local t = module.enabletrigger
-			if not t then return false end
-			if type(t) == "string" then t = {t} end
-
-			if UnitExists("target") and UnitAffectingCombat("target") then
-				local target = UnitName("target")
-				for _, mob in pairs(t) do
-					if target == mob then
-						return true
-					end
-				end
-			end
-
-			local num = GetNumRaidMembers()
-			for i = 1, num do
-				local raidUnit = string.format("raid%starget", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					local target = UnitName(raidUnit)
-					for _, mob in pairs(t) do
-						if target == mob then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end
-
-		if not IsBossInCombat() then
-			self:SendBossDeathSync()
-		end
 	end
 end

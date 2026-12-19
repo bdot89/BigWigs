@@ -47,7 +47,6 @@ L:RegisterTranslations("enUS", function() return {
 
 	vulnerability_direct_test = "^[%w]+[%s's]* ([%w%s:]+) ([%w]+) Death Talon Wyrmguard for ([%d]+) ([%w]+) damage%.[%s%(]*([%d]*)",
 	vulnerability_dots_test = "^Death Talon Wyrmguard suffers ([%d]+) ([%w]+) damage from [%w]+[%s's]* ([%w%s:]+)%.[%s%(]*([%d]*)",
-	vulnerability_message = "Vulnerability: %s!",
 
 	fire = "Fire",
 	frost = "Frost",

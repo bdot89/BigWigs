@@ -10,7 +10,7 @@ Dependencies: AceLibrary, AceLocale-2.2
 ]]
 
 local MAJOR_VERSION = "Babble-Boss-2.2"
-local MINOR_VERSION = 20009
+local MINOR_VERSION = 20010
 
 if not AceLibrary then error(MAJOR_VERSION .. " requires AceLibrary") end
 
@@ -21,6 +21,9 @@ MINOR_VERSION = MINOR_VERSION * 100000 + x
 
 if not AceLibrary:IsNewVersion(MAJOR_VERSION, MINOR_VERSION) then return end
 
+-- Another addon's copy may have failed while it loaded its translations: it then left an
+-- unregistered instance, which would refuse ours ("same locale more than once").
+AceLibrary("AceLocale-2.2").registry[MAJOR_VERSION] = nil
 local BabbleBoss = AceLibrary("AceLocale-2.2"):new(MAJOR_VERSION)
 
 -- uncomment below for debug information
@@ -439,6 +442,9 @@ end)
 
 BabbleBoss:RegisterTranslations("esES", function()
 	return {
+		["Blackhand Incarcerator"] = "Carcelero Puño Negro",
+		["Rookery Guardian"] = "Guardián de la Torre",
+		["Rookery Hatcher"] = "Criador de la Torre",
 		["Nerubian Overseer"] = "Nerubian Overseer",
 		["Avalanchion"] = "Avalanchion",
 		["The Windreaver"] = "El Atracavientos",
@@ -788,6 +794,9 @@ end)
 
 BabbleBoss:RegisterTranslations("ruRU", function()
 	return {
+		["Blackhand Incarcerator"] = "Тюремщик легиона Чернорука",
+		["Rookery Guardian"] = "Страж Гнездовья",
+		["Rookery Hatcher"] = "Наседка из Питомника",
 		["Nerubian Overseer"] = "Nerubian Overseer",
 		["Avalanchion"] = "Лавинион",
 		["The Windreaver"] = "Ветробой",
@@ -1123,15 +1132,18 @@ BabbleBoss:RegisterTranslations("ruRU", function()
 		["Rethilgore"] = "Ретилгор";
 		["Atiesh"] = "Атиеш";
 		["Stratholme Courier"] = "Стратхольмский курьер";
-		["Ancient Core Hound"] = true;
-		["Gurubashi Berserker"] = true;
-		["Elder Mottled Boar"] = true,
-		["Gargoyle"] = true,
+		["Ancient Core Hound"] = "Древняя гончая бездны";
+		["Gurubashi Berserker"] = "Берсерк из племени Гурубаши";
+		["Elder Mottled Boar"] = "Старый крапчатый вепрь",
+		["Gargoyle"] = "Каменная горгулья",
 	}
 end)
 
 BabbleBoss:RegisterTranslations("deDE", function()
 	return {
+		["Blackhand Incarcerator"] = "Blackhand-Einkerkerer",
+		["Rookery Guardian"] = "Krähenhorstwächter",
+		["Rookery Hatcher"] = "Krähenhorstbrutwächter",
 		-- BWL
 		["Nerubian Overseer"] = "Nerubian Overseer",
 		["Grethok the Controller"] = "Grethok der Aufseher",
@@ -1349,8 +1361,8 @@ BabbleBoss:RegisterTranslations("deDE", function()
 		["Razorclaw the Butcher"] = "Rasiermesserklaue der Metzger",
 		["Wolf Master Nandos"] = "Wolfmeister Nados",
 		["Rend Blackhand"] = "Rend Blackhand",
-		["Ancient Core Hound"] = true;
-		["Gurubashi Berserker"] = true;
+		["Ancient Core Hound"] = "Uralter Kernhund";
+		["Gurubashi Berserker"] = "Berserker der Gurubashi";
 		["Gargoyle"] = "Steinhautgargoyle",
 		["Elder Mottled Boar"] = "Alter scheckiger Eber",
 	}
@@ -1358,6 +1370,9 @@ end)
 
 BabbleBoss:RegisterTranslations("frFR", function()
 	return {
+		["Blackhand Incarcerator"] = "Geôlier Blackhand",
+		["Rookery Guardian"] = "Gardien de la colonie",
+		["Rookery Hatcher"] = "Démolisseur de la colonie",
 		["Nerubian Overseer"] = "Nerubian Overseer",
 		["Avalanchion"] = "Avalanchion",
 		["The Windreaver"] = "Ouraganien",
@@ -1565,12 +1580,15 @@ BabbleBoss:RegisterTranslations("frFR", function()
 		["Razorclaw the Butcher"] = "Tranchegriffe le Boucher",
 		["Wolf Master Nandos"] = "Ma\195\174tre-loup Nandos",
 		["Kurinnaxx"] = "Kurinnaxx",
-		["Gargoyle"] = true,
+		["Gargoyle"] = "Gargouille peau de pierre",
 	}
 end)
 
 BabbleBoss:RegisterTranslations("zhCN", function()
 	return {
+		["Blackhand Incarcerator"] = "黑手监禁者",
+		["Rookery Guardian"] = "群居守卫者",
+		["Rookery Hatcher"] = "群居孵化者",
 		["Nerubian Overseer"] = "Nerubian Overseer",
 		["Avalanchion"] = "阿瓦兰奇奥",
 		["The Windreaver"] = "烈风掠夺者",
@@ -1781,12 +1799,15 @@ BabbleBoss:RegisterTranslations("zhCN", function()
 		["Wolf Master Nandos"] = "狼王南杜斯", 
 		["Rend Blackhand"] = "雷德·黑手", 
 		["Kurinnaxx"] = "库林纳克斯",
-		["Gargoyle"] = true,
+		["Gargoyle"] = "岩肤石像鬼",
 	}
 end)
 
 BabbleBoss:RegisterTranslations("zhTW", function()
 	return {
+		["Blackhand Incarcerator"] = "黑手監禁者",
+		["Rookery Guardian"] = "群居守衛者",
+		["Rookery Hatcher"] = "群居孵化者",
 		["Nerubian Overseer"] = "Nerubian Overseer",
 		["Avalanchion"] = "阿瓦蘭奇奧",
 		["The Windreaver"] = "烈風掠奪者",
@@ -1996,14 +2017,17 @@ BabbleBoss:RegisterTranslations("zhTW", function()
 		["Wolf Master Nandos"] = "狼王南杜斯",
 		["Rend Blackhand"] = "大酋長雷德‧黑手",
 		["Kurinnaxx"] = "庫林納克斯",
-		["Gargoyle"] = true,
+		["Gargoyle"] = "石膚石像鬼",
 	}
 end)
 
 BabbleBoss:RegisterTranslations("koKR", function()
 	return {
+		["Blackhand Incarcerator"] = "검은손부대 집행자",
+		["Rookery Guardian"] = "부화장 수호병",
+		["Rookery Hatcher"] = "부화장 관리자",
 		["Nerubian Overseer"] = "Nerubian Overseer",
-		["Gargoyle"] = true,
+		["Gargoyle"] = "돌가죽 가고일",
 		["Avalanchion"] = "아발란치온",
 		["The Windreaver"] = "칼날바람",
 		["Baron Charr"] = "남작 차르",

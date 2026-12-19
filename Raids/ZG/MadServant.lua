@@ -49,9 +49,6 @@ local icon = {
 local color = {
 	portal = "White",
 }
-local syncName = {
-}
-
 local portalNum = 1
 local lastPortalTime = GetTime()
 

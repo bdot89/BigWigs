@@ -265,7 +265,7 @@ end
 function module:StopCastingWarning(delay)
 	local warn = delay - timer.counterspellWarn
 	self:DelayedMessage(warn, L["msg_counterspellSoon"], "Urgent", false, nil, false)
-	self:ScheduleEvent("ShazzrahStopCastingSign", "BigWigs_ShowWarningSign", warn, "Interface\\Icons\\" .. icon.counterspell, timer.counterspellWarn + timer.counterspellSoon + 1, true, L["sign_stopCasting"])
+	self:ScheduleEvent("ShazzrahStopCastingSign", "BigWigs_ShowWarningSign", warn, "Interface\\Icons\\" .. icon.counterspell, timer.counterspellWarn + timer.counterspellSoon + 1, true, L["sign_stopCasting"], self)
 	self:DelayedSound(warn, "Three")
 	self:DelayedSound(delay - 2, "Two")
 	self:DelayedSound(delay - 1, "One")

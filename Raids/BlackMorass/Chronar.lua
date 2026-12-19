@@ -72,7 +72,6 @@ L:RegisterTranslations("zhCN", function() return {
     
     trigger_enrage = "Chronar gains Enrage.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS",
     msg_enrage = "激怒！",
-    you = "you",
 } end )
 local timer = {
 	reflect = 10,

@@ -412,7 +412,7 @@ function module:AdrenalineAuraAdded(guid, slot, spellId, stackCount)
 end
 
 function module:AdrenalineAuraRemoved(guid, slot, spellId)
-	if not self.db.profile.adrenaline or not IsAdrenaline(spellId) then return end
+	if not IsAdrenaline(spellId) then return end
 	local name = guid and UnitName(guid)
 	if name then self:AdrenalinePlayerFade(name) end
 end
@@ -430,7 +430,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		
 	elseif sync == syncName.adrenalinePlayer and rest and self.db.profile.adrenaline then
 		self:AdrenalinePlayer(rest)
-	elseif sync == syncName.adrenalinePlayerFade and rest and self.db.profile.adrenaline then
+	elseif sync == syncName.adrenalinePlayerFade and rest then
 		self:AdrenalinePlayerFade(rest)
 	
 	elseif sync == syncName.flameBreath and self.db.profile.flamebreath then
@@ -476,6 +476,16 @@ function module:Adrenaline()
 	end
 end
 
+-- is this raid member targeting Vaelastrasz, and he them?
+local function IsTanking(player)
+	for i = 1, GetNumRaidMembers() do
+		if UnitName("raid" .. i) == player then
+			return UnitName("raid" .. i .. "target") == "Vaelastrasz the Corrupt" and UnitName("raid" .. i .. "targettarget") == player
+		end
+	end
+	return false
+end
+
 function module:AdrenalinePlayer(rest)
 	local foundRest = nil
 	for j,v in ipairs(adrenalinePlayers) do
@@ -503,27 +513,26 @@ function module:AdrenalinePlayer(rest)
 			self:Message(rest..L["msg_adrenaline"], "Urgent", false, nil, false)
 		end
 		
-		if self.db.profile.icon and (IsRaidLeader() or IsRaidOfficer()) then
-			for i=1,GetNumRaidMembers() do
-				if UnitName("Raid"..i) == rest then
-					if UnitName("Raid"..i.."Target") == "Vaelastrasz the Corrupt" and UnitName("Raid"..i.."TargetTarget") ~= nil then
-						if UnitName("Raid"..i.."TargetTarget") == rest then
-							SetRaidTarget("Raid"..i, 6)
-						else
-							SetRaidTarget("Raid"..i, 8)
-						end
-					else
-						SetRaidTarget("Raid"..i, 8)
-					end
-				end
-			end
+		-- Square on his tank, Skull on anyone else
+		if self.db.profile.icon and self:SetRaidTargetForPlayer(rest, IsTanking(rest) and 6 or 8) then
+			-- in case the fade is missed
+			self:ScheduleEvent("VaelAdrenalineMark" .. rest, self.AdrenalineMarkFade, timer.adrenalineDur + 1, self, rest)
 		end
 		
 		self:Sync(syncName.adrenaline)
 	end
 end
 
+-- the player's own mark comes back
+function module:AdrenalineMarkFade(player)
+	self:CancelScheduledEvent("VaelAdrenalineMark" .. player)
+	self:RestorePreviousRaidTargetForPlayer(player)
+end
+
+-- Runs whatever the options (they may have been turned off since), and for every death in
+-- the raid: it only undoes what AdrenalinePlayer did for that player.
 function module:AdrenalinePlayerFade(rest)
+	self:AdrenalineMarkFade(rest)
 	for j,v in ipairs(adrenalinePlayers) do
 		if v == rest then
 			table.remove(adrenalinePlayers, j)
@@ -533,14 +542,6 @@ function module:AdrenalinePlayerFade(rest)
 			
 			if rest == UnitName("Player") then
 				self:RemoveWarningSign(icon.adrenaline)
-			end
-		
-			if self.db.profile.icon and (IsRaidLeader() or IsRaidOfficer()) then
-				for i=1,GetNumRaidMembers() do
-					if UnitName("Raid"..i) == rest then
-						SetRaidTarget("Raid"..i, 0)
-					end
-				end
 			end
 			break
 		end

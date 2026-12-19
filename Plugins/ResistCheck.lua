@@ -32,7 +32,6 @@ L:RegisterTranslations("enUS", function()
   ["Querying resistances for "] = true,
   ["BigWigs Resist Check"] = true,
   ["Close window"] = true,
-  ["Showing resistance for "] = true,
   ["Player"] = true,
   ["Resistance"] = true,
   ["Query done."] = true,
@@ -45,7 +44,6 @@ L:RegisterTranslations("enUS", function()
   ["Shadow"] = true,
   ["Arcane"] = true,
   ["Resistance Type"] = true,
-  ["Check"] = true,
   ["Runs a resistance check on the raid."] = true,
   ["Average"] = true,
   ["Minimum"] = true,
@@ -334,11 +332,6 @@ function BigWigsResistCheck:CountBelowThreshold()
   end
  end
  return count
-end
-
-function BigWigsResistCheck:QueryResistanceAndShowWindow(resistType)
- self:QueryResistance(resistType)
- self:UpdateTablet()
 end
 
 function BigWigsResistCheck:QueryResistance(resistType)

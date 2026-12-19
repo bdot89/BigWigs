@@ -42,7 +42,6 @@ L:RegisterTranslations("enUS", function() return {
 	bar_return = "Re-Appear CD",
 	bar_returnSoon = "Re-Appear Soon...",
 	bar_nextVanish = "Next Vanish",
-	bar_nestTroll = "Next Troll Phase", --need data on timer
 	
 	trigger_markYou = "You are afflicted by Mark of Arlokk.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_markOther = "(.+) is afflicted by Mark of Arlokk.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -109,7 +108,6 @@ L:RegisterTranslations("zhCN", function() return {
     bar_return = "重新出现冷却",
     bar_returnSoon = "即将重新出现...",
     bar_nextVanish = "下一次消失",
-    bar_nestTroll = "下一次巨魔阶段", --need data on timer
 	
 	trigger_markYou = "你受到了娅尔罗的印记效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_markOther = "(.+)受到了娅尔罗的印记效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -135,8 +133,6 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_swpFade = "暗言术：痛效果从(.+)身上消失了。",	--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_swp = " 暗言术：痛",
     msg_swp = " 暗言术：痛 - 驱散！",
-    you = "你",
-    clickme = " >点击我<",
 } end )
 local timer = {
 	firstVanish = 35,

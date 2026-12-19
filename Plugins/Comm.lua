@@ -141,6 +141,3 @@ function BigWigsComm:BigWigs_ThrottleSync(msg, time, nameOnly)
 		maxThrottle = time
 	end
 end
-
-function BigWigsComm:GetThrottleTable() return throt end
-function BigWigsComm:GetTimesTable() return times end

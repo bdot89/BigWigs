@@ -121,7 +121,6 @@ L:RegisterTranslations("zhCN", function() return {
     bar_deathCoil = "死亡缠绕",
     
     --Lady Vashj -> Thunderstorm Cloud -> CLOG
-    you = "you",
 } end )
 local timer = {
 	sandBreathCast = 2,

@@ -118,7 +118,7 @@ local function finish(owner, key, faded)
 	if not d then return end
 	BigWigsPlayerDebuffs:Forget(owner, key)
 	if d.bar then owner:RemoveBar(d.bar) end
-	if d.sign and BigWigsWarningSign then BigWigsWarningSign:BigWigs_HideWarningSign(d.sign) end
+	if d.sign and BigWigsWarningSign then BigWigsWarningSign:BigWigs_HideWarningSign(d.sign, nil, owner) end
 	if faded and d.onFade then d.onFade(owner, d.player) end
 end
 

@@ -92,9 +92,6 @@ local color = {
 	gameEnd = "White",
 }
 local syncName = {
-    gy = "AV_GraveYards"..module.revision,
-    tower = "AV_Towers"..module.revision,
-	
 	drek50 = "AV_Drek50"..module.revision,
 	drek40 = "AV_Drek40"..module.revision,
 	drek30 = "AV_Drek30"..module.revision,
@@ -118,8 +115,6 @@ local syncName = {
 	countPlayers = "AV_CountPlayers"..module.revision,
 }
 
-local mustRebootModule = nil
-
 function module:OnRegister()
 	--self:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 	--self:RegisterEvent("MINIMAP_ZONE_CHANGED")
@@ -139,9 +134,6 @@ function module:OnEnable()
 	
 	
 	self:RegisterEvent("UNIT_HEALTH")
-	
-    self:ThrottleSync(8, syncName.gy)
-    self:ThrottleSync(8, syncName.tower)
 	
 	self:ThrottleSync(8, syncName.drek50)
 	self:ThrottleSync(8, syncName.drek40)

@@ -366,10 +366,6 @@ function module:SpiderPhase()
 	end
 end
 
-function module:SendTrollPhaseSync()
-	self:Sync(syncName.trollPhase)
-end
-
 function module:TrollPhase()
 	self:CancelDelayedSync(syncName.trollPhase)
 	self:RemoveBar(L["bar_websCd"])

@@ -80,8 +80,6 @@ local timer = {
 
 local icon = {
 	arcaneOverload = "INV_Misc_Bomb_04",
-	arcanePrison = "Spell_Frost_Glacier",
-	manaboundStrike = "Spell_Arcane_FocusedPower",
 	manaboundExpire = "Spell_Holy_FlashHeal",
 	arcaneDampening = "Spell_Nature_AbolishMagic", -- icon for Arcane Dampening
 }
@@ -98,7 +96,6 @@ local syncName = {
 local maxManaboundPlayers = 10
 local arcaneOverloadCount = 0
 local manaboundStrikesPlayers = {}
-local dampenedPlayers = {}
 
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "AfflictionEvent")
@@ -221,14 +218,6 @@ function module:CHAT_MSG_SPELL_AURA_GONE_OTHER(msg)
 	end
 end
 
-function module:OnFriendlyDeath(msg)
-	-- Remove raid marker when a player dies
-	local _, _, player = string.find(msg, "(.+) dies")
-	if player and self.db.profile.markdampenedplayers and dampenedPlayers[player] then
-		self:RemoveDampenedPlayerMark(player)
-	end
-end
-
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.arcaneOverload and rest then
 		self:ArcaneOverload(rest)
@@ -339,7 +328,7 @@ end
 function module:MarkDampenedPlayer(player)
 	if self.db.profile.markdampenedplayers then
 		-- don't use skull mark as that is reserved for the latest Arcane Overload
-		local markToUse = self:GetAvailableRaidMark({ 8 })
+		local markToUse = self:GetAvailableRaidMark({ 8 }, nil, player)
 		if markToUse then
 			self:SetRaidTargetForPlayer(player, markToUse)
 		end

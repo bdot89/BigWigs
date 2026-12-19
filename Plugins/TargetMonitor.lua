@@ -20,15 +20,12 @@ BigWigsTargetMonitor = BigWigs:NewModule("Target Monitor")
 --      Initialization      --
 ------------------------------
 
-function BigWigsTargetMonitor:OnRegister()
+function BigWigsTargetMonitor:OnEnable()
+	-- the modules registered while this plugin was off (the core is, outside a raid group,
+	-- while a raid's pack is loaded on entering it) sent their event to nobody: read them all
 	for name,module in self.core:IterateModules() do
 		self:BigWigs_RegisterForTargetting(module.zonename, module.enabletrigger)
 	end
-	self:RegisterEvent("BigWigs_RegisterForTargetting")
-end
-
-
-function BigWigsTargetMonitor:OnEnable()
 	self:RegisterEvent("BigWigs_RegisterForTargetting")
 	self:RegisterEvent("BigWigs_ModulePackLoaded", "ZONE_CHANGED_NEW_AREA")
 	self:RegisterEvent("ZONE_CHANGED_NEW_AREA")

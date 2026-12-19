@@ -59,6 +59,8 @@ void BigWigs.modulePrototype:CheckForWipe() --registers the PLAYER_REGEN_ENABLED
 -- register it in the OnSetup function and call the BigWigs:CheckForWipe(self) function within your event handler.
 void BigWigs.modulePrototype:CheckForBossDeath(msg) -- registers the CHAT_MSG_COMBAT_HOSTILE_DEATH event. If you have to use this event, register it in the OnSetup function 
 -- and call the BigWigs:CheckForBossDeath(self) function within your event handler.
+-- For mobs that come several at a time, do not override it: set module.multipleMobs = true. The module then ends at the death
+-- of the last mob named in module.enabletrigger (no other one alive and in combat half a second after a death).
 
 -- override
 void BigWigs.modulePrototype:BigWigs_RecvSync(sync, rest, nick)

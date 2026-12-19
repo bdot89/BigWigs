@@ -269,10 +269,13 @@ function BigWigsRespawnTimers:StartRespawnTimer(message, timer, icon, throttle)
 	local nextPack = packNumber[message] + 1
 	packNumber[message] = nextPack
 
+	-- every mob type counts its own packs
+	local id = "bwrt"..message..nextPack
+
 	-- Make sure the user wants respawn messages.
 	if self.db.profile.messages then
-		self:ScheduleEvent("bwrt"..nextPack.."10secwarn", "BigWigs_Message", timer - 10, string.format(L["%s %d respawns in %d sec"], message, nextPack, 10), "Yellow")
-		self:ScheduleEvent("bwrt"..nextPack.."respawned", "BigWigs_Message", timer, string.format(L["%s %d respawned!"], message, nextPack), "Orange")
+		self:ScheduleEvent(id.."10secwarn", "BigWigs_Message", timer - 10, string.format(L["%s %d respawns in %d sec"], message, nextPack, 10), "Yellow")
+		self:ScheduleEvent(id.."respawned", "BigWigs_Message", timer, string.format(L["%s %d respawned!"], message, nextPack), "Orange")
 	end
 
 	-- Make sure the user wants respawn timer bars.
@@ -284,8 +287,8 @@ function BigWigsRespawnTimers:StartRespawnTimer(message, timer, icon, throttle)
 		self:SetCandyBarOnClick("BigWigsBar "..text, function()
 			if IsControlKeyDown() then
 				self:TriggerEvent("BigWigs_StopBar", self, text)
-				self:CancelScheduledEvent("bwrt"..nextPack.."10secwarn")
-				self:CancelScheduledEvent("bwrt"..nextPack.."respawned")
+				self:CancelScheduledEvent(id.."10secwarn")
+				self:CancelScheduledEvent(id.."respawned")
 			end
 		end)
 	end

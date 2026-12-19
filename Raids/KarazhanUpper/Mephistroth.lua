@@ -62,13 +62,11 @@ L:RegisterTranslations("enUS", function()
 		trigger_shackleShatterOther = "(.+)'s Shackle Shatter .-its",
 
 		-- messages & bars
-		msg_shacklesCast = "Shackles of the Legion incoming! >>DO NOT MOVE<<",
 		bar_shacklesCast = "Casting Shackles",
 		msg_shacklesCastAlert = "Shackles Casting >>STOP MOVING<<",
 
 		bar_shacklesDebuff = "Shackles of the Legion",
 		msg_shacklesDebuffYou = "You are shackled! >>DO NOT MOVE<<",
-		msg_shacklesDebuffOther = "%s is shackled!",
 
 		msg_shackleShatter = " didn't keep still.",
 
@@ -79,11 +77,8 @@ L:RegisterTranslations("enUS", function()
 end)
 
 local timer = {
-	shacklesInitialCD = { 68, 96 }, -- 60 to 120 ?
-	shacklesCD = { 40, 70 },
 	shacklesCast = 2.5,
 	shacklesDebuff = 6,
-	shardsCast = 6,
 	shardsCD = 120,
 	shardsCD_bar_delay = 25,
 	shardsChannel = 25,
@@ -102,7 +97,6 @@ local syncName = {
 	shardsCD = "MephistrothShardsOfHellfuryCD" .. module.revision,
 	shardsChannel = "MephistrothShardsOfHellfuryChannel" .. module.revision,
 	shardsChannelEnd = "MephistrothShardsOfHellfuryChannelEnd" .. module.revision,
-	markDoom = "MephistrothMarkDoom" .. module.revision,
 }
 
 local fail_shards = 0

@@ -5,6 +5,10 @@ module.revision = 30020
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"ability1", "ability2", "ability3"}
 module.trashMod = true
+-- when the mob comes several at a time: the core then ends the module at the death of the last one
+-- (it looks for another mob named in enabletrigger, alive and in combat). Do not override
+-- CheckForBossDeath for this. Remove the line for a mob that comes alone.
+module.multipleMobs = true
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Mobname",
@@ -36,8 +40,6 @@ L:RegisterTranslations("enUS", function() return {
 	msg_ability3 = "msg_ability1",
 	
 	trigger_person1 = "(.+) is afflicted by Living Bomb.",--CHAT_MSG_
-	
-	["You have slain %s!"] = true,
 	
 } end )
 
@@ -99,44 +101,6 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
-end
-
-function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
-		or msg == string.format(L["You have slain %s!"], self.translatedName) then
-		local function IsBossInCombat()
-			local t = module.enabletrigger
-			if not t then return false end
-			if type(t) == "string" then t = {t} end
-
-			if UnitExists("target") and UnitAffectingCombat("target") then
-				local target = UnitName("target")
-				for _, mob in pairs(t) do
-					if target == mob then
-						return true
-					end
-				end
-			end
-
-			local num = GetNumRaidMembers()
-			for i = 1, num do
-				local raidUnit = string.format("raid%starget", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					local target = UnitName(raidUnit)
-					for _, mob in pairs(t) do
-						if target == mob then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end
-
-		if not IsBossInCombat() then
-			self:SendBossDeathSync()
-		end
-	end
 end
 
 function module:Event(msg)

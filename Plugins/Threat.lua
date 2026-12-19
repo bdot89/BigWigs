@@ -18,8 +18,6 @@ L:RegisterTranslations("enUS", function()
 	return {
 		["Threat"] = true,
 		["ThreatDesc"] = "Parses messages from TWThreat for usage in BigWigs plugins.",
-		["Active"] = true,
-		["Activate the plugin."] = true,
 		["Debug"] = true,
 	}
 end)
@@ -101,24 +99,10 @@ function BigWigsThreat:EnableEventsForTank()
 	end
 end
 
-function BigWigsThreat:DisableEventsForTank()
-	if self.tankNotify == true then
-		self:Debug('Disabling events for tank')
-		self.tankNotify = false
-	end
-end
-
 function BigWigsThreat:EnableEventsForPlayerName(playerName)
 	if not self.playerNamesToNotify[playerName] then
 		self:Debug('Enabling events for {' .. playerName .. '}')
 		self.playerNamesToNotify[playerName] = true
-	end
-end
-
-function BigWigsThreat:DisableEventsForPlayerName(playerName)
-	if self.playerNamesToNotify[playerName] then
-		self:Debug('Disabling events for {' .. playerName .. '}')
-		self.playerNamesToNotify[playerName] = nil
 	end
 end
 
@@ -210,7 +194,6 @@ function BigWigsThreat:Event()
 	local _, e = string.find(msg, self.threatApi, 1, true)
 	if not e then return end
 	packet, first = msg, e + 1
-	self.tankName = nil -- read again on demand (TankName)
 
 	if self.tankNotify == true then
 		-- every record flagged as the tank
@@ -221,7 +204,6 @@ function BigWigsThreat:Event()
 			local tank, threat, perc, melee, recEnd = readRecord(colon + 1)
 			if recEnd and tank and threat and perc then
 				local player = string.sub(packet, pos, colon - 1)
-				self.tankName = player
 				if self.db.profile.debug then self:Debug('Notifying for tank {' .. player .. '}') end
 				self:TriggerEvent("BigWigs_ThreatUpdate", player, threat, perc, tank, melee)
 			end
@@ -241,24 +223,6 @@ function BigWigsThreat:Event()
 				self:TriggerEvent("BigWigs_ThreatUpdate", player, threat, perc, tank, melee)
 			end
 		end
-	end
-end
-
--- name of the tank in the last packet, or nil
-function BigWigsThreat:TankName()
-	if self.tankName or not packet then return self.tankName end
-	local pos = first
-	while true do
-		local colon = string.find(packet, ":", pos, true)
-		if not colon then return nil end
-		local tank, _, _, _, recEnd = readRecord(colon + 1)
-		if recEnd and tank then
-			self.tankName = string.sub(packet, pos, colon - 1)
-			return self.tankName
-		end
-		local semi = string.find(packet, ";", colon, true)
-		if not semi then return nil end
-		pos = semi + 1
 	end
 end
 

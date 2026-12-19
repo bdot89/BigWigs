@@ -34,40 +34,22 @@ L:RegisterTranslations("enUS", function() return {
 } end )
 
 L:RegisterTranslations("deDE", function() return {
-	you_name = "Du wirst beobachtet",
-	you_desc = "Warnung, wenn Du beobachtet wirst.",
 
-	other_name = "X wird beobachtet",
-	other_desc = "Warnung, wenn andere Spieler beobachtet werden.",
 
-	icon_name = "Symbol",
-	icon_desc = "Platziert ein Symbol \195\188ber dem Spieler, der beobachtet wird. (Ben\195\182tigt Anf\195\188hrer oder Bef\195\182rdert Status.)",
 
 	trigger_watch = "beh\195\164lt (.+) im Blickfeld!",
-	watchwarn = " wird beobachtet!",
-	watchwarnyou = "Du wirst beobachtet!",
-	you = "Euch",
 } end )
 
 L:RegisterTranslations("esES", function() return {
 	--cmd = "Buru",
 
 	--you_cmd = "you",
-	you_name = "Alerta personal de Observar",
-	you_desc = "Avisa cuando estés siendo observado",
 
 	--other_cmd = "other",
-	other_name = "Alerta de Observar",
-	other_desc = "Avisa cuando otros jugadores estén siendo observados",
 
 	--icon_cmd = "icon",
-	icon_name = "Marcar para Observar",
-	icon_desc = "Marca con un icono el jugador observado (require asistente o líder)",
 
 	trigger_watch = "sets eyes on (.+)!",
-	watchwarn = " está siendo observado!",
-	watchwarnyou = "¡Estás siendo observado!",
-	you = "Tu",
 } end )
 
 
@@ -100,7 +82,6 @@ L:RegisterTranslations("zhCN", function() return {
 	bar_dismember = " 斩杀",
 	
 	msg_phase2 = "第二阶段，DPS全力输出布鲁!",
-	you = "你",
 } end )
 local timer = {
 	dismember = 10,

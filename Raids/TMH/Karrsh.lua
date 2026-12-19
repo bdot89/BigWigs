@@ -41,11 +41,6 @@ local icon = {
 	seed = "ability_warlock_shadowflame",
 }
 
-local color = {
-	roar = "Red",
-	seed = "Purple",
-}
-
 local syncName = {
 	spearGain = "KarrshSpearGain"..module.revision,
 	spearFade = "KarrshSpearFade"..module.revision,
@@ -153,7 +148,7 @@ function module:SeedGain(target)
 		self:WarningSign(icon.seed, 3, true)
 	end
 
-	local mark = self:GetAvailableRaidMark()
+	local mark = self:GetAvailableRaidMark(nil, nil, target)
 	if mark then
 		self:SetRaidTargetForPlayer(target, mark)
 	end

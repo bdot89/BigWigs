@@ -169,9 +169,6 @@ L:RegisterTranslations("zhCN", function() return {
     bar_waves5 = "波次 5/7",
     bar_waves6 = "波次 6/7",
     bar_waves7 = "波次 7/7 - 下一个是Boss！",
-    c_chromaticwhelp = "多彩雏龙",
-    c_chromaticdragonspawn = "多彩龙人",
-    c_blackhanddragonhandler = "黑手驭龙者",
 } end )
 local timer = {
 	beforeWave1 = 13.5,

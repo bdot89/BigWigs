@@ -225,16 +225,6 @@ function BigWigsLoD:ZONE_CHANGED_NEW_AREA()
 	end
 end
 
-function BigWigsLoD:MINIMAP_ZONE_CHANGED()
-	if GetZoneText() == "Alterac Valley" then
-		BigWigsLoD:ZONE_CHANGED_NEW_AREA()
-	end
-
-	if GetZoneText() == "Arathi Basin" then
-		BigWigsLoD:ZONE_CHANGED_NEW_AREA()
-	end
-end
-
 function BigWigsLoD:CHAT_MSG_SYSTEM(msg)
 	if string.find(msg, "^" .. ERR_RAID_YOU_LEFT) then
 		self:TriggerEvent("BigWigs_LeftGroup")

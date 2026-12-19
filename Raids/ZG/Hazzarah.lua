@@ -70,7 +70,6 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_chainBurn = "Chain Burn hit", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_chainBurn = "AoE法力燃烧 CD",
     msg_chainBurn = "AoE法力燃烧 - 抽干他的法力！",
-    c_nightmareillusion = "梦魇幻象",
 } end )
 local timer = {
 	firstAdds = 21,
