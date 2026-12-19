@@ -489,7 +489,7 @@ function module:AdrenalinePlayer(rest)
 		
 		table.insert(adrenalinePlayers, rest)
 		
-		self:Bar(rest..L["bar_adrenalineDur"], timer.adrenalineDur, icon.adrenalineDur, true, color.adrenalineDur)
+		self:DebuffBar("Burning Adrenaline", rest, rest..L["bar_adrenalineDur"], timer.adrenalineDur, icon.adrenalineDur, true, color.adrenalineDur)
 		-- explosion (23478) when it ends: Spell.dbc 10 yd, hits measured up to ~9.5 yd
 		self:DrawArea("adrenaline" .. rest, rest, { shape = "circle", radius = 10, r = 1, g = 0.15, b = 0, fill = 0.2, edge = 0.9, aura = "Burning Adrenaline" }, timer.adrenalineDur + 1)
 
@@ -497,7 +497,7 @@ function module:AdrenalinePlayer(rest)
 			SendChatMessage(UnitName("Player").." has Burning Adrenaline!","SAY")
 			self:Message(L["msg_adrenalineYou"], "Personal", true, nil, false) -- never broadcast "YOU"
 			-- stays up for the whole debuff (removed on fade/death), forced over other signs
-			self:WarningSign(icon.adrenaline, timer.adrenalineDur, true, L["sign_adrenalineYou"])
+			self:DebuffSign("Burning Adrenaline", rest, icon.adrenaline, timer.adrenalineDur, true, L["sign_adrenalineYou"])
 			self:Sound("RunAway")
 		else
 			self:Message(rest..L["msg_adrenaline"], "Urgent", false, nil, false)
@@ -568,7 +568,7 @@ function module:FlameBreathDot(rest)
 	self:RemoveBar(flameBreathDotPlayer.." ".."9"..L["bar_flameBreathDot"])
 	self:RemoveBar(flameBreathDotPlayer.." ".."10"..L["bar_flameBreathDot"])
 
-	self:Bar(flameBreathDotPlayer.." "..flameBreathDotQty..L["bar_flameBreathDot"], timer.flameBreathDot, icon.flameBreathDot, true, color.flameBreathDot)
+	self:DebuffBar("Flame Breath", flameBreathDotPlayer, flameBreathDotPlayer.." "..flameBreathDotQty..L["bar_flameBreathDot"], timer.flameBreathDot, icon.flameBreathDot, true, color.flameBreathDot)
 end
 
 function module:FlameBreathDotFade(rest)

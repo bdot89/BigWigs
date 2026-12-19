@@ -581,12 +581,12 @@ function module:ManaBurnAfflic()
 end
 
 function module:VeilOfShadow(rest)
-	self:Bar(L["bar_veilOfShadow"].." "..rest, timer.veilOfShadow, icon.veilOfShadow, true, color.veilOfShadow)
+	self:DebuffBar("Veil of Shadow", rest, L["bar_veilOfShadow"].." "..rest, timer.veilOfShadow, icon.veilOfShadow, true, color.veilOfShadow)
 	
 	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
 		self:Message(L["msg_veilOfShadow"], "Personal", false, nil, false)
 		self:Sound("Info")
-		self:WarningSign(icon.veilOfShadow, 3)
+		self:DebuffSign("Veil of Shadow", rest, icon.veilOfShadow, 3)
 	end
 end
 
@@ -614,12 +614,12 @@ function module:PiercingShadowCast()
 end
 
 function module:PiercingShadowAfflic(rest)
-	self:Bar(L["bar_piercingShadowAfflic"].." "..rest, timer.piercingShadowAfflic, icon.piercingShadow, true, color.piercingShadowAfflic)
+	self:DebuffBar("Piercing Shadow", rest, L["bar_piercingShadowAfflic"].." "..rest, timer.piercingShadowAfflic, icon.piercingShadow, true, color.piercingShadowAfflic)
 	
 	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
 		self:Message(L["msg_piercingShadow"], "Personal", false, nil, false)
 		self:Sound("Info")
-		self:WarningSign(icon.piercingShadow, 3)
+		self:DebuffSign("Piercing Shadow", rest, icon.piercingShadow, 3)
 	end
 end
 

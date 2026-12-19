@@ -233,7 +233,7 @@ function module:Curse(rest)
 		self:Sound("Beware")
 	end
 
-	self:Bar(rest .. L["bar_curse"], timer.curseDuration, icon.curse, true, color.curse)
+	self:DebuffBar("Delusions of Jin'do", rest, rest .. L["bar_curse"], timer.curseDuration, icon.curse, true, color.curse)
 end
 
 function module:CurseFade(rest)
@@ -245,7 +245,7 @@ function module:CurseDispel()
 end
 
 function module:Hex(rest)
-	self:Bar(rest .. L["bar_hex"], timer.hexDuration, icon.hex, true, color.hex)
+	self:DebuffBar("Hex", rest, rest .. L["bar_hex"], timer.hexDuration, icon.hex, true, color.hex)
 
 	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" then
 		self:Message(rest .. L["msg_hex"], "Important", false, nil, false)

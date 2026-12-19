@@ -226,7 +226,7 @@ end
 
 
 function module:MossCoveredHands(rest)
-	self:Bar(rest..L["bar_mossCoveredHands"], timer.mossCoveredHands, icon.mossCoveredHands, true, color.mossCoveredHands)
+	self:DebuffBar("Moss Covered Hands", rest, rest..L["bar_mossCoveredHands"], timer.mossCoveredHands, icon.mossCoveredHands, true, color.mossCoveredHands)
 	
 	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" then
 		self:WarningSign(icon.mossCoveredHands, 0.7)

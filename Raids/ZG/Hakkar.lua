@@ -636,7 +636,7 @@ function module:AspectVenoxis()
 end
 
 function module:AspectMarli(rest)
-	self:Bar(rest .. L["bar_aspectOfMarliDur"], timer.marliDur, icon.marli, true, color.marliDur)
+	self:DebuffBar("Aspect of Mar'li", rest, rest .. L["bar_aspectOfMarliDur"], timer.marliDur, icon.marli, true, color.marliDur)
 end
 function module:AspectMarliFade(rest)
 	self:RemoveBar(rest .. L["bar_aspectOfMarliDur"])
@@ -672,7 +672,7 @@ end
 function module:AspectArlokk(rest)
 	self:RemoveBar(L["bar_aspectOfArlokkCd"])
 
-	self:Bar(rest .. L["bar_aspectOfArlokkDur"], timer.arlokkDur, icon.arlokk, true, color.arlokkDur)
+	self:DebuffBar("Aspect of Arlokk", rest, rest .. L["bar_aspectOfArlokkDur"], timer.arlokkDur, icon.arlokk, true, color.arlokkDur)
 end
 function module:AspectArlokkFade(rest)
 	self:RemoveBar(rest .. L["bar_aspectOfArlokkDur"])

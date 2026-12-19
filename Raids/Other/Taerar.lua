@@ -409,7 +409,7 @@ end
 
 function module:DreamFog()
 	self:Message(L["msg_dreamFogYou"], "Personal", false, nil, false)
-	self:WarningSign(icon.dreamFog, timer.dreamFog)
+	self:DebuffSign("Sleep", UnitName("player"), icon.dreamFog, timer.dreamFog)
 end
 
 function module:DreamFogFade()
@@ -450,7 +450,7 @@ function module:NoxiousBreathStacks(rest)
 					self:RemoveBar(stacksPlayer.." ".."9"..L["bar_noxiousBreath"])
 					self:RemoveBar(stacksPlayer.." ".."10"..L["bar_noxiousBreath"])
 
-					self:Bar(stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
+					self:DebuffBar("Noxious Breath", stacksPlayer, stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
 					break
 				end
 			end
@@ -580,7 +580,7 @@ end
 function module:PoisonCloud()
 	self:Message(L["msg_poisonCloud"], "Attention", false, nil, false)
 	self:Sound("Info")
-	self:WarningSign(icon.poisonCloud, timer.poisonCloud)
+	self:DebuffSign("Poison Cloud", UnitName("player"), icon.poisonCloud, timer.poisonCloud)
 end
 
 function module:PoisonCloudFade()

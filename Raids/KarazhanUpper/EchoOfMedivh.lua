@@ -167,8 +167,8 @@ function module:CorruptionOfMedivh(player)
 	if self.db.profile.corruption then
 		if player == UnitName("player") then
 			self:Message(L["msg_corruptionYou"], "Important", true, "Alarm")
-			self:WarningSign(icon.corruption, 5, true, L["warning_corruptedGetAway"])
-			self:Bar(L["bar_corruption"], timer.corruption, icon.corruption)
+			self:DebuffSign("Corruption of Medivh", player, icon.corruption, 5, true, L["warning_corruptedGetAway"])
+			self:DebuffBar("Corruption of Medivh", player, L["bar_corruption"], timer.corruption, icon.corruption)
 
 			-- Yell in chat if enabled
 			if self.db.profile.corruptionyell then

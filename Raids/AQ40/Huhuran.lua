@@ -198,13 +198,13 @@ end
 
 function module:Event(msg)
 	if msg == L["trigger_noxiousPoisonYou"] then
-		self:WarningSign(icon.noxiousPoison, timer.noxiousPoisonDuration)
+		self:DebuffSign("Noxious Poison", UnitName("player"), icon.noxiousPoison, timer.noxiousPoisonDuration)
 	elseif msg == L["trigger_noxiousPoisonYouFade"] then
 		self:RemoveWarningSign(icon.noxiousPoison)
 	end
 	
 	if msg == L["trigger_wyvernStingYou"] then
-		self:WarningSign(icon.wyvernSting, timer.wyvernStingDuration)
+		self:DebuffSign("Wyvern Sting", UnitName("player"), icon.wyvernSting, timer.wyvernStingDuration)
 	elseif msg == L["trigger_wyvernStingYouFade"] then
 		self:RemoveWarningSign(icon.wyvernSting)
 	end

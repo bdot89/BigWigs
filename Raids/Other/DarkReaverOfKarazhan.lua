@@ -564,7 +564,7 @@ function module:NimbleReflexesFade()
 end
 
 function module:UnbalancingStrike(rest)
-	self:Bar(rest..L["bar_unbalancingStrike"], timer.unbalancingStrike, icon.unbalancingStrike, true, color.unbalancingStrike)
+	self:DebuffBar("Unbalancing Strike", rest, rest..L["bar_unbalancingStrike"], timer.unbalancingStrike, icon.unbalancingStrike, true, color.unbalancingStrike)
 end
 
 function module:UnbalancingStrikeFade(rest)
@@ -572,7 +572,7 @@ function module:UnbalancingStrikeFade(rest)
 end
 
 function module:PierceArmor(rest)
-	self:Bar(rest..L["bar_pierceArmor"], timer.pierceArmor, icon.pierceArmor, true, color.pierceArmor)
+	self:DebuffBar("Pierce Armor", rest, rest..L["bar_pierceArmor"], timer.pierceArmor, icon.pierceArmor, true, color.pierceArmor)
 end
 
 function module:PierceArmorFade(rest)

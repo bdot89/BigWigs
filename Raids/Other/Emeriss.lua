@@ -367,7 +367,7 @@ end
 
 function module:DreamFog()
 	self:Message(L["msg_dreamFogYou"], "Personal", false, nil, false)
-	self:WarningSign(icon.dreamFog, timer.dreamFog)
+	self:DebuffSign("Sleep", UnitName("player"), icon.dreamFog, timer.dreamFog)
 end
 
 function module:DreamFogFade()
@@ -408,7 +408,7 @@ function module:NoxiousBreathStacks(rest)
 					self:RemoveBar(stacksPlayer.." ".."9"..L["bar_noxiousBreath"])
 					self:RemoveBar(stacksPlayer.." ".."10"..L["bar_noxiousBreath"])
 
-					self:Bar(stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
+					self:DebuffBar("Noxious Breath", stacksPlayer, stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
 					break
 				end
 			end
@@ -457,7 +457,7 @@ end
 local volatileArea = { shape = "circle", radius = 10, r = 0.4, g = 1, b = 0.1, fill = 0.2, edge = 0.9, aura = "Volatile Infection" }
 
 function module:VolatileInfection(rest)
-	self:Bar(rest..L["bar_volatileInfection"], timer.volatileInfection, icon.volatileInfection, true, color.volatileInfection)
+	self:DebuffBar("Volatile Infection", rest, rest..L["bar_volatileInfection"], timer.volatileInfection, icon.volatileInfection, true, color.volatileInfection)
 	
 	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" then
 		self:Message(rest..L["msg_volatileInfection"], "Important", false, nil, false)

@@ -914,7 +914,7 @@ function module:HealOver()
 end
 
 function module:Silence(rest)
-	self:Bar(rest..L["bar_silence"], timer.silence, icon.silence, true, color.silence)	
+	self:DebuffBar("Silence", rest, rest..L["bar_silence"], timer.silence, icon.silence, true, color.silence)	
 	
 	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
 		self:Message(rest..L["msg_silence"], "Urgent", false, nil, false)
@@ -928,7 +928,7 @@ function module:SilenceFade(rest)
 end
 
 function module:Disarm(rest)
-	self:Bar(rest..L["bar_disarm"], timer.disarm, icon.disarm, true, color.disarm)	
+	self:DebuffBar("Disarm", rest, rest..L["bar_disarm"], timer.disarm, icon.disarm, true, color.disarm)	
 end
 
 function module:DisarmFade(rest)
@@ -936,7 +936,7 @@ function module:DisarmFade(rest)
 end
 
 function module:Blind(rest)
-	self:Bar(rest..L["bar_blind"], timer.blind, icon.blind, true, color.blind)	
+	self:DebuffBar("Blind", rest, rest..L["bar_blind"], timer.blind, icon.blind, true, color.blind)	
 end
 
 function module:BlindFade(rest)
@@ -944,7 +944,7 @@ function module:BlindFade(rest)
 end
 
 function module:Gouge(rest)
-	self:Bar(rest..L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)	
+	self:DebuffBar("Gouge", rest, rest..L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)	
 end
 
 function module:GougeFade(rest)
@@ -952,7 +952,7 @@ function module:GougeFade(rest)
 end
 
 function module:MortalCleave(rest)
-	self:Bar(rest..L["bar_mortalCleave"], timer.mortalCleave, icon.mortalCleave, true, color.mortalCleave)	
+	self:DebuffBar("Mortal Cleave", rest, rest..L["bar_mortalCleave"], timer.mortalCleave, icon.mortalCleave, true, color.mortalCleave)	
 end
 
 function module:MortalCleaveFade(rest)

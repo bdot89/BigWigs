@@ -26,7 +26,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 	--is engage trigger, aura hits every 2 sec
-	trigger_gainAura = "Atiesh gains Unholy Aura (1).", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+	trigger_gainAura = "Atiesh gains Unholy Aura.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	
 	--every 2sec
 	trigger_auraHits = "Atiesh's Unholy Aura hits",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE
@@ -298,7 +298,7 @@ function module:BreathOfSargerasCast()
 end
 
 function module:BreathOfSargerasAfflic(rest)	
-	self:Bar(rest..L["bar_breathOfSargerasAfflic"], timer.breathOfSargerasAfflic, icon.breathOfSargeras, true, color.breathOfSargerasAfflic)
+	self:DebuffBar("Breath of Sargeras", rest, rest..L["bar_breathOfSargerasAfflic"], timer.breathOfSargerasAfflic, icon.breathOfSargeras, true, color.breathOfSargerasAfflic)
 	
 	if UnitClass("Player") == "Druid" or UnitClass("Player") == "Mage" then
 		self:WarningSign(icon.breathOfSargeras, 1)

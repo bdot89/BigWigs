@@ -264,7 +264,7 @@ end
 
 function module:Cocoon(rest)
 	self:RemoveBar(L["bar_cocoonCD"])
-	self:Bar(L["bar_cocoonGain"] .. rest, timer.cocoonDuration, icon.cocoon, true, color.cocoon)
+	self:DebuffBar("Web Wrap", rest, L["bar_cocoonGain"] .. rest, timer.cocoonDuration, icon.cocoon, true, color.cocoon)
 end
 
 function module:CocoonFade(rest)

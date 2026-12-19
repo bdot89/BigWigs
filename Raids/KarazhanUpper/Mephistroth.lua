@@ -283,10 +283,10 @@ function module:ShacklesDebuff(player)
 	end
 	-- 0.5 leeway added to encourage people not to move too early
 	if player == UnitName("player") then
-		self:WarningSign(icon.shackles, timer.shacklesDebuff + 0.5, true, L.msg_shacklesDebuffYou)
+		self:DebuffSign("Shackles of the Legion", player, icon.shackles, timer.shacklesDebuff + 0.5, true, L.msg_shacklesDebuffYou)
 		self:Sound("Alarm")
 	end
-	self:Bar(L.bar_shacklesDebuff, timer.shacklesDebuff + 0.5, icon.shackles)
+	self:DebuffBar("Shackles of the Legion", player, L.bar_shacklesDebuff, timer.shacklesDebuff + 0.5, icon.shackles)
 end
 
 function module:ShackleShatter(player)

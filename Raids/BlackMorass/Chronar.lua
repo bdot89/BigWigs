@@ -189,7 +189,7 @@ function module:ReflectFade()
 end
 
 function module:Ms(rest)
-	self:Bar(rest..L["bar_ms"], timer.ms, icon.ms, true, color.ms)
+	self:DebuffBar("Mortal Strike", rest, rest..L["bar_ms"], timer.ms, icon.ms, true, color.ms)
 end
 
 function module:MsFade(rest)

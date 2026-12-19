@@ -403,7 +403,7 @@ end
 function module:Mark(rest)
 	self:Message(rest..L["msg_mark"], "Attention")
 
-	self:Bar(rest..L["bar_mark"].. " >Click Me<", timer.mark, icon.mark, true, color.mark)
+	self:DebuffBar("Mark of Arlokk", rest, rest..L["bar_mark"].. " >Click Me<", timer.mark, icon.mark, true, color.mark)
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_mark"].. " >Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)
 
 	if (IsRaidLeader() or IsRaidOfficer()) then
@@ -432,7 +432,7 @@ function module:Whirlwind()
 end
 
 function module:Ravage(rest)
-	self:Bar(rest..L["bar_ravage"], timer.ravage, icon.ravage, true, color.ravage)
+	self:DebuffBar("Ravage", rest, rest..L["bar_ravage"], timer.ravage, icon.ravage, true, color.ravage)
 end
 
 function module:RavageFade(rest)
@@ -440,7 +440,7 @@ function module:RavageFade(rest)
 end
 
 function module:Gouge(rest)
-	self:Bar(rest..L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)
+	self:DebuffBar("Gouge", rest, rest..L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)
 end
 
 function module:GougeFade(rest)
@@ -448,7 +448,7 @@ function module:GougeFade(rest)
 end
 
 function module:Swp(rest)
-	self:Bar(rest..L["bar_swp"], timer.swp, icon.swp, true, color.swp)
+	self:DebuffBar("Shadow Word: Pain", rest, rest..L["bar_swp"], timer.swp, icon.swp, true, color.swp)
 	
 	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
 		self:Message(rest..L["msg_swp"], "Personal", false, nil, false)

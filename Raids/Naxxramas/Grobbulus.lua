@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Grobbulus", "Naxxramas")
 
 module.revision = 30090
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"slimespray", "inject", "cloud", "icon",  -1, "enrage", "bosskill"}
+module.toggleoptions = {"slimespray", "inject", "cloud", "icon", "worldicons", -1, "enrage", "bosskill"}
 module.defaultDB = {
 	enrage = false,
 }
@@ -26,6 +26,10 @@ L:RegisterTranslations("enUS", function() return {
 	icon_cmd = "icon",
 	icon_name = "Place Icon",
 	icon_desc = "Place a skull icon on an injected person. (Requires promoted or higher)",
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Mutating Injection World Icon",
+	worldicons_desc = "Show the Mutating Injection icon over every injected player. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 
 	cloud_cmd = "cloud",
 	cloud_name = "Poison Cloud",
@@ -76,6 +80,10 @@ L:RegisterTranslations("zhCN", function() return {
     icon_cmd = "icon",
     icon_name = "标记图标",
     icon_desc = "在被注射的人员身上放置一个骷髅图标。(需要是助理或更高权限)",
+
+    worldicons_cmd = "worldicons",
+    worldicons_name = "变异注射世界图标",
+    worldicons_desc = "在每个被注射的玩家头顶显示变异注射图标。不需要团长或助理权限。需要 DucielPerf DLL 1.2 或更高版本，否则不显示。",
 
     cloud_cmd = "cloud",
     cloud_name = "毒云",
@@ -155,6 +163,10 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")--trigger_injectFade
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_injectFade
 	
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --Mutating Injection world icon
+	end
+
 	self:ThrottleSync(10, syncName.enrage)
 	self:ThrottleSync(10, syncName.slimeSpray)
 	self:ThrottleSync(3, syncName.inject)
@@ -169,7 +181,7 @@ end
 
 function module:OnEngage()
 	lowHp = nil
-	amInjected = nil
+	-- (amInjected stays: an injection can outlive a wipe)
 	
 	if self.db.profile.enrage then
 		self:Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
@@ -230,7 +242,28 @@ function module:Event(msg)
 end
 
 
+-- Mutating Injection (28169). With SuperWoW the cast gives the player's GUID; the icon then
+-- waits for the debuff to show on them (it can be resisted).
+local INJECTION = 28169
+local injectAura = { spell = INJECTION, texture = "Interface\\Icons\\" .. icon.inject }
+-- (debuff: kept on the player until it fades, also when Grobbulus dies first)
+local injectIcon = { spell = INJECTION, size = 2, float = true, aura = injectAura, debuff = "Mutating Injection" }
+local injectCastIcon = { spell = INJECTION, size = 2, float = true, aura = injectAura, debuff = "Mutating Injection", confirm = true }
+
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell ~= INJECTION or action ~= "CAST" or not target then return end
+	local name = UnitName(target)
+	if name then self:WorldIcon("inject" .. name, target, injectCastIcon, timer.injectDuration + 1) end
+end
+
 function module:BigWigs_RecvSync( sync, rest, nick )
+	-- the world icon has its own option
+	if sync == syncName.inject and rest then
+		self:WorldIcon("inject" .. rest, rest, injectIcon, timer.injectDuration + 1)
+	elseif sync == syncName.injectFade and rest then
+		self:RemoveWorldIcon("inject" .. rest)
+	end
+
 	if sync == syncName.enrage and self.db.profile.enrage then
 		self:Enrage()
 	elseif sync == syncName.slimeSpray and self.db.profile.slimespray then
@@ -276,9 +309,15 @@ function module:Inject(rest)
 		self:WarningSign(icon.inject, 3)
 		amInjected = true
 	end
+	-- its bar and your warnings last as long as it does, also when Grobbulus dies first:
+	-- the cloud still appears where it ends
+	self:PlayerDebuff("inject" .. rest, rest, { aura = "Mutating Injection", check = injectAura,
+		bar = rest..L["bar_injected"], sign = rest == UnitName("Player") and icon.inject or nil,
+		onFade = self.InjectFade }, timer.injectDuration)
 end
 
 function module:InjectFade(rest)
+	self:PlayerDebuffOver("inject" .. rest)
 	self:RemoveBar(rest..L["bar_injected"])
 	
 	self:RestorePreviousRaidTargetForPlayer(rest)

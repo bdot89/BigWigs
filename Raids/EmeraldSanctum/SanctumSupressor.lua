@@ -152,7 +152,7 @@ end
 
 
 function module:EmeraldSupressionOn(rest)
-	self:Bar(rest..L["bar_emeraldSupression"], timer.emeraldSupression, icon.emeraldSupression, true, color.emeraldSupression)
+	self:DebuffBar("Emerald Supression", rest, rest..L["bar_emeraldSupression"], timer.emeraldSupression, icon.emeraldSupression, true, color.emeraldSupression)
 end
 
 function module:EmeraldSupressionOff(rest)

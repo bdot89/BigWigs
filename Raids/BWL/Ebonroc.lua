@@ -297,11 +297,11 @@ end
 function module:ShadowOfEbonroc(rest)
 	self:RemoveBar(L["bar_shadowOfEbonrocCd"])
 	
-	self:Bar(rest..L["bar_shadowOfEbonrocDur"], timer.shadowOfEbonrocDur, icon.shadowOfEbonroc, true, color.shadowOfEbonrocDur)
+	self:DebuffBar("Shadow of Ebonroc", rest, rest..L["bar_shadowOfEbonrocDur"], timer.shadowOfEbonrocDur, icon.shadowOfEbonroc, true, color.shadowOfEbonrocDur)
 	self:Message(rest..L["msg_shadowOfEbonroc"], "Important", false, nil, false)
 	
 	if rest == UnitName("Player") then
-		self:WarningSign(icon.shadowOfEbonroc, timer.shadowOfEbonrocDur)
+		self:DebuffSign("Shadow of Ebonroc", rest, icon.shadowOfEbonroc, timer.shadowOfEbonrocDur)
 	end
 end
 

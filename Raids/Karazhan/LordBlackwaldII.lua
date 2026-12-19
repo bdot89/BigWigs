@@ -262,7 +262,7 @@ function module:Reaverstorm()
 end
 
 function module:Boon(rest)
-	self:Bar(L["bar_boon"]..rest, timer.boon, icon.boon, true, color.boon)
+	self:DebuffBar("Blackwalds Boon", rest, L["bar_boon"]..rest, timer.boon, icon.boon, true, color.boon)
 	
 	if UnitClass("Player") == "Mage" then
 		self:WarningSign(icon.boon, 0.7)
@@ -284,7 +284,7 @@ function module:EmpoweredSoul(rest)
 		end
 	end
 	
-	self:Bar(rest..L["bar_empoweredSoul"].. " >Click Me<", timer.empoweredSoul, icon.empoweredSoul, true, color.empoweredSoul)
+	self:DebuffBar("Empowered Soul", rest, rest..L["bar_empoweredSoul"].. " >Click Me<", timer.empoweredSoul, icon.empoweredSoul, true, color.empoweredSoul)
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_empoweredSoul"].. " >Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)
 end
 

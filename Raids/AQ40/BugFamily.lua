@@ -425,7 +425,7 @@ function module:VemDead()
 end
 
 function module:ToxicVapors()
-	self:WarningSign(icon.toxicVapors, 10)
+	self:DebuffSign("Toxic Vapors", UnitName("player"), icon.toxicVapors, 10)
 	self:Sound("RunAway")
 	self:Message(L["msg_toxicVapors"], "Urgent", false, nil, false)
 end

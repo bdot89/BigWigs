@@ -7,6 +7,54 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.25 (2026-12-19)
+
+World icons: spell icons in the world, over the mob or the player a mechanic is on
+(DucielPerf DLL 1.2.0 or newer). No raid lead or assist needed, and no raid mark used.
+Tested in game on the test server, alone, with spawned mobs; not yet seen in a raid.
+Without the DLL, with an older one or with its models module off, nothing is shown and
+nothing else changes.
+- New plugin "World Icons" (on/off, size, test icon) and one option per module below.
+  Icons over mobs go when the effect ends, at the mob's death and at the end of the
+  fight; icons of a debuff on a player go with the debuff (below). They come back when
+  the mob or player returns in range.
+- Majordomo: Magic Reflection and Damage Shield over each add that has it. With SuperWoW
+  (or nampower) every add's own buffs are read; without it, only adds targeted by you or
+  the raid can get an icon.
+- Nefarian: during the Shaman class call, the icon of its kind over each Corrupted
+  Totem, through walls and units, with or without the raid marks option.
+- Wyrmguards and Overseers: the school each one is vulnerable to. Needs SuperWoW or
+  nampower; no icon otherwise.
+- Baron Geddon: Living Bomb over the player who is the bomb. Grobbulus: Mutating
+  Injection over each injected player.
+- Shazzrah: Deaden Magic over him; on by default for priests and shamans only.
+
+Debuffs on players: what shows one (bar, warning sign, ground shape, world icon, and
+Grobbulus's "Poison Cloud under Me!" alert) now lasts as long as the debuff, not as long
+as the fight. Before, the boss's death or a wipe removed it while the debuff was still
+running (Living Bomb, Mutating Injection...).
+- It goes when the debuff fades, at the player's death, when the debuff's time is over
+  (30 seconds after the fight at most) or at a loading screen. The boss's own bars,
+  signs and scheduled alerts still end with the fight.
+- All modules were checked; 64 use it, for 105 debuffs: Plague, Mortal Wound, Noxious
+  Breath, Conflagration, Burning Adrenaline, Veil of Shadow, Arcane Overload, Mark of the
+  Highlord, Detonate Mana, Web Wrap, Mark of Arlokk, Hex...
+- Not changed, since the boss's death ends them or they are not about one player: mind
+  controls, channels (Mind Flay, Drain Life, Blizzard), Threatening Gaze, class calls,
+  bars without a player for a raid-wide debuff, and everything on mobs.
+- Modules: new functions DebuffBar, DebuffSign and PlayerDebuff (Core.lua).
+- Baron Geddon: the bomb's warning sign on you goes when the bomb is gone early.
+- Azuregos: your own Chill is announced with your name; the bar was never started from
+  your client.
+
+Alerts missed with Cursive (#146). Cursive adds "(1)" to the combat lines of a first aura
+application for every addon ("You are afflicted by Living Bomb (1)."), and the 144
+triggers comparing the whole line never matched (Living Bomb, Deaden Magic...).
+- Core: each module now gets the client's own line, whatever the client's language. Real
+  stacks ("(2)" and more) are unchanged, and a trigger that reads the count still gets
+  "(1)". Nothing changes without Cursive.
+- Atiesh: his Unholy Aura starts the fight without Cursive too.
+
 ## 2.0.24 (2026-12-16)
 
 AQ40 trash: the Mindslayer, Warder, Champion and Defender modules no longer switch

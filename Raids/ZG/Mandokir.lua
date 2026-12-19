@@ -442,7 +442,7 @@ function module:Sunder(rest)
 	self:RemoveBar(sunderPlayer.." ".."9"..L["bar_sunder"])
 	self:RemoveBar(sunderPlayer.." ".."10"..L["bar_sunder"])
 
-	self:Bar(sunderPlayer.." "..sunderQty..L["bar_sunder"], timer.sunder, icon.sunder, true, color.sunder)
+	self:DebuffBar("Sunder Armor", sunderPlayer, sunderPlayer.." "..sunderQty..L["bar_sunder"], timer.sunder, icon.sunder, true, color.sunder)
 	
 	if sunderPlayer == UnitName("Player") and sunderQty >= 5 then
 		self:WarningSign(icon.sunder, 0.7)

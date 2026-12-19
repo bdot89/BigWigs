@@ -229,7 +229,7 @@ end
 function module:Conflag(rest)
 	self:Message(rest..L["msg_conflag"], "Important", false, nil, false)
 	self:Sound("Beware")
-	self:Bar(rest..L["bar_conflag"], timer.conflag, icon.conflag, true, color.conflag)
+	self:DebuffBar("Conflagration", rest, rest..L["bar_conflag"], timer.conflag, icon.conflag, true, color.conflag)
 end
 
 function module:ConflagFade(rest)

@@ -271,6 +271,7 @@ function module:Ms(rest)
 	
 	if rest ~= "msEvade" then
 		self:ClickBar(rest..L["bar_msDur"], timer.msDur, icon.ms, rest, nil, true, color.msDur)
+		self:KeepDebuffBar("Mortal Strike", rest, rest..L["bar_msDur"], timer.msDur)
 		self:Message(rest..L["msg_ms"], "Urgent", false, nil, false)
 	
 		self:DelayedBar(timer.msDur, L["bar_msCd"], timer.msCd, icon.ms, true, color.msCd)
@@ -310,6 +311,7 @@ end
 
 function module:Serrated(rest)
 	self:ClickBar(string.format(L["bar_serratedDur"],rest), timer.serratedDur, icon.serrated, rest, nil, true, color.serrated)
+	self:KeepDebuffBar("Serrated Wound", rest, string.format(L["bar_serratedDur"],rest), timer.serratedDur)
 	self:SerratedCast() -- the debuff lands with the cast
 end
 

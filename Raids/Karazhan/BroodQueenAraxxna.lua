@@ -193,7 +193,7 @@ function module:Volley()
 end
 
 function module:LeechingBite(rest)
-	self:Bar(rest..L["bar_leechingBite"], timer.leechingBite, icon.leechingBite, true, color.leechingBite)
+	self:DebuffBar("Leeching Bite", rest, rest..L["bar_leechingBite"], timer.leechingBite, icon.leechingBite, true, color.leechingBite)
 end
 
 function module:LeechingBiteFade(rest)

@@ -717,7 +717,7 @@ function module:Portals()
 end
 
 function module:Conflag(rest)
-	self:Bar(rest .. L["bar_conflag"], timer.conflag, icon.conflag, true, color.conflag)
+	self:DebuffBar("Conflagration", rest, rest .. L["bar_conflag"], timer.conflag, icon.conflag, true, color.conflag)
 end
 
 function module:ConflagFade(rest)
@@ -832,7 +832,7 @@ function module:EQ()
 end
 
 function module:Stomp(rest)
-	self:Bar(rest .. L["bar_stomp"], timer.stomp, icon.stomp, true, color.stomp)
+	self:DebuffBar("Stomp", rest, rest .. L["bar_stomp"], timer.stomp, icon.stomp, true, color.stomp)
 end
 
 function module:StompFade(rest)

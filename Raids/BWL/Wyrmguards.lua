@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Death Talon Wyrmguard", "Blackwing 
 
 module.revision = 20043
 module.enabletrigger = {module.translatedName, "Death Talon Overseer"} -- Overseers carry the same vulnerability buffs
-module.toggleoptions = {"vulnerability", "brood", "bronze", "warstomp"}
+module.toggleoptions = {"vulnerability", "brood", "bronze", "warstomp", "worldicons"}
 module.trashMod = true
 module.plateEnable = true -- SuperWoW + nampower: enabled by a nameplate (Plugins/TargetMonitor.lua)
 
@@ -21,6 +21,10 @@ L:RegisterTranslations("enUS", function() return {
 	brood_cmd = "brood",
 	brood_name = "Brood Power color",
 	brood_desc = "Add each Wyrmguard's Brood Power color (Red, Blue, Green, Black, Bronze) to its vulnerability bar",
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Vulnerability World Icons",
+	worldicons_desc = "Show over each Wyrmguard and Death Talon Overseer the school it is vulnerable to (fire, frost, shadow, nature or arcane icon). Needs SuperWoW or nampower to read the school. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 
 	bronze_cmd = "bronze",
 	bronze_name = "Bronze Wyrmguard",
@@ -211,7 +215,23 @@ function module:OnEnable()
 	if SUPERWOW_VERSION then self:VulnScan() end
 end
 
+-- World icons: the school, read from each mob's own shield (the five shields share one
+-- icon, so without their spell ids nothing is shown). The damage guess is never used: it
+-- doesn't tell which mob was hit.
+local schoolTexture = {
+	Fire = "Spell_Fire_FlameBolt",
+	Frost = "Spell_Frost_FrostShock",
+	Shadow = "Spell_Shadow_AntiShadow",
+	Nature = "Spell_Nature_ResistNature",
+	Arcane = "Spell_Nature_StarFall",
+}
+local vulnIcons = { names = vulnMobs, auras = {} }
+for id, school in pairs(vulnSpells) do
+	table.insert(vulnIcons.auras, { spell = id, icon = { texture = "Interface\\Icons\\" .. schoolTexture[school], onTop = false } })
+end
+
 function module:StartVulnScan()
+	self:TrackAuraIcons("vuln", vulnIcons)
 	if not SUPERWOW_VERSION or self:IsEventScheduled("WyrmguardVulnScan") then return end
 	if self.db.profile.vulnerability or self.db.profile.brood or self.db.profile.bronze or self.db.profile.warstomp then
 		self:ScheduleRepeatingEvent("WyrmguardVulnScan", self.VulnScan, 0.5, self)

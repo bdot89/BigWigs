@@ -152,7 +152,7 @@ end
 
 
 function module:DeathCoil(rest)
-	self:Bar(rest..L["bar_deathCoil"], timer.deathCoil, icon.deathCoil, true, color.deathCoil)
+	self:DebuffBar("Death Coil", rest, rest..L["bar_deathCoil"], timer.deathCoil, icon.deathCoil, true, color.deathCoil)
 end
 
 function module:DeathCoilFade(rest)

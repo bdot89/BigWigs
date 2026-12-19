@@ -730,6 +730,11 @@ local function resolveTarget(who)
 	return BigWigsAreas:FindNearbyCreature(who)
 end
 
+-- for the other plugins (WorldIcons): "dead", "gone" or nil; and the unit a token, GUID
+-- or name stands for, or nil, "dead" | "gone"
+BigWigsAreas.UnitState = unitState
+BigWigsAreas.ResolveTarget = resolveTarget
+
 -- GUIDs of living mobs named `name` within `range` yards (DucielPerf), in the
 -- DLL's order, or an empty table. Uses the DLL's name filter when it has one,
 -- else DP_GetNearbyCreatures plus UnitName on each GUID (needs SuperWoW).
@@ -791,6 +796,10 @@ local function creatureSnapshot(maxAge)
 	end
 	return snapshotNames
 end
+
+-- every creature within 100 yards, name -> list of GUIDs, dead ones included (shared
+-- table, read it at once), at most `maxAge` s old. Needs DucielPerf, not SuperWoW.
+BigWigsAreas.NearbyCreatures = creatureSnapshot
 
 local function forgetSnapshot()
 	snapshotAt = nil
@@ -889,10 +898,9 @@ local areaUnits = {}
 -- it can't be told). The debuff outlives the mob that put it: these areas are not
 -- removed with the rest of their module's areas when its fight ends (boss killed,
 -- trash mob dead, wipe) but kept, `orphan`, until the debuff fades from the player
--- (combat log), the player dies or goes out of sight, or `ends` (their duration).
+-- (combat log), the player dies or goes out of sight, or `ends` (their duration, at
+-- most BigWigs.DEBUFF_KEPT_MAX after the fight).
 local auraAreas = {}
--- areas kept that way with no duration of their own: removed after this many seconds
-local ORPHAN_MAX = 30
 -- the last areas kept after their fight and how they went, for /bwareasdebug
 local orphanLog = {}
 local ORPHAN_LOG_MAX = 12
@@ -1713,7 +1721,7 @@ end
 -- around the player, outlive the mob that put it (Alchemist's Fire when the Blackwing
 -- Alchemists die, Living Bomb when Geddon dies). They go when the debuff fades
 -- (onAuraGone), the player dies or goes out of sight (removeAreasOfDeadUnits), or
--- their duration ends (ORPHAN_MAX s when they had none). Everything else (shapes on
+-- their duration ends (DEBUFF_KEPT_MAX s after the fight at most). Everything else (shapes on
 -- the boss, Keep, followed mobs, spots) goes at once, as before.
 function BigWigsAreas:RemoveOwner(owner, keepAuras)
 	keptAreas[owner] = nil
@@ -1725,6 +1733,7 @@ function BigWigsAreas:RemoveOwner(owner, keepAuras)
 	if pending then
 		for key, p in pairs(pending) do
 			if keepAuras and p.spec.aura and p.hasEnd and not p.trust then
+				if not p.orphan then p.expires = math.min(p.expires, GetTime() + BigWigs.DEBUFF_KEPT_MAX) end
 				p.orphan = true
 			else
 				pending[key] = nil
@@ -1741,9 +1750,10 @@ function BigWigsAreas:RemoveOwner(owner, keepAuras)
 		if a then
 			if not a.orphan then
 				a.orphan = true
-				if not a.ends then
-					a.ends = now + ORPHAN_MAX
-					self:ScheduleEvent(timerId(owner, key), self.Remove, ORPHAN_MAX, self, owner, key)
+				local last = now + BigWigs.DEBUFF_KEPT_MAX
+				if not a.ends or a.ends > last then
+					a.ends = last -- (the same id: replaces the timer of its duration)
+					self:ScheduleEvent(timerId(owner, key), self.Remove, BigWigs.DEBUFF_KEPT_MAX, self, owner, key)
 				end
 				logOrphan(string.format("kept %s (%s) of %s on %s at its fight's end, %.1f s left",
 					tostring(a.aura), key, ownerName(owner), tostring(a.name), a.ends - now))
@@ -1771,18 +1781,22 @@ end
 local FADE_SELF = fadePattern(AURAREMOVEDSELF, "%s fades from you.")
 local FADE_OTHER = fadePattern(AURAREMOVEDOTHER, "%s fades from %s.")
 
+-- the aura and the unit of such a line, or nil (also for PlayerDebuffs.lua)
+local function parseAuraGone(msg)
+	if type(msg) ~= "string" then return nil end
+	local _, _, aura = string.find(msg, FADE_SELF)
+	if aura then return aura, UnitName("player") end
+	local _, _, otherAura, name = string.find(msg, FADE_OTHER)
+	return otherAura, name
+end
+BigWigsAreas.ParseAuraGone = parseAuraGone
+
 -- A debuff faded: the areas kept after their fight for it on that player go. (While
 -- its fight runs, a module removes its own areas: only the kept ones are looked at.)
 local function onAuraGone(msg)
-	if type(msg) ~= "string" or (not next(auraAreas) and not next(pendingAreas)) then return end
-	local _, _, aura = string.find(msg, FADE_SELF)
-	local name
-	if aura then
-		name = UnitName("player")
-	else
-		_, _, aura, name = string.find(msg, FADE_OTHER)
-		if not aura then return end
-	end
+	if not next(auraAreas) and not next(pendingAreas) then return end
+	local aura, name = parseAuraGone(msg)
+	if not aura then return end
 	local self = BigWigsAreas
 	for owner, list in pairs(auraAreas) do
 		for key, a in pairs(list) do
@@ -1826,6 +1840,11 @@ local function removeAreasOfDeadUnits()
 		end
 		if not next(list) then areaUnits[owner] = nil end
 	end
+end
+
+-- (the areas kept after their fight too: their timers stop with the plugin)
+function BigWigsAreas:OnDisable()
+	self:RemoveAll()
 end
 
 function BigWigsAreas:RemoveAll()

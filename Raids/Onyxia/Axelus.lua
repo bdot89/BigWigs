@@ -690,11 +690,11 @@ function module:TankDot(player)
 
 	local barText = string.format(L["bar_tankDot"], player)
 	self:RemoveBar(barText)
-	self:Bar(barText, timer.tankDotDur, icon.tankDot, true, color.tankDot)
+	self:DebuffBar("Searing Wound", player, barText, timer.tankDotDur, icon.tankDot, true, color.tankDot)
 	self:Message(string.format(L["msg_tankDot"], player), "Important", false, nil, false)
 
 	if player == UnitName("player") then
-		self:WarningSign(icon.tankDot, 3, false, L["warn_tankDotYou"])
+		self:DebuffSign("Searing Wound", player, icon.tankDot, 3, false, L["warn_tankDotYou"])
 		self:Sound("Info")
 	end
 end

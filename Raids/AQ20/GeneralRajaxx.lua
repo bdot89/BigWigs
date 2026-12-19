@@ -485,7 +485,7 @@ function module:AttackOrder(rest)
 		SendChatMessage("Attack Order on "..UnitName("player").."!","SAY")
 	end
 	
-	self:Bar(rest..L["bar_attackOrder"].." >Click Me<", timer.attackOrder, icon.attackOrder, true, "Blue")
+	self:DebuffBar("Attack Order", rest, rest..L["bar_attackOrder"].." >Click Me<", timer.attackOrder, icon.attackOrder, true, "Blue")
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_attackOrder"].. " >Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)
 	
 	for i=1,GetNumRaidMembers() do

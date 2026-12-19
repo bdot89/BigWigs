@@ -359,19 +359,19 @@ local markArea = { shape = "circle", radius = 15, r = 0.7, g = 0.2, b = 1, fill 
 
 function module:MarkOfKazzak(rest)
 	self:DrawArea("mark" .. rest, rest, markArea, timer.markOfKazzakDur)
-	self:Bar(rest..L["bar_markOfKazzakDur"], timer.markOfKazzakDur, icon.markOfKazzak, true, color.markOfKazzakDur)
+	self:DebuffBar("Mark of Kazzak", rest, rest..L["bar_markOfKazzakDur"], timer.markOfKazzakDur, icon.markOfKazzak, true, color.markOfKazzakDur)
 	self:Bar(L["bar_markOfKazzakCd"], timer.markOfKazzakCd, icon.markOfKazzak, true, color.markOfKazzakCd)
 	
 	if rest == UnitName("Player") and not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue") then
 		self:Message(L["msg_markOfKazzakYou"], "Personal", false, nil, false)
 		self:Sound("Beware")
-		self:WarningSign(icon.markOfKazzak, timer.markOfKazzakDur)
+		self:DebuffSign("Mark of Kazzak", rest, icon.markOfKazzak, timer.markOfKazzakDur)
 	end
 	
 	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
 		self:Message(rest..L["msg_markOfKazzak"], "Urgent", false, nil, false)
 		self:Sound("Info")
-		self:WarningSign(icon.markOfKazzak, timer.markOfKazzakDur)
+		self:DebuffSign("Mark of Kazzak", rest, icon.markOfKazzak, timer.markOfKazzakDur)
 	end
 	
 	if self.db.profile.puticon then
@@ -396,13 +396,13 @@ function module:MarkOfKazzakFade(rest)
 end
 
 function module:TwistedReflection(rest)
-	self:Bar(rest..L["bar_twistedReflectionDur"], timer.twistedReflectionDur, icon.twistedReflection, true, color.twistedReflectionDur)
+	self:DebuffBar("Twisted Reflection", rest, rest..L["bar_twistedReflectionDur"], timer.twistedReflectionDur, icon.twistedReflection, true, color.twistedReflectionDur)
 	self:Bar(L["bar_twistedReflectionCd"], timer.twistedReflectionCd, icon.twistedReflection, true, color.twistedReflectionCd)
 	
 	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
 		self:Message(rest..L["msg_twistedReflection"], "Urgent", false, nil, false)
 		self:Sound("Info")
-		self:WarningSign(icon.twistedReflection, timer.twistedReflectionDur)
+		self:DebuffSign("Twisted Reflection", rest, icon.twistedReflection, timer.twistedReflectionDur)
 	end
 	
 	self:SetRaidTargetForPlayer(rest, 6)

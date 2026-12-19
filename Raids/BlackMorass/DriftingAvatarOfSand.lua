@@ -104,7 +104,7 @@ end
 
 
 function module:BlindingSand(rest)
-	self:Bar(rest..L["bar_blindingSand"], timer.blindingSand, icon.blindingSand, true, color.blindingSand)
+	self:DebuffBar("Blinding Sand", rest, rest..L["bar_blindingSand"], timer.blindingSand, icon.blindingSand, true, color.blindingSand)
 end
 
 function module:BlindingSandFade(rest)

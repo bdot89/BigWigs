@@ -327,7 +327,7 @@ function module:GroundTremorFade()
 end
 
 function module:Roots(rest)
-	self:Bar(rest..L["bar_roots"], timer.roots, icon.roots, true, color.roots)
+	self:DebuffBar("Entangling Roots", rest, rest..L["bar_roots"], timer.roots, icon.roots, true, color.roots)
 	
 	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" then
 		self:WarningSign(icon.roots, 0.7)

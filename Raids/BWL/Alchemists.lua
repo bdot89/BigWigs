@@ -158,7 +158,7 @@ function module:AlchemistsFire(player)
 
 	if player == UnitName("player") and self.db.profile.fire then
 		self:Message(L["msg_fire"], "Important", true, "RunAway")
-		self:Bar(L["bar_fire"], timer.fire, icon.fire, true, "Red")
+		self:DebuffBar("Alchemist's Fire", player, L["bar_fire"], timer.fire, icon.fire, true, "Red")
 		if self.db.profile.firesay then
 			SendChatMessage(L["say_fire"], "SAY")
 		end

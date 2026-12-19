@@ -17,6 +17,7 @@ module.toggleoptions = {
 	-1,
 	"classcall",
 	"totemmarks",
+	"worldicons",
 	"wildpolymorph",
 	"corruptedhealing",
 	-1,
@@ -84,6 +85,10 @@ L:RegisterTranslations("enUS", function() return {
 	totemmarks_cmd = "totemmarks",
 	totemmarks_name = "Mark Corrupted Totems",
 	totemmarks_desc = "During the Shaman class call, put raid marks on the Corrupted Totems: Fire Nova Skull, Healing Stream Cross, Windfury Square, Stoneskin Moon (more totems get the next free marks). Raid leader or assist only; totems are found through the DucielPerf DLL (all nearby), else through targets and nameplates (nameplates need SuperWoW).",
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Corrupted Totem World Icons",
+	worldicons_desc = "During the Shaman class call, show the icon of its kind over each Corrupted Totem, through walls and units. No raid lead or assist needed, works with or without the marks. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 
 	wildpolymorph_cmd = "wildpolymorph",
 	wildpolymorph_name = "Wild Polymorph Alert",
@@ -788,12 +793,35 @@ function module:UNIT_CASTEVENT(caster,target,action,spell,castTime)
 end
 
 
+-- The shamans drop a set of Corrupted Totems every 4 s or so, within a few yards of each
+-- other. Spell ids: rank 1 of each totem, for its icon. The first four are those seen in
+-- the logs. (Not the plain "Corrupted Totem", an invisible mob.)
+local totemIcons = { pattern = "^Corrupted .+ Totem", icons = {} }
+for _, totem in ipairs({
+	{ "Fire Nova", 1535 }, { "Healing Stream", 5394 }, { "Windfury", 8512 }, { "Stoneskin", 8071 },
+	{ "Searing", 3599 }, { "Magma", 8190 }, { "Flametongue", 8227 }, { "Frost Resistance", 8181 },
+	{ "Strength of Earth", 8075 }, { "Earthbind", 2484 }, { "Stoneclaw", 5730 }, { "Tremor", 8143 },
+	{ "Mana Spring", 5675 }, { "Mana Tide", 16190 }, { "Poison Cleansing", 8166 },
+	{ "Disease Cleansing", 8170 }, { "Fire Resistance", 8184 }, { "Grounding", 8177 },
+	{ "Windwall", 15107 }, { "Grace of Air", 8835 }, { "Nature Resistance", 10595 },
+	{ "Sentry", 6495 }, { "Tranquil Air", 25908 },
+}) do
+	table.insert(totemIcons.icons, { totem[1], { spell = totem[2], size = 1.5 } })
+end
+totemIcons.other = { texture = "Interface\\Icons\\" .. icon.SHAMAN, size = 1.5 }
+
 function module:BigWigs_RecvSync(sync, rest, nick)
 	-- who is under MC, for the STOP DPS warning (whatever the MC bar option)
 	if rest and sync == syncName.mc then
 		mcNames[rest] = GetTime() + timer.mcDur + 1
 	elseif rest and sync == syncName.mcFade then
 		mcNames[rest] = nil
+	end
+
+	-- an icon over every Corrupted Totem (its own option)
+	if classCallSyncs[sync] == "SHAMAN" or (rest and string.upper(rest) == "SHAMAN"
+		and (sync == syncName.classCall or sync == syncName.classCallA or sync == syncName.classCallB)) then
+		self:TrackMobIcons("totems", totemIcons, timer.classCallDur + 2)
 	end
 
 --Phase 1
@@ -1082,12 +1110,12 @@ end
 function module:Curse(rest)
 	self:RemoveBar(L["bar_curseCd"])
 
-	self:Bar(rest..L["bar_curseDur"], timer.curseDur, icon.curse, true, color.curseDur)
+	self:DebuffBar("Veil of Shadow", rest, rest..L["bar_curseDur"], timer.curseDur, icon.curse, true, color.curseDur)
 
 	if playerClass == "MAGE" or playerClass == "DRUID" then
 		self:Message(rest..L["msg_curse"], "Urgent", false, nil, false)
 		self:Sound("Info")
-		self:WarningSign(icon.curse, timer.curseDur)
+		self:DebuffSign("Veil of Shadow", rest, icon.curse, timer.curseDur)
 	end
 
 	--just delay the bar by 5sec to not clutter the screen
@@ -1278,7 +1306,7 @@ function module:YourClassCall(duration)
 end
 
 function module:WildPolymorph(rest)
-	self:Bar(rest..L["bar_wildPolymorph"], timer.wildPolymorph, icon.wildPolymorph, true, color.wildPolymorph)
+	self:DebuffBar("Wild Polymorph", rest, rest..L["bar_wildPolymorph"], timer.wildPolymorph, icon.wildPolymorph, true, color.wildPolymorph)
 	
 	if playerClass == "PRIEST" or playerClass == "PALADIN" then
 		self:Message(rest..L["msg_wildPolymorph"], "Urgent", false, nil, false)

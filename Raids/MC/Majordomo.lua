@@ -2,7 +2,7 @@ local module, L = BigWigs:ModuleDeclaration("Majordomo Executus", "Molten Core")
 
 module.revision = 30075
 module.enabletrigger = module.translatedName
-module.toggleoptions = { "magicreflect", "physicalreflect", "adds", "firepit", "bosskill" }
+module.toggleoptions = { "magicreflect", "physicalreflect", "adds", "firepit", "worldicons", "bosskill" }
 module.wipemobs = { "Flamewaker Elite", "Flamewaker Healer" }
 
 L:RegisterTranslations("enUS", function()
@@ -24,6 +24,10 @@ L:RegisterTranslations("enUS", function()
 		firepit_cmd = "firepit",
 		firepit_name = "Fire Damage from Fire Pit Alert",
 		firepit_desc = "Warn for Fire Damage from Fire Pit",
+
+		worldicons_cmd = "worldicons",
+		worldicons_name = "Reflection World Icons",
+		worldicons_desc = "Show an icon over each add that has Magic Reflection or Damage Shield, for as long as it has it. Adds nobody targets need SuperWoW. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 
 
 		trigger_engage = "Reckless mortals, none may challenge the sons of the living flame!", --CHAT_MSG_MONSTER_YELL
@@ -91,6 +95,10 @@ function module:OnEnable()
 
 	self:RegisterEvent("CHAT_MSG_COMBAT_SELF_HITS", "Event") --trigger_firePitYou
 
+
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --reflection world icons
+	end
 
 	self:ThrottleSync(2, syncName.physicalReflect)
 	self:ThrottleSync(2, syncName.physicalReflectFade)
@@ -161,7 +169,30 @@ function module:Event(msg)
 	end
 end
 
+-- Majordomo casts both on himself and the buff lands on the adds around him: neither the
+-- cast nor the combat log ("Flamewaker Healer gains...", 4 of them) tells which ones, so
+-- the adds' own buffs are read from the cast on.
+local MAGIC_REFLECTION, DAMAGE_SHIELD = 20619, 21075
+local reflectIcons = {
+	names = { ["Flamewaker Elite"] = true, ["Flamewaker Healer"] = true },
+	auras = {
+		{ spell = MAGIC_REFLECTION, texture = "Interface\\Icons\\" .. icon.magicReflect, icon = { spell = MAGIC_REFLECTION } },
+		{ spell = DAMAGE_SHIELD, texture = "Interface\\Icons\\" .. icon.physicalReflect, icon = { spell = DAMAGE_SHIELD } },
+	},
+}
+
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if (spell == MAGIC_REFLECTION or spell == DAMAGE_SHIELD) and action == "CAST" then
+		self:TrackAuraIcons("reflect", reflectIcons, timer.reflectDur + 1)
+	end
+end
+
 function module:BigWigs_RecvSync(sync, rest, nick)
+	-- the world icons have their own option
+	if sync == syncName.magicReflect or sync == syncName.physicalReflect then
+		self:TrackAuraIcons("reflect", reflectIcons, timer.reflectDur + 1)
+	end
+
 	if sync == syncName.magicReflect and self.db.profile.magicreflect then
 		self:MagicReflect()
 	elseif sync == syncName.magicReflectFade and (self.db.profile.magicreflect or self.db.profile.physicalreflect) then

@@ -318,7 +318,7 @@ end
 
 function module:CrushingSlam(player)
 	self:IntervalBar(L["bar_slamCd"], timer.slamCd[1], timer.slamCd[2], icon.slam, true, color.slamCd)
-	self:Bar(string.format(L["bar_slam"], player), timer.slamDur, icon.slam, true, color.slam)
+	self:DebuffBar("Crushing Slam", player, string.format(L["bar_slam"], player), timer.slamDur, icon.slam, true, color.slam)
 	self:Message(string.format(L["msg_slam"], player), "Urgent", false, nil, false)
 end
 

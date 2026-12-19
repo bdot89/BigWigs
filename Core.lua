@@ -381,6 +381,123 @@ BigWigs.cmdtable = {
 	}
 }
 BigWigs:RegisterChatCommand({ "/bw", "/BigWigs" }, BigWigs.cmdtable)
+
+-- What shows a debuff on a player stays at most this many seconds after its fight when the
+-- debuff's end isn't seen (Plugins/PlayerDebuffs.lua, Areas.lua, WorldIcons.lua).
+BigWigs.DEBUFF_KEPT_MAX = 30
+
+------------------------------
+--    Altered aura lines    --
+------------------------------
+-- Some addons (Cursive) change the client's sentences for a first aura application, for
+-- every addon: "You are afflicted by Living Bomb (1)." instead of "... Living Bomb.", in
+-- English on any client. The triggers comparing the whole line would never match. So a line
+-- made from a changed sentence is put back in the client's own one before a module gets it.
+-- Real stacks ("(2)" and more) come from other sentences and are left alone.
+-- The sentences are read here, when BigWigs loads: before Cursive, in alphabetical order.
+local AURA_SENTENCES = { "AURAADDEDSELFHARMFUL", "AURAADDEDSELFHELPFUL", "AURAADDEDOTHERHARMFUL", "AURAADDEDOTHERHELPFUL" }
+local auraSentence = {}  -- global's name -> the client's own sentence
+local auraPattern = {}   -- changed sentence -> pattern that reads it, or false
+for _, name in ipairs(AURA_SENTENCES) do
+	local s = getglobal(name)
+	-- (changed before BigWigs loaded: the count is taken off)
+	if type(s) == "string" then auraSentence[name] = string.gsub(s, " ?%(1%)", "") end
+end
+
+local function auraPatternOf(sentence)
+	local p = auraPattern[sentence]
+	if p == nil then
+		-- (only plain "%s": an order like "%2$s" is not read)
+		local _, args = string.gsub(sentence, "%%", "")
+		local _, plain = string.gsub(sentence, "%%s", "")
+		p = args == plain and "^" .. string.gsub(string.gsub(sentence, "([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"), "%%s", "(.+)") .. "$"
+		auraPattern[sentence] = p
+	end
+	return p
+end
+
+local lastAuraLine, lastAuraClean
+-- The line as the client says it without those addons, or nil when it is not a changed one.
+function BigWigs:OriginalAuraLine(msg)
+	local changed
+	for _, name in ipairs(AURA_SENTENCES) do
+		if auraSentence[name] and getglobal(name) ~= auraSentence[name] then changed = true end
+	end
+	if not changed or type(msg) ~= "string" then return nil end
+	if msg == lastAuraLine then return lastAuraClean or nil end -- (several modules get the same line)
+	lastAuraLine, lastAuraClean = msg, false
+	for _, name in ipairs(AURA_SENTENCES) do
+		local now = getglobal(name)
+		if auraSentence[name] and type(now) == "string" and now ~= auraSentence[name] then
+			local pattern = auraPatternOf(now)
+			local found, _, a, b
+			if pattern then found, _, a, b = string.find(msg, pattern) end
+			if found then
+				lastAuraClean = string.format(auraSentence[name], a, b)
+				return lastAuraClean
+			end
+		end
+	end
+	return nil
+end
+
+-- Does one of the module's own triggers need the count of this line? (an armor debuff read
+-- with "%((.+)%)": it matches the line with "(1)" and not without)
+local countTriggers = {} -- module -> its texts with a parenthesis
+local function readsCount(module, msg, clean)
+	local list = countTriggers[module]
+	if not list then
+		list = {}
+		countTriggers[module] = list
+		local locale = AceLibrary("AceLocale-2.2"):new("BigWigs" .. (module.translatedName or module:ToString()))
+		local ok, iterate, texts = pcall(locale.GetIterator, locale)
+		if ok then
+			for _, text in iterate, texts do
+				if type(text) == "string" and string.find(text, "(", 1, true) then table.insert(list, text) end
+			end
+		end
+	end
+	for _, text in ipairs(list) do
+		if msg == text then return true end
+		-- (pcall: a bar's text is not always a valid pattern)
+		local ok, found = pcall(string.find, msg, text)
+		if ok and found and not string.find(clean, text) then return true end
+	end
+	return false
+end
+
+-- what a module gets for this combat line
+function BigWigs:AuraLineFor(module, msg)
+	local clean = self:OriginalAuraLine(msg)
+	if not clean or readsCount(module, msg, clean) then return msg end
+	return clean
+end
+
+-- Every module and plugin registers its spell lines through here.
+local function registerEvent(self, event, method, once)
+	local handler = method
+	if type(method) ~= "string" and type(method) ~= "function" then handler = event end
+	if type(event) == "string" and string.find(event, "^CHAT_MSG_SPELL_") and not string.find(event, "_AURA_GONE_")
+		and (type(handler) == "function" or type(self[handler]) == "function") then
+		if type(method) == "boolean" or type(method) == "number" then once = method end
+		method = function(msg, a2, a3, a4, a5, a6, a7, a8, a9)
+			msg = BigWigs:AuraLineFor(self, msg)
+			if type(handler) == "function" then
+				handler(msg, a2, a3, a4, a5, a6, a7, a8, a9)
+			elseif self[handler] then
+				self[handler](self, msg, a2, a3, a4, a5, a6, a7, a8, a9)
+			end
+		end
+	end
+	return AceLibrary("AceEvent-2.0").RegisterEvent(self, event, method, once)
+end
+-- (on each module: the library's own RegisterEvent comes before modulePrototype's)
+local newModule = BigWigs.NewModule
+function BigWigs:NewModule(name, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10)
+	local module = newModule(self, name, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10)
+	module.RegisterEvent = registerEvent
+	return module
+end
 BigWigs.debugFrame = ChatFrame1
 BigWigs.revision = tonumber(GetAddOnMetadata("BigWigs", "X-Revision")) or 0
 BigWigs.markUnitsWhenNotRaidLeader = false -- true: clients that are neither raid leader nor assistant try to mark too (see CanMarkRaid)
@@ -647,6 +764,12 @@ function BigWigs.modulePrototype:Disengage()
 		self.engaged = false
 		self.started = false
 
+		-- what shows a debuff on a player stays until the debuff is over, after the boss's
+		-- death too: first note which bars and signs do (see PlayerDebuff)
+		if BigWigsPlayerDebuffs then
+			BigWigsPlayerDebuffs:OnFightEnd(self)
+		end
+
 		self:CancelAllScheduledEvents()
 
 		-- marks following mobs' targets (StartTargetMarks) come off the players
@@ -657,7 +780,9 @@ function BigWigs.modulePrototype:Disengage()
 		BigWigsAutoReply:EndBossfight()
 
 		self:RemoveIcon(true)
-		self:RemoveWarningSign("", true)
+		if not (BigWigsPlayerDebuffs and BigWigsWarningSign and BigWigsPlayerDebuffs:KeepsSign(BigWigsWarningSign:GetShown())) then
+			self:RemoveWarningSign("", true)
+		end
 		BigWigsBars:Disable(self)
 		if BigWigsBars.BigWigs_HideCounterBars then
 			BigWigsBars:BigWigs_HideCounterBars()
@@ -669,10 +794,13 @@ function BigWigs.modulePrototype:Disengage()
 			BigWigsWorldMarkers:OnFightEnd(self)
 		end
 
-		-- (areas showing a debuff on a player, spec.aura, stay until it fades: the
-		-- debuff outlives the mob that put it)
+		-- (areas and icons showing a debuff on a player, spec.aura and spec.debuff, stay
+		-- until it fades: the debuff outlives the mob that put it)
 		if BigWigsAreas then
 			BigWigsAreas:RemoveOwner(self, true)
+		end
+		if BigWigsWorldIcons then
+			BigWigsWorldIcons:HideOwner(self, true)
 		end
 
 		-- marks the module put on players go back (see SetRaidTargetForPlayer), then
@@ -1519,6 +1647,7 @@ function BigWigs.modulePrototype:Bar(text, time, icon, otherColor, c1, c2, c3, c
 	self:TriggerEvent("BigWigs_StartBar", self, text, time, "Interface\\Icons\\" .. icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
 end
 function BigWigs.modulePrototype:RemoveBar(text)
+	if BigWigsPlayerDebuffs then BigWigsPlayerDebuffs:ForgetBar(self, text) end
 	self:TriggerEvent("BigWigs_StopBar", self, text)
 end
 
@@ -1786,14 +1915,78 @@ function BigWigs.modulePrototype:RemoveAreas()
 		BigWigsAreas:RemoveOwner(self)
 	end
 end
+-- What shows a debuff on a player stays after the fight until the debuff fades, the player
+-- dies, or its time is over (see Plugins/PlayerDebuffs.lua). Every other bar, sign and
+-- scheduled alert ends with the fight.
+-- Use these for a debuff that outlives its caster, with `aura` its name as in "X fades from
+-- Y."; not for a mind control, a channel, a cooldown, or anything on a mob:
+--   self:DebuffBar(aura, player, ...)   then the same arguments as self:Bar
+--   self:DebuffSign(aura, player, ...)  then the same arguments as self:WarningSign
+-- RemoveBar and RemoveWarningSign end them as usual.
+-- The debuff's area and world icon do the same with spec.aura and spec.debuff.
+function BigWigs.modulePrototype:DebuffBar(aura, player, text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
+	self:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
+	self:KeepDebuffBar(aura, player, text, time)
+end
+-- for a bar started in another way (ClickBar)
+function BigWigs.modulePrototype:KeepDebuffBar(aura, player, text, time)
+	self:PlayerDebuff("bar " .. text, player, { aura = aura, bar = text }, time)
+end
+function BigWigs.modulePrototype:DebuffSign(aura, player, icon, duration, force, text)
+	self:WarningSign(icon, duration, force, text)
+	self:PlayerDebuff("sign " .. icon, player, { aura = aura, sign = icon }, duration)
+end
+-- The same for a debuff that needs more than a bar or a sign.
+-- spec: aura   = its name, as in "X fades from Y."
+--       bar    = text of its bar
+--       sign   = icon of its warning sign, only if this player is shown one
+--       check  = { spell = id, texture = path }: also looked for on the player
+--       onFade = function(module, player): run when it fades after the fight
+-- Call PlayerDebuffOver with the same key where the module handles the fade itself.
+-- `duration`: of the debuff, in seconds.
+function BigWigs.modulePrototype:PlayerDebuff(key, player, spec, duration)
+	if BigWigsPlayerDebuffs then BigWigsPlayerDebuffs:Add(self, key, player, spec, duration) end
+end
+function BigWigs.modulePrototype:PlayerDebuffOver(key)
+	if BigWigsPlayerDebuffs then BigWigsPlayerDebuffs:Forget(self, key) end
+end
+
 function BigWigs.modulePrototype:CanDrawAreas()
 	return BigWigsAreas and BigWigsAreas:CanDraw() or false
+end
+
+-- World icons (DucielPerf DLL 1.2, see Plugins/WorldIcons.lua for the specs): a spell icon
+-- in the world over the mob or player a mechanic is on. Silently does nothing without the
+-- DLL or with an older one, with the plugin option off, or with the module's own
+-- "worldicons" option off. Every icon goes when the fight ends, except the ones of a debuff
+-- on a player (spec.debuff = its name as in "X fades from Y."), which go with the debuff.
+-- over one unit, e.g. self:WorldIcon("bomb", "Tester", { spell = 20475 }, 8)
+function BigWigs.modulePrototype:WorldIcon(key, who, spec, duration)
+	if BigWigsWorldIcons then BigWigsWorldIcons:ShowIcon(self, key, who, spec, duration) end
+end
+-- over every mob of some names that carries one of some auras, for as long as it does
+function BigWigs.modulePrototype:TrackAuraIcons(key, spec, window)
+	if BigWigsWorldIcons then BigWigsWorldIcons:Track(self, key, "aura", spec, window) end
+end
+-- over every mob whose name matches a pattern (totems)
+function BigWigs.modulePrototype:TrackMobIcons(key, spec, window)
+	if BigWigsWorldIcons then BigWigsWorldIcons:Track(self, key, "mob", spec, window) end
+end
+function BigWigs.modulePrototype:RemoveWorldIcon(key)
+	if BigWigsWorldIcons then BigWigsWorldIcons:HideIcon(self, key) end
+end
+function BigWigs.modulePrototype:RemoveWorldIcons()
+	if BigWigsWorldIcons then BigWigsWorldIcons:HideOwner(self) end
+end
+function BigWigs.modulePrototype:CanShowWorldIcons()
+	return BigWigsWorldIcons and BigWigsWorldIcons:CanShow() or false
 end
 
 function BigWigs.modulePrototype:WarningSign(icon, duration, force, text)
 	self:TriggerEvent("BigWigs_ShowWarningSign", "Interface\\Icons\\" .. icon, duration, force, text)
 end
 function BigWigs.modulePrototype:RemoveWarningSign(icon, forceHide)
+	if BigWigsPlayerDebuffs then BigWigsPlayerDebuffs:ForgetSign(self, "Interface\\Icons\\" .. icon) end
 	self:TriggerEvent("BigWigs_HideWarningSign", "Interface\\Icons\\" .. icon, forceHide)
 end
 function BigWigs.modulePrototype:DelayedWarningSign(delay, icon, duration, id)

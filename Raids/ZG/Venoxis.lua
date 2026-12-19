@@ -427,7 +427,7 @@ end
 
 function module:HolyFire(rest)
 	self:RemoveBar(L["bar_holyFireCast"])
-	self:Bar(rest..L["bar_holyFireDur"], timer.holyFireDur, icon.holyFire, true, color.holyFireDur)
+	self:DebuffBar("Holy Fire", rest, rest..L["bar_holyFireDur"], timer.holyFireDur, icon.holyFire, true, color.holyFireDur)
 end
 
 function module:HolyFireFade(rest)
@@ -468,7 +468,7 @@ end
 function module:PoisonCloudYou()
 	self:Message(L["msg_poisonCloudYou"], "Personal", false, nil, false)
 	self:Sound("Info")
-	self:WarningSign(icon.poisonCloud, 10)	
+	self:DebuffSign("Poison Cloud", UnitName("player"), icon.poisonCloud, 10)	
 end
 
 function module:PoisonCloudYouFade()
@@ -476,7 +476,7 @@ function module:PoisonCloudYouFade()
 end
 
 function module:VenomSpit(rest)
-	self:Bar(rest..L["bar_venomSpit"], timer.venomSpit, icon.venomSpit, true, color.venomSpit)
+	self:DebuffBar("Venom Spit", rest, rest..L["bar_venomSpit"], timer.venomSpit, icon.venomSpit, true, color.venomSpit)
 	
 	if UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Shaman" then 
 		self:Message(string.format(L["msg_venomSpit"], rest), "Attention", false, nil, false)

@@ -418,8 +418,8 @@ function module:Subservience(player)
 
 		self.lastSubservience = GetTime()
 		self:Message(L["msg_subservienceYou"], "Important")
-		self:WarningSign(icon.subservience, timer.subservience, true, L["warning_bow"])
-		self:Bar(L["bar_subservience"], timer.subservience, icon.subservience)
+		self:DebuffSign("Dark Subservience", player, icon.subservience, timer.subservience, true, L["warning_bow"])
+		self:DebuffBar("Dark Subservience", player, L["bar_subservience"], timer.subservience, icon.subservience)
 
 		-- Set the bar to target Queen and bow when clicked
 		self:SetCandyBarOnClick("BigWigsBar " .. L["bar_subservience"], function()
@@ -472,7 +472,7 @@ function module:DecurseReminder(player, raidTarget)
 
 	-- Create a bar with decurse functionality
 	local barText = string.format(L["bar_decursebow"], player)
-	self:Bar(barText, timer.subservience, icon.kingscurse)
+	self:DebuffBar("Dark Subservience", player, barText, timer.subservience, icon.kingscurse)
 
 	-- Set the bar to target player and cast Remove Curse when clicked
 	self:SetCandyBarOnClick("BigWigsBar " .. barText, function(name, button, playerName, target)

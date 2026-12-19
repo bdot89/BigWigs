@@ -304,7 +304,7 @@ function module:Event(msg)
 	
 	
 	if msg == L["trigger_chillYou"] then
-		self:Sync(syncName.chill)
+		self:Sync(syncName.chill .. " " .. UnitName("Player"))
 		
 	elseif string.find(msg, L["trigger_chillOther"]) then
 		local _,_, chillPlayer, _ = string.find(msg, L["trigger_chillOther"])
@@ -366,7 +366,7 @@ function module:Chill(rest)
 	for i=1,GetNumRaidMembers() do
 		if UnitName("raid"..i) == rest then
 			if UnitName("raid"..i.."Target") == "Azuregos" and UnitName("raid"..i.."TargetTarget") == rest then
-				self:Bar(rest..L["bar_chillAfflic"], timer.chillDur, icon.chill, true, color.chillDur)
+				self:DebuffBar("Chill", rest, rest..L["bar_chillAfflic"], timer.chillDur, icon.chill, true, color.chillDur)
 			end
 		end
 	end

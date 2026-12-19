@@ -484,29 +484,43 @@ end
 ------------------------------
 local barCache = {-- [i] = {text, module}
 }
+-- The bars of `module` go (its fight ends, it is turned off), except those of a debuff
+-- still on a player: these go with the debuff (see Plugins/PlayerDebuffs.lua).
 function BigWigsBars:Disable(module)
 	if not self.frames then return end
+	local function kept(text)
+		return BigWigsPlayerDebuffs and BigWigsPlayerDebuffs:KeepsBar(module, text)
+	end
+	local function keptId(id)
+		return kept(string.sub(id, 12)) -- (after "BigWigsBar ")
+	end
 	if self.frames.emphasizeAnchor and self.frames.emphasizeAnchor.moduleBars and self.frames.emphasizeAnchor.moduleBars[module] then
 		if self.frames.emphasizeAnchor.emphasizeTimers[module] then
 			for k, v in pairs(self.frames.emphasizeAnchor.emphasizeTimers[module]) do
-				self:CancelScheduledEvent(v)
-				self.frames.emphasizeAnchor.emphasizeTimers[module][k] = nil
+				if not keptId(k) then
+					self:CancelScheduledEvent(v)
+					self.frames.emphasizeAnchor.emphasizeTimers[module][k] = nil
+				end
 			end
 		end
 
 		if self.frames.emphasizeAnchor.flashTimers[module] then
 			for k, v in pairs(self.frames.emphasizeAnchor.flashTimers[module]) do
-				self:CancelScheduledEvent(v)
-				self.frames.emphasizeAnchor.flashTimers[module][k] = nil
+				if not keptId(k) then
+					self:CancelScheduledEvent(v)
+					self.frames.emphasizeAnchor.flashTimers[module][k] = nil
+				end
 			end
 		end
 
 		for k in pairs(self.frames.emphasizeAnchor.moduleBars[module]) do
-			if self.frames.emphasizeAnchor.movingBars[k] then
-				self.frames.emphasizeAnchor.movingBars[k] = del(self.frames.emphasizeAnchor.movingBars[k])
+			if not keptId(k) then
+				if self.frames.emphasizeAnchor.movingBars[k] then
+					self.frames.emphasizeAnchor.movingBars[k] = del(self.frames.emphasizeAnchor.movingBars[k])
+				end
+				self:UnregisterCandyBar(k)
+				self.frames.emphasizeAnchor.moduleBars[module][k] = nil
 			end
-			self:UnregisterCandyBar(k)
-			self.frames.emphasizeAnchor.moduleBars[module][k] = nil
 		end
 
 		if not next(self.frames.emphasizeAnchor.movingBars) then
@@ -514,7 +528,7 @@ function BigWigsBars:Disable(module)
 		end
 	else
 		for i = table.getn(barCache), 1, -1 do
-			if barCache[i] and barCache[i][2] == module then
+			if barCache[i] and barCache[i][2] == module and not kept(barCache[i][1]) then
 				BigWigsBars:BigWigs_StopBar(barCache[i][2], barCache[i][1])
 				tremove(barCache, i)
 			end

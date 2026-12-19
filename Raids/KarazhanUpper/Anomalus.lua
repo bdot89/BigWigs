@@ -257,9 +257,9 @@ function module:ArcaneOverload(player)
 	if self.db.profile.arcaneoverload then
 		if player == UnitName("player") then
 			self:Message(L["msg_arcaneOverloadYou"], "Important", true, "Alarm")
-			self:WarningSign(icon.arcaneOverload, 5, true, "BOMB ON YOU")
+			self:DebuffSign("Arcane Overload", player, icon.arcaneOverload, 5, true, "BOMB ON YOU")
 			-- Add personal explosion bar with red color
-			self:Bar(L["bar_arcaneOverloadExplosion"], timer.arcaneOverloadExplosion, icon.arcaneOverload, true, "red")
+			self:DebuffBar("Arcane Overload", player, L["bar_arcaneOverloadExplosion"], timer.arcaneOverloadExplosion, icon.arcaneOverload, true, "red")
 		else
 			self:Message(string.format(L["msg_arcaneOverloadOther"], player), "Important")
 		end
@@ -289,7 +289,7 @@ function module:ManaboundStrike(player, count)
 		-- Only show bar for the player's own debuff
 		if player == UnitName("player") and self.db.profile.manaboundstrike then
 			self:RemoveBar(L["bar_manaboundExpire"])
-			self:Bar(L["bar_manaboundExpire"], timer.manaboundDuration, icon.manaboundExpire)
+			self:DebuffBar("Manabound Strikes", player, L["bar_manaboundExpire"], timer.manaboundDuration, icon.manaboundExpire)
 		end
 
 		self:UpdateManaboundStatusFrame()

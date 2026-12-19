@@ -266,6 +266,11 @@ function BigWigsWarningSign:BigWigs_ShowWarningSign(texturePath, duration, force
 	end
 end
 
+-- texture of the sign on screen, "" without one
+function BigWigsWarningSign:GetShown()
+	return c.texture
+end
+
 function BigWigsWarningSign:BigWigs_HideWarningSign(texturePath, forceHide)
 	-- will only work if texturePath is still the icon displayed, this might not be the case when an icon gets forced
 	-- forceHide is used upon BossDeath to hide no matter what is being displayed

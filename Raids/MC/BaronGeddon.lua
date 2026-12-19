@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Baron Geddon", "Molten Core")
 
 module.revision = 30075
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"bomb", "inferno", "armageddon", "ignite", "icon", "drawareas", "bosskill"}
+module.toggleoptions = {"bomb", "inferno", "armageddon", "ignite", "icon", "drawareas", "worldicons", "bosskill"}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Molten Core"],
 	AceLibrary("Babble-Zone-2.2")["Molten Core"],
@@ -31,6 +31,10 @@ L:RegisterTranslations("enUS", function() return {
 	icon_cmd = "icon",
 	icon_name = "Raid Icon on Bomb",
 	icon_desc = "Put a Raid Icon on the person who's the bomb. (Requires assistant or higher)",
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Living Bomb World Icon",
+	worldicons_desc = "Show the Living Bomb icon over the player who is the bomb. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 
 	drawareas_cmd = "drawareas",
 	drawareas_name = "Draw Danger Areas",
@@ -131,6 +135,10 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_ignite2
 
 
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --Living Bomb world icon
+	end
+
 	self:ThrottleSync(5, syncName.bomb)
 	self:ThrottleSync(3, syncName.bombFade)
 	
@@ -196,7 +204,28 @@ function module:Event(msg)
 end
 
 
+-- Living Bomb (20475). With SuperWoW the cast gives the player's GUID; the icon then waits
+-- for the debuff to show on them (it can be resisted).
+local LIVING_BOMB = 20475
+local bombAura = { spell = LIVING_BOMB, texture = "Interface\\Icons\\" .. icon.bomb }
+-- (debuff: kept on the bomb until it goes off, also when Geddon dies first)
+local bombIcon = { spell = LIVING_BOMB, size = 2, float = true, aura = bombAura, debuff = "Living Bomb" }
+local bombCastIcon = { spell = LIVING_BOMB, size = 2, float = true, aura = bombAura, debuff = "Living Bomb", confirm = true }
+
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell ~= LIVING_BOMB or action ~= "CAST" or not target then return end
+	local name = UnitName(target)
+	if name then self:WorldIcon("bomb" .. name, target, bombCastIcon, timer.bomb + 1) end
+end
+
 function module:BigWigs_RecvSync(sync, rest, nick)
+	-- the world icon has its own option
+	if sync == syncName.bomb and rest then
+		self:WorldIcon("bomb" .. rest, rest, bombIcon, timer.bomb + 1)
+	elseif sync == syncName.bombFade and rest then
+		self:RemoveWorldIcon("bomb" .. rest)
+	end
+
 	if sync == syncName.bomb and rest and self.db.profile.bomb then
 		self:Bomb(rest)
 	elseif sync == syncName.bombFade and rest and self.db.profile.bomb then
@@ -247,6 +276,9 @@ function module:Bomb(rest)
 		self:WarningSign(icon.bomb, timer.bomb)
 		self:Sound("RunAway")
 	end
+	-- its bar and the sign on you last as long as it does, also when Geddon dies first
+	self:PlayerDebuff("bomb" .. rest, rest, { aura = "Living Bomb", check = bombAura,
+		bar = rest..L["bar_bomb"], sign = rest == UnitName("Player") and icon.bomb or nil }, timer.bomb)
 	
 	if self.db.profile.icon and (IsRaidLeader() or IsRaidOfficer()) then
 		for i=1,GetNumRaidMembers() do
@@ -258,8 +290,12 @@ function module:Bomb(rest)
 end
 
 function module:BombFade(rest)
+	self:PlayerDebuffOver("bomb" .. rest)
 	self:RemoveArea("bomb" .. rest)
 	self:RemoveBar(rest..L["bar_bomb"])
+	if rest == UnitName("Player") then
+		self:RemoveWarningSign(icon.bomb)
+	end
 	
 	if self.db.profile.icon and (IsRaidLeader() or IsRaidOfficer()) then
 		for i=1,GetNumRaidMembers() do

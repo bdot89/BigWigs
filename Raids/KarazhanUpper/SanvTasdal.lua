@@ -139,7 +139,7 @@ function module:PhaseShifted(player)
 			self:Message(L["msg_phaseShiftedYou"], "Important", true, "Alarm")
 			self:WarningSign(icon.phaseShifted, 5, true, "KILL NetherWalkers")
 			-- Add personal expiration bar with yellow color
-			self:Bar(L["bar_phaseShiftedExpires"], timer.phaseShiftedDuration, icon.phaseShifted, true, "yellow")
+			self:DebuffBar("Phase Shifted", player, L["bar_phaseShiftedExpires"], timer.phaseShiftedDuration, icon.phaseShifted, true, "yellow")
 		else
 			self:Message(string.format(L["msg_phaseShiftedOther"], player), "Important")
 		end

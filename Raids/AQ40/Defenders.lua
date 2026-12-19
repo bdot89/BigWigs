@@ -374,7 +374,7 @@ function module:ShadowReflect()
 end
 
 function module:Plague(rest)
-	self:Bar(rest .. L["bar_plague"], timer.plague, icon.plague, true, color.plague)
+	self:DebuffBar("Plague", rest, rest .. L["bar_plague"], timer.plague, icon.plague, true, color.plague)
 	self:Message(L["msg_plague"] .. rest, "Important", false, nil, false)
 
 	if rest == UnitName("Player") then

@@ -162,7 +162,7 @@ function module:Wound(rest)
 	self:RemoveBar(woundPlayer.." ".."9"..L["bar_wound"])
 	self:RemoveBar(woundPlayer.." ".."10"..L["bar_wound"])
 
-	self:Bar(woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
+	self:DebuffBar("Mortal Wound", woundPlayer, woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
 end
 
 function module:Trap(rest)
@@ -171,7 +171,7 @@ function module:Trap(rest)
 		self:WarningSign(icon.trap, 0.7)
 	end
 	
-	self:Bar(rest..L["bar_trap"], timer.trap, icon.trap)
+	self:DebuffBar("Sand Trap", rest, rest..L["bar_trap"], timer.trap, icon.trap)
 end
 
 function module:Enrage()

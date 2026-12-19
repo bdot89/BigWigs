@@ -238,8 +238,8 @@ function module:MarkOfTheLord(player)
   if player == UnitName("player") then
    self:Sound("Beware")
    self:Message(L["msg_markofthelordYou"], "Important", true, "Alarm")
-   self:WarningSign(icon.markofthelord, 5, true, "GET OUT")
-   self:Bar(L["bar_markofthelordExpires"], timer.markofthelordDuration, icon.markofthelord, true, color.red)
+   self:DebuffSign("Mark of the Highlord", player, icon.markofthelord, 5, true, "GET OUT")
+   self:DebuffBar("Mark of the Highlord", player, L["bar_markofthelordExpires"], timer.markofthelordDuration, icon.markofthelord, true, color.red)
   else
    self:Message(string.format(L["msg_markofthelordOther"], player), "Important", nil, "Alert")
   end

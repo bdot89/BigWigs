@@ -296,7 +296,7 @@ function module:TerrifyingPresence(rest)
 	end
 
 	if self.db.profile.terrifyingpresence then
-		self:Bar(tpPlayer.." "..currentReduction..L["bar_terrifyingPresence"], timer.terrifyingPresence, icon.terrifyingPresence, true, color.terrifyingPresence)
+		self:DebuffBar("Terrifying Presence", tpPlayer, tpPlayer.." "..currentReduction..L["bar_terrifyingPresence"], timer.terrifyingPresence, icon.terrifyingPresence, true, color.terrifyingPresence)
 	end
 
 	if self.db.profile.swap and tpQty >= swapAt and math.mod(tpQty - swapAt, swapRepeat) == 0 then

@@ -554,7 +554,7 @@ end
 
 --Phase 1
 function module:Polymorph(rest)
-	self:Bar(rest..L["bar_poly"], timer.polymorph, icon.polymorph, true, color.polymorph)
+	self:DebuffBar("Greater Polymorph", rest, rest..L["bar_poly"], timer.polymorph, icon.polymorph, true, color.polymorph)
 	
 	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then 
 		self:Message(rest..L["msg_poly"], "Important", false, nil, false)
@@ -636,7 +636,7 @@ function module:OrbFade(rest)
 end
 
 function module:MindExhaustion(rest)
-	self:Bar(rest..L["bar_mindExhaustion"], timer.mindExhaustion, icon.mindExhaustion, true, color.mindExhaustion)
+	self:DebuffBar("Mind Exhaustion", rest, rest..L["bar_mindExhaustion"], timer.mindExhaustion, icon.mindExhaustion, true, color.mindExhaustion)
 	table.insert(exhaustedMinds, rest)
 	
 	--can cast volley in p1, volley stops on orb control
@@ -757,7 +757,7 @@ end
 function module:Conflagration(rest)
 	self:RemoveBar(L["bar_conflagrationCd"])
 	
-	self:Bar(rest..L["bar_conflagrationDur"], timer.conflagrationDur, icon.conflagration, true, color.conflagrationDur)
+	self:DebuffBar("Conflagration", rest, rest..L["bar_conflagrationDur"], timer.conflagrationDur, icon.conflagration, true, color.conflagrationDur)
 	self:Message(rest..L["msg_conflagration"], "Urgent", false, nil, false)
 	
 	self:DelayedIntervalBar(timer.conflagrationDur, L["bar_conflagrationCd"], timer.conflagrationCd[1], timer.conflagrationCd[2], icon.conflagration, true, color.conflagrationCd)

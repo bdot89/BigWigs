@@ -1145,7 +1145,7 @@ function module:Detonate(rest)
 	if (UnitClass("Player") ~= "Warrior" and UnitClass("Player") ~= "Rogue") and self.db.profile.detonate then
 		self:Message(L["msg_detonate"] .. rest, "Attention", false, nil, false)
 
-		self:Bar(rest .. L["bar_detonateAfflic"], timer.detonateAfflic, icon.detonate, true, color.detonate)
+		self:DebuffBar("Detonate Mana", rest, rest .. L["bar_detonateAfflic"], timer.detonateAfflic, icon.detonate, true, color.detonate)
 	end
 end
 

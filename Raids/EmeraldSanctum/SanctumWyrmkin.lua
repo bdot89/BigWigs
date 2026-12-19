@@ -152,7 +152,7 @@ end
 
 
 function module:WyrmkinsVenomOn(rest)
-	self:Bar(rest..L["bar_wyrmkinsVenom"], timer.wyrmkinsVenom, icon.wyrmkinsVenom, true, color.wyrmkinsVenom)
+	self:DebuffBar("Wyrmkins Venom", rest, rest..L["bar_wyrmkinsVenom"], timer.wyrmkinsVenom, icon.wyrmkinsVenom, true, color.wyrmkinsVenom)
 end
 
 function module:WyrmkinsVenomOff(rest)

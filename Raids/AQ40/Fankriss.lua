@@ -134,7 +134,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Entangle(rest)
-	self:Bar(rest..L["bar_entangle"], timer.entangle, icon.entangle, true, color.entangle)
+	self:DebuffBar("Entangle", rest, rest..L["bar_entangle"], timer.entangle, icon.entangle, true, color.entangle)
 end
 
 function module:EntangleFade(rest)
@@ -154,5 +154,5 @@ function module:Wound(rest)
 	end
 	woundStacks[woundPlayer] = woundQty
 
-	self:Bar(woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
+	self:DebuffBar("Mortal Wound", woundPlayer, woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
 end

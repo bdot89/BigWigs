@@ -352,7 +352,7 @@ function module:ReflectFade()
 end
 
 function module:ShuffleKick(rest)
-	self:Bar(rest..L["bar_shuffleKick"], timer.shuffleKick, icon.shuffleKick, true, color.shuffleKick)
+	self:DebuffBar("Shuffle Kick", rest, rest..L["bar_shuffleKick"], timer.shuffleKick, icon.shuffleKick, true, color.shuffleKick)
 end
 
 function module:ShuffleKickFade(rest)
@@ -372,7 +372,7 @@ end
 function module:Dust(rest)
 	--the engage bar was the only one; restart it so the tank sees every stun coming
 	self:IntervalBar(L["bar_dust_cd"], timer.dustNextCd[1], timer.dustNextCd[2], icon.dust_cd, true, color.dust)
-	self:Bar(rest..L["bar_dust"], timer.dust, icon.dust, true, color.dust)
+	self:DebuffBar("Glittering Dust", rest, rest..L["bar_dust"], timer.dust, icon.dust, true, color.dust)
 end
 
 function module:DustFade(rest)

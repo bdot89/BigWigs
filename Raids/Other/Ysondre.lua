@@ -426,7 +426,7 @@ end
 
 function module:DreamFog()
 	self:Message(L["msg_dreamFogYou"], "Personal", false, nil, false)
-	self:WarningSign(icon.dreamFog, timer.dreamFog)
+	self:DebuffSign("Sleep", UnitName("player"), icon.dreamFog, timer.dreamFog)
 end
 
 function module:DreamFogFade()
@@ -467,7 +467,7 @@ function module:NoxiousBreathStacks(rest)
 					self:RemoveBar(stacksPlayer.." ".."9"..L["bar_noxiousBreath"])
 					self:RemoveBar(stacksPlayer.." ".."10"..L["bar_noxiousBreath"])
 
-					self:Bar(stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
+					self:DebuffBar("Noxious Breath", stacksPlayer, stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
 					break
 				end
 			end
@@ -512,7 +512,7 @@ function module:TwentyFiveSoon()
 end
 
 function module:CurseOfThorns(rest)
-	self:Bar(rest..L["bar_curseOfThorns"], timer.curseOfThornsDur, icon.curseOfThorns, true, color.curseOfThornsDur)
+	self:DebuffBar("Curse of Thorns", rest, rest..L["bar_curseOfThorns"], timer.curseOfThornsDur, icon.curseOfThorns, true, color.curseOfThornsDur)
 	
 	if UnitClass("Player") == "Druid" or UnitClass("Player") == "Mage" then
 		self:Message(rest..L["msg_curseOfThorns"], "Important", false, nil, false)
@@ -526,7 +526,7 @@ function module:CurseOfThornsFade(rest)
 end
 
 function module:Silence(rest)
-	self:Bar(rest..L["bar_silence"], timer.silenceDur, icon.silence, true, color.silenceDur)
+	self:DebuffBar("Silence", rest, rest..L["bar_silence"], timer.silenceDur, icon.silence, true, color.silenceDur)
 	
 	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
 		self:Message(rest..L["msg_silence"], "Important", false, nil, false)

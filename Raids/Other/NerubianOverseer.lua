@@ -338,7 +338,7 @@ function module:VenomSpit()
 end
 
 function module:PoisonCloud()
-	self:WarningSign(icon.poisonCloud, timer.poisonCloud)
+	self:DebuffSign("Poison Cloud", UnitName("player"), icon.poisonCloud, timer.poisonCloud)
 	self:Sound("RunAway")
 end
 
@@ -347,7 +347,7 @@ function module:PoisonCloudFade()
 end
 
 function module:CorrosivePoison(rest)
-	self:Bar(rest .. L["bar_corrosivePoison"], timer.corrosivePoison, icon.corrosivePoison, true, color.corrosivePoison)
+	self:DebuffBar("Corrosive Poison", rest, rest .. L["bar_corrosivePoison"], timer.corrosivePoison, icon.corrosivePoison, true, color.corrosivePoison)
 
 	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" then
 		self:WarningSign(icon.corrosivePoison, 0.7)
@@ -359,7 +359,7 @@ function module:CorrosivePoisonFade(rest)
 end
 
 function module:NecroticPoison(rest)
-	self:Bar(rest .. L["bar_necroticPoison"], timer.necroticPoison, icon.necroticPoison, true, color.necroticPoison)
+	self:DebuffBar("Necrotic Poison", rest, rest .. L["bar_necroticPoison"], timer.necroticPoison, icon.necroticPoison, true, color.necroticPoison)
 
 	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" then
 		self:WarningSign(icon.necroticPoison, 0.7)
@@ -371,7 +371,7 @@ function module:NecroticPoisonFade(rest)
 end
 
 function module:WebSprayAfflic(rest)
-	self:Bar(rest .. L["bar_webSprayAfflic"], timer.webSprayAfflic, icon.webSprayAfflic, true, color.webSprayAfflic)
+	self:DebuffBar("Web Spray", rest, rest .. L["bar_webSprayAfflic"], timer.webSprayAfflic, icon.webSprayAfflic, true, color.webSprayAfflic)
 
 	self:Sync(syncName.webSprayCd)
 end

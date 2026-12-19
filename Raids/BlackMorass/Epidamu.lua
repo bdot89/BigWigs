@@ -160,7 +160,7 @@ function module:DrainManaFade(rest)
 end
 
 function module:TemporalConflux(rest)
-	self:Bar(rest..L["bar_temporalConflux"], timer.temporalConflux, icon.temporalConflux, true, color.temporalConflux)
+	self:DebuffBar("Temporal Conflux", rest, rest..L["bar_temporalConflux"], timer.temporalConflux, icon.temporalConflux, true, color.temporalConflux)
 end
 
 function module:TemporalConfluxFade(rest)

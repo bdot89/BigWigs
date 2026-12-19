@@ -332,7 +332,7 @@ end
 function module:Toxin()
 	self:Message(L["msg_toxin"], "Personal", false, nil, false)
 	self:Sound("Info")
-	self:WarningSign(icon.toxin, timer.toxin)
+	self:DebuffSign("Toxin", UnitName("player"), icon.toxin, timer.toxin)
 end
 
 function module:ToxinFade()

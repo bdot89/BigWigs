@@ -256,7 +256,7 @@ function module:Dismember(rest)
 	self:RemoveBar(dismemberPlayer.." ".."5"..L["bar_dismember"])
 
 
-	self:Bar(dismemberPlayer.." "..dismemberQty..L["bar_dismember"], timer.dismember, icon.dismember, true, color.dismember)
+	self:DebuffBar("Dismember", dismemberPlayer, dismemberPlayer.." "..dismemberQty..L["bar_dismember"], timer.dismember, icon.dismember, true, color.dismember)
 end
 
 function module:Phase2()

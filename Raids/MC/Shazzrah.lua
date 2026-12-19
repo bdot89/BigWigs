@@ -3,7 +3,12 @@ local module, L = BigWigs:ModuleDeclaration("Shazzrah", "Molten Core")
 
 module.revision = 30075
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"counterspell", "curse", "deaden", "blink", "drawareas", "bosskill"}
+module.toggleoptions = {"counterspell", "curse", "deaden", "blink", "drawareas", "worldicons", "bosskill"}
+-- on by default only for the classes that can remove Deaden Magic
+local _, playerClass = UnitClass("player")
+module.defaultDB = {
+	worldicons = playerClass == "PRIEST" or playerClass == "SHAMAN",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Shazzrah",
@@ -23,6 +28,10 @@ L:RegisterTranslations("enUS", function() return {
 	blink_cmd = "blink",
 	blink_name = "Blink Alert",
 	blink_desc = "Warn for Blink",
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Deaden Magic World Icon",
+	worldicons_desc = "Show the Deaden Magic icon over Shazzrah while he has it. On by default for priests and shamans, who can remove it. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 
 	drawareas_cmd = "drawareas",
 	drawareas_name = "Draw Danger Areas",
@@ -121,6 +130,10 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_counterspell, trigger_counterspell2, trigger_curse2
 	
 	
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --Deaden Magic world icon
+	end
+
 	self:ThrottleSync(5, syncName.counterspell)
 	self:ThrottleSync(10, syncName.curse)
 	
@@ -132,6 +145,18 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
+end
+
+-- Deaden Magic (19714). With SuperWoW the cast gives his GUID; the icon then waits for
+-- the buff to show on him, and goes when it is purged.
+local DEADEN = 19714
+local deadenAura = { spell = DEADEN, texture = "Interface\\Icons\\" .. icon.deaden }
+local deadenIcon = { spell = DEADEN, size = 2, aura = deadenAura }
+local deadenCastIcon = { spell = DEADEN, size = 2, aura = deadenAura, confirm = true }
+
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell ~= DEADEN or action ~= "CAST" or UnitName(caster) ~= module.translatedName then return end
+	self:WorldIcon("deaden", caster, deadenCastIcon, timer.deadenDur)
 end
 
 -- Arcane Explosion (19712): instant, so drawn for the whole fight.
@@ -208,6 +233,13 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
+	-- the world icon has its own option
+	if sync == syncName.deaden then
+		self:WorldIcon("deaden", module.translatedName, deadenIcon, timer.deadenDur)
+	elseif sync == syncName.deadenFade then
+		self:RemoveWorldIcon("deaden")
+	end
+
 	if sync == syncName.counterspell and self.db.profile.counterspell then
 		self:Counterspell()
 	

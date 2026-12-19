@@ -165,7 +165,7 @@ function module:Event(msg)
 
 			self:Message(L["msg_detonation"], "Personal")
 			self:Sound("RunAway")
-			self:WarningSign(icon.runeDetonation, timer.runeDuration, false, L["warn_detonation"])
+			self:DebuffSign("Rune of Detonation", UnitName("player"), icon.runeDetonation, timer.runeDuration, false, L["warn_detonation"])
 		end
 	elseif string.find(msg, L["trigger_runeOfDetonationFade"]) then
 		hasRuneOfDetonation = false
@@ -181,7 +181,7 @@ function module:Event(msg)
 
 			self:Message(L["msg_combustion"], "Personal")
 			self:Sound("Beware")
-			self:WarningSign(icon.runeCombustion, timer.runeDuration, false, L["warn_combustion"])
+			self:DebuffSign("Rune of Combustion", UnitName("player"), icon.runeCombustion, timer.runeDuration, false, L["warn_combustion"])
 		end
 	elseif string.find(msg, L["trigger_runeOfCombustionFade"]) then
 		hasRuneOfCombustion = false

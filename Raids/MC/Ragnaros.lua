@@ -869,7 +869,7 @@ end
 
 function module:ElementalFire(player)
 	if self.db.profile.elementalfire then
-		self:Bar(string.format(L["bar_elementalFire"], player), timer.elementalFire, icon.elementalFire, true, color.elementalFire)
+		self:DebuffBar("Elemental Fire", player, string.format(L["bar_elementalFire"], player), timer.elementalFire, icon.elementalFire, true, color.elementalFire)
 	end
 end
 

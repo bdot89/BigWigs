@@ -148,7 +148,7 @@ end
 
 
 function module:ContagionOfRot(rest)
-	self:Bar(rest..L["bar_contagionOfRot"], timer.contagionOfRot, icon.contagionOfRot, true, color.contagionOfRot)
+	self:DebuffBar("Contagion of Rot", rest, rest..L["bar_contagionOfRot"], timer.contagionOfRot, icon.contagionOfRot, true, color.contagionOfRot)
 	
 	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" then
 		self:WarningSign(icon.contagionOfRot, 0.7)
@@ -160,7 +160,7 @@ function module:ContagionOfRotFade(rest)
 end
 
 function module:Consume(rest)
-	self:Bar(rest..L["bar_consume"], timer.consume, icon.consume, true, color.consume)
+	self:DebuffBar("Consume", rest, rest..L["bar_consume"], timer.consume, icon.consume, true, color.consume)
 end
 
 function module:ConsumeFade(rest)
