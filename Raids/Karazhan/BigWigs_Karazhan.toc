@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Tower of Karazhan, Karazhan, Lower Karazhan Halls, Karazhan Crypt
+## X-BigWigs-Bosses: Brood Queen Araxxna, Clawlord Howlfang, Dark Rider Champion, Grizikil, Lord Blackwald II, Moroes, Phantom Servant
 
 LordBlackwaldII.lua
 BroodQueenAraxxna.lua

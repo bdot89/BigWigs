@@ -1381,7 +1381,7 @@ function BigWigsBars:SetupFrames(emphasize)
 	middlebutton:SetHeight(25)
 	middlebutton:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 65, 10)
 	middlebutton:SetScript("OnClick", function()
-		BigWigsOptions:OpenMenu(middlebutton)
+		BigWigsOptionsWindow:Open(BigWigsBars.consoleOptions)
 	end)
 
 	t = middlebutton:CreateTexture()

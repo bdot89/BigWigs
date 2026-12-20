@@ -15,6 +15,7 @@ L:RegisterTranslations("enUS", function()
 	return {
 		["|cffeda55fClick|r to reset all running modules. |cffeda55fCtrl+Click|r to force reboot for everyone (Requires assistant or higher). |cffeda55fAlt+Click|r to disable them. |cffeda55fCtrl+Alt+Click|r to disable Big Wigs completely."] = true,
 		["|cffeda55fClick|r to enable."] = true,
+		["|cffeda55fRight-Click|r to open the options."] = true,
 		["Big Wigs is currently disabled."] = true,
 		["Active boss modules"] = true,
 		["hidden"] = true,
@@ -80,6 +81,7 @@ L:RegisterTranslations("zhCN", function()
 	return {
 		["|cffeda55fClick|r to reset all running modules. |cffeda55fCtrl+Click|r to force reboot for everyone (Requires assistant or higher). |cffeda55fAlt+Click|r to disable them. |cffeda55fCtrl+Alt+Click|r to disable Big Wigs completely."] = "|cffeda55f点击|r重置所有运行中的模块。|cffeda55fCtrl+点击|r为全团强制重启（需要助理或更高权限）。|cffeda55fAlt+点击|r禁用这些模块。|cffeda55fCtrl+Alt+点击|r完全禁用 Big Wigs。",
 		["|cffeda55fClick|r to enable."] = "|cffeda55f点击|r启用。",
+		["|cffeda55fRight-Click|r to open the options."] = "|cffeda55f右键点击|r打开选项。",
 		["Big Wigs is currently disabled."] = "Big Wigs 当前已禁用。",
 		["Active boss modules"] = "当前启用的 Boss 模块",
 		["hidden"] = "隐藏",
@@ -142,15 +144,19 @@ BigWigsOptions.clickableTooltip = true
 BigWigsOptions.hideWithoutStandby = true
 --BigWigsOptions.hasNoText = true
 
--- XXX total hack
-BigWigsOptions.OnMenuRequest = deuce.core.cmdtable
-local args = AceLibrary("FuBarPlugin-2.0"):GetAceOptionsDataTable(BigWigsOptions)
-for k, v in pairs(args) do
-	if BigWigsOptions.OnMenuRequest.args[k] == nil then
-		BigWigsOptions.OnMenuRequest.args[k] = v
+-- The icon's own settings (icon, text, position, profile...) are part of the BigWigs options
+local rootArgs = deuce.core.cmdtable.args
+for k, v in pairs(AceLibrary("FuBarPlugin-2.0"):GetAceOptionsDataTable(BigWigsOptions)) do
+	if rootArgs[k] == nil then
+		rootArgs[k] = v
 	end
 end
--- XXX end hack
+
+-- Right-click on the icon, in FuBar or at the minimap: the options window instead of a menu
+function BigWigsOptions:OpenMenu()
+	tablet:Close()
+	BigWigsOptionsWindow:Toggle()
+end
 
 -----------------------------
 --      Icon Handling      --
@@ -198,7 +204,7 @@ function BigWigsOptions:OnTooltipUpdate()
 				end, "arg1", module)
 			end
 		end
-		tablet:SetHint(L["|cffeda55fClick|r to reset all running modules. |cffeda55fCtrl+Click|r to force reboot for everyone (Requires assistant or higher). |cffeda55fAlt+Click|r to disable them. |cffeda55fCtrl+Alt+Click|r to disable Big Wigs completely."])
+		tablet:SetHint(L["|cffeda55fClick|r to reset all running modules. |cffeda55fCtrl+Click|r to force reboot for everyone (Requires assistant or higher). |cffeda55fAlt+Click|r to disable them. |cffeda55fCtrl+Alt+Click|r to disable Big Wigs completely."] .. " " .. L["|cffeda55fRight-Click|r to open the options."])
 	else
 		-- use a text line for this, since the hint is not shown when we are
 		-- detached.
@@ -206,7 +212,7 @@ function BigWigsOptions:OnTooltipUpdate()
 		cat:AddLine("text", L["Big Wigs is currently disabled."], "func", function()
 			BigWigsOptions:OnClick()
 		end)
-		tablet:SetHint(L["|cffeda55fClick|r to enable."])
+		tablet:SetHint(L["|cffeda55fClick|r to enable."] .. " " .. L["|cffeda55fRight-Click|r to open the options."])
 	end
 end
 

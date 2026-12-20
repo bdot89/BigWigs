@@ -7,6 +7,25 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.41 (2026-12-19)
+
+An options window replaces the cascading menus of the BigWigs icon. Checked in game, at 1920x1080
+and 1024x768, out of combat; waiting for the end of a fight and the targeted boss were checked on
+the mock client only.
+- Right-click on the icon (minimap or FuBar), or the new `/bw options`, opens it. Raids and their
+  bosses are on the left; the options of the selected boss, each with its description, on the
+  right. It can be moved and keeps its place; Escape closes it.
+- Search finds a boss by its name and an option by its name or description. The boss you target is
+  on top of the list, and is selected when you open the window on it.
+- A raid not loaded yet shows its bosses and is loaded when you open it. In a fight it waits for
+  the end of the fight, and the window says so.
+- For each boss: whether its module is running, how many options are not at their default, Start
+  and Stop, and "Default options", which asks first and changes that boss only.
+- "General settings" holds the options of BigWigs itself and its plugins, sorted by what they are
+  about. "Move displays" shows every anchor to drag, with "Reset all"; "Edit" on an anchor opens
+  the options of that display.
+- Settings and the other /bw commands are unchanged.
+
 ## 2.0.40 (2026-12-19)
 
 Outside a raid group BigWigs turns itself off, and what it had registered for was lost with it.

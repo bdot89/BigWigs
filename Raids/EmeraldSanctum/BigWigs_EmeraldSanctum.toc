@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Emerald Sanctum
+## X-BigWigs-Bosses: Erennius, Sanctum Dragonkin, Sanctum Dreamer, Sanctum Supressor, Sanctum Wyrm, Sanctum Wyrmkin, Solnius
 
 Erennius.lua
 Solnius.lua

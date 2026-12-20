@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Ahn'Qiraj
+## X-BigWigs-Bosses: Anubisath Defender, Anubisath Sentinel, Anubisath Warder, Battleguard Sartura, C'Thun, Fankriss the Unyielding, Ouro, Princess Huhuran, Qiraji Brainwasher, Qiraji Champion, Qiraji Mindslayer, The Bug Family, The Prophet Skeram, The Twin Emperors, Viscidus
 
 Skeram.lua
 BugFamily.lua

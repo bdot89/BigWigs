@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Molten Core
+## X-BigWigs-Bosses: Ancient Core Hound, Baron Geddon, Core Hound, Firelord, Flame Imp, Garr, Golemagg the Incinerator, Incindis, Lava Surger, Lucifron, Magmadar, Majordomo Executus, Ragnaros, Shazzrah, Sorcerer-Thane Thaurissan, Sulfuron Harbinger, Twin Golems
 
 Lucifron.lua
 BaronGeddon.lua

@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Timbermaw Hold
+## X-BigWigs-Bosses: Archdruid Kronn, Chieftain Partath, Karrsh the Sentinel, Loktanag the Vile, Ormanos the Cracked, Peroth'arn, Rotgrowl, Selenaxx Foulheart, Timbermaw Trash, Ursol
 
 Karrsh.lua
 Kronn.lua

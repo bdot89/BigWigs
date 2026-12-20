@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Blackwing Lair
+## X-BigWigs-Bosses: Blackwing Alchemist, Broodlord Lashlayer, Chromaggus, Death Talon Wyrmguard, Ebonroc, Ezzel Darkbrewer, Firemaw, Flamegor, Nefarian, Razorgore the Untamed, Vaelastrasz the Corrupt
 
 Chromaggus.lua
 Ebonroc.lua

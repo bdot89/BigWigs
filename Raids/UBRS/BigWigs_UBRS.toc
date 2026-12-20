@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Blackrock Spire, Upper Blackrock Spire
+## X-BigWigs-Bosses: General Drakkisath, Pyroguard Emberseer, Solakar Flamewreath, The Beast, Warchief Rend Blackhand
 
 Beast.lua
 Drakkisath.lua

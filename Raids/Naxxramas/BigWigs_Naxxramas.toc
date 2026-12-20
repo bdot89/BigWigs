@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Naxxramas
+## X-BigWigs-Bosses: Anub'Rekhan, Deathknight Captain, Deathknight Cavalier, Gluth, Gothik the Harvester, Grand Widow Faerlina, Grobbulus, Heigan the Unclean, Instructor Razuvious, Kel'Thuzad, Living Monstrosity, Loatheb, Maexxna, Noth the Plaguebringer, Patchwerk, Patchwork Golem, Sapphiron, Thaddius, The Four Horsemen, Venom Stalker
 
 Gargoyle.lua
 Anubrekhan.lua

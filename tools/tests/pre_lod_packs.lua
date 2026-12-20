@@ -1,4 +1,4 @@
--- For test_zone_activation.lua (wowtest --pre): the raid packs as load-on-demand addons, which
+-- For test_zone_activation.lua and test_options_window.lua (wowtest --pre): the raid packs as load-on-demand addons, which
 -- BigWigs' own LoadOnDemand.lua then finds and loads on entering their zone, and the settings
 -- of a player who has already seen the first-time popup (the core then turns itself off at a
 -- login outside a raid group).
@@ -35,8 +35,12 @@ IsAddOnLoadOnDemand = function(i)
 end
 GetAddOnMetadata = function(i, field)
 	local pack = packOf(i)
-	if pack then return field == "X-BigWigs-LoadInZone" and pack.zone or nil end
-	return metadata(i, field)
+	if not pack then return metadata(i, field) end
+	local f = wow.io.open(pack.dir .. "/" .. pack.name .. ".toc", "rb")
+	local toc = f:read("*a")
+	f:close()
+	local _, _, value = string.find(toc, "## " .. string.gsub(field, "%-", "%%-") .. ": ([^\r\n]*)")
+	return value
 end
 local isLoaded = IsAddOnLoaded
 IsAddOnLoaded = function(i)

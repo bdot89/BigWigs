@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Zul'Gurub
+## X-BigWigs-Bosses: Bloodlord Mandokir, Gahz'ranka, Gri'lek, Gurubashi Bat Rider, Gurubashi Berserker, Hakkar, Hazza'rah, High Priest Thekal, High Priest Venoxis, High Priestess Arlokk, High Priestess Jeklik, High Priestess Mar'li, Jin'do the Hexxer, Mad Servant, Renataki, Wushoolay
 
 Arlokk.lua
 Jeklik.lua

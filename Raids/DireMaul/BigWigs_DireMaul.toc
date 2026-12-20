@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Dire Maul
+## X-BigWigs-Bosses: Captain Kromcrush, King Gordok
 
 CaptainKromcrush.lua
 Gordok.lua

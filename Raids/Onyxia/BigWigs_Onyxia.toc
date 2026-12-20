@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Onyxia's Lair
+## X-BigWigs-Bosses: Broodcommander Axelus, Onyxia
 
 Onyxia.lua
 Axelus.lua

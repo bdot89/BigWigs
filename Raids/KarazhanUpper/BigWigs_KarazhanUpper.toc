@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Tower of Karazhan, Karazhan, Outland, The Rock of Desolation
+## X-BigWigs-Bosses: Anomalus, Echo of Medivh, Kara Trash, Keeper Gnarlmoon, King, Kruul, Ley-Watcher Incantagos, Mephistroth, Rupturan the Broken, Sanv Tas'dal
 
 KeeperGnarlmoon.lua
 Incantagos.lua

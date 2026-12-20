@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: The Black Morass
+## X-BigWigs-Bosses: Antnormi, Chronar, Drifting Avatar of Sand, Epidamu, Mossheart, Rotmaw, Time-Lord Epochronos
 
 Chronar.lua
 Epidamu.lua

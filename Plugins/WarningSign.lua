@@ -399,7 +399,7 @@ function BigWigsWarningSign:CreateAnchor()
 	self.frames.middlebutton:SetHeight(25)
 	self.frames.middlebutton:SetPoint("BOTTOMLEFT", self.frames.anchor, "BOTTOMLEFT", 65, 10)
 	self.frames.middlebutton:SetScript("OnClick", function()
-		BigWigsOptions:OpenMenu(self.frames.middlebutton)
+		BigWigsOptionsWindow:Open(BigWigsWarningSign.consoleOptions)
 	end)
 
 	t = self.frames.middlebutton:CreateTexture()

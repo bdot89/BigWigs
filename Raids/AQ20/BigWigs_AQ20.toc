@@ -5,6 +5,7 @@
 ## Dependencies: BigWigs
 ## LoadOnDemand: 1
 ## X-BigWigs-LoadInZone: Ruins of Ahn'Qiraj
+## X-BigWigs-Bosses: Anubisath Guardian, Ayamiss the Hunter, Buru the Gorger, Flesh Hunter, General Rajaxx, Hive'Zara Soldier, Kurinnaxx, Moam, Ossirian the Unscarred
 
 Ayamiss.lua
 Buru.lua

@@ -1112,7 +1112,7 @@ function BigWigsMageTools:SetupFrames()
 	middlebutton:SetHeight(25)
 	middlebutton:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 65, 10)
 	middlebutton:SetScript("OnClick", function()
-		BigWigsOptions:OpenMenu(middlebutton)
+		BigWigsOptionsWindow:Open(BigWigsMageTools.consoleOptions)
 	end)
 
 	t = middlebutton:CreateTexture()

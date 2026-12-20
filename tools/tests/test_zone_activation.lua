@@ -1,5 +1,5 @@
 -- From the addon folder:
---   wowtest . --pre tools/tests/pre_lod_packs.lua tools/tests/test_zone_activation.lua
+--   wowtest --pre tools/tests/pre_lod_packs.lua . tools/tests/test_zone_activation.lua
 -- A boss module is enabled by targeting its boss whatever the order of: entering the raid (its
 -- pack is loaded then, even while BigWigs is off) and joining the group (BigWigs comes on then).
 -- Outside a raid group BigWigs turns itself off, and every event registration of its core and
