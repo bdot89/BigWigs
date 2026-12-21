@@ -17,11 +17,11 @@ L:RegisterTranslations("enUS", function() return {
 
 	eggs_cmd = "eggs",
 	eggs_name = "Incendic Eggs",
-	eggs_desc = "Warn before the Incendic Eggs come at 50% and show a bar until they hatch",
+	eggs_desc = "Warn before the Incendic Eggs come at 50%, when they come and 3 s before they hatch (their explosion hits everyone within 10 yd), with a bar until they hatch",
 
 	drawareas_cmd = "drawareas",
 	drawareas_name = "Draw Danger Areas",
-	drawareas_desc = "Draw the Fire Nova range (15 yd) around Incindis from its Quaking Stomp until the nova goes off. Needs the DucielPerf DLL; does nothing without it.",
+	drawareas_desc = "Draw the Fire Nova range (15 yd) around Incindis from its Quaking Stomp until the nova goes off, and the explosion range (10 yd) around each Incendic Egg until it hatches or dies: yellow for the small ones, purple for the large one (also needs the Incendic Eggs option). Needs the DucielPerf DLL; does nothing without it.",
 
 	trigger_quakingStomp = "Incindis's Quaking Stomp hits (.+) for",
 	bar_stompCd = "Next Stomp + Fire Nova",
@@ -32,6 +32,8 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_egg = "Incendic Egg",
 	msg_eggsSoon = "Incendic Eggs soon (50%)",
 	bar_eggsHatch = "Eggs hatch",
+	msg_eggs = "EGGS! Kill them or stay 10 yards away!",
+	msg_eggsHatch = "Eggs hatch in 3 sec - GET AWAY!",
 } end)
 
 local timer = {
@@ -44,6 +46,9 @@ local timer = {
 	--31 kills on Chronicle (2026-12-04..07): one wave per pull, 2 Small + 1 Large egg when Incindis
 	--reaches 50% (local log: crossed 50% at 20.53 s, eggs seen 20.63 s); unkilled eggs hatch 10 s later
 	eggsHatch = 10,
+	eggsWarning = 3, -- last warning, before they hatch
+	eggsSearch = 0.2, -- between two looks for the eggs...
+	eggsSearchFor = 3, -- ...for that long at most
 }
 local icon = {
 	fireNova = "spell_fire_selfdestruct",
@@ -62,6 +67,8 @@ local syncName = {
 local spellId = {
 	quakingStomp = 42036, -- instant, pulls everyone within 50 yd to Incindis
 	fireNova = 42037, -- logs: 4.5s cast by Incindis; Spell.dbc damage radius 15 yd
+	hatchSmall = 42042, -- 10 s cast of a Small Incendic Egg, then 42041: 2000 fire within 10 yd
+	hatchLarge = 42044, -- same for the Large one, then 42043: 2750 fire within 10 yd
 }
 -- Fire Nova: 15 yd (Spell.dbc radius of its damage effect). MC Chronicle logs (11
 -- fights, 25 novas, Nov-Dec 2026): players hit up to 15.8 yd from Incindis (95% within
@@ -69,10 +76,21 @@ local spellId = {
 -- after each Quaking Stomp, so the circle goes up with the stomp: ~1 s more to run.
 local area = {
 	fireNova = { shape = "circle", radius = 15, r = 1, g = 0.25, b = 0, fill = 0.2, edge = 0.9 },
+	eggSmall = { shape = "circle", radius = 10, r = 1, g = 0.9, b = 0, fill = 0.2, edge = 0.9 },
+	eggLarge = { shape = "circle", radius = 10, r = 0.75, g = 0.1, b = 1, fill = 0.3, edge = 1 },
 }
+-- one wave: 2 small eggs and 1 large
+local eggs = {
+	{ name = "Small Incendic Egg", spec = area.eggSmall },
+	{ name = "Large Incendic Egg", spec = area.eggLarge },
+}
+local eggCount = 3
 
 local eggsSoonSent = nil  --soon warning sent or shown this pull
 local eggsSeen = nil      --the wave started this pull (one wave per pull)
+local eggsHatchAt = nil   --when the wave hatches (GetTime)
+local eggsFound = {}      --GUIDs of the wave's eggs that got their circle
+local eggsFoundCount = 0
 
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event")
@@ -113,6 +131,12 @@ function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
 		elseif action == "CAST" or action == "FAIL" then
 			self:RemoveArea("fireNova")
 			self.novaDrawnAt = nil
+		end
+	elseif spell == spellId.hatchSmall or spell == spellId.hatchLarge then
+		-- hatched (CAST), or killed before (FAIL). Their START can't be relied on: none
+		-- in the raid recordings (6 waves), though the test server sends it. See FindEggs.
+		if (action == "CAST" or action == "FAIL") and caster then
+			self:RemoveArea("egg" .. caster)
 		end
 	end
 end
@@ -208,12 +232,44 @@ function module:EggsSoon()
 	end
 end
 
+-- A circle on each egg. No event tells for sure that they came, so they are looked
+-- for in DucielPerf's list of the mobs around until the 3 are found. An egg that dies or is
+-- gone loses its circle (Plugins/Areas.lua).
+function module:FindEggs()
+	local now = GetTime()
+	local left = eggsHatchAt and eggsHatchAt - now or 0
+	if left > timer.eggsHatch - timer.eggsSearchFor and self:CanDrawAreas() and BigWigsAreas.FindNearbyCreatures then
+		for _, egg in ipairs(eggs) do
+			for _, guid in ipairs(BigWigsAreas:FindNearbyCreatures(egg.name, 100)) do
+				if not eggsFound[guid] then
+					eggsFound[guid] = true
+					eggsFoundCount = eggsFoundCount + 1
+					self:DrawArea("egg" .. guid, guid, egg.spec, left + 0.5)
+				end
+			end
+		end
+		if eggsFoundCount < eggCount then return end
+	end
+	self:CancelScheduledEvent("IncindisFindEggs")
+end
+
 function module:Eggs()
 	if eggsSeen then return end
 	eggsSeen = true
 	eggsSoonSent = true
 	if self.db.profile.eggs then
 		self:Bar(L["bar_eggsHatch"], timer.eggsHatch, icon.eggs, true, color.eggsHatch)
+		self:Message(L["msg_eggs"], "Important", false, nil, false)
+		self:Sound("Alarm")
+		self:DelayedMessage(timer.eggsHatch - timer.eggsWarning, L["msg_eggsHatch"], "Urgent", false, nil, false)
+		self:DelayedSound(timer.eggsHatch - timer.eggsWarning, "RunAway", "eggs")
+
+		eggsHatchAt = GetTime() + timer.eggsHatch
+		eggsFound, eggsFoundCount = {}, 0
+		if self:CanDrawAreas() and self.db.profile.drawareas ~= false then
+			self:ScheduleRepeatingEvent("IncindisFindEggs", self.FindEggs, timer.eggsSearch, self)
+			self:FindEggs()
+		end
 	end
 end
 

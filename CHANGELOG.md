@@ -7,6 +7,34 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.58 (2026-12-21)
+
+Incindis' eggs (2 small and 1 large, once per fight, at 50%). Tried
+in game on a test client, alone: alerts, circles, an egg killed, the 3 hatching; not in a raid.
+
+- New alerts, with the "Incendic Eggs" option: "EGGS! Kill them or stay 10 yards away!" with a sound
+  when they come, and "Eggs hatch in 3 sec - GET AWAY!" with the "run away" voice 3 s before their
+  explosion. One of each per wave.
+- New areas, with "Draw Danger Areas": the 10 yards of the explosion around each egg, yellow for the
+  small ones (2000 fire damage), purple for the large one (2750). An egg's circle goes when it dies
+  or hatches, and all of them at the end of the fight. Needs the DucielPerf DLL.
+- The start of the eggs' cast never came in the raid recordings (6 waves): they are found in
+  DucielPerf's list of the mobs around, by number with a DLL after 1.2, else by name.
+
+## 2.0.57 (2026-12-21)
+
+Lava Surger: one alert for each Surge, for the player it charges, no more for everyone it hits.
+Tried in game on a test client, alone with one Surger; not in a raid.
+
+- Measured in the Molten Core logs of 23 evenings (522 charges): a Surge hits 5.5 players and pets on
+  average, up to 27. It gave about 5.4 messages a charge, and the sound and "S T A C K" sign to all of
+  them. The target now comes from the cast, as it leaves: before the hits, and in any language.
+- Two Surgers charging at once give one alert each. A charge that crits or is resisted counts too.
+- When nobody in the raid can tell the target (no SuperWoW, nampower, or too far): one "Someone
+  failed to stack on the Surger" for the charge, without a name, sound or sign.
+- Raids with several versions: the messages of older versions (one for each player hit) are ignored.
+  Raiders with an older version keep the old alerts until they update.
+
 ## 2.0.56 (2026-12-21)
 
 Ebonroc's Shadowflame Spark waves (issue #179), measured in 22 Blackwing Lair fights (169 waves).

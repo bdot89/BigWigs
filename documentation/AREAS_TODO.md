@@ -23,6 +23,7 @@ How to add one:
 | MC | Living Bomb (Geddon) | 20475 | circle on the bomb until it fades | 18 yd (Explosion 20476) |
 | MC | Inferno (Geddon) | 19695 | circle on Geddon while Inferno is up | 20 yd (damage 19698) |
 | MC | Fire Nova (Incindis) | 42037 | circle on Incindis from Quaking Stomp (42036, ~1 s before the cast) to the end of the 4.5 s cast (SuperWoW), else 5.5 s after the stomp | 15 yd (logs: hits up to 15.8) |
+| MC | Hatch (Small / Large Incendic Egg, Incindis at 50%) | 42042 / 42044 (damage 42041 / 42043) | circle on each egg until it hatches or dies; found in DucielPerf's mob list: their cast start does not always come | 10 yd |
 | BWL | Rain of Fire (Blackwing Warlock) | 19717 | ground area | server (10 yd) |
 
 To check in game: sizes match the real hits, shapes follow the unit, nothing is

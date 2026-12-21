@@ -23,6 +23,7 @@ BigWigs.creatureIds = {
 	["Flamewaker Elite"] = { 11664 },
 	["Flamewaker Healer"] = { 11663 },
 	["Flamewaker Protector"] = { 12119 },
+	["Large Incendic Egg"] = { 52147 }, -- logs only
 	["Lava Elemental"] = { 12076 },
 	["Lava Reaver"] = { 12100 },
 	["Lava Spawn"] = { 12265 },
@@ -30,6 +31,7 @@ BigWigs.creatureIds = {
 	["Molten Destroyer"] = { 11659 },
 	["Molten Giant"] = { 11658 },
 	["Shazzrah"] = { 12264 },
+	["Small Incendic Egg"] = { 52146 }, -- logs only
 	["Smoldaris"] = { 65021 }, -- logs only
 
 	-- Blackwing Lair (logs + db)
