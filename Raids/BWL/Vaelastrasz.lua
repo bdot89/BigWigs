@@ -380,7 +380,7 @@ function module:Event(msg)
 		
 	elseif string.find(msg, L["trigger_parryYou"]) and self.db.profile.parry then
 		if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil then
-			if UnitName("Target") == "Vaelastrasz the Corrupt" and UnitName("TargetTarget") ~= UnitName("Player") then
+			if BigWigs:IsMob(UnitName("Target"), "Vaelastrasz the Corrupt") and UnitName("TargetTarget") ~= UnitName("Player") then
 				self:ParryYou()
 			end
 		end
@@ -480,7 +480,7 @@ end
 local function IsTanking(player)
 	for i = 1, GetNumRaidMembers() do
 		if UnitName("raid" .. i) == player then
-			return UnitName("raid" .. i .. "target") == "Vaelastrasz the Corrupt" and UnitName("raid" .. i .. "targettarget") == player
+			return BigWigs:IsMob(UnitName("raid" .. i .. "target"), "Vaelastrasz the Corrupt") and UnitName("raid" .. i .. "targettarget") == player
 		end
 	end
 	return false
@@ -504,7 +504,7 @@ function module:AdrenalinePlayer(rest)
 		self:DrawArea("adrenaline" .. rest, rest, { shape = "circle", radius = 10, r = 1, g = 0.15, b = 0, fill = 0.2, edge = 0.9, aura = "Burning Adrenaline" }, timer.adrenalineDur + 1)
 
 		if rest == UnitName("Player") then
-			SendChatMessage(UnitName("Player").." has Burning Adrenaline!","SAY")
+			BigWigs:SendChat(UnitName("Player").." has Burning Adrenaline!","SAY")
 			self:Message(L["msg_adrenalineYou"], "Personal", true, nil, false) -- never broadcast "YOU"
 			-- stays up for the whole debuff (removed on fade/death), forced over other signs
 			self:DebuffSign("Burning Adrenaline", rest, icon.adrenaline, timer.adrenalineDur, true, L["sign_adrenalineYou"])

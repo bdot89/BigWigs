@@ -248,14 +248,15 @@ end
 function module:ScanUnit(unit)
 	if not SUPERWOW_VERSION then return end
 	local okName, name = pcall(UnitName, unit)
-	if not okName or not vulnMobs[name] then return end
+	if not okName then return end
+	if not (BigWigs:IsMob(name, "Death Talon Wyrmguard") or BigWigs:IsMob(name, "Death Talon Overseer")) then return end
 	local guid = UnitGuidOf(unit)
 	if not guid then return end
 	if UnitIsDead(unit) then
 		self:MobDied(guid)
 		return
 	end
-	if name == module.translatedName then wyrmguards[guid] = true end
+	if BigWigs:IsMob(name, module.translatedName) then wyrmguards[guid] = true end
 	if trackedVulns[guid] then return end
 
 	local school, brood = ReadShield(unit)
@@ -391,9 +392,9 @@ function module:BarClicked(text)
 		return false
 	end
 	if GetNumRaidMembers() > 0 then
-		SendChatMessage(msg, "RAID")
+		BigWigs:SendChat(msg, "RAID")
 	elseif GetNumPartyMembers() > 0 then
-		SendChatMessage(msg, "PARTY")
+		BigWigs:SendChat(msg, "PARTY")
 	else
 		DEFAULT_CHAT_FRAME:AddMessage("BigWigs: " .. msg)
 	end
@@ -420,7 +421,7 @@ end
 
 function module:Stomp(guid)
 	if not guid or not self.db.profile.warstomp then return end
-	if UnitName(guid) ~= module.translatedName then return end
+	if not BigWigs:IsMob(UnitName(guid), module.translatedName) then return end
 	local now = GetTime()
 	if stompSeen[guid] and now - stompSeen[guid] < 3 then return end
 	stompSeen[guid] = now
@@ -479,7 +480,7 @@ function module:OnDisengage()
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	if msg == string.format(UNITDIESOTHER, module.translatedName) or msg == string.format(UNITDIESOTHER, "Death Talon Overseer") then
+	if BigWigs:IsMobDeath(msg, module.translatedName) or BigWigs:IsMobDeath(msg, "Death Talon Overseer") then
 		-- the line doesn't say which one: clear the bars of every tracked mob now dead
 		if SUPERWOW_VERSION then
 			for guid, info in pairs(trackedVulns) do

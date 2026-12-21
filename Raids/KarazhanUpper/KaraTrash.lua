@@ -177,12 +177,12 @@ end
 function module:CheckDrakeTarget()
 	local drakeTarget = nil
 
-	if UnitName("target") == "Manascale Drake" then
+	if BigWigs:IsMob(UnitName("target"), "Manascale Drake") then
 		drakeTarget = UnitName("targettarget")
 	else
 		-- loop through raid to find someone targeting the drake
 		for i = 1, GetNumRaidMembers() do
-			if UnitName("raid" .. i .. "target") == "Manascale Drake" then
+			if BigWigs:IsMob(UnitName("raid" .. i .. "target"), "Manascale Drake") then
 				drakeTarget = UnitName("raid" .. i .. "targettarget")
 				break
 			end
@@ -222,7 +222,7 @@ function module:UNIT_CASTEVENT(caster, target, action, spell_id, cast_time)
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	if msg == string.format(UNITDIESOTHER, "Arcane Anomaly") then
+	if BigWigs:IsMobDeath(msg, "Arcane Anomaly") then
 		self:TriggerEvent("BigWigs_StopCounterBar", self, L.bar_overflowing_arcana)
 	end
 end

@@ -128,7 +128,9 @@ void BigWigs:BigWigs_RebootModule(moduleName)
 
 BigWigs.modulePrototype:OnInitialize() -- do not override, entry point
 	BigWigs:RegisterModule(name, module)
-		BigWigs.modulePrototype:OnRegister() -- only used for plugins (and kel'thuzad)
+		BigWigs.modulePrototype:OnRegister() -- once: plugins, and boss modules started by a part of their zone.
+			-- The events a boss module registers here are heard while it waits, and put back each time it is disabled
+			-- (not after the player stopped it by hand, nor while BigWigs is off).
 		
 (BigWigs:BigWigs_TargetSeen(mobname, unit), BigWigs:CHAT_MSG_MONSTER_YELL(msg), BigWigs:BigWigs_RebootModule(module), BigWigs:BigWigs_RecvSync(sync, module, nick), BigWigs.modulePrototype:Engage())
 	BigWigs:EnableModule(moduleName, nosync) -- synchronize, enable message

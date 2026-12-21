@@ -213,7 +213,7 @@ function module:OnDisengage()
 end
 
 function module:UNIT_HEALTH(arg1)
-	if UnitName(arg1) == module.translatedName then
+	if BigWigs:IsMob(UnitName(arg1), module.translatedName) then
 		local health = UnitHealth(arg1)
 		local maxHealth = UnitHealthMax(arg1)
 		if not maxHealth or maxHealth == 0 then return end
@@ -231,7 +231,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	-- overriding the prototype handler skipped the kill check (no victory)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if msg == string.format(UNITDIESOTHER, "Erennius") and bwSolniusHardMode == true then
+	if BigWigs:IsMobDeath(msg, "Erennius") and bwSolniusHardMode == true then
 		--[[
 		self:RemoveBar(L["bar_wailOfErenniusCast"])
 		self:RemoveBar(L["bar_wailOfErenniusAfflicted"])
@@ -242,13 +242,13 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 		if bwSolniusHardModeHardOn == false then
 			self:Sync(syncName.hardModeOff)
 		end
-	elseif msg == string.format(UNITDIESOTHER, "Solnius") and bwSolniusHardMode == true then
+	elseif BigWigs:IsMobDeath(msg, "Solnius") and bwSolniusHardMode == true then
 		bwSolniusHardModeHardOn = true
 	end
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg, sender)
-	if msg == L["trigger_engage"] and sender == "Solnius" then
+	if msg == L["trigger_engage"] and BigWigs:IsMob(sender, "Solnius") then
 		module:SendEngageSync()
 	elseif msg == L["trigger_hardMode"] and bwSolniusEngaged == true then
 		self:Sync(syncName.hardMode)

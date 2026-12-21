@@ -266,7 +266,7 @@ function module:Event(msg)
 	
 	
 	-- Arcane Reflect
-	if fireArcaneReflectFound == nil and UnitName("Target") == "Anubisath Sentinel" and
+	if fireArcaneReflectFound == nil and BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and
 		(string.find(msg, L["trigger_fireArcaneReflect1"]) or
 	string.find(msg, L["trigger_fireArcaneReflect2"]) or
 	string.find(msg, L["trigger_fireArcaneReflect3"]) or
@@ -284,11 +284,11 @@ function module:Event(msg)
 		if GetRaidTargetIndex("Target") == 8	then raidIcon_fireArcaneReflect = "Skull"		end
 		self:Sync(syncName.fireArcaneReflect .. " "..raidIcon_fireArcaneReflect)
 	
-	elseif fireArcaneReflectFound == nil and UnitName("Target") == "Anubisath Sentinel" and string.find(msg, L["trigger_fireArcaneReflectOther"]) then
+	elseif fireArcaneReflectFound == nil and BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and string.find(msg, L["trigger_fireArcaneReflectOther"]) then
 		local _,_, arcaneFireReflectPerson, _ = string.find(msg, L["trigger_fireArcaneReflectOther"])
 		for i=1,GetNumRaidMembers() do
 			if UnitName("Raid"..i) == arcaneFireReflectPerson then
-				if UnitName("Raid"..i.."Target") == "Anubisath Sentinel" then
+				if BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Anubisath Sentinel") then
 					if GetRaidTargetIndex("Raid"..i.."Target")== nil then raidIcon_fireArcaneReflect = "No Icon"		end
 					if GetRaidTargetIndex("Raid"..i.."Target")== 1	then raidIcon_fireArcaneReflect = "Star"		end
 					if GetRaidTargetIndex("Raid"..i.."Target")== 2	then raidIcon_fireArcaneReflect = "Circle"		end
@@ -306,7 +306,7 @@ function module:Event(msg)
 		
 	
 	-- Shadow Reflect
-	elseif shadowFrostReflectFound == nil and UnitName("Target") == "Anubisath Sentinel" and
+	elseif shadowFrostReflectFound == nil and BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and
 		(string.find(msg, L["trigger_shadowFrostReflect1"]) or
 	string.find(msg, L["trigger_shadowFrostReflect2"]) or
 	string.find(msg, L["trigger_shadowFrostReflect3"]) or
@@ -323,11 +323,11 @@ function module:Event(msg)
 		self:Sync(syncName.shadowFrostReflect .. " "..raidIcon_shadowFrostReflect)
 	
 		
-	elseif shadowFrostReflectFound == nil and UnitName("Target") == "Anubisath Sentinel" and string.find(msg, L["trigger_shadowFrostReflectOther"]) then
+	elseif shadowFrostReflectFound == nil and BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and string.find(msg, L["trigger_shadowFrostReflectOther"]) then
 		local _,_, shadowFrostReflectPerson, _ = string.find(msg, L["trigger_shadowFrostReflectOther"])
 		for i=1,GetNumRaidMembers() do
 			if UnitName("Raid"..i) == shadowFrostReflectPerson then
-				if UnitName("Raid"..i.."Target") == "Anubisath Sentinel" then
+				if BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Anubisath Sentinel") then
 					if GetRaidTargetIndex("Raid"..i.."Target")== nil then raidIcon_shadowFrostReflect = "No Icon"	end
 					if GetRaidTargetIndex("Raid"..i.."Target")== 1	then raidIcon_shadowFrostReflect = "Star"		end
 					if GetRaidTargetIndex("Raid"..i.."Target")== 2	then raidIcon_shadowFrostReflect = "Circle"		end
@@ -346,7 +346,7 @@ function module:Event(msg)
 end
 
 function module:AbilitiesScan()
-	if knockBackFound == nil and UnitName("Target") == "Anubisath Sentinel" and UnitBuff("Target",1) == L["buffIcon_knockBack"] then
+	if knockBackFound == nil and BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and UnitBuff("Target",1) == L["buffIcon_knockBack"] then
 		if GetRaidTargetIndex("Target") == nil then 
 			if (IsRaidLeader() or IsRaidOfficer()) then
 				SetRaidTarget("Target", raidIcon_knockBack)
@@ -364,7 +364,7 @@ function module:AbilitiesScan()
 		
 		self:Sync(syncName.knockBack .. " "..raidIcon_knockBack)
 	
-	elseif manaBurnFound == nil and UnitName("Target") == "Anubisath Sentinel" and UnitBuff("Target",1) == L["buffIcon_manaBurn"] then
+	elseif manaBurnFound == nil and BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and UnitBuff("Target",1) == L["buffIcon_manaBurn"] then
 		if GetRaidTargetIndex("Target") == nil then 
 			if (IsRaidLeader() or IsRaidOfficer()) then
 				SetRaidTarget("Target", raidIcon_manaBurn)
@@ -383,7 +383,7 @@ function module:AbilitiesScan()
 		self:Sync(syncName.manaBurn .. " "..raidIcon_manaBurn)
 		
 		
-	elseif mendingFound == nil and UnitName("Target") == "Anubisath Sentinel" and UnitBuff("Target",1) == L["buffIcon_mending"] then
+	elseif mendingFound == nil and BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and UnitBuff("Target",1) == L["buffIcon_mending"] then
 		if GetRaidTargetIndex("Target") == nil then 
 			if (IsRaidLeader() or IsRaidOfficer()) then
 				SetRaidTarget("Target", raidIcon_mending)
@@ -402,7 +402,7 @@ function module:AbilitiesScan()
 		self:Sync(syncName.mending .. " "..raidIcon_mending)
 
 		
-	elseif mortalStrikeFound == nil and UnitName("Target") == "Anubisath Sentinel" and UnitBuff("Target",1) == L["buffIcon_mortalStrike"] then
+	elseif mortalStrikeFound == nil and BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and UnitBuff("Target",1) == L["buffIcon_mortalStrike"] then
 		if GetRaidTargetIndex("Target") == nil then 
 			if (IsRaidLeader() or IsRaidOfficer()) then
 				SetRaidTarget("Target", raidIcon_mortalStrike)
@@ -421,7 +421,7 @@ function module:AbilitiesScan()
 		self:Sync(syncName.mortalStrike .. " "..raidIcon_mortalStrike)
 		
 	
-	elseif shadowStormFound == nil and UnitName("Target") == "Anubisath Sentinel" and UnitBuff("Target",1) == L["buffIcon_shadowStorm"] then
+	elseif shadowStormFound == nil and BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and UnitBuff("Target",1) == L["buffIcon_shadowStorm"] then
 		if GetRaidTargetIndex("Target") == nil then 
 			if (IsRaidLeader() or IsRaidOfficer()) then
 				SetRaidTarget("Target", raidIcon_shadowStorm)
@@ -440,7 +440,7 @@ function module:AbilitiesScan()
 		self:Sync(syncName.shadowStorm .. " "..raidIcon_shadowStorm)
 	
 	
-	elseif thornsFound == nil and UnitName("Target") == "Anubisath Sentinel" and UnitBuff("Target",1) == L["buffIcon_thorns"] then
+	elseif thornsFound == nil and BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and UnitBuff("Target",1) == L["buffIcon_thorns"] then
 		if GetRaidTargetIndex("Target") == nil then 
 			if (IsRaidLeader() or IsRaidOfficer()) then
 				SetRaidTarget("Target", raidIcon_thorns)
@@ -459,7 +459,7 @@ function module:AbilitiesScan()
 		self:Sync(syncName.thorns .. " "..raidIcon_thorns)
 	
 	
-	elseif thunderClapFound == nil and UnitName("Target") == "Anubisath Sentinel" and UnitBuff("Target",1) == L["buffIcon_thunderClap"] then
+	elseif thunderClapFound == nil and BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and UnitBuff("Target",1) == L["buffIcon_thunderClap"] then
 		if GetRaidTargetIndex("Target") == nil then 
 			if (IsRaidLeader() or IsRaidOfficer()) then
 				SetRaidTarget("Target", raidIcon_thunderClap)
@@ -509,7 +509,7 @@ function module:ManaBurn(rest)
 	
 	if self.db.profile.abilities then
 		self:Bar(rest .. L["bar_manaBurn"], timer.manaBurn, icon.manaBurn, true, color.manaBurn)
-		if UnitName("Target") == "Anubisath Sentinel" and UnitName("TargetTarget") == UnitName("Player") then
+		if BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and UnitName("TargetTarget") == UnitName("Player") then
 			if GetRaidTargetIndex("Target") == nil	and rest == "NoIcon"	or
 			GetRaidTargetIndex("Target") == 1 		and rest == "Star"		or
 			GetRaidTargetIndex("Target") == 2 		and rest == "Circle"	or
@@ -546,7 +546,7 @@ function module:ShadowStorm(rest)
 		
 	if self.db.profile.abilities then
 		self:Bar(rest .. L["bar_shadowStorm"], timer.shadowStorm, icon.shadowStorm, true, color.shadowStorm)
-		if UnitName("Target") == "Anubisath Sentinel" and UnitName("TargetTarget") == UnitName("Player") then
+		if BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and UnitName("TargetTarget") == UnitName("Player") then
 			if GetRaidTargetIndex("Target") == nil	and rest == "NoIcon"	or
 			GetRaidTargetIndex("Target") == 1 		and rest == "Star"		or
 			GetRaidTargetIndex("Target") == 2 		and rest == "Circle"	or

@@ -394,7 +394,7 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if (msg == string.format(UNITDIESOTHER, "Son of Hakkar")) and sonDeathTracking then
+	if (BigWigs:IsMobDeath(msg, "Son of Hakkar")) and sonDeathTracking then
 		self:SonDead()
 	end
 end

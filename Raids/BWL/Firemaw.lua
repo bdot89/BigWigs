@@ -88,6 +88,7 @@ local timer = {
 	wingBuffetCd = 29, --30sec - 1sec cast
 	wingBuffetCast = 1,
 	
+	shadowFlameFirstCd = 16, --logs (22 pulls): 15.8-16.0 s after the pull
 	shadowFlameCd = 14, --16 - 2sec cast
 	shadowFlameCast = 2,
 	
@@ -167,7 +168,7 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.shadowflame then
-		self:Bar(L["bar_shadowFlameCd"], timer.shadowFlameCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Bar(L["bar_shadowFlameCd"], timer.shadowFlameFirstCd, icon.shadowFlame, true, color.shadowFlameCd)
 	end
 	
 	if self.db.profile.flamebuffet then
@@ -270,7 +271,7 @@ end
 
 function module:FlameBuffetStacks(stacksNum)
 	--don't bother if you are tanking
-	if UnitName("Target") == "Firemaw" and UnitName("TargetTarget") == UnitName("Player") then return end
+	if BigWigs:IsMob(UnitName("Target"), "Firemaw") and UnitName("TargetTarget") == UnitName("Player") then return end
 	
 	self:Message(stacksNum..L["msg_flameBuffetYou"], "Personal", false, nil, false)
 	self:WarningSign(icon.flameBuffet, 0.7)

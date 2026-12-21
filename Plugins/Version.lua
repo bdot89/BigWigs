@@ -303,9 +303,9 @@ function BigWigsVersionQuery:NotifyOldVersions()
 			end
 		end
 	end
-	SendChatMessage(L["People with outdated [fork] BigWigs:"], "RAID")
-	SendChatMessage(line, "RAID")
-	SendChatMessage(L["Download newest version from [website]"], "RAID")
+	BigWigs:SendChat(L["People with outdated [fork] BigWigs:"], "RAID")
+	BigWigs:SendChat(line, "RAID")
+	BigWigs:SendChat(L["Download newest version from [website]"], "RAID")
 end
 
 function BigWigsVersionQuery:OnTooltipUpdate()
@@ -363,7 +363,7 @@ function BigWigsVersionQuery:QueryVersion(zone)
 		return
 	end
 	if not zone or zone == "" or type(zone) ~= "string" then
-		zone = GetRealZoneText()
+		zone = BigWigs:ZoneName(GetRealZoneText())
 	end
 	-- If this is a shorthand zone, convert it to enUS full.
 	-- Also, if this is a shorthand, we can't really know if the user is enUS or not.
@@ -391,9 +391,7 @@ function BigWigsVersionQuery:QueryVersion(zone)
 	end
 
 	-- If this is a non-enUS zone, convert it to enUS.
-	if BZ:HasReverseTranslation(zone) then
-		zone = BZ:GetReverseTranslation(zone)
-	end
+	zone = BigWigs:EnglishZone(zone)
 
 	self.currentZone = zone
 

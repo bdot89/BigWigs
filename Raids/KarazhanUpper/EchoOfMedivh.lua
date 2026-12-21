@@ -169,7 +169,7 @@ function module:CorruptionOfMedivh(player)
 
 			-- Yell in chat if enabled
 			if self.db.profile.corruptionyell then
-				SendChatMessage(L["yell_corruption"], "SAY")
+				BigWigs:SendChat(L["yell_corruption"], "SAY")
 			end
 		else
 			self:Message(string.format(L["msg_corruptionOther"], player), "Important")

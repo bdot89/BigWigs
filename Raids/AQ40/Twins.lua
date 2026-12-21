@@ -1,3 +1,4 @@
+local BB = AceLibrary("Babble-Boss-2.2")
 local module, L = BigWigs:ModuleDeclaration("The Twin Emperors", "Ahn'Qiraj")
 
 module.revision = 30075
@@ -200,7 +201,7 @@ end
 
 function module:OnEngage()
 	veklorMarked, veknilashMarked = nil, nil
-	if self.core:IsModuleActive("Anubisath Defender", "Ahn'Qiraj") then self:TriggerEvent("BigWigs_RebootModule", "Anubisath Defender", "Ahn'Qiraj") end
+	if self.core:IsModuleActive(BB["Anubisath Defender"], "Ahn'Qiraj") then self:TriggerEvent("BigWigs_RebootModule", "Anubisath Defender", "Ahn'Qiraj") end
 		
 	self:Sync(syncName.tp)
 
@@ -222,7 +223,7 @@ function module:OnDisengage()
 end
 
 function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, veklor) or msg == string.format(UNITDIESOTHER, veknilash) then
+	if BigWigs:IsMobDeath(msg, veklor) or BigWigs:IsMobDeath(msg, veknilash) then
 		self:SendBossDeathSync()
 	end
 end
@@ -231,7 +232,7 @@ end
 -- the one it targeted before gets their own mark back (Core helpers, which leave a
 -- mark someone changed in the meantime). Returns the player now marked.
 function module:MarkEmperorTarget(emperor, mark, marked)
-	if UnitName("target") ~= emperor then
+	if not BigWigs:IsMob(UnitName("target"), emperor) then
 		return marked
 	end
 	local name = UnitName("targettarget")

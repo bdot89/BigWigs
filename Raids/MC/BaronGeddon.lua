@@ -34,7 +34,7 @@ L:RegisterTranslations("enUS", function() return {
 
 	worldicons_cmd = "worldicons",
 	worldicons_name = "Living Bomb World Icon",
-	worldicons_desc = "Show the Living Bomb icon over the player who is the bomb. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
+	worldicons_desc = "Show the Living Bomb icon over the player who is the bomb, with their name and the time before it goes off (DucielPerf 1.4). No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 
 	drawareas_cmd = "drawareas",
 	drawareas_name = "Draw Danger Areas",
@@ -174,10 +174,12 @@ end
 
 function module:Event(msg)
 	if msg == L["trigger_bombYou"] then
+		self:BombIcon(UnitName("Player"), UnitName("Player"), "line")
 		self:Sync(syncName.bomb .. " " .. UnitName("Player"))
 	
 	elseif string.find(msg, L["trigger_bombOther"]) then
 		local _,_, bombPlayer,_ = string.find(msg, L["trigger_bombOther"])
+		self:BombIcon(bombPlayer, bombPlayer, "line")
 		self:Sync(syncName.bomb .. " " .. bombPlayer)
 		
 	elseif string.find(msg, L["trigger_bombFade"]) then
@@ -209,19 +211,29 @@ end
 local LIVING_BOMB = 20475
 local bombAura = { spell = LIVING_BOMB, texture = "Interface\\Icons\\" .. icon.bomb }
 -- (debuff: kept on the bomb until it goes off, also when Geddon dies first)
-local bombIcon = { spell = LIVING_BOMB, size = 2, float = true, aura = bombAura, debuff = "Living Bomb" }
-local bombCastIcon = { spell = LIVING_BOMB, size = 2, float = true, aura = bombAura, debuff = "Living Bomb", confirm = true }
+-- Under it the player's name, in the middle the time left (DucielPerf 1.4). `from`:
+--   "cast": seen with SuperWoW, the aura starts now;
+--   "line": this client's own combat log. With SuperWoW the cast would have been seen: without
+--     it the start isn't known (the player has just come into view), so no time;
+--   "sync": another raider's, maybe late: no time.
+-- A countdown running is only started again by a cast.
+function module:BombIcon(player, who, from)
+	local known = from == "cast" or (from == "line" and not (SUPERWOW_VERSION or SetAutoloot))
+	self:WorldIcon("bomb" .. player, who, { spell = LIVING_BOMB, size = 2, float = true, aura = bombAura, debuff = "Living Bomb",
+		confirm = from == "cast", bottomText = player,
+		countdown = known and timer.bomb or nil, keepCountdown = from ~= "cast" }, timer.bomb + 1)
+end
 
 function module:UNIT_CASTEVENT(caster, target, action, spell)
 	if spell ~= LIVING_BOMB or action ~= "CAST" or not target then return end
 	local name = UnitName(target)
-	if name then self:WorldIcon("bomb" .. name, target, bombCastIcon, timer.bomb + 1) end
+	if name then self:BombIcon(name, target, "cast") end
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
 	-- the world icon has its own option
 	if sync == syncName.bomb and rest then
-		self:WorldIcon("bomb" .. rest, rest, bombIcon, timer.bomb + 1)
+		self:BombIcon(rest, rest, "sync")
 	elseif sync == syncName.bombFade and rest then
 		self:RemoveWorldIcon("bomb" .. rest)
 	end
@@ -272,7 +284,7 @@ function module:Bomb(rest)
 	self:Message(rest..L["msg_bomb"], "Urgent", false, nil, false)
 	
 	if rest == UnitName("Player") then
-		SendChatMessage(UnitName("Player").." is the Bomb!","SAY")
+		BigWigs:SendChat(UnitName("Player").." is the Bomb!","SAY")
 		self:WarningSign(icon.bomb, timer.bomb)
 		self:Sound("RunAway")
 	end
@@ -323,7 +335,7 @@ function module:InfernoFade()
 end
 
 function module:InfernoYou()
-	if UnitName("Target") == "Baron Geddon" and UnitName("TargetTarget") == UnitName("Player") then return end
+	if BigWigs:IsMob(UnitName("Target"), "Baron Geddon") and UnitName("TargetTarget") == UnitName("Player") then return end
 	
 	self:Message(L["msg_infernoYou"], "Personal", false, nil, false)
 	self:Sound("Info")

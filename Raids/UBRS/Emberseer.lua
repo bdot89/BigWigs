@@ -88,7 +88,7 @@ function module:OnRegister()
 	self:RegisterEvent("MINIMAP_ZONE_CHANGED")
 end
 function module:MINIMAP_ZONE_CHANGED(msg)
-	if GetMinimapZoneText() ~= "Hall of Binding" or self.core:IsModuleActive(module.translatedName) then
+	if not self.core:InZone("Hall of Binding", GetMinimapZoneText()) or self.core:IsModuleActive(module.translatedName) then
 		return
 	end
 
@@ -109,7 +109,7 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	if msg == L["trigger_bossDead"] then
 		self:SendBossDeathSync()
-	elseif msg == string.format(UNITDIESOTHER, "Blackhand Incarcerator") then
+	elseif BigWigs:IsMobDeath(msg, "Blackhand Incarcerator") then
 		bwIncarceratorDeadCount = bwIncarceratorDeadCount + 1
 		self:Message(bwIncarceratorDeadCount..L["msg_addDead"], "Important", false, nil, false)
 	end

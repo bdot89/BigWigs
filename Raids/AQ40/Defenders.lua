@@ -379,7 +379,7 @@ function module:Plague(rest)
 
 	if rest == UnitName("Player") then
 		self:WarningSign(icon.plague, 1)
-		SendChatMessage("Plague on " .. rest .. "!", "SAY")
+		BigWigs:SendChat("Plague on " .. rest .. "!", "SAY")
 		self:Sound("Plague")
 	end
 

@@ -191,7 +191,7 @@ function module:BroodlordTarget()
 	if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil and (IsRaidLeader() or IsRaidOfficer()) then
 		-- runs every 0.5 s: only mark when Skull isn't already there (each SetRaidTarget
 		-- fires RAID_TARGET_UPDATE for every raider's addons)
-		if UnitName("Target") == "Broodlord Lashlayer" and GetRaidTargetIndex("TargetTarget") ~= 8 then
+		if BigWigs:IsMob(UnitName("Target"), "Broodlord Lashlayer") and GetRaidTargetIndex("TargetTarget") ~= 8 then
 			SetRaidTarget("TargetTarget",8)
 		end
 	end

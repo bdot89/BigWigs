@@ -500,7 +500,7 @@ end
 
 function module:MINIMAP_ZONE_CHANGED(msg)
 	--The Scarab Wall when you release, then Gates of Ahn'Qiraj as you run back, then Ahn'Qiraj when you zone in
-	if (GetMinimapZoneText() == "The Scarab Wall" or GetMinimapZoneText() == "Gates of Ahn'Qiraj") and self.core:IsModuleActive(module.translatedName) then
+	if (self.core:InZone("The Scarab Wall", GetMinimapZoneText()) or self.core:InZone("Gates of Ahn'Qiraj", GetMinimapZoneText())) and self.core:IsModuleActive(module.translatedName) then
 		self:TriggerEvent("BigWigs_RebootModule", module.translatedName)
 		self:ResetModule()
 		DEFAULT_CHAT_FRAME:AddMessage("|cff7fff7f   [BigWigs]|r - Auto-Rebooting Module: " .. module.translatedName)
@@ -536,19 +536,19 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if (msg == string.format(UNITDIESOTHER, "Eye of C'Thun")) then
+	if (BigWigs:IsMobDeath(msg, "Eye of C'Thun")) then
 		self:Sync(syncName.phase2)
 
-	elseif (msg == string.format(UNITDIESOTHER, "Giant Claw Tentacle")) then
+	elseif (BigWigs:IsMobDeath(msg, "Giant Claw Tentacle")) then
 		self:Sync(syncName.window)
 
-	elseif (msg == string.format(UNITDIESOTHER, "Giant Eye Tentacle")) then
+	elseif (BigWigs:IsMobDeath(msg, "Giant Eye Tentacle")) then
 		self:Sync(syncName.window)
 
-	elseif (msg == string.format(UNITDIESOTHER, "Flesh Tentacle")) and not firstStomachTentacleDead then
+	elseif (BigWigs:IsMobDeath(msg, "Flesh Tentacle")) and not firstStomachTentacleDead then
 		self:Sync(syncName.firstStomachTentacleDead)
 
-	elseif (msg == string.format(UNITDIESOTHER, "Eye Tentacle")) then
+	elseif (BigWigs:IsMobDeath(msg, "Eye Tentacle")) then
 		smallEyeDead = smallEyeDead + 1
 		smallEyeDeadCounter = 8 - smallEyeDead
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_smallEyesDead"], smallEyeDeadCounter)
@@ -572,7 +572,7 @@ end
 
 --[[
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == "Flesh Tentacle" then
+	if BigWigs:IsMob(UnitName(msg), "Flesh Tentacle") then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 
 		if secondTentacleLowWarn == true and healthPct >= 20 then
@@ -701,7 +701,7 @@ function module:DelayedEyeBeamCheck()
 		if name == UnitName("player") then
 			if (phase == "phase1" and self.db.profile.cthuneyebeam) or (phase == "phase2" and self.db.profile.gianteyeeyebeam) then
 				self:WarningSign(icon.eyeBeam, 2 - 0.1)
-				SendChatMessage("Eye Beam On Me !", "SAY")
+				BigWigs:SendChat("Eye Beam On Me !", "SAY")
 			end
 		else
 			for i = 1, GetNumRaidMembers(), 1 do
@@ -725,11 +725,11 @@ function module:CheckTarget()
 	if phase == "phase2" then
 		enemy = "Giant Eye Tentacle"
 	end
-	if UnitName("Target") == enemy then
+	if BigWigs:IsMob(UnitName("Target"), enemy) then
 		newtarget = UnitName("TargetTarget")
 	else
 		for i = 1, GetNumRaidMembers() do
-			if UnitName("Raid" .. i .. "Target") == enemy then
+			if BigWigs:IsMob(UnitName("Raid" .. i .. "Target"), enemy) then
 				newtarget = UnitName("Raid" .. i .. "TargetTarget")
 				break
 			end
@@ -957,11 +957,11 @@ end
 
 function module:CheckTentacleHP()
 	local health
-	if UnitName("Target") == "Flesh Tentacle" and not UnitIsDeadOrGhost("Target") then
+	if BigWigs:IsMob(UnitName("Target"), "Flesh Tentacle") and not UnitIsDeadOrGhost("Target") then
 		health = math.floor(UnitHealth("Target") / UnitHealthMax("Target") * 100)
 	else
 		for i = 1, GetNumRaidMembers() do
-			if UnitName("Raid" .. i .. "Target") == "Flesh Tentacle" and not UnitIsDeadOrGhost("Raid" .. i .. "Target") then
+			if BigWigs:IsMob(UnitName("Raid" .. i .. "Target"), "Flesh Tentacle") and not UnitIsDeadOrGhost("Raid" .. i .. "Target") then
 				health = math.floor(UnitHealth("Raid" .. i .. "Target") / UnitHealthMax("Raid" .. i .. "Target") * 100)
 				break
 			end

@@ -225,6 +225,10 @@ function module:OnEngage()
 	
 	addsDead = 0
 	watchForSpawn = nil
+	
+	-- 4 spiders come with the pull, 1 to 4 more 20 s later. The add check starts when the first 4
+	-- are dead (see the deaths below), or at the latest here, when the next ones come.
+	self:ScheduleEvent("EnableSpiderAddCheck", self.EnableSpiderAddCheck, timer.spiderAddCd, self)
 end
 
 function module:OnDisengage()
@@ -245,30 +249,31 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	if msg == L["trigger_bossDead"] then
 		self:SendBossDeathSync()
 	
-	elseif msg == string.format(UNITDIESOTHER, "Spawn of Mar'li") then
+	elseif BigWigs:IsMobDeath(msg, "Spawn of Mar'li") then
 		if addsDead < 4 then
 			addsDead = addsDead + 1
 			if self.db.profile.spider then
 				self:Message(addsDead..L["msg_addsDead"], "Positive", false, nil, false)
 			end
-		else
-			self:ScheduleRepeatingEvent("MarliSpiderAddCheck", self.SpiderAddCheck, 0.5, self)
+		end
+		if addsDead >= 4 then
+			self:EnableSpiderAddCheck()
 		end
 	end
 end
 
 function module:SpiderAddCheck()
-	if UnitName("target") == "Spawn of Mar'li" and not UnitIsDeadOrGhost("target") and UnitExists("target") then
+	if BigWigs:IsMob(UnitName("target"), "Spawn of Mar'li") and not UnitIsDeadOrGhost("target") and UnitExists("target") then
 		self:CancelScheduledEvent("MarliSpiderAddCheck")
-		if (IsRaidLeader() or IsRaidOfficer()) then
+		if self.db.profile.spider and (IsRaidLeader() or IsRaidOfficer()) then
 			SetRaidTarget("target",8)
 		end
 		self:Sync(syncName.spidersSpawn)
 	else
 		for i = 1,GetNumRaidMembers() do
-			if UnitName("Raid"..i.."target") == "Spawn of Mar'li" and not UnitIsDeadOrGhost("Raid"..i.."target") and UnitExists("Raid"..i.."target") then
+			if BigWigs:IsMob(UnitName("Raid"..i.."target"), "Spawn of Mar'li") and not UnitIsDeadOrGhost("Raid"..i.."target") and UnitExists("Raid"..i.."target") then
 				self:CancelScheduledEvent("MarliSpiderAddCheck")
-				if (IsRaidLeader() or IsRaidOfficer()) then
+				if self.db.profile.spider and (IsRaidLeader() or IsRaidOfficer()) then
 					SetRaidTarget("Raid"..i.."target",8)
 				end
 				self:Sync(syncName.spidersSpawn)

@@ -502,7 +502,7 @@ function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local health = UnitHealth(msg)
 		if health >= 71 and phase ~= 1 then
 			phase = 1
@@ -536,7 +536,7 @@ function module:Event(msg)
 	elseif msg == L["trigger_conflagYou"] then
 		self:Sync(syncName.conflag .. " " .. UnitName("Player"))
 		if self.db.profile.conflagyou then
-			SendChatMessage(L["say_conflagYou"], "SAY")
+			BigWigs:SendChat(L["say_conflagYou"], "SAY")
 		end
 
 	elseif msg == L["trigger_conflagYouFade"] then
@@ -555,14 +555,14 @@ function module:Event(msg)
 	elseif string.find(msg, L["trigger_stomp"]) then
 		local _, _, stompPlayer, _ = string.find(msg, L["trigger_stomp"])
 		if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil then
-			if UnitName("Target") == "Ostarius" and UnitName("TargetTarget") == stompPlayer then
+			if BigWigs:IsMob(UnitName("Target"), "Ostarius") and UnitName("TargetTarget") == stompPlayer then
 				self:Sync(syncName.stomp .. " " .. stompPlayer)
 			end
 		end
 
 	elseif string.find(msg, L["trigger_stompYou"]) then
 		if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil then
-			if UnitName("Target") == "Ostarius" and UnitName("TargetTarget") == UnitName("Player") then
+			if BigWigs:IsMob(UnitName("Target"), "Ostarius") and UnitName("TargetTarget") == UnitName("Player") then
 				self:Sync(syncName.stomp .. " " .. UnitName("Player"))
 			end
 		end

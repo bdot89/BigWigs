@@ -202,7 +202,7 @@ function module:OnDisengage()
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct >= 35 and lowHp ~= nil then
 			lowHp = nil

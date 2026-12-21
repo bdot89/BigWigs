@@ -204,7 +204,7 @@ function module:DirtMoundSpawn(player)
 		-- you're the target: big warning
 		self:WarningSign(icon.quake, 5, true, L.msg_dm_target_you)
 		self:Sound("RunAway")
-		SendChatMessage("Popcorn On Me !", "SAY")
+		BigWigs:SendChat("Popcorn On Me !", "SAY")
 	else
 		-- someone else: warn if you’re nearby
 		for i=1,GetNumRaidMembers() do

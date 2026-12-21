@@ -135,11 +135,11 @@ local syncName = {
 
 --who Howlfang is attacking, read from the first raid member that targets him
 local function BossTargetName()
-	if UnitName("target") == bossName then
+	if BigWigs:IsMob(UnitName("target"), bossName) then
 		return UnitName("targettarget")
 	end
 	for i = 1, GetNumRaidMembers() do
-		if UnitName("raid"..i.."target") == bossName then
+		if BigWigs:IsMob(UnitName("raid"..i.."target"), bossName) then
 			return UnitName("raid"..i.."targettarget")
 		end
 	end
@@ -212,7 +212,7 @@ function module:OnEngage()
 end
 
 function module:UNIT_HEALTH(msg)
-	if enrageSoon or UnitName(msg) ~= bossName then return end
+	if enrageSoon or not BigWigs:IsMob(UnitName(msg), bossName) then return end
 
 	local healthMax = UnitHealthMax(msg)
 	if not healthMax or healthMax == 0 then return end
@@ -242,10 +242,10 @@ function module:Event(msg)
 	if string.find(msg, L["trigger_terrifyingPresenceSelf"]) then
 		local _,_, tpQty, _ = string.find(msg, L["trigger_terrifyingPresenceSelf"])
 		if UnitName("target") ~= nil and UnitName("targettarget") ~= nil then
-			if UnitName("target") == "Clawlord Howlfang" and UnitName("targettarget") == UnitName("Player") then
+			if BigWigs:IsMob(UnitName("target"), "Clawlord Howlfang") and UnitName("targettarget") == UnitName("Player") then
 				local tpPlayerAndQty = UnitName("Player") .. " " .. tpQty
 				self:Sync(syncName.terrifyingPresence2 .. " " .. tpPlayerAndQty)
-			elseif UnitName("target") == "Clawlord Howlfang" then
+			elseif BigWigs:IsMob(UnitName("target"), "Clawlord Howlfang") then
 				--attacking him without tanking him: my own damage is what the stacks cost
 				self:MyStacks(tonumber(tpQty))
 			end

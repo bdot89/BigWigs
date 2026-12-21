@@ -145,7 +145,7 @@ function module:OnDisengage()
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	if msg == string.format(UNITDIESOTHER, "Chromatic Elite Guard") then
+	if BigWigs:IsMobDeath(msg, "Chromatic Elite Guard") then
 		bwDrakAddsDead = bwDrakAddsDead + 1
 		if self.db.profile.adds then
 			self:Message(bwDrakAddsDead..L["msg_addDead"], "Important", false, nil, false)

@@ -129,15 +129,13 @@ watched in Onyxia's Lair.
 | Flame Breath (Onyxia) | 18435 | 120° cone during the 2 s cast | 45 yd | angle taken from Shadow Flame (same targeting); Onyxia's logs have too few samples |
 | Wing Buffet (Onyxia) | 18500 | 120° cone during the 1 s cast | 20 yd | same |
 | Fireball (Onyxia, phase 2) | 18392 | circle on her target during the 3 s cast | 8 yd | Spell.dbc |
-| Heated Ground (Deep Breath) | 22191-22202 | ground areas | server | all 12 placed along her flight line when she starts |
-| Deep Breath band | - | 40 yd wide band along the line through the Heated Ground areas, 4 s | ±20 yd | hits up to ~20 yd either side of her path; sweep 2.6-3.1 s |
-| Deep Breath prediction | - | faint band from the spot she hovers at (phase 2) along that spot's breath line, redrawn when she moves; removed while the real band is up | ±20 yd | 8 hover spots, each always breathed the same line (37 breaths in the Nov 1-Dec 3 logs; the 8th, at (-65.8, -213.8), was first inferred 10 yd off). Needs DP_UnitWorldPosition and someone targeting her |
+| Heated Ground (Deep Breath) | 22191-22202 | ground areas | server | all 12 placed when she starts to fly, always at the same 12 places in the egg pits (19 breaths in 7 recordings, 3-21 Dec 2026), whatever her line; gone after 4.0-4.1 s |
+| Deep Breath band | - | the prediction's band, red, from the emote (4.95-4.98 s before the Heated Ground) to the end of the Heated Ground | ±36 yd | 4 breaths of 21 Dec 2026; Plugins/Areas.lua has the width's evidence |
+| Deep Breath prediction | - | faint band from the spot she hovers at (phase 2) along that spot's breath line, redrawn when she moves; red while she breathes | ±36 yd | 8 hover spots, each always breathed the same line (37 breaths in the Nov 1-Dec 3 logs; the 8th, at (-65.8, -213.8), was first inferred 10 yd off). Needs DP_UnitWorldPosition and someone targeting her |
 | Fire Nova (Onyxian Warder) | 20203 | circle from 12.8 s after a Warder's nova until its next one | 20 yd | recast every 14.0-15.9 s; hits stop at 20 yd (2,700 samples). First nova not drawn |
 
-The Deep Breath band shows when she starts the sweep (the Heated Ground
-appears then), so warning time depends on where you stand along the path. If
-the "takes in a deep breath" emote comes earlier, a pre-warning would need the
-direction before she moves.
+The band turns red at the "takes in a deep breath" emote, or at the Heated Ground if the
+emote is missed; it needs the spot she hovers at (someone targeting her).
 
 ### Still to do
 

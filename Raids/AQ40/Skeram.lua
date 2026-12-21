@@ -100,7 +100,7 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 end
 
 function module:CheckTrueSkeram()
-	if UnitName("Target") == "The Prophet Skeram" and (IsRaidLeader() or IsRaidOfficer()) then
+	if BigWigs:IsMob(UnitName("Target"), "The Prophet Skeram") and (IsRaidLeader() or IsRaidOfficer()) then
 		--hp scaling is supposed to be linear, based on raid members, from 20 to 40 members
 			--doesn't scale below 20
 			--hp at 40 is 454k and max clone hp is 233k, looking for maxhp > 400k giving a leeway of 54k for adjustments

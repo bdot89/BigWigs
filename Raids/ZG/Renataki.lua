@@ -223,11 +223,11 @@ function module:CheckIfVanishFade()
 end
 
 function module:IsRenatakiVisible()
-	if UnitName("Target") == self.translatedName then
+	if BigWigs:IsMob(UnitName("Target"), self.translatedName) then
 		return true
 	else
 		for i=1,GetNumRaidMembers() do
-			if UnitName("Raid"..i.."Target") == self.translatedName then
+			if BigWigs:IsMob(UnitName("Raid"..i.."Target"), self.translatedName) then
 				return true
 			end
 		end

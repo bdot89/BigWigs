@@ -173,6 +173,47 @@ wow.test("every module can be enabled in this language", function()
 	report(bad)
 end)
 
+wow.test("every plugin turns off and on, every options page opens, the test runs", function()
+	BigWigs:ToggleActive(true)
+	local n, pages, bad = 0, 0, {}
+	local function try(what, fn, a1, a2, a3)
+		local ok, err = pcall(fn, a1, a2, a3)
+		if not ok then table.insert(bad, what .. ": " .. tostring(err)) end
+	end
+	for name, module in BigWigs:IterateModules() do
+		if not module:IsBossModule() then
+			n = n + 1
+			try(name, BigWigs.ToggleModuleActive, BigWigs, module, false)
+			try(name, BigWigs.ToggleModuleActive, BigWigs, module, true)
+			if not BigWigs:IsModuleActive(module) then table.insert(bad, name .. ": off") end
+		end
+	end
+	for _, global in ipairs({ "BigWigsWorldIcons", "BigWigsTauntIcons", "BigWigsAreas" }) do wow.ok(getglobal(global), global) end
+	local W = BigWigsOptionsWindow
+	try("options window", W.Open, W)
+	for _, section in ipairs(W.sections) do
+		for _, page in ipairs(section.pages) do
+			pages = pages + 1
+			try(page.name, W.SelectPage, W, page)
+		end
+	end
+	for _, raid in ipairs(W.raids) do
+		for _, boss in ipairs(raid.bosses) do
+			pages = pages + 1
+			try(boss.name, W.SelectBoss, W, boss)
+		end
+	end
+	for _, command in ipairs({ "test", "preview" }) do
+		BigWigs:ToggleModuleActive(BigWigsTest, false)
+		try(command, BigWigs.cmdtable.args[command].func)
+		wow.advance(5)
+		if not BigWigs:IsModuleActive(BigWigsTest) then table.insert(bad, command .. ": the Test plugin is off") end
+	end
+	wow.ok(n > 30, n .. " plugins")
+	wow.ok(pages > 100, pages .. " pages")
+	report(bad)
+end)
+
 -- another addon's older copy that stopped on its translations leaves an unregistered instance
 wow.test("our Babble copies load after a broken copy from another addon", function()
 	local real = AceLibrary

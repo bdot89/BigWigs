@@ -18,6 +18,7 @@ L:RegisterTranslations("enUS", function()
 		["|cffeda55fRight-Click|r to open the options."] = true,
 		["Big Wigs is currently disabled."] = true,
 		["Active boss modules"] = true,
+		["Test mode is on (/bw testmode)."] = true,
 		["hidden"] = true,
 		["shown"] = true,
 		["minimap"] = true,
@@ -84,6 +85,7 @@ L:RegisterTranslations("zhCN", function()
 		["|cffeda55fRight-Click|r to open the options."] = "|cffeda55f右键点击|r打开选项。",
 		["Big Wigs is currently disabled."] = "Big Wigs 当前已禁用。",
 		["Active boss modules"] = "当前启用的 Boss 模块",
+		["Test mode is on (/bw testmode)."] = "测试模式已开启（/bw testmode）。",
 		["hidden"] = "隐藏",
 		["shown"] = "显示",
 		["minimap"] = "minimap",
@@ -203,6 +205,9 @@ function BigWigsOptions:OnTooltipUpdate()
 					BigWigsOptions:ModuleAction(mod)
 				end, "arg1", module)
 			end
+		end
+		if BigWigs.db.char.testmode then
+			tablet:AddCategory("columns", 1):AddLine("text", L["Test mode is on (/bw testmode)."], "textR", 1, "textG", .5, "textB", .25)
 		end
 		tablet:SetHint(L["|cffeda55fClick|r to reset all running modules. |cffeda55fCtrl+Click|r to force reboot for everyone (Requires assistant or higher). |cffeda55fAlt+Click|r to disable them. |cffeda55fCtrl+Alt+Click|r to disable Big Wigs completely."] .. " " .. L["|cffeda55fRight-Click|r to open the options."])
 	else

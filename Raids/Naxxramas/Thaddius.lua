@@ -408,9 +408,9 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if (msg == string.format(UNITDIESOTHER, "Feugen")) then
+	if (BigWigs:IsMobDeath(msg, "Feugen")) then
 		feugenDead = true
-	elseif (msg == string.format(UNITDIESOTHER, "Stalagg")) then
+	elseif (BigWigs:IsMobDeath(msg, "Stalagg")) then
 		stalaggDead = true
 	end
 
@@ -446,9 +446,9 @@ function module:CheckAddHP()
 	local stalaggHealth
 
 	for i = 1, GetNumRaidMembers() do
-		if UnitName("Raid" .. i .. "Target") == feugen then
+		if BigWigs:IsMob(UnitName("Raid" .. i .. "Target"), feugen) then
 			feugenHealth = math.ceil((UnitHealth("Raid" .. i .. "Target") / UnitHealthMax("Raid" .. i .. "Target")) * 100)
-		elseif UnitName("Raid" .. i .. "Target") == stalagg then
+		elseif BigWigs:IsMob(UnitName("Raid" .. i .. "Target"), stalagg) then
 			stalaggHealth = math.ceil((UnitHealth("Raid" .. i .. "Target") / UnitHealthMax("Raid" .. i .. "Target")) * 100)
 		end
 		if feugenHealth and stalaggHealth then
@@ -478,9 +478,9 @@ function module:ThreatUpdate(player, threat, perc, tank, melee)
 		return
 	end
 
-	if currentTarget == feugen then
+	if BigWigs:IsMob(currentTarget, feugen) then
 		self:Sync(syncName.feuganTankThreat .. " " .. player .. " " .. threat)
-	elseif currentTarget == stalagg then
+	elseif BigWigs:IsMob(currentTarget, stalagg) then
 		self:Sync(syncName.stalaggTankThreat .. " " .. player .. " " .. threat)
 	end
 end

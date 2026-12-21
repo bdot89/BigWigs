@@ -675,10 +675,10 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 			end
 
 			if IsControlKeyDown() then
-				SendChatMessage(text .. " in " .. SecondsToTime(math.floor(t - elapsed)), "RAID_WARNING");
+				BigWigs:SendChat(text .. " in " .. SecondsToTime(math.floor(t - elapsed)), "RAID_WARNING");
 			elseif IsShiftKeyDown() then
-				SendChatMessage(text .. " in " .. SecondsToTime(math.floor(t - elapsed)), "RAID");
-				SendChatMessage(text .. " in " .. SecondsToTime(math.floor(t - elapsed)), "BATTLEGROUND");
+				BigWigs:SendChat(text .. " in " .. SecondsToTime(math.floor(t - elapsed)), "RAID");
+				BigWigs:SendChat(text .. " in " .. SecondsToTime(math.floor(t - elapsed)), "BATTLEGROUND");
 			else
 				if target and spell and SUPERWOW_VERSION then
 					-- SuperWoW can cast without retargeting if we can get a GUID

@@ -29,6 +29,8 @@ function BigWigsTargetMonitor:OnEnable()
 	self:RegisterEvent("BigWigs_RegisterForTargetting")
 	self:RegisterEvent("BigWigs_ModulePackLoaded", "ZONE_CHANGED_NEW_AREA")
 	self:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+	-- (this plugin can be on before the core is, with no zone name to read yet at a login)
+	self:RegisterEvent("BigWigs_CoreEnabled", "ZONE_CHANGED_NEW_AREA")
 	self:ZONE_CHANGED_NEW_AREA()
 end
 
@@ -43,15 +45,17 @@ function BigWigsTargetMonitor:BigWigs_RegisterForTargetting(zone, mob)
 		for _,z in pairs(zone) do enablezones[z] = true end
 	end
 
-	if type(mob) == "string" then enablemobs[mob] = true
-	elseif type(mob) == "table" then
-		for _,m in pairs(mob) do enablemobs[m] = true end
+	if type(mob) == "string" then mob = { mob } end
+	if type(mob) == "table" then
+		for _,m in pairs(mob) do
+			for _,name in ipairs(self.core:MobNames(m)) do enablemobs[name] = true end
+		end
 	end
 end
 
 
 function BigWigsTargetMonitor:ZONE_CHANGED_NEW_AREA()
-	if enablezones[GetRealZoneText()] then
+	if enablezones[self.core:ZoneName(GetRealZoneText())] then
 		self.monitoring = true
 		--~~ self:TriggerEvent("BigWigs_Message", L["Target monitoring enabled"], "LtBlue", true, false)
 		self:RegisterEvent("PLAYER_TARGET_CHANGED")
@@ -84,7 +88,7 @@ function BigWigsTargetMonitor:StartPlateWatch()
 			if type(t) == "string" then t = { t } end
 			if type(t) == "table" then
 				for _, mob in pairs(t) do
-					platemobs[mob] = name
+					for _, shown in ipairs(self.core:MobNames(mob)) do platemobs[shown] = name end
 					any = true
 				end
 			end

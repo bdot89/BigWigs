@@ -78,26 +78,26 @@ function module:Event(msg)
 		end
 		if self.db.profile.autotarget then
 			if UnitClass("Player") == "Rogue" then
-				TargetByName("Lightning Totem",true)
+				TargetByName(BigWigs:MobName("Lightning Totem"),true)
 				--DEFAULT_CHAT_FRAME:AddMessage("Rogue")
 			end
 			--if UnitClass("Player") == "Paladin" then
 			--	DEFAULT_CHAT_FRAME:AddMessage("Paladin")
 			--end
 			if UnitClass("Player") == "Hunter" then
-				TargetByName("Lightning Totem",true)
+				TargetByName(BigWigs:MobName("Lightning Totem"),true)
 				--DEFAULT_CHAT_FRAME:AddMessage("Hunter")
 			end
 			if UnitClass("Player") == "Warrior" then
-				TargetByName("Lightning Totem",true)
+				TargetByName(BigWigs:MobName("Lightning Totem"),true)
 				--DEFAULT_CHAT_FRAME:AddMessage("Warrior")
 			end
 			if UnitClass("Player") == "Mage" then
-				TargetByName("Lightning Totem",true)
+				TargetByName(BigWigs:MobName("Lightning Totem"),true)
 				--DEFAULT_CHAT_FRAME:AddMessage("Mage")
 			end
 			if UnitClass("Player") == "Warlock" then
-				TargetByName("Lightning Totem",true)
+				TargetByName(BigWigs:MobName("Lightning Totem"),true)
 				--DEFAULT_CHAT_FRAME:AddMessage("Warlock")
 			end
 		end

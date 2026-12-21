@@ -192,7 +192,7 @@ function module:UpdateRagerMarks()
 			local seen = {}
 			for i = 1, GetNumRaidMembers() do
 				local ok, exists, g = pcall(UnitExists, "raid" .. i .. "target")
-				if ok and exists and g and not seen[g] and UnitName("raid" .. i .. "target") == RAGER_NAME
+				if ok and exists and g and not seen[g] and BigWigs:IsMob(UnitName("raid" .. i .. "target"), RAGER_NAME)
 					and not UnitIsDead("raid" .. i .. "target") then
 					seen[g] = true
 					table.insert(ragerDogs, g)
@@ -236,7 +236,7 @@ function module:UpdateRagerMarks()
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct > health.enrage and healthPct <= health.enrageSoon and enrageSoon == nil and self.db.profile.enrage then
 			self:Sync(syncName.enrageSoon)

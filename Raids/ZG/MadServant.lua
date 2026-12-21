@@ -76,9 +76,9 @@ function module:CheckForWipe(event)
 end
 
 function module:MINIMAP_ZONE_CHANGED(msg)
-	if GetMinimapZoneText() ~= "Edge of Madness" or self.core:IsModuleActive(module.translatedName) then
+	if not self.core:InZone("Edge of Madness", GetMinimapZoneText()) or self.core:IsModuleActive(module.translatedName) then
 		return
-	elseif GetMinimapZoneText() == "Edge of Madness" then
+	elseif self.core:InZone("Edge of Madness", GetMinimapZoneText()) then
 		self.core:EnableModule(module.translatedName)
 	end
 end

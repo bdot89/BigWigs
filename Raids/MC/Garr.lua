@@ -118,12 +118,12 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if (msg == string.format(UNITDIESOTHER, "Firesworn")) then
+	if (BigWigs:IsMobDeath(msg, "Firesworn")) then
 		addDead = addDead + 1
 		if addDead <= 8 then
 			self:Sync(syncName.addDead .. " " .. addDead)
 		end
-	elseif (msg == string.format(UNITDIESOTHER, "Garr")) then
+	elseif (BigWigs:IsMobDeath(msg, "Garr")) then
 		fightningGarr = false
 	end
 end

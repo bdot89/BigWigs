@@ -192,7 +192,7 @@ function module:OnDisengage()
 end
 
 function module:MINIMAP_ZONE_CHANGED(msg)
-	if GetMinimapZoneText() == "Elders' Square" and not self.core:IsModuleActive(module.translatedName) then
+	if self.core:InZone("Elders' Square", GetMinimapZoneText()) and not self.core:IsModuleActive(module.translatedName) then
 		self.core:EnableModule(module.translatedName)
 	end
 end
@@ -206,10 +206,10 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 	
-	if (msg == string.format(UNITDIESOTHER, "Eye of Naxxramas")) then
+	if (BigWigs:IsMobDeath(msg, "Eye of Naxxramas")) then
 		self:Sync(syncName.eyeOfNaxxDead)
 	
-	elseif (msg == string.format(UNITDIESOTHER, "Atiesh")) then
+	elseif (BigWigs:IsMobDeath(msg, "Atiesh")) then
 		self:SendBossDeathSync()
 	end
 end

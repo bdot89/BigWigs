@@ -40,7 +40,7 @@ end
 
 local function addSpawn(list, token)
 	local ok, exists, guid = pcall(UnitExists, token)
-	if ok and exists and guid and UnitName(token) == SPAWN_NAME and not UnitIsDead(token) then
+	if ok and exists and guid and BigWigs:IsMob(UnitName(token), SPAWN_NAME) and not UnitIsDead(token) then
 		list[guid] = true
 	end
 end
@@ -85,7 +85,7 @@ function module:MarkSpawns()
 		local guids, n = BigWigs:GetNameplateGuids()
 		for i = 1, n do
 			local guid = guids[i]
-			if UnitName(guid) == SPAWN_NAME and not UnitIsDead(guid) then
+			if BigWigs:IsMob(UnitName(guid), SPAWN_NAME) and not UnitIsDead(guid) then
 				spawns[guid] = true
 			end
 		end

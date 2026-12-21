@@ -27,7 +27,7 @@ L:RegisterTranslations("enUS", function()
 
 		worldicons_cmd = "worldicons",
 		worldicons_name = "Reflection World Icons",
-		worldicons_desc = "Show an icon over each add that has Magic Reflection or Damage Shield, for as long as it has it. Adds nobody targets need SuperWoW. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
+		worldicons_desc = "Show an icon over each add that has Magic Reflection or Damage Shield, for as long as it has it, with the time left (DucielPerf 1.4). Adds nobody targets need SuperWoW. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 
 
 		trigger_engage = "Reckless mortals, none may challenge the sons of the living flame!", --CHAT_MSG_MONSTER_YELL
@@ -131,13 +131,13 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if (msg == string.format(UNITDIESOTHER, "Flamewaker Elite")) then
+	if (BigWigs:IsMobDeath(msg, "Flamewaker Elite")) then
 		eliteDead = eliteDead + 1
 		if eliteDead <= 4 then
 			self:Sync(syncName.eliteDead .. " " .. eliteDead)
 		end
 
-	elseif (msg == string.format(UNITDIESOTHER, "Flamewaker Healer")) then
+	elseif (BigWigs:IsMobDeath(msg, "Flamewaker Healer")) then
 		healerDead = healerDead + 1
 		if healerDead <= 4 then
 			self:Sync(syncName.healerDead .. " " .. healerDead)
@@ -155,11 +155,13 @@ end
 
 function module:Event(msg)
 	if string.find(msg, L["trigger_magicReflect"]) then
+		self:ReflectLine("magic")
 		self:Sync(syncName.magicReflect)
 	elseif string.find(msg, L["trigger_magicReflectFade"]) then
 		self:Sync(syncName.magicReflectFade)
 
 	elseif string.find(msg, L["trigger_physicalReflect"]) then
+		self:ReflectLine("physical")
 		self:Sync(syncName.physicalReflect)
 	elseif string.find(msg, L["trigger_physicalReflectFade"]) then
 		self:Sync(syncName.physicalReflectFade)
@@ -173,7 +175,24 @@ end
 -- cast nor the combat log ("Flamewaker Healer gains...", 4 of them) tells which ones, so
 -- the adds' own buffs are read from the cast on.
 local MAGIC_REFLECTION, DAMAGE_SHIELD = 20619, 21075
+
+-- When the last cast of each was. One cast puts it on all the adds that get it, for 10 s, and the
+-- next comes 30 s later. With SuperWoW only the cast tells; without, the first "gains" line of
+-- this client. A sync alone may be late: the icon has no time then.
+local castAt = {}
+local function reflectTiming(aura, guid, unit, since, now)
+	local at = castAt[aura.spell]
+	if not at or now - at > timer.reflectDur + 1 then return nil end
+	return at + timer.reflectDur, timer.reflectDur
+end
+function module:ReflectLine(kind)
+	local spell = kind == "magic" and MAGIC_REFLECTION or DAMAGE_SHIELD
+	local now = GetTime()
+	if not (SUPERWOW_VERSION or SetAutoloot) and (not castAt[spell] or now - castAt[spell] > timer.reflectDur) then castAt[spell] = now end
+end
+
 local reflectIcons = {
+	timing = reflectTiming,
 	names = { ["Flamewaker Elite"] = true, ["Flamewaker Healer"] = true },
 	auras = {
 		{ spell = MAGIC_REFLECTION, texture = "Interface\\Icons\\" .. icon.magicReflect, icon = { spell = MAGIC_REFLECTION } },
@@ -183,6 +202,7 @@ local reflectIcons = {
 
 function module:UNIT_CASTEVENT(caster, target, action, spell)
 	if (spell == MAGIC_REFLECTION or spell == DAMAGE_SHIELD) and action == "CAST" then
+		castAt[spell] = GetTime()
 		self:TrackAuraIcons("reflect", reflectIcons, timer.reflectDur + 1)
 	end
 end

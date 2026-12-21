@@ -1,4 +1,4 @@
--- For test_zone_activation.lua and test_options_window.lua (wowtest --pre): the raid packs as load-on-demand addons, which
+-- For test_zone_activation.lua, test_module_cycles.lua and test_options_window.lua (wowtest --pre): the raid packs as load-on-demand addons, which
 -- BigWigs' own LoadOnDemand.lua then finds and loads on entering their zone, and the settings
 -- of a player who has already seen the first-time popup (the core then turns itself off at a
 -- login outside a raid group).
@@ -8,6 +8,9 @@ local packs = {
 	{ name = "BigWigs_MC", dir = "Raids/MC", zone = "Molten Core" },
 	{ name = "BigWigs_BWL", dir = "Raids/BWL", zone = "Blackwing Lair" },
 	{ name = "BigWigs_ZG", dir = "Raids/ZG", zone = "Zul'Gurub" },
+	{ name = "BigWigs_AQ40", dir = "Raids/AQ40", zone = "Ahn'Qiraj" },
+	{ name = "BigWigs_Naxxramas", dir = "Raids/Naxxramas", zone = "Naxxramas" },
+	{ name = "BigWigs_UBRS", dir = "Raids/UBRS", zone = "Upper Blackrock Spire" },
 }
 local byName = {}
 for _, pack in ipairs(packs) do byName[pack.name] = pack end

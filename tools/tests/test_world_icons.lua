@@ -248,6 +248,69 @@ wow.test("asked while out of sight: shown when in sight", function()
 	wait(1); wow.eq(on(a), 1)
 end)
 
+-- (iconVersion 2, DucielPerf 1.4)
+local TEXT = { "text", "topText", "bottomText", "textColor", "textSize", "textOutline", "countdown", "countdownTotal", "countdownDecimals", "clock" }
+local function icon(guid)
+	dllFrame()
+	for _, m in pairs(models) do if m.icon and m.guid == guid then return m end end
+end
+wow.test("text and countdown: given, renewed, put back with the time left, taken away", function()
+	reset(true)
+	DP_GetModelStats = function() return { iconVersion = 2 } end
+	local a = player(1, "Anna")
+	local bomb = { spell = 20475, topText = "Bomb", bottomText = "Anna", countdown = true, textColor = { 1, 0, 0 } }
+	boss:WorldIcon("bomb", "Anna", bomb, 8)
+	local m = icon(a)
+	wow.eq(m.topText, "Bomb"); wow.eq(m.bottomText, "Anna"); wow.eq(m.textColor[2], 0)
+	wow.eq(m.countdown, 8); wow.eq(m.countdownTotal, 8); wow.eq(m.clock, true); wow.eq(m.countdownDecimals, -1)
+	wow.advance(3, 0.05)
+	boss:WorldIcon("bomb", "Anna", bomb, 8)
+	wow.eq(count(), 1); wow.eq(icon(a).countdown, 8, "again: from the start")
+	wow.advance(2, 0.05)
+	world[a].away = true
+	wow.advance(1, 0.05)
+	wow.eq(count(), 0)
+	world[a].away = nil
+	wow.advance(1, 0.05)
+	m = icon(a)
+	wow.ok(m and m.countdown > 4 and m.countdown < 5.1, "about 5 s left: " .. tostring(m and m.countdown))
+	wow.eq(m.countdownTotal, 8)
+	boss:WorldIcon("bomb", "Anna", { spell = 20475, text = 3 }, 8)
+	m = icon(a)
+	wow.eq(m.text, 3); wow.eq(m.countdown, false); wow.eq(m.topText, false); wow.eq(m.bottomText, false); wow.eq(m.textColor[2], 1)
+	boss:WorldIcon("bomb", "Anna", { spell = 20475 }, 8)
+	wow.eq(icon(a).text, false, "no text any more")
+	boss:RemoveWorldIcon("bomb")
+	boss:WorldIcon("bomb", "Anna", { spell = 20475, countdown = 3 }, 8)
+	wow.eq(icon(a).countdown, 3)
+	boss:RemoveWorldIcon("bomb")
+	boss:WorldIcon("bomb", "Anna", { spell = 20475 }, 8)
+	for _, k in ipairs(TEXT) do wow.eq(icon(a)[k], nil, k) end
+	boss:RemoveWorldIcons()
+end)
+
+wow.test("time left on tracked auras of named mobs (spec.timing)", function()
+	reset(true)
+	DP_GetModelStats = function() return { iconVersion = 2 } end
+	local a = mob(1, "Flamewaker Elite", 20619)
+	local ends = GetTime() + 10
+	boss:TrackAuraIcons("t", { names = { ["Flamewaker Elite"] = true }, auras = { { spell = 20619, icon = { spell = 20619 } } },
+	                        timing = function(aura, guid) wow.eq(aura.spell, 20619); wow.eq(guid, a); return ends, 12, "Anna" end })
+	wait(1) -- (the creature list is shared for up to 0.9 s)
+	local m = icon(a)
+	wow.ok(m and m.countdown and m.countdown > 8.9 and m.countdown < 10, tostring(m and m.countdown)); wow.eq(m.countdownTotal, 12); wow.eq(m.bottomText, "Anna")
+	boss:RemoveWorldIcons()
+end)
+
+wow.test("an older DLL (iconVersion 1): no text field given", function()
+	reset(true)
+	local a = player(1, "Anna")
+	boss:WorldIcon("bomb", "Anna", { spell = 20475, topText = "Bomb", countdown = true }, 8)
+	wow.eq(count(), 1)
+	for _, k in ipairs(TEXT) do wow.eq(icon(a)[k], nil, k) end
+	boss:RemoveWorldIcons()
+end)
+
 wow.test("the raid order changes: the icon stays on the player (no SuperWoW)", function()
 	reset(false)
 	local a, b = player(1, "Anna"), player(2, "Bert")

@@ -322,7 +322,7 @@ function module:Chill(rest)
 	
 	for i=1,GetNumRaidMembers() do
 		if UnitName("raid"..i) == rest then
-			if UnitName("raid"..i.."Target") == "Azuregos" and UnitName("raid"..i.."TargetTarget") == rest then
+			if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Azuregos") and UnitName("raid"..i.."TargetTarget") == rest then
 				self:DebuffBar("Chill", rest, rest..L["bar_chillAfflic"], timer.chillDur, icon.chill, true, color.chillDur)
 			end
 		end
@@ -404,7 +404,7 @@ function module:FrostBreath()
 end
 
 function module:FrostBreathYou()
-	if UnitName("Target") == "Azuregos" and UnitName("TargetTarget") == UnitName("Player") then
+	if BigWigs:IsMob(UnitName("Target"), "Azuregos") and UnitName("TargetTarget") == UnitName("Player") then
 		return
 	end
 	

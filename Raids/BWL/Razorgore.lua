@@ -93,7 +93,7 @@ L:RegisterTranslations("enUS", function() return {
 	--trigger_eggDestroyed2 = "Fools! These eggs are more precious than you know!", --CHAT_MSG_MONSTER_YELL
 	--trigger_eggDestroyed3 = "No! Not another one! I'll have your heads for this atrocity!", --CHAT_MSG_MONSTER_YELL
 	
-		--check for eggCast, if no re-cast or mindExhaustionFade within 3sec -> destroyed
+		--without SuperWoW: eggCast, then no re-cast and the orb still held for 3sec -> destroyed
 	bar_eggsCounter = "Eggs Left",
 	msg_eggCounter = "/"..eggsTotal.." Eggs Destroyed",
 	
@@ -219,7 +219,8 @@ local syncName = {
 	mindExhaustionFade = "RazorgoreMindExhaustionFade"..module.revision,
 	
 	destroyEggCast = "RazorgoreEggStart2"..module.revision,
-	eggDestroyed = "RazorgoreEgg2"..module.revision,
+	eggDestroyed = "RazorgoreEgg2"..module.revision, -- the count, seen or guessed from the chat
+	eggSeen = "RazorgoreEggCast"..module.revision, -- the count of a client that sees the casts, see Egg count
 	
 --Phase 3
 	phase3 = "RazorgorePhase3"..module.revision,
@@ -238,10 +239,14 @@ local spellId = {
 
 local phase = "phase1"
 local eggsDestroyed = 0
-local castEventEggs = nil -- true once a SuperWoW cast event has been seen, disables the chat heuristic
+local eggAt = -100 -- GetTime() of the last egg counted
+local eggWatchedAt = -100 -- GetTime() of the last cast event of Destroy Egg, ours or another client's
+local eggsSure = nil -- the count comes from cast events since the pull, with no guess in it
+local eggsBase = nil -- the count started with the fight, or was taken from the raid since (reload)
+local pullAt = -100 -- GetTime() of the engage yell
+local castEventEggs = nil -- true once a SuperWoW cast event has been seen
 local castEggs = 0 -- Destroy Egg casts this client saw itself (SuperWoW)
 local orbController = nil
-local destroyEggTime = 0
 local addDead = 0
 local exhaustedMinds = {}
 local lastConflagTime = nil -- GetTime() of his last Conflagration
@@ -291,6 +296,7 @@ function module:OnEnable()
 	
 	self:ThrottleSync(1, syncName.destroyEggCast)
 	self:ThrottleSync(3, syncName.eggDestroyed)
+	self:ThrottleSync(3, syncName.eggSeen)
 	
 		self:ThrottleSync(5, syncName.phase3)
 	self:ThrottleSync(5, syncName.volley)
@@ -313,7 +319,11 @@ function module:OnEngage()
 	castEventEggs = nil
 	castEggs = 0
 	orbController = nil
-	destroyEggTime = 0
+	eggAt, eggWatchedAt = -100, -100
+	-- engaged by the yell: no egg yet. Otherwise (reload, late arrival) some may be gone
+	eggsBase = (GetTime() - pullAt) < 10
+	eggsSure = eggsBase
+	dbg.eggLog = {}
 	addDead = 0
 	exhaustedMinds = {}
 	lastConflagTime = nil
@@ -337,12 +347,12 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if (msg == string.format(UNITDIESOTHER, "Grethok the Controller")) then
+	if (BigWigs:IsMobDeath(msg, "Grethok the Controller")) then
 		addDead = addDead + 1
 		if addDead == 3 then
 			--self:Sync(syncName.phase2)
 		end
-	elseif (msg == string.format(UNITDIESOTHER, "Blackwing Guardsman")) then
+	elseif (BigWigs:IsMobDeath(msg, "Blackwing Guardsman")) then
 		addDead = addDead + 1
 		if addDead == 3 then
 			--self:Sync(syncName.phase2)
@@ -352,6 +362,8 @@ end
 
 function module:CHAT_MSG_MONSTER_YELL(msg)
 	if string.find(msg, L["trigger_engage"]) then
+		pullAt = GetTime()
+		if eggsDestroyed == 0 then eggsBase, eggsSure = true, true end
 		module:SendEngageSync()
 	end
 end
@@ -403,11 +415,9 @@ function module:Event(msg)
 	elseif msg == L["trigger_destroyEggCast"] then
 		self:Sync(syncName.destroyEggCast)
 
-		-- fallback guess when no SuperWoW cast event is available
-		if not castEventEggs then
-			self:CancelScheduledEvent("Razorgore_DestroyEgg")
-			self:ScheduleEvent("Razorgore_DestroyEgg", self.Razorgore_DestroyEgg, 3, self)
-		end
+		-- fallback guess when nobody sees the cast events
+		self:CancelScheduledEvent("Razorgore_DestroyEgg")
+		self:ScheduleEvent("Razorgore_DestroyEgg", self.Razorgore_DestroyEgg, 3, self)
 		
 	
 	
@@ -419,9 +429,7 @@ function module:Event(msg)
 		self:Sync(syncName.mindExhaustion .. " " .. mindExhaustionPlayer)
 		
 	elseif string.find(msg, L["trigger_mindExhaustionFade"]) then
-		
-		self:CancelScheduledEvent("Razorgore_DestroyEgg")
-		
+		-- (it lasts 60 s from the orb click, whatever he casts then: no sign of an interrupted cast)
 		local _,_,mindExhaustionFadePlayer,_ = string.find(msg, L["trigger_mindExhaustionFade"])
 		if mindExhaustionFadePlayer == "you" then mindExhaustionFadePlayer = UnitName("Player") end
 		self:Sync(syncName.mindExhaustionFade .. " " .. mindExhaustionFadePlayer)
@@ -458,27 +466,71 @@ function module:Event(msg)
 	end
 end
 
-function module:Razorgore_DestroyEgg()
-	if (GetTime() - destroyEggTime) >= 9 then
-		destroyEggTime = GetTime()
-		self:Sync(syncName.eggDestroyed .. " " .. (eggsDestroyed + 1))
+-- Egg count
+-- ---------
+-- With SuperWoW the cast events tell an egg from an interrupted cast. The chat only shows the
+-- start of the cast: a client without SuperWoW guesses the egg 3 s later, and is wrong when
+-- the cast was interrupted (14 of the 18 interrupted casts in the logs).
+-- * eggSeen: only from clients that see the cast events and whose count has no guess in it, at
+--   the start of each cast (count unchanged: "I am watching this one") and at each egg. It is
+--   believed, up or down.
+-- * eggDestroyed: every client, as in 2.0.42 and before, where it is the only one and anyone's
+--   guess counts. Ignored for a cast that is watched; otherwise one egg at most per report.
+--   prodigeomix's BigWigs 2.0.7 sends it without a count, just after our own cast event.
+local EGG_GAP = 9 -- two eggs are 10.0 s apart at least (logs); less: one of them was a guess
+local EGG_SAME = 5 -- a cast event this soon after an egg is that egg, already reported
+local EGG_WATCH = 8 -- a cast is watched for this long after its last cast event
+
+local function logEgg(text)
+	if not dbg.eggLog or table.getn(dbg.eggLog) >= 150 then return end
+	table.insert(dbg.eggLog, string.format("%.1f s: %s (count %d)", GetTime() - pullAt, text, eggsDestroyed))
+end
+
+local function eggWatched()
+	return (GetTime() - eggWatchedAt) < EGG_WATCH
+end
+
+local function razorgoreHeld()
+	for i=1,GetNumRaidMembers() do
+		if BigWigs:IsMob(UnitName("RaidPet"..i), "Razorgore the Untamed") then return true end
 	end
+end
+
+-- 3 s after the chat line of the cast
+function module:Razorgore_DestroyEgg()
+	if eggWatched() or (GetTime() - eggAt) < EGG_GAP then return end
+	if orbController and not razorgoreHeld() then
+		logEgg("orb lost during the cast, not counted")
+		return
+	end
+	eggsSure = nil
+	self:SetEggs(eggsDestroyed + 1)
+	logEgg("guessed from the chat")
+	self:Sync(syncName.eggDestroyed .. " " .. eggsDestroyed)
 end
 
 function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
 	if spell ~= spellId.destroyEgg then return end
 	castEventEggs = true
+	eggWatchedAt = GetTime()
 
 	if action == "START" then
 		self:Sync(syncName.destroyEggCast)
+		if eggsSure then
+			self:Sync(syncName.eggSeen .. " " .. eggsDestroyed)
+		end
 	elseif action == "CAST" then
 		self:CancelScheduledEvent("Razorgore_DestroyEgg")
 		castEggs = castEggs + 1
 		dbg.lastEggAt = GetTime()
-		if (GetTime() - destroyEggTime) >= 5 then
-			destroyEggTime = GetTime()
+		if (GetTime() - eggAt) >= EGG_SAME then
+			self:SetEggs(eggsDestroyed + 1)
+			logEgg("cast seen")
 			-- send the resulting count so every client converges on the same number
-			self:Sync(syncName.eggDestroyed .. " " .. (eggsDestroyed + 1))
+			self:Sync(syncName.eggDestroyed .. " " .. eggsDestroyed)
+			if eggsSure then
+				self:Sync(syncName.eggSeen .. " " .. eggsDestroyed)
+			end
 		end
 		-- the last egg frees him: phase 3 starts now. The emote can come after his
 		-- first Conflagration (2-6 s after this egg), which then had no warning.
@@ -488,6 +540,7 @@ function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
 		end
 	elseif action == "FAIL" then
 		-- interrupted (orb control lost): not an egg
+		logEgg("cast interrupted")
 		self:CancelScheduledEvent("Razorgore_DestroyEgg")
 		self:CancelDelayedBar(L["bar_destroyEggCd"])
 		self:RemoveBar(L["bar_destroyEggCast"])
@@ -522,8 +575,11 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		
 	elseif sync == syncName.destroyEggCast and self.db.profile.eggs then
 		self:DestroyEggCast()
-	elseif sync == syncName.eggDestroyed and self.db.profile.eggs then
-		self:EggDestroyed(tonumber(rest))
+	-- counted with the option off too: the others rely on this client's count
+	elseif sync == syncName.eggDestroyed then
+		self:EggReported(tonumber(rest), nick)
+	elseif sync == syncName.eggSeen then
+		self:EggSeen(tonumber(rest), nick)
 
 		
 --Phase 3
@@ -589,25 +645,19 @@ function module:Slow()
 end
 
 function module:OrbControlCheck()
-	local orbIsControlled = nil
-	
 	if orbController == nil then
 		for i=1,GetNumRaidMembers() do
-			if UnitName("RaidPet"..i) == "Razorgore the Untamed" then
+			if BigWigs:IsMob(UnitName("RaidPet"..i), "Razorgore the Untamed") then
 				self:Sync(syncName.orb .. " " .. UnitName("Raid"..i))
 				orbController = UnitName("Raid"..i)
 				break
 			end
 		end
 		
-	elseif orbController ~= nil and GetRealZoneText() == "Blackwing Lair" then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("RaidPet"..i) == "Razorgore the Untamed" then
-				orbIsControlled = true
-				break
-			end
-		end
-		if orbIsControlled == nil then
+	elseif orbController ~= nil and self.core:InZone("Blackwing Lair") then
+		if not razorgoreHeld() then
+			-- his cast stops with the control
+			self:CancelScheduledEvent("Razorgore_DestroyEgg")
 			self:Sync(syncName.orbFade .. " " .. orbController)
 		end
 	end
@@ -670,16 +720,55 @@ function module:DestroyEggCast()
 	self:DelayedBar(timer.eggCast, L["bar_destroyEggCd"], timer.eggCd, icon.egg, true, color.eggCd)
 end
 
-function module:EggDestroyed(count)
-	-- count: the sender's resulting total (new clients); nil from older clients = +1
-	local newCount = count or (eggsDestroyed + 1)
-	if newCount <= eggsDestroyed then return end -- duplicate report of an egg already counted
-	if newCount > eggsTotal then newCount = eggsTotal end
+-- a report that may be a guess. count: the sender's total (nil: one more)
+function module:EggReported(count, nick)
+	if nick == UnitName("player") then return end -- ours, already counted
+	count = count or (eggsDestroyed + 1)
+	if count <= eggsDestroyed then return end -- an egg already counted
 
-	eggsDestroyed = newCount
-	destroyEggTime = GetTime()
-	self:Message(eggsDestroyed..L["msg_eggCounter"])
-	self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_eggsCounter"], eggsDestroyed)
+	if not eggsBase and count > eggsDestroyed + 1 then
+		-- after a reload in the fight: take the raid's count, once
+		eggsBase, eggsSure = true, nil
+		self:SetEggs(count)
+		logEgg("raid's count taken from " .. tostring(nick))
+	elseif eggWatched() or (GetTime() - eggAt) < EGG_GAP then
+		logEgg("report " .. count .. " of " .. tostring(nick) .. " ignored")
+	else
+		eggsSure = nil
+		self:SetEggs(eggsDestroyed + 1)
+		logEgg("report " .. count .. " of " .. tostring(nick))
+	end
+end
+
+-- the count of a client that sees the casts
+function module:EggSeen(count, nick)
+	if not count or nick == UnitName("player") then return end
+	eggWatchedAt = GetTime()
+	eggsBase = true
+
+	if count > eggsDestroyed then
+		self:SetEggs(count)
+		logEgg("seen by " .. tostring(nick))
+	elseif count < eggsDestroyed then
+		-- a late one from before the last egg, or a client that missed some
+		if eggsSure or (GetTime() - eggAt) < EGG_SAME then return end
+		self:SetEggs(count)
+		logEgg("put right by " .. tostring(nick))
+	end
+	eggsSure = true
+end
+
+function module:SetEggs(count)
+	if count > eggsTotal then count = eggsTotal end
+	if count == eggsDestroyed then return end
+	local more = count > eggsDestroyed
+	eggsDestroyed = count
+	if more then eggAt = GetTime() end
+
+	if self.db.profile.eggs then
+		if more then self:Message(eggsDestroyed..L["msg_eggCounter"]) end
+		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_eggsCounter"], eggsDestroyed)
+	end
 end
 
 
@@ -800,6 +889,7 @@ end
 
 -- /bwrazordebug: why the first Conflagration of phase 3 was or wasn't warned/drawn.
 -- Run it ~15 s after he is freed (with /bwareasdebug for the cone itself).
+-- /bwrazordebug eggs: every egg counted or refused since the pull, and who reported it.
 local function ago(t)
 	if not t then return "never" end
 	return string.format("%.1f s ago", GetTime() - t)
@@ -809,11 +899,14 @@ local function after(t, from)
 	return string.format(" (%+.1f s from phase 3)", t - from)
 end
 SLASH_BWRAZORDEBUG1 = "/bwrazordebug"
-SlashCmdList["BWRAZORDEBUG"] = function()
+SlashCmdList["BWRAZORDEBUG"] = function(arg)
 	local p = function(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffff7f00Razorgore:|r " .. msg) end
+	if arg == "eggs" then
+		for _, line in ipairs(dbg.eggLog or {}) do p(line) end
+	end
 	p("active " .. tostring(BigWigs:IsModuleActive(module)) .. ", engaged " .. tostring(module.engaged)
 		.. ", phase " .. tostring(phase) .. ", eggs " .. tostring(eggsDestroyed) .. " (casts seen " .. tostring(castEggs)
-		.. ", SuperWoW " .. tostring(castEventEggs and true or false) .. ")")
+		.. ", SuperWoW " .. tostring(castEventEggs and true or false) .. ", count sure " .. tostring(eggsSure and true or false) .. ")")
 	p("last egg cast " .. ago(dbg.lastEggAt) .. ", emote " .. ago(dbg.emoteAt) .. ", phase 3 " .. ago(dbg.phase3At))
 	p("first Conflagration after phase 3: combat log " .. ago(dbg.firstConflagChat) .. after(dbg.firstConflagChat, dbg.phase3At)
 		.. ", sync " .. ago(dbg.firstConflagSync) .. after(dbg.firstConflagSync, dbg.phase3At))

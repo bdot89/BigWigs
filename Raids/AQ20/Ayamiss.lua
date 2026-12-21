@@ -101,13 +101,13 @@ end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
-	if msg == string.format(UNITDIESOTHER, L["larvaname"]) then
+	if BigWigs:IsMobDeath(msg, L["larvaname"]) then
 		self:Sync(syncName.larvaend)
 	end
 end
 
 function module:UNIT_HEALTH(arg1)
-	if UnitName(arg1) == module.translatedName then
+	if BigWigs:IsMob(UnitName(arg1), module.translatedName) then
 		local health = UnitHealth(arg1)
 		local maxHealth = UnitHealthMax(arg1)
 		if math.ceil(100*health/maxHealth) > 65 and math.ceil(100*health/maxHealth) <= 70 and not p2 then
@@ -144,7 +144,7 @@ end
 function module:Sacrifice(rest)
 	self:Message(rest..L["msg_sacrifice"], "Urgent", false, "Beware")
 	self:Bar(L["larva_bar"], timer.sacrifice, icon.sacrifice, true, "red")
-	self:SetCandyBarOnClick("BigWigsBar "..L["larva_bar"], function(name, button, extra) TargetByName("Hive'Zara Larva", true) end, rest)
+	self:SetCandyBarOnClick("BigWigsBar "..L["larva_bar"], function(name, button, extra) TargetByName(BigWigs:MobName("Hive'Zara Larva"), true) end, rest)
 	
 	if self.db.profile.bigicon then
 		self:WarningSign(icon.sacrifice, 0.7)

@@ -94,7 +94,7 @@ function module:Reflect()
 	end
 
 	if UnitName("Target") ~= nil then
-		if UnitName("Target") == "Sanctum Dragonkin" then
+		if BigWigs:IsMob(UnitName("Target"), "Sanctum Dragonkin") then
 			if UnitClass("Player") == "Mage" then
 				self:WarningSign(icon.reflect, 2)
 			elseif UnitClass("Player") == "Warlock" then

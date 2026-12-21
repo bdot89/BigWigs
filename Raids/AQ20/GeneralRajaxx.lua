@@ -278,7 +278,7 @@ end
 
 function module:OnEngage()
 	self:Bar("Target Andorov", 3600, icon.eventStart, true, "Cyan")
-	self:SetCandyBarOnClick("BigWigsBar ".."Target Andorov", function(name, button, extra) TargetByName("Lieutenant General Andorov", true) end, "Lieutenant General Andorov")
+	self:SetCandyBarOnClick("BigWigsBar ".."Target Andorov", function(name, button, extra) TargetByName(BigWigs:MobName("Lieutenant General Andorov"), true) end, "Lieutenant General Andorov")
 end
 
 function module:OnDisengage()
@@ -297,7 +297,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg, sender)
-	if msg == L["trigger_eventStarted"] and sender == "Lieutenant General Andorov" then
+	if msg == L["trigger_eventStarted"] and BigWigs:IsMob(sender, "Lieutenant General Andorov") then
 		module:SendEngageSync()
 		self:Sync(syncName.wave1)
 		
@@ -479,7 +479,7 @@ end
 
 function module:AttackOrder(rest)
 	if rest == UnitName("Player") then
-		SendChatMessage("Attack Order on "..UnitName("player").."!","SAY")
+		BigWigs:SendChat("Attack Order on "..UnitName("player").."!","SAY")
 	end
 	
 	self:DebuffBar("Attack Order", rest, rest..L["bar_attackOrder"].." >Click Me<", timer.attackOrder, icon.attackOrder, true, "Blue")

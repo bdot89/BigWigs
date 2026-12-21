@@ -447,8 +447,8 @@ end
 function module:ConsumableWarning()
 	if consumableslist[self.consumableseq] then
 		if not self.db.profile.consumable then
-			SendChatMessage(consumableslist[self.consumableseq], "RAID_WARNING")
-			SendChatMessage(consumableslist[self.consumableseq], "SAY")
+			BigWigs:SendChat(consumableslist[self.consumableseq], "RAID_WARNING")
+			BigWigs:SendChat(consumableslist[self.consumableseq], "SAY")
 		end
 		if self.db.profile.graphic then
 			if consumableslist[self.consumableseq] == L["shadowpot"] then

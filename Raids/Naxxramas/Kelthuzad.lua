@@ -697,17 +697,17 @@ function module:Victory()
 end
 
 function module:MINIMAP_ZONE_CHANGED(msg)
-	if GetMinimapZoneText() == "Sapphiron's Lair" and self.core:IsModuleActive(module.translatedName) then
+	if self.core:InZone("Sapphiron's Lair", GetMinimapZoneText()) and self.core:IsModuleActive(module.translatedName) then
 		self:TriggerEvent("BigWigs_RebootModule", module.translatedName)
 		self:ResetModule()
 		DEFAULT_CHAT_FRAME:AddMessage("   BigWigs - Auto-Rebooting Module: " .. module.translatedName)
 
-	elseif GetMinimapZoneText() == "Eastern Plaguelands" and self.core:IsModuleActive(module.translatedName) then
+	elseif self.core:InZone("Eastern Plaguelands", GetMinimapZoneText()) and self.core:IsModuleActive(module.translatedName) then
 		self:TriggerEvent("BigWigs_RebootModule", module.translatedName)
 		self:ResetModule()
 		DEFAULT_CHAT_FRAME:AddMessage("   BigWigs - Auto-Rebooting Module: " .. module.translatedName)
 
-	elseif GetMinimapZoneText() == "Kel'Thuzad Chamber" and not self.core:IsModuleActive(module.translatedName) then
+	elseif self.core:InZone("Kel'Thuzad Chamber", GetMinimapZoneText()) and not self.core:IsModuleActive(module.translatedName) then
 		self.core:EnableModule(module.translatedName)
 	end
 end
@@ -730,7 +730,7 @@ function module:ResetModule()
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct > 40 and healthPct <= 45 and p3warn == nil then
 			self:Sync(syncName.phase3soon)
@@ -766,13 +766,13 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if (msg == string.format(UNITDIESOTHER, "Unstoppable Abomination")) then
+	if (BigWigs:IsMobDeath(msg, "Unstoppable Abomination")) then
 		self:Sync(syncName.abominationDead)
 
-	elseif (msg == string.format(UNITDIESOTHER, "Soul Weaver")) then
+	elseif (BigWigs:IsMobDeath(msg, "Soul Weaver")) then
 		self:Sync(syncName.soulWeaverDead)
 
-	elseif (msg == string.format(UNITDIESOTHER, "Kel'Thuzad")) then
+	elseif (BigWigs:IsMobDeath(msg, "Kel'Thuzad")) then
 		self:SendBossDeathSync()
 	end
 end
@@ -1156,7 +1156,7 @@ end
 
 function module:Detonate(rest)
 	if rest == UnitName("Player") then
-		SendChatMessage("Detonate on " .. UnitName("Player") .. "!", "YELL")
+		BigWigs:SendChat("Detonate on " .. UnitName("Player") .. "!", "YELL")
 	end
 
 	if self.db.profile.detonateicon then

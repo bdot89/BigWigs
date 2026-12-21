@@ -50,7 +50,7 @@ function module:OnEngage()
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	-- if msg == string.format(UNITDIESOTHER, "Patchwork Golem") then
+	-- if BigWigs:IsMobDeath(msg, "Patchwork Golem") then
 	-- 	deathCount = deathCount + 1
 	-- 	if deathCount == 4 then
 	-- 		self:SendBossDeathSync()

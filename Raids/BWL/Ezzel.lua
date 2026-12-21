@@ -48,7 +48,7 @@ L:RegisterTranslations("enUS", function()
 
 		tongues_cmd = "tongues",
 		tongues_name = "Curse of Tongues Alert",
-		tongues_desc = "Warns 5% before the boss begins to cast Transmute if Curse of Tongues is not on the boss",
+		tongues_desc = "Shows an icon from 15% health until the boss begins to cast Transmute, as long as Curse of Tongues is not on the boss",
 
 		trigger_charge = "Raka begins charging (.+)!",
 		bar_charge = "Charge on %s",
@@ -91,7 +91,7 @@ local syncName = {
 }
 
 local spellId = {
-	tongues = 11719,
+	tongues = { 11719, 1714 }, -- ranks 2 and 1
 }
 
 local guid = {
@@ -99,6 +99,11 @@ local guid = {
 }
 
 local nextHealthThreshold = 80
+local tonguesHealth = 15
+local tonguesSign = nil -- the "CoT missing!" icon is asked for
+local tonguesSounded = nil -- the sound was played for the current absence
+local tonguesOver = nil -- Transmute has begun, the curse no longer matters
+local testHealth = nil -- health given by Test(), there is no boss to read
 
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "AfflictionEvent")
@@ -125,6 +130,7 @@ function module:OnEngage()
 	end
 
 	nextHealthThreshold = 80
+	tonguesSign, tonguesSounded, tonguesOver, testHealth = nil, nil, nil, nil
 	-- Start health monitoring
 	self:ScheduleRepeatingEvent("CheckBossHealth", self.CheckBossHealth, 0.5, self)
 end
@@ -135,6 +141,8 @@ end
 function module:AfflictionEvent(msg)
 	if self.db.profile.acid and (string.find(msg, L["trigger_acid"]) or string.find(msg, L["trigger_acidTick"]) )then
 		self:Sound("Info")
+		-- one icon at a time: this one is urgent, the next check brings the other back
+		self:HideTonguesSign()
 		self:WarningSign(icon.acid, 1, false, L["warn_acid"])
 	end
 end
@@ -160,6 +168,7 @@ end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.transmute then
+		self:StopTongues()
 		self:TransmuteToGold()
 	elseif sync == syncName.concussion then
 		self:RemoveBar(L["bar_chemicalRage"])
@@ -181,7 +190,7 @@ function module:Charge(player)
 		if player == UnitName("player") then
 			self:WarningSign(icon.charge, 4, true, L["warn_charge"])
 			self:Sound("RunAway")
-			SendChatMessage(L["say_charge"], "SAY")
+			BigWigs:SendChat(L["say_charge"], "SAY")
 		else
 			self:Sound("Alarm")
 		end
@@ -199,20 +208,65 @@ function module:Charge(player)
 end
 
 function module:CheckBossHealth(testValue)
-	local percent = BigWigs:GetHealthPercent(guid.ezzel) or testValue or 100
-	if percent < 15 then
-		if self.db.profile.tongues and not BigWigs:AuraIsPresent(guid.ezzel, spellId.tongues) then
-			self:WarningSign(icon.tongues, 1, false, L["warn_tongues"])
-			self:Sound("Alert")
-		end
-		self:CancelScheduledEvent("CheckBossHealth")
-	end
+	testHealth = testValue or testHealth
+	local percent = BigWigs:GetHealthPercent(guid.ezzel) or testHealth
+	self:CheckTongues(percent)
+	if not percent then return end
+
 	if percent < nextHealthThreshold then
 		if self.db.profile.precharge then
 			self:Message(L["msg_preCharge"], "Attention")
 		end
 		nextHealthThreshold = nextHealthThreshold - 25
 	end
+	-- no more charges to announce so close to Transmute
+	if percent <= tonguesHealth then
+		nextHealthThreshold = 0
+	end
+end
+
+function module:HasTongues()
+	for _, id in ipairs(spellId.tongues) do
+		if BigWigs:AuraIsPresent(guid.ezzel, id) then return true end
+	end
+	return false
+end
+
+-- Every 0.5 s: the icon stays from 15% to Transmute while the curse is missing. percent is nil
+-- when the boss can't be read (too far): no icon then, and no new sound when he is back.
+function module:CheckTongues(percent)
+	if tonguesOver then return end
+	-- (a dead boss has no curse either)
+	if not percent or percent <= 0 or percent > tonguesHealth or not self.db.profile.tongues then
+		self:HideTonguesSign()
+		return
+	end
+	if self:HasTongues() then
+		tonguesSounded = nil
+		self:HideTonguesSign()
+		return
+	end
+
+	-- longer than the time between two checks, each one starts it again; not forced: the
+	-- charge icon goes over it
+	self:WarningSign(icon.tongues, 2, false, L["warn_tongues"])
+	tonguesSign = true
+	if not tonguesSounded then
+		tonguesSounded = true
+		self:Sound("Alert")
+	end
+end
+
+function module:HideTonguesSign()
+	if tonguesSign then
+		tonguesSign = nil
+		self:RemoveWarningSign(icon.tongues)
+	end
+end
+
+function module:StopTongues()
+	tonguesOver = true
+	self:HideTonguesSign()
 end
 
 function module:Test()

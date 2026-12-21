@@ -18,18 +18,42 @@ assert(BigWigs, "BigWigs not found!")
 --   self:WorldIcon(key, unitOrGuidOrName, spec [, duration])   -- same key again: updates it
 --   self:TrackAuraIcons(key, spec [, window])  -- on every mob that carries an aura
 --   self:TrackMobIcons(key, spec [, window])   -- on every mob of some names
+--   self:WatchAuraMobs(key, spec, who, seconds)  -- a hostile tracking also reads this mob
 --   self:RemoveWorldIcon(key)                  -- an icon, or a tracking and its icons
 --   self:RemoveWorldIcons()                    -- all of this module's (also done on disengage)
 --   self:CanShowWorldIcons()
 --
 -- Icon spec: { spell = id | texture = path, size, height, float, alpha, onTop }
 --   as in the DLL's wiki; onTop (through walls and units) is on unless false.
+-- Text on the icon (iconVersion 2, DucielPerf 1.4; an older one shows the icon alone):
+--   text (large, in the middle), topText, bottomText (small), textColor, textSize,
+--   textOutline: as in the wiki.
+--   countdown: the time left in the middle, kept by the DLL, with a clock over the icon.
+--   WorldIcon: seconds from now, or true for the `duration` given; the same key again
+--   starts it again. At zero only the text goes. Also countdownTotal (its whole length, when
+--   it did not start now), countdownDecimals, clock (false: none).
+--   keepCountdown: a countdown already running on that icon goes on, whatever this spec says
+--   (what tells of an aura late, like another raider's sync, must not start it again).
+--   e.g. self:WorldIcon("bomb", name, { spell = 20475, topText = "Bomb", countdown = true }, 8)
 --   WorldIcon only: aura = { spell = id, texture = path }, the aura the icon stands for:
 --   the icon goes when the unit, in sight, no longer has it. confirm = true: not shown
 --   before that aura is seen on the unit (a cast can be resisted).
 -- TrackAuraIcons spec: { names = { [mob name] = true }, auras = { { spell = id,
 --   texture = path, icon = icon spec }, ... } }. `texture` is only used without SuperWoW,
 --   where auras have no id: leave it out when other auras share it.
+-- TrackAuraIcons spec for any hostile mob nearby, not some names: { hostile = true, auras =
+--   as above, debuffs = true (read the harmful auras only), above = true (over the icons
+--   others show on that mob), confirm = function(aura, mob name, now) (auras matched by
+--   texture only: does this one count) }. One icon per mob, for the aura seen on it last.
+--   So that crowded rooms cost little, the mobs read are: every hostile mob around while
+--   `window` is open (0: none), those watched (WatchAuraMobs: a GUID or a name, for
+--   `seconds`), and those with an icon. The window is never shortened by a later call.
+-- Time left on tracked auras: the server never sends it for a mob. timing = function(aura, guid,
+--   unit, since, now) in a TrackAuraIcons spec returns when this aura ends (GetTime), its whole
+--   length and the bottom text (who cast it), each nil when unknown: no time rather than a
+--   wrong one. `since`: when the aura was first seen (hostile trackings only). Asked at each
+--   check, so a renewed aura starts again; the icon still goes with the aura, never with the
+--   time. BigWigsWorldIcons.AuraTime reads what ClassicAPI knows.
 -- TrackMobIcons spec: { pattern = Lua pattern of the names, icons = { { "text in the name",
 --   icon spec }, ... }, other = icon spec for the rest, or nil }.
 -- window: how long new icons are added (nil: until removed). Those shown stay until the
@@ -125,6 +149,7 @@ local DEFAULT_SIZE, DEFAULT_HEIGHT = 1.5, 0.25 -- yards
 -- DucielPerf 1.2: the icon functions, and the version of their API in the statistics.
 -- Looked at once per set of functions (the statistics are a new table each call).
 local checkedAttach, checkedStats, dllOk = nil, nil, false
+local textOk = false -- iconVersion 2: text, countdown and clock
 local function hasDll()
 	if type(DP_AttachIcon) ~= "function" or type(DP_GetModelStats) ~= "function"
 		or type(DP_UpdateIcon) ~= "function" or type(DP_RemoveModel) ~= "function"
@@ -137,6 +162,7 @@ local function hasDll()
 		if not ok or type(stats) ~= "table" then return false end
 		checkedAttach, checkedStats = DP_AttachIcon, DP_GetModelStats
 		dllOk = type(stats.iconVersion) == "number" and stats.iconVersion >= 1
+		textOk = dllOk and stats.iconVersion >= 2
 	end
 	return dllOk
 end
@@ -151,20 +177,52 @@ local function modelExists(id)
 	return ok and exists and true or false
 end
 
--- the DLL's table for an icon spec (one table, filled again for every call: the DLL copies
--- it). `lift`: how many icons are under this one. `duration`: nil, or 0 to end a limit.
+-- the DLL's table for an icon (one table, filled again for every call: the DLL copies it).
+-- icon.lift: how many icons are under this one. `duration`: nil, or 0 to end a limit.
 local dllSpec = {}
-local function fillSpec(spec, lift, duration)
+local TEXT_FIELDS = { "text", "topText", "bottomText", "textColor", "textSize", "textOutline",
+                      "countdown", "countdownTotal", "countdownDecimals", "clock" }
+local WHITE = { 1, 1, 1 }
+
+-- The text of the icon. Every field is given, as an update keeps what is left out; none at
+-- all for an icon that never had text, or a DLL that has none.
+local function fillText(icon, now)
+	local spec = icon.spec
+	for i = 1, table.getn(TEXT_FIELDS) do dllSpec[TEXT_FIELDS[i]] = nil end
+	if not textOk then return end
+	local bottom = icon.bottomText or spec.bottomText
+	if spec.text or spec.topText or bottom or icon.timeEnds then icon.texted = true end
+	if not icon.texted then return end
+	dllSpec.topText = spec.topText or false
+	dllSpec.bottomText = bottom or false
+	dllSpec.textColor = spec.textColor or WHITE
+	dllSpec.textSize = spec.textSize or 1
+	dllSpec.textOutline = spec.textOutline ~= false
+	dllSpec.countdownDecimals = spec.countdownDecimals or -1
+	dllSpec.clock = spec.clock ~= false
+	local left = icon.timeEnds and icon.timeEnds - now or 0
+	if left > 0 then
+		dllSpec.countdown = left
+		dllSpec.countdownTotal = math.max(icon.timeTotal or left, left)
+	else
+		dllSpec.countdown = false
+		dllSpec.text = spec.text or false
+	end
+end
+
+local function fillSpec(icon, duration, now)
+	local spec = icon.spec
 	local size = (spec.size or DEFAULT_SIZE) * (BigWigsWorldIcons.db.profile.size or 1)
 	dllSpec.spell = spec.spell
 	dllSpec.texture = spec.texture
 	dllSpec.size = size
-	dllSpec.height = (spec.height or DEFAULT_HEIGHT) + (lift or 0) * (size + 0.1)
+	dllSpec.height = (spec.height or DEFAULT_HEIGHT) + (icon.lift or 0) * (size + 0.1)
 	dllSpec.alpha = spec.alpha or 1
 	dllSpec.float = spec.float or false
 	dllSpec.onTop = spec.onTop ~= false
 	dllSpec.untilDeath = true
 	dllSpec.duration = duration
+	fillText(icon, now)
 	return dllSpec
 end
 
@@ -207,7 +265,7 @@ end
 -- SuperWoW's UnitBuff/UnitDebuff), else lower-case icon paths ("texture"). Returns which,
 -- or nil when this unit's auras can't be read (a GUID without SuperWoW nor nampower).
 local auras = {}
-local function readAuras(unit)
+local function readAuras(unit, debuffsOnly)
 	for k in pairs(auras) do auras[k] = nil end
 	if type(GetUnitField) == "function" then
 		local ok, field = pcall(GetUnitField, unit, "aura")
@@ -221,7 +279,7 @@ local function readAuras(unit)
 	if isGuid(unit) and not SUPERWOW_VERSION then return nil end
 	local ok, exists = pcall(UnitExists, unit)
 	if not ok or not exists then return nil end
-	for i = 1, 32 do
+	for i = 1, debuffsOnly and 0 or 32 do
 		local okBuff, texture, _, id = pcall(UnitBuff, unit, i)
 		if not okBuff then return nil end
 		if not texture then break end
@@ -265,12 +323,36 @@ local function unitHasAura(unit, aura)
 	return hasAura(kind, aura)
 end
 BigWigsWorldIcons.UnitHasAura = unitHasAura
+BigWigsWorldIcons.NormalGuid = normalGuid
+
+-- What ClassicAPI knows of the time of a debuff on `unit` (token or GUID). `ids`: a set of
+-- spell ids. Returns when it ends (GetTime), its whole length, its caster's GUID and unit
+-- token; nil when unknown. An aura whose cast was not seen has no caster and only a guess for
+-- its end (the mob may just have come into view): not believed.
+-- To know: an aura renewed by another caster keeps the time of the first one here.
+local apiAuras = {}
+function BigWigsWorldIcons.AuraTime(unit, ids)
+	if type(C_UnitAuras) ~= "table" or type(C_UnitAuras.GetUnitAuras) ~= "function" then return nil end
+	local ok, list = pcall(C_UnitAuras.GetUnitAuras, unit, "HARMFUL", nil, nil, nil, apiAuras)
+	if not ok or type(list) ~= "table" then return nil end
+	local now, best = GetTime(), nil
+	for i = 1, table.getn(list) do
+		local a = list[i]
+		if type(a) == "table" and ids[a.spellId] and a.sourceGUID and type(a.expirationTime) == "number"
+			and a.expirationTime > now and (not best or a.expirationTime > best.expirationTime) then
+			best = a
+		end
+	end
+	if not best then return nil end
+	return best.expirationTime, best.duration, normalGuid(best.sourceGUID), best.sourceUnit
+end
 
 ------------------------------
 --      Icons               --
 ------------------------------
 
--- owner -> key -> icon: { spec, who, unit, id, ends, lift, aura state... }
+-- owner -> key -> icon: { spec, who, unit, id, ends, lift, aura state... }, and for its text
+-- timeEnds, timeTotal (countdown), bottomText (over the spec's)
 local icons = {}
 -- owner -> key -> { kind = "aura" | "mob", spec, ends, keys = { icon key -> true } }
 local trackers = {}
@@ -301,7 +383,7 @@ local function attach(icon, now)
 	local left = icon.ends and icon.ends - now or nil
 	if left and left <= 0 then return false end
 	icon.retryAt = now + RETRY
-	local ok, id, reason = pcall(DP_AttachIcon, fillSpec(icon.spec, icon.lift, left), icon.unit)
+	local ok, id, reason = pcall(DP_AttachIcon, fillSpec(icon, left, now), icon.unit)
 	if not ok then return false end
 	if id then
 		icon.id = id
@@ -312,7 +394,7 @@ end
 
 -- new look for an icon shown; refused, it is put back by the next check
 local function update(icon, duration)
-	local ok, done = pcall(DP_UpdateIcon, icon.id, fillSpec(icon.spec, icon.lift, duration))
+	local ok, done = pcall(DP_UpdateIcon, icon.id, fillSpec(icon, duration, GetTime()))
 	if not ok or not done then
 		removeModel(icon.id)
 		icon.id, icon.retryAt = nil, nil
@@ -334,6 +416,18 @@ local function putIcon(owner, key, icon)
 	poller:Show()
 end
 
+-- (kept as an end time: the icon may be shown, or put back, later)
+local function setCountdown(icon, spec, duration, now)
+	if spec.keepCountdown and icon.timeEnds and icon.timeEnds > now then return end
+	local seconds = spec.countdown
+	if seconds == true then seconds = duration end
+	if type(seconds) == "number" and seconds > 0 then
+		icon.timeEnds, icon.timeTotal = now + seconds, spec.countdownTotal or seconds
+	else
+		icon.timeEnds, icon.timeTotal = nil, nil
+	end
+end
+
 -- Shows an icon over a unit: token, GUID or name (a raid member, a boss). Not found yet, or
 -- out of sight: shown when it is, until `duration` is over.
 function BigWigsWorldIcons:ShowIcon(owner, key, who, spec, duration)
@@ -342,9 +436,11 @@ function BigWigsWorldIcons:ShowIcon(owner, key, who, spec, duration)
 	local ends = type(duration) == "number" and duration > 0 and now + duration or nil
 	local unit, state = resolve(who)
 	local old = icons[owner] and icons[owner][key]
-	if old and state ~= "dead" and (old.who == who or (unit and old.unit == unit)) then
+	-- (asked by GUID, then by name while out of sight: the same one)
+	if old and state ~= "dead" and (old.who == who or (unit and old.unit == unit) or (not unit and old.name == who)) then
 		-- the same unit again: its icon stays, with the new look and end
 		old.spec, old.ends = spec, ends
+		setCountdown(old, spec, duration, now)
 		old.confirmed = old.confirmed or not spec.confirm
 		if old.id then update(old, ends and ends - now or 0) end
 		return
@@ -353,6 +449,7 @@ function BigWigsWorldIcons:ShowIcon(owner, key, who, spec, duration)
 	if state == "dead" then return end
 	local icon = { spec = spec, who = who, unit = unit, ends = ends, since = now, confirmed = not spec.confirm,
 	               name = isGuid(who) and UnitName(who) or who }
+	setCountdown(icon, spec, duration, now)
 	if unit and icon.confirmed and not attach(icon, now) then return end
 	putIcon(owner, key, icon)
 end
@@ -425,7 +522,7 @@ end
 local function checkIcon(icon, now)
 	if icon.ends and now >= icon.ends then return false end
 	-- a unit token ("raid7") follows the roster, not the player: look it up again
-	if icon.unit and not isGuid(icon.unit) and icon.unit ~= icon.who and UnitName(icon.unit) ~= icon.who then
+	if icon.unit and not isGuid(icon.unit) and icon.unit ~= icon.who and not BigWigs:IsMob(UnitName(icon.unit), icon.who) then
 		icon.unit = nil
 	end
 	if not icon.unit then
@@ -459,16 +556,42 @@ end
 
 -- Mobs found by an aura or by name. Their icons live in `icons` too (removed with the
 -- rest), marked `tracked`, and are only followed here.
-function BigWigsWorldIcons:Track(owner, key, kind, spec, window)
-	if not key or not spec or not wanted(owner) then return end
+-- (t.watch, t.iconKeys and t.since: hostile trackings only)
+local function getTracker(owner, key, kind, spec)
 	trackers[owner] = trackers[owner] or {}
 	local t = trackers[owner][key]
-	if not t then
-		t = { keys = {} }
+	local fresh = not t
+	if fresh then
+		t = { keys = {}, watch = {}, iconKeys = {}, since = {} }
 		trackers[owner][key] = t
 	end
 	t.kind, t.spec = kind, spec
-	t.ends = type(window) == "number" and window > 0 and GetTime() + window or nil
+	return t, fresh
+end
+
+function BigWigsWorldIcons:Track(owner, key, kind, spec, window)
+	if not key or not spec or not wanted(owner) then return end
+	local t, fresh = getTracker(owner, key, kind, spec)
+	local now = GetTime()
+	local ends = type(window) == "number" and window > 0 and now + window or nil
+	if spec.hostile then
+		-- (0: no scan; a scan running is not shortened)
+		if type(window) == "number" then ends = now + math.max(window, 0) end
+		if not fresh and (not t.ends or (ends and t.ends > ends)) then ends = t.ends end
+	end
+	t.ends = ends
+	poller:Show()
+end
+
+-- a hostile tracking also reads `who` (a GUID, or the mobs of that name) for `seconds`
+function BigWigsWorldIcons:WatchAuraMobs(owner, key, spec, who, seconds)
+	if not key or not spec or not spec.hostile or type(who) ~= "string" or who == "" or not wanted(owner) then return end
+	local t, fresh = getTracker(owner, key, "aura", spec)
+	local now = GetTime()
+	if fresh then t.ends = now end
+	who = normalGuid(who) or who
+	local ends = now + (tonumber(seconds) or 0)
+	if not t.watch[who] or t.watch[who] < ends then t.watch[who] = ends end
 	poller:Show()
 end
 
@@ -477,19 +600,32 @@ local function dropTracked(owner, t, iconKey)
 	t.keys[iconKey] = nil
 end
 
+-- when a tracked aura ends, its length and the bottom text (spec.timing), if they can be shown
+local function timeOf(spec, aura, guid, unit, since, now)
+	if not spec.timing or not textOk then return nil end
+	return spec.timing(aura, guid, unit, since, now)
+end
+
+local function sameTime(a, b)
+	if not a or not b then return a == b end
+	return math.abs(a - b) < 0.1
+end
+
 -- the icon `iconKey` of a tracker, over `guid`: shown, or put back (the mob was out of
 -- range). A mob the DLL refuses (dead, or out of sight) gets nothing until the next check.
-local function showTracked(owner, t, iconKey, guid, spec, lift, now)
+-- ends, total, bottom: see timeOf.
+local function showTracked(owner, t, iconKey, guid, spec, lift, now, ends, total, bottom)
 	local icon = icons[owner] and icons[owner][iconKey]
 	if icon and icon.id and modelExists(icon.id) then
 		icon.seenAt = now
-		if icon.lift ~= lift then
-			icon.lift = lift
+		if icon.lift ~= lift or icon.spec ~= spec or icon.bottomText ~= bottom or not sameTime(icon.timeEnds, ends) then
+			icon.lift, icon.spec, icon.bottomText, icon.timeEnds, icon.timeTotal = lift, spec, bottom, ends, total
 			update(icon)
 		end
 		if icon.id then return end
 	end
-	icon = { spec = spec, unit = guid, lift = lift, tracked = true, seenAt = now }
+	icon = { spec = spec, unit = guid, lift = lift, tracked = true, seenAt = now,
+	         timeEnds = ends, timeTotal = total, bottomText = bottom }
 	if attach(icon, now) and icon.id then
 		putIcon(owner, iconKey, icon)
 		t.keys[iconKey] = true
@@ -510,17 +646,25 @@ local function checkAuraMob(owner, key, t, guid, unit, now)
 		if not kind or not hasAura(kind, aura) then
 			dropTracked(owner, t, iconKey)
 		elseif t.keys[iconKey] or t.open then
-			showTracked(owner, t, iconKey, guid, aura.icon, lift, now)
+			showTracked(owner, t, iconKey, guid, aura.icon, lift, now, timeOf(t.spec, aura, guid, unit, nil, now))
 			lift = lift + 1
 		end
 	end
 	return true
 end
 
+-- one of these names (name -> anything): its value; the game may give the mob another one
+local function named(names, shown)
+	if names[shown] then return names[shown] end
+	for name, value in pairs(names) do
+		if BigWigs:IsMob(shown, name) then return value end
+	end
+end
+
 local checked = {} -- scratch: guids read in this check
 local function checkToken(owner, key, t, token, holder, now)
 	local ok, name = pcall(UnitName, token)
-	if not ok or not name or not t.spec.names[name] then return end
+	if not ok or not name or not named(t.spec.names, name) then return end
 	local guid = guidOf(token, holder)
 	if not guid or checked[guid] then return end
 	checked[guid] = true
@@ -536,9 +680,13 @@ local function checkAuraTracker(owner, key, t, now)
 	-- every mob around, by GUID
 	local byName = BigWigsAreas.NearbyCreatures(0.9)
 	for name in pairs(t.spec.names) do
-		local list = byName[name]
-		for i = 1, list and table.getn(list) or 0 do
-			if checkAuraMob(owner, key, t, list[i], list[i], now) then checked[list[i]] = true end
+		for _, shown in ipairs(BigWigs:MobNames(name)) do
+			local list = byName[shown]
+			for i = 1, list and table.getn(list) or 0 do
+				if not checked[list[i]] and checkAuraMob(owner, key, t, list[i], list[i], now) then
+					checked[list[i]] = true
+				end
+			end
 		end
 	end
 	-- without SuperWoW nor nampower a GUID's auras can't be read: the mobs someone targets
@@ -552,6 +700,145 @@ local function checkAuraTracker(owner, key, t, now)
 	for iconKey in pairs(t.keys) do
 		local icon = icons[owner] and icons[owner][iconKey]
 		if not icon or now - icon.seenAt > UNSEEN then dropTracked(owner, t, iconKey) end
+	end
+end
+
+------------------------------
+--      Hostile mobs        --
+------------------------------
+
+local function dropHostile(owner, t, guid)
+	local iconKey = t.iconKeys[guid]
+	if iconKey then dropTracked(owner, t, iconKey) end
+	t.iconKeys[guid], t.since[guid] = nil, nil
+end
+
+-- how many icons others show over this unit (the icon `iconKey` of `owner` goes over them)
+local function iconsUnder(owner, iconKey, guid)
+	local n = 0
+	for o, list in pairs(icons) do
+		for k, icon in pairs(list) do
+			if icon.id and icon.unit == guid and not (o == owner and k == iconKey) then n = n + 1 end
+		end
+	end
+	return n
+end
+
+-- One mob of a hostile tracking, read through `unit`: an icon for the aura seen on it last.
+-- `scan`: found by the scan of every mob around, so only an enemy counts. Returns false when
+-- its auras can't be read through `unit`.
+local function checkHostileMob(owner, key, t, guid, unit, scan, now)
+	local spec = t.spec
+	local okExists, exists = pcall(UnitExists, unit)
+	if okExists and exists then
+		if isDead(unit) then
+			dropHostile(owner, t, guid)
+			return true
+		end
+		if scan and not t.iconKeys[guid] then
+			local ok, enemy = pcall(UnitCanAttack, "player", unit)
+			if ok and not enemy then return true end
+		end
+	end
+	local kind = readAuras(unit, spec.debuffs)
+	if kind == nil then return false end
+	local since = t.since[guid]
+	local best, bestAt, name
+	local ends, total, bottom -- of the best one
+	for i = 1, table.getn(spec.auras) do
+		local aura = spec.auras[i]
+		local has = hasAura(kind, aura)
+		if has and kind ~= "id" and spec.confirm then
+			if name == nil then
+				local okName, n = pcall(UnitName, unit)
+				name = okName and n or false
+			end
+			has = name and spec.confirm(aura, name, now) or false
+		end
+		if has then
+			if not since then
+				since = {}
+				t.since[guid] = since
+			end
+			since[i] = since[i] or now
+			local e, whole, text = timeOf(spec, aura, guid, unit, since[i], now)
+			-- (renewed: the newest again)
+			if e and whole and e - whole > since[i] then since[i] = e - whole end
+			if not bestAt or since[i] >= bestAt then
+				best, bestAt, ends, total, bottom = i, since[i], e, whole, text
+			end
+		elseif since then
+			since[i] = nil
+		end
+	end
+	if not best then
+		dropHostile(owner, t, guid)
+		return true
+	end
+	local iconKey = t.iconKeys[guid]
+	if not iconKey then
+		iconKey = key .. guid
+		t.iconKeys[guid] = iconKey
+	end
+	local lift = spec.above and iconsUnder(owner, iconKey, guid) or 0
+	showTracked(owner, t, iconKey, guid, spec.auras[best].icon, lift, now, ends, total, bottom)
+	return true
+end
+
+local function checkHostileGuid(owner, key, t, guid, scan, now)
+	if checked[guid] ~= nil then return end
+	checked[guid] = checkHostileMob(owner, key, t, guid, guid, scan, now)
+end
+
+-- (a token's mob: without SuperWoW, the only way to read its auras)
+local function checkHostileToken(owner, key, t, token, holder, now)
+	local ok, name = pcall(UnitName, token)
+	if not ok or not name then return end
+	local watched = named(t.watch, name)
+	if not t.open and not watched and not next(t.iconKeys) then return end
+	local guid = guidOf(token, holder)
+	if not guid or checked[guid] then return end
+	if not t.open and not watched and not t.iconKeys[guid] then return end
+	checked[guid] = true
+	checkHostileMob(owner, key, t, guid, token, not watched and not t.iconKeys[guid], now)
+end
+
+local function checkHostileTracker(owner, key, t, now)
+	for guid in pairs(checked) do checked[guid] = nil end
+	for who, ends in pairs(t.watch) do
+		if now >= ends then t.watch[who] = nil end
+	end
+	-- the mobs with an icon and those watched, then (open) every other one around
+	for guid, iconKey in pairs(t.iconKeys) do
+		if t.keys[iconKey] then checkHostileGuid(owner, key, t, guid, false, now) end
+	end
+	local byName
+	for who in pairs(t.watch) do
+		if isGuid(who) then
+			checkHostileGuid(owner, key, t, who, false, now)
+		else
+			byName = byName or BigWigsAreas.NearbyCreatures(0.9)
+			local list
+			for _, shown in ipairs(BigWigs:MobNames(who)) do list = list and list[1] and list or byName[shown] end
+			for i = 1, list and table.getn(list) or 0 do checkHostileGuid(owner, key, t, list[i], false, now) end
+		end
+	end
+	if t.open then
+		byName = byName or BigWigsAreas.NearbyCreatures(0.9)
+		for _, list in pairs(byName) do
+			for i = 1, table.getn(list) do checkHostileGuid(owner, key, t, list[i], true, now) end
+		end
+	end
+	if not SUPERWOW_VERSION then
+		checkHostileToken(owner, key, t, "target", nil, now)
+		checkHostileToken(owner, key, t, "mouseover", nil, now)
+		for i = 1, GetNumPartyMembers() do checkHostileToken(owner, key, t, PARTY_TARGET[i], PARTY[i], now) end
+		for i = 1, GetNumRaidMembers() do checkHostileToken(owner, key, t, RAID_TARGET[i], RAID[i], now) end
+	end
+	-- nobody can tell for this one any more: gone rather than wrong
+	for guid, iconKey in pairs(t.iconKeys) do
+		local icon = t.keys[iconKey] and icons[owner] and icons[owner][iconKey]
+		if not icon or now - icon.seenAt > UNSEEN then dropHostile(owner, t, guid) end
 	end
 end
 
@@ -593,12 +880,14 @@ local function check()
 		else
 			for key, t in pairs(list) do
 				t.open = not t.ends or now < t.ends
-				if t.kind == "aura" then
+				if t.kind == "aura" and t.spec.hostile then
+					checkHostileTracker(owner, key, t, now)
+				elseif t.kind == "aura" then
 					checkAuraTracker(owner, key, t, now)
 				else
 					checkMobTracker(owner, key, t, now)
 				end
-				if not t.open and not next(t.keys) then list[key] = nil end
+				if not t.open and not next(t.keys) and not next(t.watch) then list[key] = nil end
 			end
 			if not next(list) then trackers[owner] = nil end
 		end
@@ -639,5 +928,6 @@ function BigWigsWorldIcons:Test()
 		return
 	end
 	self:HideIcon(self, "test")
-	self:ShowIcon(self, "test", UnitExists("target") and "target" or "player", { spell = 133, float = true }, 8)
+	self:ShowIcon(self, "test", UnitExists("target") and "target" or "player",
+		{ spell = 133, float = true, topText = L["Test"], bottomText = UnitName("player"), countdown = true }, 8)
 end

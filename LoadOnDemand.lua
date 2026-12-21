@@ -200,26 +200,26 @@ end
 function BigWigsLoD:ZONE_CHANGED_NEW_AREA()
 	self:LoadZone(GetRealZoneText())
 
-	if GetZoneText() == "The Black Morass" or GetZoneText() == "Dire Maul" or GetZoneText() == "Stratholme" then
+	if BigWigs:IsSoloZone() then
 		BigWigs:ToggleActive(true)
 	end
 
-	if GetZoneText() == "Alterac Valley" and not BigWigs:IsModuleActive("Alterac Valley", "Alterac Valley") then
+	if BigWigs:InZone("Alterac Valley", GetZoneText()) and not BigWigs:IsModuleActive("Alterac Valley", "Alterac Valley") then
 		BigWigs:EnableModule("Alterac Valley", "Alterac Valley")
 		bwAvReboot = true
 	end
 
-	if GetZoneText() == "Alterac Valley" and BigWigs:IsModuleActive("Alterac Valley", "Alterac Valley") and bwAvReboot == true then
+	if BigWigs:InZone("Alterac Valley", GetZoneText()) and BigWigs:IsModuleActive("Alterac Valley", "Alterac Valley") and bwAvReboot == true then
 		self:TriggerEvent("BigWigs_RebootModule", "Alterac Valley", "Alterac Valley")
 		bwAvReboot = nil
 	end
 
-	if GetZoneText() == "Arathi Basin" and not BigWigs:IsModuleActive("Arathi Basin", "Arathi Basin") then
+	if BigWigs:InZone("Arathi Basin", GetZoneText()) and not BigWigs:IsModuleActive("Arathi Basin", "Arathi Basin") then
 		BigWigs:EnableModule("Arathi Basin", "Arathi Basin")
 		bwAbReboot = true
 	end
 
-	if GetZoneText() == "Arathi Basin" and BigWigs:IsModuleActive("Arathi Basin", "Arathi Basin") and bwAbReboot == true then
+	if BigWigs:InZone("Arathi Basin", GetZoneText()) and BigWigs:IsModuleActive("Arathi Basin", "Arathi Basin") and bwAbReboot == true then
 		self:TriggerEvent("BigWigs_RebootModule", "Arathi Basin", "Arathi Basin")
 		bwAbReboot = nil
 	end
@@ -238,6 +238,10 @@ function BigWigsLoD:BigWigs_JoinedGroup()
 end
 
 function BigWigsLoD:BigWigs_LeftGroup()
+	if BigWigs.db.char.testmode then
+		BigWigs:PrintTestMode() -- it stays on: remind the player why
+		return
+	end
 	BigWigs:ToggleActive(false)
 end
 
@@ -286,6 +290,7 @@ function BigWigsLoD:InitializeLoD()
 end
 
 function BigWigsLoD:LoadZone(zone)
+	zone = BigWigs:ZoneName(zone)
 	if inzone[zone] then
 		local packs = inzone[zone]
 		inzone[zone] = nil

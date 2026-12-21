@@ -153,7 +153,7 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 	
-	if (msg == string.format(UNITDIESOTHER, "Nightmare Illusion")) and self.db.profile.adds then
+	if (BigWigs:IsMobDeath(msg, "Nightmare Illusion")) and self.db.profile.adds then
 		self:OneAddDead()
 	end
 end

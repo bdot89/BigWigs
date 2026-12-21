@@ -1,4 +1,5 @@
 
+local BB = AceLibrary("Babble-Boss-2.2")
 local module, L = BigWigs:ModuleDeclaration("Emeriss", "Ashenvale")
 
 module.revision = 30087
@@ -250,10 +251,10 @@ function module:OnEngage()
 	self:KeepArea("tailSweep", module.translatedName, tailSweepArea)
 	self:KeepArea("noxiousBreath", module.translatedName, noxiousBreathArea)
 	self:TrackMobAreas("dreamFog", "Dream Fog", dreamFogArea)
-	if self.core:IsModuleActive("Ysondre", "Ashenvale") then self.core:DisableModule("Ysondre", "Ashenvale") end
-	if self.core:IsModuleActive("Lethon", "Ashenvale") then self.core:DisableModule("Lethon", "Ashenvale") end
-	if self.core:IsModuleActive("Taerar", "Ashenvale") then self.core:DisableModule("Taerar", "Ashenvale") end
-	--if self.core:IsModuleActive("Emeriss", "Ashenvale") then self.core:DisableModule("Emeriss", "Ashenvale") end
+	if self.core:IsModuleActive(BB["Ysondre"], "Ashenvale") then self.core:DisableModule(BB["Ysondre"], "Ashenvale") end
+	if self.core:IsModuleActive(BB["Lethon"], "Ashenvale") then self.core:DisableModule(BB["Lethon"], "Ashenvale") end
+	if self.core:IsModuleActive(BB["Taerar"], "Ashenvale") then self.core:DisableModule(BB["Taerar"], "Ashenvale") end
+	--if self.core:IsModuleActive(BB["Emeriss"], "Ashenvale") then self.core:DisableModule(BB["Emeriss"], "Ashenvale") end
 	
 	seventyFiveSoon = nil
 	fiftySoon = nil
@@ -277,7 +278,7 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct > 75 and healthPct <= 80 and seventyFiveSoon == nil and self.db.profile.corruption then
 			self:SeventyFiveSoon()
@@ -378,7 +379,7 @@ function module:NoxiousBreath(rest)
 	
 	if rest == UnitName("Player") then
 		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i.."Target") == "Emeriss" then
+			if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Emeriss") then
 				if UnitName("raid"..i.."TargetTarget") ~= UnitName("Player") then
 					self:Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
 					self:Sound("Beware")

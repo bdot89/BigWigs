@@ -83,7 +83,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_silenceAfflicted = "People Silenced",
 	bar_silenceCd = "Silence CD",
 	
-	trigger_swarm = "TBD",--TBD, is there a trigger or it's on a fixed timer?
+	trigger_swarm = "emits a deafening shriek",--CHAT_MSG_MONSTER_EMOTE "Jeklik emits a deafening shriek, calling for help."
 	bar_swam = "Bat Swarm",
 	msg_swarm = "Swarm of Bats! AoE!",
 	
@@ -171,7 +171,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_silenceAfflicted = "被沉默",
     bar_silenceCd = "沉默冷却",
 	
-	trigger_swarm = "TBD",--TBD, is there a trigger or it's on a fixed timer?
+	trigger_swarm = "emits a deafening shriek",--CHAT_MSG_MONSTER_EMOTE "Jeklik emits a deafening shriek, calling for help."
     bar_swam = "蝙蝠群",
     msg_swarm = "蝙蝠群！AOE！",
 	
@@ -190,7 +190,9 @@ local timer = {
 	silenceCd = 10,--20cd -10afflicted
 	silenceAfflicted = 10,
 	
-	swarm = 45,--need data
+	-- server script: 6 bats 40 s after the pull, then every 65 s, only above 50%
+	firstSwarm = 40,
+	swarm = 65,
 }
 local icon = {
 	heal = "Spell_Holy_Heal",
@@ -256,6 +258,8 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")--trigger_mindflayFade
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_mindflayFade
 	
+	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE", "Event")--trigger_swarm
+	
 	self:RegisterEvent("UNIT_HEALTH")
 
 
@@ -291,7 +295,7 @@ function module:OnEngage()
 	end
 
 	if self.db.profile.swarm then
-		self:Bar(L["bar_swam"], timer.swarm, icon.swarm, true, color.swarm)
+		self:Bar(L["bar_swam"], timer.firstSwarm, icon.swarm, true, color.swarm)
 	end
 end
 
@@ -299,7 +303,7 @@ function module:OnDisengage()
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct <= 50 and not phase2 then
 			self:Sync(syncName.phase)
@@ -341,7 +345,7 @@ function module:Event(msg)
 	elseif string.find(msg, L["trigger_silence"]) then
 		self:Sync(syncName.silence)
 
-	elseif msg == L["trigger_swarm"] then
+	elseif string.find(msg, L["trigger_swarm"], 1, true) then
 		self:Sync(syncName.swarm)
 	end
 end
@@ -437,6 +441,10 @@ end
 function module:Swarm()
 	self:RemoveBar(L["bar_swam"])
 	self:Message(L["msg_swarm"], "Urgent", false, nil, false)
+	
+	if not phase2 then
+		self:Bar(L["bar_swam"], timer.swarm, icon.swarm, true, color.swarm)
+	end
 end
 
 function module:Phase()

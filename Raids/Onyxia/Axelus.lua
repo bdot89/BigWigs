@@ -482,7 +482,7 @@ function module:ChainsHit(player)
 			self:Sound("Alarm")
 		end
 		if self.db.profile.chainssay then
-			SendChatMessage(L["say_chains"], "SAY")
+			BigWigs:SendChat(L["say_chains"], "SAY")
 		end
 	end
 end
@@ -601,7 +601,7 @@ end
 -- add the living Warders visible through `token` to `list`
 local function addWarder(list, token)
 	local ok, exists, guid = pcall(UnitExists, token)
-	if ok and exists and guid and UnitName(token) == WARDER_NAME and not UnitIsDead(token) then
+	if ok and exists and guid and BigWigs:IsMob(UnitName(token), WARDER_NAME) and not UnitIsDead(token) then
 		list[guid] = true
 	end
 end
@@ -626,7 +626,7 @@ function module:MarkWarders()
 		local guids, n = BigWigs:GetNameplateGuids()
 		for i = 1, n do
 			local guid = guids[i]
-			if UnitName(guid) == WARDER_NAME and not UnitIsDead(guid) then
+			if BigWigs:IsMob(UnitName(guid), WARDER_NAME) and not UnitIsDead(guid) then
 				warders[guid] = true
 			end
 		end

@@ -407,7 +407,7 @@ function BigWigsResistCheck:NotifyLowResistance()
  end
 
  if table.getn(lowPlayers) > 0 then
-  SendChatMessage(string.format(L["People with low %s resistance (%d):"],
+  BigWigs:SendChat(string.format(L["People with low %s resistance (%d):"],
     L[RESISTANCE_TYPES[self.currentResistanceType]],
     self.db.profile.threshold), "RAID")
 
@@ -415,7 +415,7 @@ function BigWigsResistCheck:NotifyLowResistance()
   local message = ""
   for i, player in ipairs(lowPlayers) do
    if string.len(message) + string.len(player) > 240 then
-    SendChatMessage(message, "RAID")
+    BigWigs:SendChat(message, "RAID")
     message = player
    else
     if message == "" then
@@ -427,7 +427,7 @@ function BigWigsResistCheck:NotifyLowResistance()
   end
 
   if message ~= "" then
-   SendChatMessage(message, "RAID")
+   BigWigs:SendChat(message, "RAID")
   end
  end
 end

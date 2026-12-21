@@ -60,7 +60,7 @@ function module:CheckForWipe()
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	if (msg == string.format(UNITDIESOTHER, "Flame Imp")) then
+	if (BigWigs:IsMobDeath(msg, "Flame Imp")) then
 		self:Sync(syncName.dead)
 	end
 end

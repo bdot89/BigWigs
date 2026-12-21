@@ -252,6 +252,13 @@ end
 local currentVulnerability = "???"
 local vulnerabilityResetTime = GetTime()
 
+-- When the last shield told the school. A raider without nampower syncs "???" on the emote,
+-- which comes with the shield's cast, 0.02-0.08 s before the shield itself: that sync may arrive
+-- after it (up to 1.04 s, 53 shields in 8 raid recordings) and is about the shield already known.
+-- The shields are 19.9 s apart or more, so the next emote's "???" still gets through.
+local shieldKnownAt = nil
+local SHIELD_HOLDS = 5
+
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
 
@@ -313,6 +320,7 @@ function module:OnEngage()
 	
 	currentVulnerability = "???"
 	vulnerabilityResetTime = GetTime()
+	shieldKnownAt = nil
 
 	frenzyCount = 0
 	frenzyActive = nil
@@ -413,7 +421,7 @@ function module:AURA_CAST(spellId, caster, target)
 end
 
 function module:PLAYER_TARGET_CHANGED()
-	if not GetUnitField or UnitName("target") ~= module.translatedName then return end
+	if not GetUnitField or not BigWigs:IsMob(UnitName("target"), module.translatedName) then return end
 	local ok, auras = pcall(GetUnitField, "target", "aura")
 	if not ok or type(auras) ~= "table" then return end
 	for _, id in pairs(auras) do
@@ -432,7 +440,7 @@ function module:OnDisengage()
 end
 
 function module:UNIT_HEALTH( msg )
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct > 26 and lowHp ~= nil then
 			lowHp = nil
@@ -808,16 +816,25 @@ end
 
 function module:Shield(school)
 	vulnerabilityResetTime = GetTime()
+	shieldKnownAt = GetTime()
 	self:Vulnerability(school, true)
 end
 
 function module:Vulnerability(rest, fromShield)
+	-- the shield's word beats "???" and a school guessed from damage
+	if not fromShield and shieldKnownAt and GetTime() - shieldKnownAt < SHIELD_HOLDS then return end
+
 	self:RemoveBar(currentVulnerability..L["bar_vulnerability"])
 
 	currentVulnerability = rest
 
 	if rest == "???" then
 		vulnerabilityResetTime = GetTime()
+		-- nampower: a recast of the same school may come without any event (CVar
+		-- NP_EnableAuraCastEvents off); by then the target shows the shield he has
+		if GetUnitField then
+			self:ScheduleEvent("ChromaggusReadShield", self.PLAYER_TARGET_CHANGED, 0.5, self)
+		end
 	elseif fromShield or (GetTime() > (vulnerabilityResetTime + 3)) then
 		if currentVulnerability == "Arcane" then
 			icon.vulnerability = icon.vulnerability_arcane

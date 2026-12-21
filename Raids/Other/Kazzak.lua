@@ -262,6 +262,15 @@ function module:OnDisengage()
 	self:CancelScheduledEvent("CheckMana")
 end
 
+-- the player or a member of the raid: not a pet, nor a player outside the raid
+local function InOurRaid(name)
+	if name == UnitName("player") then return true end
+	for i = 1, GetNumRaidMembers() do
+		if UnitName("raid" .. i) == name then return true end
+	end
+	return false
+end
+
 function module:CHAT_MSG_COMBAT_FRIENDLY_DEATH(msg)
 	BigWigs:CheckForWipe(self)
 	
@@ -270,7 +279,12 @@ function module:CHAT_MSG_COMBAT_FRIENDLY_DEATH(msg)
 	
 	elseif string.find(msg, L["trigger_deadOther"]) then
 		local _,_,deadPlayer,_ = string.find(msg, L["trigger_deadOther"])
-		self:Sync(syncName.randomDeath.." "..deadPlayer)
+		if InOurRaid(deadPlayer) then
+			self:Sync(syncName.randomDeath.." "..deadPlayer)
+		else
+			-- not sent (older versions would announce it), but their bars go here
+			self:RandomDeath(deadPlayer)
+		end
 	end
 end
 
@@ -431,8 +445,9 @@ function module:RandomDeath(rest)
 	if self.db.profile.twistedreflection then
 		self:TwistedReflectionFade(rest)
 	end
-	-- only during the fight, not for deaths before the pull or after a wipe
-	if self.db.profile.corruptsoul and self.engaged then
+	-- only during the fight, not for deaths before the pull or after a wipe, and only for
+	-- raid members: older versions still send this sync for pets and outsiders
+	if self.db.profile.corruptsoul and self.engaged and InOurRaid(rest) then
 		self:CorruptSoul(rest)
 	end
 end

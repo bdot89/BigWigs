@@ -557,7 +557,7 @@ function module:OnFriendlyDeath(msg)
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct >= 26 and lowHp ~= nil then
 			lowHp = nil
@@ -627,19 +627,18 @@ function module:SyncClassCall(class)
 end
 
 function module:PLAYER_TARGET_CHANGED()
-	if phase == "phase1" and UnitName("Target") ~= nil then
-		if string.find(UnitName("Target"), " Drakonid") then
-			if string.find(UnitName("Target"), "Red") and not redFound then
-				self:Sync(syncName.drakonidColor .. " " .. "Red")
-			elseif string.find(UnitName("Target"), "Blue") and not blueFound then
-				self:Sync(syncName.drakonidColor .. " " .. "Blue")
-			elseif string.find(UnitName("Target"), "Green") and not greenFound then
-				self:Sync(syncName.drakonidColor .. " " .. "Green")
-			elseif string.find(UnitName("Target"), "Black") and not blackFound then
-				self:Sync(syncName.drakonidColor .. " " .. "Black")
-			elseif string.find(UnitName("Target"), "Bronze") and not bronzeFound then
-				self:Sync(syncName.drakonidColor .. " " .. "Bronze")
-			end
+	local name = phase == "phase1" and UnitName("Target")
+	if name then
+		if BigWigs:IsMob(name, "Red Drakonid") and not redFound then
+			self:Sync(syncName.drakonidColor .. " " .. "Red")
+		elseif BigWigs:IsMob(name, "Blue Drakonid") and not blueFound then
+			self:Sync(syncName.drakonidColor .. " " .. "Blue")
+		elseif BigWigs:IsMob(name, "Green Drakonid") and not greenFound then
+			self:Sync(syncName.drakonidColor .. " " .. "Green")
+		elseif BigWigs:IsMob(name, "Black Drakonid") and not blackFound then
+			self:Sync(syncName.drakonidColor .. " " .. "Black")
+		elseif BigWigs:IsMob(name, "Bronze Drakonid") and not bronzeFound then
+			self:Sync(syncName.drakonidColor .. " " .. "Bronze")
 		end
 	end
 end
@@ -771,7 +770,7 @@ function module:Event(msg)
 
 	elseif string.find(msg, L["trigger_parryYou"]) and self.db.profile.parry then
 		if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil then
-			if UnitName("Target") == "Nefarian" and UnitName("TargetTarget") ~= UnitName("Player") then
+			if BigWigs:IsMob(UnitName("Target"), "Nefarian") and UnitName("TargetTarget") ~= UnitName("Player") then
 				self:ParryYou()
 			end
 		end
@@ -1131,8 +1130,18 @@ local spareTotemMarks = { 4, 3, 2, 1 }
 local markedTotems = {} -- guid or token -> mark
 local usedTotemMarks = {} -- mark -> true
 
-local function isCorruptedTotem(name)
-	return name and string.find(name, "^Corrupted .*Totem") and true or false
+local corruptedTotems = {
+	"Corrupted Fire Nova Totem V", "Corrupted Healing Stream Totem V", "Corrupted Windfury Totem III",
+	"Corrupted Stoneskin Totem VI", "Corrupted Totem",
+}
+
+-- the English name of a corrupted totem, from the name the game gives; nil for anything else
+local function corruptedTotem(name)
+	if not name then return nil end
+	if string.find(name, "^Corrupted .*Totem") then return name end
+	for _, totem in ipairs(corruptedTotems) do
+		if BigWigs:IsMob(name, totem) then return totem end
+	end
 end
 
 function module:MarkTotem(unit, name)
@@ -1162,8 +1171,8 @@ function module:ScanTotems()
 	local function check(token)
 		local ok, exists, guid = pcall(UnitExists, token)
 		if not (ok and exists) or UnitIsDead(token) then return end
-		local name = UnitName(token)
-		if isCorruptedTotem(name) then
+		local name = corruptedTotem(UnitName(token))
+		if name then
 			self:MarkTotem(guid or token, name)
 		end
 	end
@@ -1187,8 +1196,8 @@ function module:ScanTotems()
 		local guids, n = BigWigs:GetNameplateGuids()
 		for i = 1, n do
 			local guid = guids[i]
-			local name = UnitName(guid)
-			if isCorruptedTotem(name) and not UnitIsDead(guid) then
+			local name = corruptedTotem(UnitName(guid))
+			if name and not UnitIsDead(guid) then
 				self:MarkTotem(guid, name)
 			end
 		end

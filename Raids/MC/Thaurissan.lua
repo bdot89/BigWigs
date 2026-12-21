@@ -107,7 +107,7 @@ function module:OnEnable()
 end
 
 function module:UNIT_HEALTH(msg)
-	if imageUp or UnitName(msg) ~= module.translatedName then return end
+	if imageUp or not BigWigs:IsMob(UnitName(msg), module.translatedName) then return end
 
 	local healthMax = UnitHealthMax(msg)
 	if not healthMax or healthMax == 0 then return end
@@ -245,12 +245,12 @@ end
 
 function module:GetBossUnit()
 	-- resolve the boss unit id by scanning the player's and raid's targets
-	if UnitExists("Target") and UnitName("Target") == module.translatedName then
+	if UnitExists("Target") and BigWigs:IsMob(UnitName("Target"), module.translatedName) then
 		return "Target"
 	end
 	for i = 1, GetNumRaidMembers() do
 		local unit = "raid" .. i .. "Target"
-		if UnitExists(unit) and UnitName(unit) == module.translatedName then
+		if UnitExists(unit) and BigWigs:IsMob(UnitName(unit), module.translatedName) then
 			return unit
 		end
 	end

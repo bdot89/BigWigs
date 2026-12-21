@@ -30,6 +30,8 @@ local timer = {
 	flameBreathFirst = {10, 19},
 	flameBreath = {8.9, 18},
 	flameBreathCast = 2,
+	fireball = 3,
+	fireballMarks = 5,
 }
 local icon = {
 	wingbuffet = "INV_Misc_MonsterScales_14",
@@ -72,7 +74,7 @@ L:RegisterTranslations("enUS", function() return {
 
 	fireball_cmd = "fireball",
 	fireball_name = "Fireball",
-	fireball_desc = "Warn for Fireball.",
+	fireball_desc = "Warn for Fireball and mark its target (needs leader or assistant).",
 
 	phase_cmd = "phase",
 	phase_name = "Phase",
@@ -344,7 +346,7 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 end
 
 function module:UNIT_HEALTH(arg1) --temporary workaround until Phase2 yell gets fixed
-	if UnitName(arg1) == module.translatedName then
+	if BigWigs:IsMob(UnitName(arg1), module.translatedName) then
 		local health = UnitHealth(arg1)
 		if health > 60 and health <= 65 and not transitioned then
 			self:Sync(syncName.phase2)
@@ -427,7 +429,7 @@ function module:Phase3()
 end
 
 function module:DeepBreath()
-	-- the Areas plugin draws the predicted breath band bright from now (the ~5 s cast)
+	-- the Areas plugin turns the predicted breath band red from now (the ~5 s cast) to the end of the fire
 	if BigWigsAreas and BigWigsAreas.DeepBreathCast then BigWigsAreas:DeepBreathCast() end
 	if self.db.profile.deepbreath then
 		self:Message(L["warn1"], "Important", true, "RunAway")
@@ -446,27 +448,45 @@ function module:FlameBreath()
 	end
 end
 
-function module:DelayedFireballCheck()
-	local name = "Unknown"
+-- Her target is the Fireball's target when the cast starts, and turns to the NEXT one's
+-- 0.03-0.15 s later (8 raid recordings, 225 Fireballs: right in all of them 0.005-0.02 s after
+-- the start, in only 107 at 0.1 s). So it is read at once. The first Fireball of a series starts
+-- just before she has a target: read again on the next frame.
+function module:Fireball()
+	self:CancelScheduledEvent("OnyxiaDelayedFireballCheck")
 	self:CheckTarget()
 	if fireballTarget then
-		name = fireballTarget
+		self:FireballOn(fireballTarget)
+	else
+		self:ScheduleEvent("OnyxiaDelayedFireballCheck", self.DelayedFireballCheck, 0.01, self)
+	end
+end
+
+function module:DelayedFireballCheck()
+	self:CheckTarget()
+	self:FireballOn(fireballTarget)
+end
+
+-- name: nil when nobody in the raid shows her target
+function module:FireballOn(name)
+	if not self.db.profile.fireball then return end
+	if name then
 		self:Icon(name, iconNumber)
 		iconNumber = iconNumber - 1
 		if iconNumber < 7 then
 			iconNumber = 8
 		end
 		if name == UnitName("player") then
-			self:WarningSign(icon.fireball, 3)
+			self:WarningSign(icon.fireball, timer.fireball)
 		end
+		-- one every 3 s in a series: after the last one, the marks go back
+		self:ScheduleEvent("OnyxiaFireballMarks", self.RemoveIcon, timer.fireballMarks, self, true)
+	else
+		-- the marks still up belong to earlier targets
+		self:CancelScheduledEvent("OnyxiaFireballMarks")
+		self:RemoveIcon(true)
 	end
-	if self.db.profile.fireball then
-		self:Bar(string.format(L["fireball_cast"], name), 3 - 0.1, icon.fireball, true, "red")
-	end
-end
-
-function module:Fireball()
-	self:ScheduleEvent("OnyxiaDelayedFireballCheck", self.DelayedFireballCheck, 0.1, self)
+	self:Bar(string.format(L["fireball_cast"], name or "Unknown"), timer.fireball, icon.fireball, true, "red")
 end
 
 function module:Fear()
@@ -485,22 +505,21 @@ end
 -- Utility Functions --
 -----------------------
 
+-- fireballTarget: her target now, nil if nobody shows it
 function module:CheckTarget()
 	local i
 	local newtarget = nil
 	local enemy = self:ToString()
 
-	if UnitName("playertarget") == enemy then
+	if BigWigs:IsMob(UnitName("playertarget"), enemy) then
 		newtarget = UnitName("playertargettarget")
 	else
 		for i = 1, GetNumRaidMembers(), 1 do
-			if UnitName("Raid"..i.."target") == enemy then
+			if BigWigs:IsMob(UnitName("Raid"..i.."target"), enemy) then
 				newtarget = UnitName("Raid"..i.."targettarget")
 				break
 			end
 		end
 	end
-	if newtarget then
-		fireballTarget = newtarget
-	end
+	fireballTarget = newtarget
 end

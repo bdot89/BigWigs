@@ -245,7 +245,7 @@ function module:TargetCheck()
 		local count = 0
 		for i = 1, GetNumRaidMembers() do
 			local unit = "raid" .. i
-			if UnitName(unit .. "target") == bulwarkMob then
+			if BigWigs:IsMob(UnitName(unit .. "target"), bulwarkMob) then
 				local name = UnitName(unit)
 				if name and not IsGolemTank(unit, name, bulwarkMob, now) then
 					count = count + 1

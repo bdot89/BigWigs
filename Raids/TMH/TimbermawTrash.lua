@@ -301,7 +301,7 @@ function module:WitheredDefiling(player)
 	if player == UnitName("player") and self.db.profile.defiler_defiling then
 		self:Message(L["msg_defiler_defiling"], "Important", true, "RunAway")
 		self:Bar(L["bar_defiler_defiling"], timer.defiler_defiling, icon.defiler_defiling, true, "Red")
-		SendChatMessage(L["say_defiler_defiling"], "SAY")
+		BigWigs:SendChat(L["say_defiler_defiling"], "SAY")
 	elseif self.db.profile.defiler_defilingother then
 		self:Message(string.format(L["msg_defiler_defilingOther"],player), "Urgent")
 	end

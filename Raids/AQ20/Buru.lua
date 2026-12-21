@@ -2,7 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Buru the Gorger", "Ruins of Ahn'Qiraj")
 module.revision = 30039
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"watch", "dismember", "phase", "bosskill"}
+module.toggleoptions = {"watch", "icon", "dismember", "phase", "bosskill"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Buru",
@@ -10,6 +10,10 @@ L:RegisterTranslations("enUS", function() return {
 	watch_cmd = "watch",
 	watch_name = "Watched Alert",
 	watch_desc = "Warns for who is being watched",
+
+	icon_cmd = "icon",
+	icon_name = "Raid Icon on Watched Player",
+	icon_desc = "Put a Skull on the player Buru is watching. (Requires assistant or higher)",
 	
 	dismember_cmd = "dismember",
 	dismember_name = "Dismember Alert",
@@ -61,6 +65,10 @@ L:RegisterTranslations("zhCN", function() return {
 	watch_cmd = "watch",
 	watch_name = "凝视警报",
 	watch_desc = "警告谁正在被凝视",
+
+	icon_cmd = "icon",
+	icon_name = "凝视目标团队标记",
+	icon_desc = "在被布鲁凝视的玩家身上放置骷髅标记（需要助理或更高权限）",
 	
 	dismember_cmd = "dismember",
 	dismember_name = "肢解警报",
@@ -139,7 +147,7 @@ function module:CHAT_MSG_MONSTER_EMOTE(msg)
 end
 
 function module:UNIT_HEALTH(arg1)
-	if UnitName(arg1) == module.translatedName then
+	if BigWigs:IsMob(UnitName(arg1), module.translatedName) then
 		local health = UnitHealth(arg1)
 		local maxHealth = UnitHealthMax(arg1)
 		if math.ceil(100*health/maxHealth) > 5 and math.ceil(100*health/maxHealth) <= 20 and not phase2 then
@@ -189,20 +197,19 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Watch(rest)
+	if watchedPlayer and watchedPlayer ~= rest then
+		self:RestorePreviousRaidTargetForPlayer(watchedPlayer)
+	end
 	watchedPlayer = rest
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == rest then
-				SetRaidTarget("raid"..i, 8)
-			end
-		end
+	if self.db.profile.icon then
+		self:SetRaidTargetForPlayer(rest, 8)
 	end
 	
 	if self.db.profile.watch then
 		self:Message(rest..L["msg_watch"], "Attention", false, nil, false)
 		
 		if rest == UnitName("Player") then
-			SendChatMessage("Buru is chasing me!", "SAY")
+			BigWigs:SendChat("Buru is chasing me!", "SAY")
 			self:WarningSign(icon.watch, 2)
 			self:Sound("RunAway")
 		end
@@ -210,13 +217,8 @@ function module:Watch(rest)
 end
 
 function module:WatchEnd()
-	if IsRaidLeader() or IsRaidOfficer() then
-		for i=1,GetNumRaidMembers() do
-			if UnitName("raid"..i) == watchedPlayer then
-				SetRaidTarget("raid"..i, 0)
-			end
-		end
-	end
+	-- whatever the option (it may have been turned off since): only a mark this module put
+	self:RestorePreviousRaidTargetForPlayer(watchedPlayer)
 	
 	if self.db.profile.watch then
 		if watchedPlayer == UnitName("Player") then

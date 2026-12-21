@@ -1,4 +1,5 @@
 
+local BB = AceLibrary("Babble-Boss-2.2")
 local module, L = BigWigs:ModuleDeclaration("Qiraji Mindslayer", "Ahn'Qiraj")
 
 module.revision = 30075
@@ -134,7 +135,7 @@ end
 
 function module:OnEngage()
 	if self.core:IsModuleActive("Qiraji Brainwasher", "Ahn'Qiraj") then self.core:DisableModule("Qiraji Brainwasher", "Ahn'Qiraj") end
-	if self.core:IsModuleActive("The Prophet Skeram", "Ahn'Qiraj") then self.core:DisableModule("The Prophet Skeram", "Ahn'Qiraj") end
+	if self.core:IsModuleActive(BB["The Prophet Skeram"], "Ahn'Qiraj") then self.core:DisableModule(BB["The Prophet Skeram"], "Ahn'Qiraj") end
 	
 	disorientSoonCheck = true
 end
@@ -144,7 +145,7 @@ function module:OnDisengage()
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == self.translatedName and disorientSoonCheck == true then
+	if BigWigs:IsMob(UnitName(msg), self.translatedName) and disorientSoonCheck == true then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct < 20 then
 			self:Sync(syncName.disorientSoon)

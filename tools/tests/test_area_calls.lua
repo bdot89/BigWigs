@@ -203,7 +203,8 @@ wow.test("many areas at once: all drawn, a few a frame", function()
 	wait(0.3); wow.eq(up(), 10); wow.eq(spawned, 10)
 end)
 
-wow.test("Onyxia's Deep Breath: one band along the whole line, gone with the fire", function()
+-- (in the egg pits, not on her line: no band without her place. The band: test_onyxia_breath.lua)
+wow.test("Onyxia's Deep Breath: her 12 fire areas, gone with the fire", function()
 	reset("new", "Onyxia's Lair")
 	local line = {}
 	for i = 0, 11 do
@@ -211,8 +212,7 @@ wow.test("Onyxia's Deep Breath: one band along the whole line, gone with the fir
 		table.insert(line, area(22191 + i, i * 6))
 	end
 	wait(0.5)
-	wow.eq(up("circle"), 12); wow.eq(up("rect"), 1)
-	for _, s in pairs(shapes) do if s.shape == "rect" then wow.eq(s.length, 96, "66 yards + 30") end end
+	wow.eq(up("circle"), 12); wow.eq(up(), 12)
 	for _, g in ipairs(line) do here[g] = nil end
 	frames(1); wow.eq(up("circle"), 0)
 	wait(0.2); wow.eq(up(), 0)

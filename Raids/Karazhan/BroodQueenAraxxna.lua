@@ -207,7 +207,7 @@ function module:EggSpawn()
 				bwPlayerIsAttacking = true
 			end
 			
-			TargetByName("Skitterweb Egg",true)
+			TargetByName(BigWigs:MobName("Skitterweb Egg"),true)
 			SetRaidTarget("target",8)
 			TargetLastTarget()
 			if bwPlayerIsAttacking then

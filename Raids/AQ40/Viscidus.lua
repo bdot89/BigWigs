@@ -264,7 +264,7 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if (msg == string.format(UNITDIESOTHER, "Glob of Viscidus")) then
+	if (BigWigs:IsMobDeath(msg, "Glob of Viscidus")) then
 		self:Glob()
 	end
 end
@@ -391,14 +391,14 @@ end
 
 --look for globs, once found, stop looking, stop registering physical hits, go in glob section
 function module:FindGlob()
-	if UnitName("target") == "Glob of Viscidus" and not UnitIsDeadOrGhost("target") then
+	if BigWigs:IsMob(UnitName("target"), "Glob of Viscidus") and not UnitIsDeadOrGhost("target") then
 		self:CancelScheduledEvent("bwviscFindGlob")
 		self:ScheduleRepeatingEvent("bwviscFindViscidus", self.FindViscidus, 0.5, self)
 		checkPhysical = false
 		self:StartGlobBar()
 	else
 		for i = 1, GetNumRaidMembers(), 1 do
-			if UnitName("Raid"..i.."target") == "Glob of Viscidus" and not UnitIsDeadOrGhost("Raid"..i.."target") then
+			if BigWigs:IsMob(UnitName("Raid"..i.."target"), "Glob of Viscidus") and not UnitIsDeadOrGhost("Raid"..i.."target") then
 				self:CancelScheduledEvent("bwviscFindGlob")
 				self:ScheduleRepeatingEvent("bwviscFindViscidus", self.FindViscidus, 0.5, self)
 				checkPhysical = false
@@ -423,13 +423,13 @@ end
 
 --look for visc, once found, stop looking, start registering frost damage, go in frost section
 function module:FindViscidus()
-	if UnitName("target") == "Viscidus" then
+	if BigWigs:IsMob(UnitName("target"), "Viscidus") then
 		self:CancelScheduledEvent("bwviscFindViscidus")
 		self:StartFostDmgBar()
 		checkFrost = true
 	else
 		for i = 1, GetNumRaidMembers(), 1 do
-			if UnitName("Raid"..i.."target") == "Viscidus" then
+			if BigWigs:IsMob(UnitName("Raid"..i.."target"), "Viscidus") then
 				self:CancelScheduledEvent("bwviscFindViscidus")
 				self:StartFostDmgBar()
 				checkFrost = true

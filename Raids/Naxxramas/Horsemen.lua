@@ -472,13 +472,13 @@ function module:CheckHps()
 	for i = 1, GetNumRaidMembers() do
 		local targetString = "Raid" .. i .. "Target"
 		local targetName = UnitName(targetString)
-		if targetName == thane and not thaneHp then
+		if BigWigs:IsMob(targetName, thane) and not thaneHp then
 			thaneHp = math.ceil((UnitHealth(targetString) / UnitHealthMax(targetString)) * 100)
-		elseif targetName == mograine and not mograineHp then
+		elseif BigWigs:IsMob(targetName, mograine) and not mograineHp then
 			mograineHp = math.ceil((UnitHealth(targetString) / UnitHealthMax(targetString)) * 100)
-		elseif targetName == zeliek and not zeliekHp then
+		elseif BigWigs:IsMob(targetName, zeliek) and not zeliekHp then
 			zeliekHp = math.ceil((UnitHealth(targetString) / UnitHealthMax(targetString)) * 100)
-		elseif targetName == blaumeux and not blaumeuxHp then
+		elseif BigWigs:IsMob(targetName, blaumeux) and not blaumeuxHp then
 			blaumeuxHp = math.ceil((UnitHealth(targetString) / UnitHealthMax(targetString)) * 100)
 		end
 
@@ -522,7 +522,7 @@ function module:TargetChanged()
 	local target = UnitName("target")
 	local targettarget = UnitName("targettarget")
 	if self.lastVoidZone and self.db.profile.voidtimer and self.previousTarget ~= blaumeux then
-		if target == blaumeux or targettarget == blaumeux then
+		if BigWigs:IsMob(target, blaumeux) or BigWigs:IsMob(targettarget, blaumeux) then
 			local elapsed = GetTime() - self.lastVoidZone
 			self:IntervalBar(L["voidbar"], timer.void[1] - elapsed, timer.void[2] - elapsed, icon.void, true, "Black")
 			self.previousTarget = blaumeux
@@ -532,7 +532,7 @@ function module:TargetChanged()
 
 	if self.db.profile.alwaysshowmeteor ~= true then
 		if self.lastMeteor and self.db.profile.meteortimer and self.previousTarget ~= thane then
-			if target == thane or targettarget == thane then
+			if BigWigs:IsMob(target, thane) or BigWigs:IsMob(targettarget, thane) then
 				local elapsed = GetTime() - self.lastMeteor
 				self:IntervalBar(L["meteorbar"], timer.meteor[1] - elapsed, timer.meteor[2] - elapsed, icon.meteor, true, "Red")
 				self.previousTarget = thane
@@ -542,7 +542,7 @@ function module:TargetChanged()
 	end
 
 	if self.lastWrath and self.db.profile.wrathtimer and self.previousTarget ~= zeliek then
-		if target == zeliek or targettarget == zeliek then
+		if BigWigs:IsMob(target, zeliek) or BigWigs:IsMob(targettarget, zeliek) then
 			local elapsed = GetTime() - self.lastWrath
 			self:IntervalBar(L["wrathbar"], timer.wrath[1] - elapsed, timer.wrath[2] - elapsed, icon.wrath, true, "Yellow")
 			self.previousTarget = zeliek
@@ -557,7 +557,7 @@ function module:VoidZoneEvent()
 		self:WarningSign(icon.void, 3)
 	end
 	if self.db.profile.voidtimer then
-		if UnitName("target") == blaumeux or UnitName("targettarget") == blaumeux then
+		if BigWigs:IsMob(UnitName("target"), blaumeux) or BigWigs:IsMob(UnitName("targettarget"), blaumeux) then
 			self:IntervalBar(L["voidbar"], timer.void[1], timer.void[2], icon.void, true, "Black")
 		end
 	end
@@ -573,7 +573,7 @@ function module:DelayedVoidZoneEvent()
 		if target == UnitName("player") then
 			self:Message("Void Zone on YOU !!!", "Important")
 			self:TriggerEvent("BigWigs_Sound", "VoidZoneMove")
-			SendChatMessage("Void Zone On Me!", "SAY")
+			BigWigs:SendChat("Void Zone On Me!", "SAY")
 		else
 			self:Message("Void Zone on " .. target .. " !!!", "Important")
 		end
@@ -581,11 +581,11 @@ function module:DelayedVoidZoneEvent()
 end
 
 function module:CheckTarget()
-	if UnitName("target") == blaumeux then
+	if BigWigs:IsMob(UnitName("target"), blaumeux) then
 		return UnitName("targettarget")
 	else
 		for i = 1, GetNumRaidMembers() do
-			if UnitName("Raid" .. i .. "target") == blaumeux then
+			if BigWigs:IsMob(UnitName("Raid" .. i .. "target"), blaumeux) then
 				return UnitName("Raid" .. i .. "targettarget")
 			end
 		end
@@ -615,10 +615,10 @@ function module:CHAT_MSG_MONSTER_SAY(msg)
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	local thaneDied = string.find(msg, string.format(UNITDIESOTHER, thane))
-	local mograineDied = string.find(msg, string.format(UNITDIESOTHER, mograine))
-	local zeliekDied = string.find(msg, string.format(UNITDIESOTHER, zeliek))
-	local blaumeuxDied = string.find(msg, string.format(UNITDIESOTHER, blaumeux))
+	local thaneDied = BigWigs:IsMobDeath(msg, thane)
+	local mograineDied = BigWigs:IsMobDeath(msg, mograine)
+	local zeliekDied = BigWigs:IsMobDeath(msg, zeliek)
+	local blaumeuxDied = BigWigs:IsMobDeath(msg, blaumeux)
 
 	if thaneDied then
 		self.thaneDied = true
@@ -705,7 +705,7 @@ function module:Mark()
 	end
 
 	if horsemenIsRL() then
-		SendChatMessage("HEALER [" .. healerIndex .. "] ROTATE", "RAID", DEFAULT_CHAT_FRAME.editBox.languageID);
+		BigWigs:SendChat("HEALER [" .. healerIndex .. "] ROTATE", "RAID", DEFAULT_CHAT_FRAME.editBox.languageID);
 	end
 
 	if healerIndex == 1 then
@@ -780,7 +780,7 @@ end
 function module:Meteor()
 	if self.db.profile.meteortimer then
 		-- show meteor timer only if Thane is target or targettarget
-		if self.db.profile.alwaysshowmeteor or UnitName("target") == thane or UnitName("targettarget") == thane then
+		if self.db.profile.alwaysshowmeteor or BigWigs:IsMob(UnitName("target"), thane) or BigWigs:IsMob(UnitName("targettarget"), thane) then
 			self:IntervalBar(L["meteorbar"], timer.meteor[1], timer.meteor[2], icon.meteor, true, "Red")
 		end
 	end
@@ -789,7 +789,7 @@ end
 function module:Wrath()
 	if self.db.profile.wrathtimer then
 		-- show holy wrath timer only if Thane is target or targettarget
-		if UnitName("target") == zeliek or UnitName("targettarget") == zeliek then
+		if BigWigs:IsMob(UnitName("target"), zeliek) or BigWigs:IsMob(UnitName("targettarget"), zeliek) then
 			self:IntervalBar(L["wrathbar"], timer.wrath[1], timer.wrath[2], icon.wrath, true, "Yellow")
 		end
 	end

@@ -230,7 +230,7 @@ function module:CreatureOfNightmare(rest)
 	self:DelayedBar(timer.creatureOfNightmareAfflic, L["bar_creatureOfNightmareCd"], timer.creatureOfNightmareCd, icon.creatureOfNightmare, true, color.creatureOfNightmareCd)
 	
 	if rest == UnitName("Player") then
-		SendChatMessage(UnitName("player").." will eat you alive!","SAY")
+		BigWigs:SendChat(UnitName("player").." will eat you alive!","SAY")
 	end
 	
 	self:SetRaidTargetForPlayer(rest, 4)

@@ -206,7 +206,7 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if (msg == string.format(UNITDIESOTHER, "Flamewaker Protector")) then
+	if (BigWigs:IsMobDeath(msg, "Flamewaker Protector")) then
 		addDead = addDead + 1
 		if addDead <= addsTotal then
 			self:Sync(syncName.addDead .. " " .. addDead)
@@ -225,7 +225,7 @@ function module:OnFriendlyDeath(msg)
 end
 
 function module:UNIT_HEALTH(msg)
-	if enrageSoon or UnitName(msg) ~= module.translatedName then return end
+	if enrageSoon or not BigWigs:IsMob(UnitName(msg), module.translatedName) then return end
 
 	local healthMax = UnitHealthMax(msg)
 	if not healthMax or healthMax == 0 then return end

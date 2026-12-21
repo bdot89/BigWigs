@@ -418,7 +418,7 @@ function module:Subservience(player)
 
 		-- Set the bar to target Queen and bow when clicked
 		self:SetCandyBarOnClick("BigWigsBar " .. L["bar_subservience"], function()
-			TargetByName("Queen", true)
+			TargetByName(BigWigs:MobName("Queen"), true)
 			DoEmote("bow")
 		end)
 
@@ -505,13 +505,13 @@ function module:VoidZoneAlert(player)
 		self:Message(L["msg_voidzone"], "Important", nil, "Alarm")
 		self:WarningSign(icon.voidzone, timer.voidzone, true, L["msg_voidzone"])
 		self:Sound("VoidZoneMove")
-		SendChatMessage("Void Zone On Me!", "SAY")
+		BigWigs:SendChat("Void Zone On Me!", "SAY")
 	end
 end
 
 function module:ScanBishopDebuffs()
 	-- Check if current target is Bishop
-	if UnitName("target") == L["bishop_name"] then
+	if BigWigs:IsMob(UnitName("target"), L["bishop_name"]) then
 		-- Scan debuffs
 		for i = 1, 16 do
 			local texture = UnitDebuff("target", i)

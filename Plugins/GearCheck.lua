@@ -387,7 +387,7 @@ end
 
 local function Channel()
 	if GetNumRaidMembers() > 0 then return "RAID" end
-	if GetNumPartyMembers() > 0 then return "PARTY" end
+	if GetNumPartyMembers() > 0 and not BigWigs:InTestMode() then return "PARTY" end
 end
 
 -- You are the raid leader or an assist (in a party: the party leader).
@@ -708,10 +708,10 @@ local function NearBoss(unit, m, anyDistance)
 	local match
 	if type(trigger) == "table" then
 		for _, v in pairs(trigger) do
-			if v == name then match = true break end
+			if BigWigs:IsMob(name, v) then match = true break end
 		end
 	else
-		match = trigger == name
+		match = BigWigs:IsMob(name, trigger)
 	end
 	if not match then return end
 	if anyDistance then return true end

@@ -222,11 +222,11 @@ function module:OnDisengage()
 end
 
 function module:IsOuroVisible()
-	if UnitName("PlayerTarget") == self.translatedName then
+	if BigWigs:IsMob(UnitName("PlayerTarget"), self.translatedName) then
 		return true
 	else
 		for i = 1, GetNumRaidMembers(), 1 do
-			if UnitName("Raid"..i.."Target") == self.translatedName then
+			if BigWigs:IsMob(UnitName("Raid"..i.."Target"), self.translatedName) then
 				return true
 			end
 		end
@@ -253,7 +253,7 @@ end
 -- Ouro's target wears the Skull; the player it targeted before gets their own mark
 -- back (Core helpers, which leave a mark someone changed in the meantime)
 function module:OuroTarget()
-	if UnitName("Target") ~= module.translatedName then
+	if not BigWigs:IsMob(UnitName("Target"), module.translatedName) then
 		return
 	end
 	local name = UnitName("TargetTarget")
@@ -271,7 +271,7 @@ function module:OuroTarget()
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct > 20 and healthPct <= 23 and not berserkAnnounced then
 			if self.db.profile.berserk then

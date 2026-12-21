@@ -229,9 +229,9 @@ function BigWigsRaidWarn:BigWigs_Message(msg, color, noraidsay)
 		return
 	end
 	if self.db.profile.useraidchannel then
-		SendChatMessage("*** "..msg.." ***", "RAID")
+		BigWigs:SendChat("*** "..msg.." ***", "RAID")
 	else
-		SendChatMessage("*** "..msg.." ***", "RAID_WARNING")
+		BigWigs:SendChat("*** "..msg.." ***", "RAID_WARNING")
 	end
 end
 

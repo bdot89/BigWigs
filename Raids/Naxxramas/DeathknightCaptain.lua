@@ -109,7 +109,7 @@ function module:Whirlwind()
 		self:Bar(L["bar_whirlwind2"], timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
 	end
 	
-	if UnitName("Target") == "Deathknight Captain" and (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin") then
+	if BigWigs:IsMob(UnitName("Target"), "Deathknight Captain") and (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin") then
 		self:WarningSign(icon.whirlwind, 0.7)
 	end
 	

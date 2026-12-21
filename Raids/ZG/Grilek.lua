@@ -222,7 +222,7 @@ function module:GrilekTarget()
 	if (IsRaidLeader() or IsRaidOfficer()) and UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil then
 		-- runs every 0.5 s: only mark when Skull isn't already there (SetRaidTargetIcon would
 		-- take it off again)
-		if UnitName("Target") == "Gri'lek" and GetRaidTargetIndex("TargetTarget") ~= 8 then
+		if BigWigs:IsMob(UnitName("Target"), "Gri'lek") and GetRaidTargetIndex("TargetTarget") ~= 8 then
 			SetRaidTarget("TargetTarget",8)
 		end
 	end

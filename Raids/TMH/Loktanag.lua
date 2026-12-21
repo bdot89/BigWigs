@@ -4,7 +4,7 @@ local module, L = BigWigs:ModuleDeclaration("Loktanag the Vile", "Timbermaw Hold
 module.revision = 30000
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"secretion", "bosskill"}
-module.zonename = "Timbermaw Hold"
+module.zonename = AceLibrary("Babble-Zone-2.2")["Timbermaw Hold"]
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Loktanag",

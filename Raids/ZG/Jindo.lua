@@ -263,26 +263,26 @@ function module:BrainWash()
 	self:Message(L["msg_brainWash"], "Attention", false, nil, false)
 	self:Sound("Alarm")
 
-	if UnitName("Target") == "Jin'do the Hexxer" and UnitName("TargetTarget") == UnitName("Player") then
+	if BigWigs:IsMob(UnitName("Target"), "Jin'do the Hexxer") and UnitName("TargetTarget") == UnitName("Player") then
 		return
 	end
 
-	if UnitName("Target") == "Shade of Jin'do" then
+	if BigWigs:IsMob(UnitName("Target"), "Shade of Jin'do") then
 		return
 	end
 
 	if UnitClass("Player") == "Warrior" and self.db.profile.autotarget then
-		TargetByName("Brain Wash Totem", true)
+		TargetByName(BigWigs:MobName("Brain Wash Totem"), true)
 	elseif UnitClass("Player") == "Rogue" and self.db.profile.autotarget then
-		TargetByName("Brain Wash Totem", true)
+		TargetByName(BigWigs:MobName("Brain Wash Totem"), true)
 	elseif UnitClass("Player") == "Hunter" and self.db.profile.autotarget then
-		TargetByName("Brain Wash Totem", true)
+		TargetByName(BigWigs:MobName("Brain Wash Totem"), true)
 	elseif UnitClass("Player") == "Mage" and self.db.profile.autotarget then
-		TargetByName("Brain Wash Totem", true)
+		TargetByName(BigWigs:MobName("Brain Wash Totem"), true)
 	elseif UnitClass("Player") == "Warlock" and self.db.profile.autotarget then
-		TargetByName("Brain Wash Totem", true)
+		TargetByName(BigWigs:MobName("Brain Wash Totem"), true)
 	elseif UnitClass("Player") == "Warrior" and self.db.profile.autotarget then
-		TargetByName("Brain Wash Totem", true)
+		TargetByName(BigWigs:MobName("Brain Wash Totem"), true)
 	end
 end
 
@@ -291,24 +291,24 @@ function module:HealingWard()
 	self:Message(L["msg_healingWard"], "Attention", false, nil, false)
 	self:Sound("Alarm")
 
-	if UnitName("Target") == "Brain Wash Totem" then
+	if BigWigs:IsMob(UnitName("Target"), "Brain Wash Totem") then
 		return
 	end
-	if UnitName("Target") == "Jin'do the Hexxer" and UnitName("TargetTarget") == UnitName("Player") then
+	if BigWigs:IsMob(UnitName("Target"), "Jin'do the Hexxer") and UnitName("TargetTarget") == UnitName("Player") then
 		return
 	end
 
 	if UnitClass("Player") == "Warrior" and self.db.profile.autotarget then
-		TargetByName("Powerful Healing Ward", true)
+		TargetByName(BigWigs:MobName("Powerful Healing Ward"), true)
 	elseif UnitClass("Player") == "Rogue" and self.db.profile.autotarget then
-		TargetByName("Powerful Healing Ward", true)
+		TargetByName(BigWigs:MobName("Powerful Healing Ward"), true)
 	elseif UnitClass("Player") == "Hunter" and self.db.profile.autotarget then
-		TargetByName("Powerful Healing Ward", true)
+		TargetByName(BigWigs:MobName("Powerful Healing Ward"), true)
 	elseif UnitClass("Player") == "Mage" and self.db.profile.autotarget then
-		TargetByName("Powerful Healing Ward", true)
+		TargetByName(BigWigs:MobName("Powerful Healing Ward"), true)
 	elseif UnitClass("Player") == "Warlock" and self.db.profile.autotarget then
-		TargetByName("Powerful Healing Ward", true)
+		TargetByName(BigWigs:MobName("Powerful Healing Ward"), true)
 	elseif UnitClass("Player") == "Warrior" and self.db.profile.autotarget then
-		TargetByName("Powerful Healing Ward", true)
+		TargetByName(BigWigs:MobName("Powerful Healing Ward"), true)
 	end
 end

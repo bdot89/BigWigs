@@ -37,6 +37,11 @@ L:RegisterTranslations("enUS", function()
 		["extra"] = true,
 		["Extras"] = true,
 		["Options for extras."] = true,
+		["Test mode"] = true,
+		["Keep BigWigs on outside a raid group, to try a boss module alone. Nothing is sent to other players meanwhile; no effect in a raid group. Kept for this character until you turn it off."] = true,
+		["Test mode is on: BigWigs stays on outside a raid group and sends nothing to other players there. Turn it off with /bw testmode."] = true,
+		["Test mode is off."] = true,
+		["Test mode, not sent (%s): %s"] = true,
 		["toggle"] = true,
 		["Active"] = true,
 		["Activate or deactivate this module."] = true,
@@ -211,6 +216,11 @@ L:RegisterTranslations("zhCN", function()
 		["extra"] = "额外",
 		["Extras"] = "额外功能",
 		["Options for extras."] = "额外功能设置。",
+		["Test mode"] = "测试模式",
+		["Keep BigWigs on outside a raid group, to try a boss module alone. Nothing is sent to other players meanwhile; no effect in a raid group. Kept for this character until you turn it off."] = "不在团队中时也保持 BigWigs 启用，用于单独测试 Boss 模块。期间不会向其他玩家发送任何信息；在团队中无效。此角色会一直保留该设置，直到你将其关闭。",
+		["Test mode is on: BigWigs stays on outside a raid group and sends nothing to other players there. Turn it off with /bw testmode."] = "测试模式已开启：不在团队中时 BigWigs 保持启用，且不会向其他玩家发送任何信息。使用 /bw testmode 关闭。",
+		["Test mode is off."] = "测试模式已关闭。",
+		["Test mode, not sent (%s): %s"] = "测试模式，未发送（%s）：%s",
 		["toggle"] = "切换",
 		["Active"] = "启用",
 		["Activate or deactivate this module."] = "启用或停用此模块。",
@@ -326,8 +336,8 @@ BigWigs.cmdtable = {
 			order = 6,
 			desc = "Start or stop a test of BigWigs timer bars, messages, and warning icons.",
 			func = function()
-				if not BigWigs:IsModuleActive("Test") and BigWigs:HasModule("Test") then
-					BigWigs:ToggleModuleActive("Test", true)
+				if BigWigsTest and not BigWigs:IsModuleActive(BigWigsTest) then
+					BigWigs:ToggleModuleActive(BigWigsTest, true)
 				end
 				if BigWigsTest and BigWigsTest.BigWigs_Test then
 					BigWigsTest:BigWigs_Test()
@@ -342,8 +352,8 @@ BigWigs.cmdtable = {
 			order = 7,
 			desc = "Preview timer bars, messages, and layout.",
 			func = function()
-				if not BigWigs:IsModuleActive("Test") and BigWigs:HasModule("Test") then
-					BigWigs:ToggleModuleActive("Test", true)
+				if BigWigsTest and not BigWigs:IsModuleActive(BigWigsTest) then
+					BigWigs:ToggleModuleActive(BigWigsTest, true)
 				end
 				if BigWigsTest and BigWigsTest.BigWigs_Test then
 					BigWigsTest:BigWigs_Test()
@@ -351,6 +361,14 @@ BigWigs.cmdtable = {
 					BigWigs:TriggerEvent("BigWigs_Test")
 				end
 			end,
+		},
+		["testmode"] = {
+			type = "toggle",
+			name = L["Test mode"],
+			order = 8,
+			desc = L["Keep BigWigs on outside a raid group, to try a boss module alone. Nothing is sent to other players meanwhile; no effect in a raid group. Kept for this character until you turn it off."],
+			get = function() return BigWigs.db.char.testmode and true or false end,
+			set = function(v) BigWigs:SetTestMode(v) end,
 		},
 	}
 }
@@ -471,6 +489,54 @@ function BigWigs:NewModule(name, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10)
 	local module = newModule(self, name, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10)
 	module.RegisterEvent = registerEvent
 	return module
+end
+
+-- AceEvent drops every event registration of a module when it is disabled. The events a boss
+-- module registered in OnRegister are those it hears while waiting for its boss (the part of
+-- the zone it starts in, a yell...): they are noted once, by RegisterModule, and put back here.
+local function noteWaitingEvents(module)
+	for event, objects in pairs(AceLibrary("AceEvent-2.0").registry) do
+		if type(event) == "string" and objects[module] then
+			module.waitingEvents = module.waitingEvents or {}
+			module.waitingEvents[event] = objects[module]
+		end
+	end
+end
+local function hearWaitingEvents(module)
+	if not module.waitingEvents then return end
+	for event, method in pairs(module.waitingEvents) do
+		-- (the handler OnEnable gave the same event stays)
+		if not module:IsEventRegistered(event) then
+			AceLibrary("AceEvent-2.0").RegisterEvent(module, event, method)
+		end
+	end
+end
+
+-- Every module goes on and off through here. automatic: true when it is not the player who
+-- turns the module off (boss dead, BigWigs turned off...). One stopped by hand hears nothing
+-- until it is started again, by hand or by its boss (a target, another raider's sync): the
+-- zone must not start it.
+local toggleModuleActive = BigWigs.ToggleModuleActive
+function BigWigs:ToggleModuleActive(module, state, automatic)
+	local active = toggleModuleActive(self, module, state)
+	if active == nil then return end -- nothing changed, or the module is not started yet
+	if type(module) == "string" then module = self:GetModule(module) end
+	if type(module.IsBossModule) == "function" and module:IsBossModule() then
+		module.stoppedByHand = not active and not automatic or nil
+		if active then
+			hearWaitingEvents(module)
+			self:SetupModule(module:ToString())
+			-- Test mode only: started in the middle of a fight, the module looks for its boss
+			-- without waiting for the next pull. In a raid this would start the timers late, for
+			-- every raider whose module is not engaged (the engage sync): a /reload is enough.
+			if self:InTestMode() and UnitAffectingCombat("player") then
+				module:ScheduleEvent(module:ToString() .. "_CheckInCombat", module.CheckForEngage, 0, module)
+			end
+		elseif automatic and self:IsActive() then
+			hearWaitingEvents(module)
+		end
+	end
+	return active
 end
 BigWigs.debugFrame = ChatFrame1
 BigWigs.revision = tonumber(GetAddOnMetadata("BigWigs", "X-Revision")) or 0
@@ -693,16 +759,7 @@ function BigWigs.modulePrototype:OnInitialize()
 	-- Unconditionally register, this shouldn't happen from any other place
 	-- anyway.
 	self.core:RegisterModule(self.name, self)
-
-	-- workaround to trigger OnSetup if enabled manually
-	self:RegisterEvent("Ace2_AddonEnabled")
 end
-function BigWigs.modulePrototype:Ace2_AddonEnabled(module)
-	if module and type(module) == "table" and module:ToString() == self:ToString() and self:IsBossModule() then
-		BigWigs:SetupModule(module:ToString())
-	end
-end
-
 
 -- override
 function BigWigs.modulePrototype:OnSetup()
@@ -828,7 +885,7 @@ function BigWigs.modulePrototype:Disable()
 	self.castEventUnits = nil
 
 	self:Disengage()
-	self.core:ToggleModuleActive(self, false)
+	self.core:ToggleModuleActive(self, false, true)
 end
 
 -- synchronize functions
@@ -1379,8 +1436,11 @@ local function engageMobs(module)
 	local c = module.engageMobsCache
 	if c and c.trigger == t and c.wipe == a then return c.names end
 	local names = {}
-	if type(t) == "string" then names[t] = true else for _, v in pairs(t) do names[v] = true end end
-	if type(a) == "string" then names[a] = true elseif a then for _, v in pairs(a) do names[v] = true end end
+	local function add(mob)
+		for _, name in ipairs(BigWigs:MobNames(mob)) do names[name] = true end
+	end
+	if type(t) == "string" then add(t) else for _, v in pairs(t) do add(v) end end
+	if type(a) == "string" then add(a) elseif a then for _, v in pairs(a) do add(v) end end
 	module.engageMobsCache = { trigger = t, wipe = a, names = names }
 	return names
 end
@@ -1498,15 +1558,20 @@ local MOB_UNITS = { "target", "mouseover", "pettarget" }
 for i = 1, 4 do tinsert(MOB_UNITS, "party" .. i .. "target") end
 for i = 1, 40 do tinsert(MOB_UNITS, "raid" .. i .. "target") end
 
+-- `wanted`: the names asked for; `set`: with every name the game may give these mobs
 local function mobNameSet(names)
-	if type(names) == "string" then return { [names] = true } end
-	local set = {}
-	if type(names) == "table" then
+	local wanted, set = {}, {}
+	if type(names) == "string" then
+		wanted[names] = true
+	elseif type(names) == "table" then
 		for k, v in pairs(names) do
-			if type(v) == "string" then set[v] = true elseif v == true then set[k] = true end
+			if type(v) == "string" then wanted[v] = true elseif v == true then wanted[k] = true end
 		end
 	end
-	return set
+	for mob in pairs(wanted) do
+		for _, name in ipairs(BigWigs:MobNames(mob)) do set[name] = true end
+	end
+	return set, wanted
 end
 
 -- set (optional): only if its name is one of these
@@ -1521,7 +1586,7 @@ local function guidMobInCombat(guid, set)
 end
 
 function BigWigs:IsMobInCombat(names)
-	local set = mobNameSet(names)
+	local set, wanted = mobNameSet(names)
 	for i = 1, table.getn(MOB_UNITS) do
 		local unit = MOB_UNITS[i]
 		local name = UnitName(unit)
@@ -1535,7 +1600,7 @@ function BigWigs:IsMobInCombat(names)
 		if guidMobInCombat(guids[i], set) then return true end
 	end
 	if BigWigsAreas and BigWigsAreas.FindNearbyCreatures then
-		for name in pairs(set) do
+		for name in pairs(wanted) do
 			local found = BigWigsAreas:FindNearbyCreatures(name, 100)
 			for i = 1, table.getn(found) do
 				-- (no name to compare: it may have been found by its number)
@@ -1559,10 +1624,15 @@ end
 
 -- Is msg the death line of this mob? The killing blow of the player has its own sentence:
 -- the client's (SELFKILLOTHER); our translation of it differs on some clients (zhCN...).
-local function isDeathLine(msg, name)
-	return msg == string.format(UNITDIESOTHER, name)
-		or msg == string.format(L["You have slain %s!"], name)
-		or (SELFKILLOTHER and msg == string.format(SELFKILLOTHER, name))
+local function isDeathLine(msg, mob)
+	for _, name in ipairs(BigWigs:MobNames(mob)) do
+		if msg == string.format(UNITDIESOTHER, name)
+			or msg == string.format(L["You have slain %s!"], name)
+			or (SELFKILLOTHER and msg == string.format(SELFKILLOTHER, name)) then
+			return true
+		end
+	end
+	return false
 end
 
 -- the module's own mob or, with multipleMobs, any of those in enabletrigger
@@ -1624,6 +1694,13 @@ if SUPERWOW_STRING or SetAutoloot then
 					if not unitName or unitName == "Unknown" then
 						if testGuids[casterGuid] then
 							unitName = testGuids[casterGuid]
+						end
+					end
+
+					-- registered under its English name, met under the client's
+					if unitName and not self.castEventUnits[unitName] then
+						for name in pairs(self.castEventUnits) do
+							if BigWigs:IsMob(unitName, name) then unitName = name break end
 						end
 					end
 
@@ -2090,7 +2167,7 @@ function BigWigs.modulePrototype:UpdateTargetMarks(key)
 			for i = 1, GetNumRaidMembers() do
 				local unit = "raid" .. i .. "target"
 				local ok, exists, g = pcall(UnitExists, unit)
-				if ok and exists and g and not seen[g] and UnitName(unit) == state.name and not UnitIsDead(unit) then
+				if ok and exists and g and not seen[g] and BigWigs:IsMob(UnitName(unit), state.name) and not UnitIsDead(unit) then
 					seen[g] = true
 					table.insert(mobs, g)
 				end
@@ -2184,9 +2261,14 @@ end
 function BigWigs.modulePrototype:WorldIcon(key, who, spec, duration)
 	if BigWigsWorldIcons then BigWigsWorldIcons:ShowIcon(self, key, who, spec, duration) end
 end
--- over every mob of some names that carries one of some auras, for as long as it does
+-- over every mob of some names (or any hostile one: spec.hostile) that carries one of some
+-- auras, for as long as it does
 function BigWigs.modulePrototype:TrackAuraIcons(key, spec, window)
 	if BigWigsWorldIcons then BigWigsWorldIcons:Track(self, key, "aura", spec, window) end
+end
+-- a hostile tracking also reads this mob (GUID) or the mobs of this name for `seconds`
+function BigWigs.modulePrototype:WatchAuraMobs(key, spec, who, seconds)
+	if BigWigsWorldIcons then BigWigsWorldIcons:WatchAuraMobs(self, key, spec, who, seconds) end
 end
 -- over every mob whose name matches a pattern (totems)
 function BigWigs.modulePrototype:TrackMobIcons(key, spec, window)
@@ -2226,7 +2308,7 @@ function BigWigs.modulePrototype:CancelDelayedWarningSign(icon, id)
 end
 
 function BigWigs.modulePrototype:Say(msg)
-	SendChatMessage(msg, "SAY")
+	BigWigs:SendChat(msg, "SAY")
 end
 
 -- proximity
@@ -2276,11 +2358,13 @@ function BigWigs:OnEnable()
 end
 
 function BigWigs:AceEvent_FullyInitialized()
-	if (GetNumRaidMembers() > 0) or ((GetZoneText() == "The Black Morass") or (GetZoneText() == "Dire Maul") or (GetZoneText() == "Stratholme")) or not self.loading then
+	if (GetNumRaidMembers() > 0) or self:IsSoloZone() or self:InTestMode() or not self.loading then
 		-- Enable all disabled modules that are not boss modules.
 		for name, module in self:IterateModules() do
 			if type(module.IsBossModule) ~= "function" or not module:IsBossModule() then
 				self:ToggleModuleActive(module, true)
+			elseif not module.stoppedByHand then
+				hearWaitingEvents(module) -- (lost if the module was on when BigWigs was turned off)
 			end
 		end
 
@@ -2299,12 +2383,45 @@ function BigWigs:AceEvent_FullyInitialized()
 	else
 		self:ToggleActive(false)
 	end
+	if self.loading and self.db.char.testmode then self:PrintTestMode() end
 	self.loading = nil
 
 	if self.db.profile.showfirsttimepopup == nil then
 		self.db.profile.showfirsttimepopup = false
 		self:ToggleActive(true)
 		BigWigs:ShowFirstTimePopup()
+	end
+end
+
+-- Test mode (/bw testmode): BigWigs stays on outside a raid group, to try a boss module alone.
+-- Kept per character (db.char.testmode); no effect in a raid group.
+function BigWigs:InTestMode()
+	return self.db.char.testmode and GetNumRaidMembers() == 0
+end
+
+function BigWigs:PrintTestMode()
+	self:Print(self.db.char.testmode and L["Test mode is on: BigWigs stays on outside a raid group and sends nothing to other players there. Turn it off with /bw testmode."]
+		or L["Test mode is off."])
+end
+
+function BigWigs:SetTestMode(on)
+	self.db.char.testmode = on and true or nil
+	self:PrintTestMode()
+	if on then
+		self:ToggleActive(true)
+	elseif GetNumRaidMembers() == 0 and not self:IsSoloZone() then
+		self:ToggleActive(false)
+	end
+	if BigWigsOptions then BigWigsOptions:UpdateTooltip() end
+end
+
+-- Every chat message BigWigs sends goes through here (addon messages: Plugins/Comm.lua).
+-- In test mode the others get nothing; the player reads what would have been sent.
+function BigWigs:SendChat(msg, kind, language, target)
+	if self:InTestMode() then
+		self:Print(string.format(L["Test mode, not sent (%s): %s"], kind or "SAY", msg))
+	else
+		SendChatMessage(msg, kind, language, target)
 	end
 end
 
@@ -2331,7 +2448,7 @@ end
 function BigWigs:OnDisable()
 	-- Disable all modules
 	for name, module in self:IterateModules() do
-		self:ToggleModuleActive(module, false)
+		self:ToggleModuleActive(module, false, true)
 	end
 
 	self:TriggerEvent("BigWigs_CoreDisabled")
@@ -2561,6 +2678,7 @@ function BigWigs:RegisterModule(name, module)
 	if module.OnRegister and type(module.OnRegister) == "function" then
 		module:OnRegister()
 	end
+	if module:IsBossModule() then noteWaitingEvents(module) end
 
 	-- Set up target monitoring, in case the monitor module has already initialized
 	--if module.zonename and module.enabletrigger then
@@ -2571,7 +2689,7 @@ end
 function BigWigs:EnableModule(moduleName, nosync)
 	local m = self:GetModule(moduleName)
 	if m and not self:IsModuleActive(moduleName) then
-		self:ToggleModuleActive(moduleName, true)
+		self:ToggleModuleActive(moduleName, true) -- (and SetupModule)
 		if m:IsBossModule() then
 			if not m.translatedName then
 				m.translatedName = m:ToString()
@@ -2588,7 +2706,6 @@ function BigWigs:EnableModule(moduleName, nosync)
 			local syncToken = m.synctoken or BB:HasReverseTranslation(moduleName) and BB:GetReverseTranslation(moduleName) or moduleName
 			self:TriggerEvent("BigWigs_SendSync", (m.external and "EnableExternal " or "EnableModule ") .. syncToken)
 		end
-		self:SetupModule(moduleName)
 	end
 end
 
@@ -2615,7 +2732,7 @@ function BigWigs:DisableModule(moduleName)
 		if m:IsBossModule() then
 			m:Disengage()
 		end
-		self:ToggleModuleActive(m, false)
+		self:ToggleModuleActive(m, false, true)
 	end
 end
 
@@ -2677,7 +2794,7 @@ function BigWigs:BigWigs_RecvSync(sync, moduleName, nick)
 			self:EnableModule(moduleName, true)
 		end
 	elseif module and sync == "EnableExternal" then
-		if module.zonename == GetRealZoneText() then
+		if module.zonename == self:ZoneName(GetRealZoneText()) then
 			self:EnableModule(moduleName, true)
 		end
 	elseif sync == "RebootModule" and moduleName then
@@ -2716,6 +2833,7 @@ end
 -------------------------------
 
 function BigWigs:ZoneIsTrigger(module, zone)
+	zone = self:ZoneName(zone)
 	local t = module.zonename
 	if type(t) == "string" then
 		return zone == t
@@ -2731,10 +2849,10 @@ end
 function BigWigs:MobIsTrigger(module, name)
 	local t = module.enabletrigger
 	if type(t) == "string" then
-		return name == t
+		return self:IsMob(name, t)
 	elseif type(t) == "table" then
 		for _, mob in pairs(t) do
-			if mob == name then
+			if self:IsMob(name, mob) then
 				return true
 			end
 		end

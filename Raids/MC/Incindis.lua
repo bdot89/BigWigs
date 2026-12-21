@@ -104,7 +104,7 @@ end
 function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
 	if spell == spellId.quakingStomp then
 		-- the stomp pulls everyone in: the nova comes ~1 s later
-		if (action == "START" or action == "CAST") and UnitName(caster) == module.translatedName then
+		if (action == "START" or action == "CAST") and BigWigs:IsMob(UnitName(caster), module.translatedName) then
 			self:DrawNova(caster, timer.fireNova + 0.5)
 		end
 	elseif spell == spellId.fireNova then
@@ -151,7 +151,7 @@ end
 
 -- only during the fight: after a wipe he still reads under 50% until he resets
 function module:UNIT_HEALTH(unit)
-	if eggsSeen or not self.engaged or UnitName(unit) ~= module.translatedName then return end
+	if eggsSeen or not self.engaged or not BigWigs:IsMob(UnitName(unit), module.translatedName) then return end
 	local healthMax = UnitHealthMax(unit)
 	if not healthMax or healthMax == 0 then return end
 	local healthPct = UnitHealth(unit) * 100 / healthMax

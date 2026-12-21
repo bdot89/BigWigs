@@ -383,11 +383,11 @@ function module:CheckVanish()
 	end
 end
 	function module:IsArlokkVisible()
-		if UnitName("PlayerTarget") == "High Priestess Arlokk" then
+		if BigWigs:IsMob(UnitName("PlayerTarget"), "High Priestess Arlokk") then
 			return true
 		else
 			for i=1,GetNumRaidMembers() do
-				if UnitName("Raid"..i.."Target") == "High Priestess Arlokk" then
+				if BigWigs:IsMob(UnitName("Raid"..i.."Target"), "High Priestess Arlokk") then
 					return true
 				end
 			end

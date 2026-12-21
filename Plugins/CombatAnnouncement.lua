@@ -683,16 +683,16 @@ function BigWigsCombatAnnouncement:AnnounceAbility(msg, target, spellName)
 	end
 
 	if self.db.profile.broadcastsay and (GetNumPartyMembers("player") > 0 or UnitInRaid("player")) then
-		SendChatMessage(msg, "SAY")
+		BigWigs:SendChat(msg, "SAY")
 	end
 	if self.db.profile.broadcastparty and GetNumPartyMembers("player") > 0 then
-		SendChatMessage(msg, "PARTY")
+		BigWigs:SendChat(msg, "PARTY")
 	end
 	if self.db.profile.broadcastraid and UnitInRaid("player") then
-		SendChatMessage(msg, "RAID")
+		BigWigs:SendChat(msg, "RAID")
 	end
-	if self.db.profile.broadcastbg and GetZoneText() == "Blood Ring" then
-		SendChatMessage(msg, "BATTLEGROUND")
+	if self.db.profile.broadcastbg and BigWigs:InZone("Blood Ring", GetZoneText()) then
+		BigWigs:SendChat(msg, "BATTLEGROUND")
 	end
 	-- Only send whisper if the spell name has a target that is a friendly player
 	if self.db.profile.broadcastwhisper and
@@ -701,6 +701,6 @@ function BigWigsCombatAnnouncement:AnnounceAbility(msg, target, spellName)
 			not UnitIsUnit("player", "target") and
 			UnitIsPlayer("target") then
 		local targetName = UnitName("target") or target -- Get the target's name without worrying about the raid mark
-		SendChatMessage("Casted " .. spellName .. " on you", "WHISPER", nil, targetName)
+		BigWigs:SendChat("Casted " .. spellName .. " on you", "WHISPER", nil, targetName)
 	end
 end

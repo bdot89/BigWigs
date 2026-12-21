@@ -312,15 +312,15 @@ function module:OnDisengage()
 end
 
 function module:MINIMAP_ZONE_CHANGED(msg)
-	if GetMinimapZoneText() == "Kel'Thuzad Chamber" and self.core:IsModuleActive(module.translatedName) then
+	if self.core:InZone("Kel'Thuzad Chamber", GetMinimapZoneText()) and self.core:IsModuleActive(module.translatedName) then
 		self.core:DisableModule(module.translatedName)
 	
-	elseif GetMinimapZoneText() == "Eastern Plaguelands" and self.core:IsModuleActive(module.translatedName) then
+	elseif self.core:InZone("Eastern Plaguelands", GetMinimapZoneText()) and self.core:IsModuleActive(module.translatedName) then
 		self:TriggerEvent("BigWigs_RebootModule", module.translatedName)
 		self:ResetModule()
 		DEFAULT_CHAT_FRAME:AddMessage("|cff7fff7f   [BigWigs]|r - Auto-Rebooting Module: "..module.translatedName)
 			
-	elseif GetMinimapZoneText() == "Sapphiron's Lair" and not self.core:IsModuleActive(module.translatedName) then
+	elseif self.core:InZone("Sapphiron's Lair", GetMinimapZoneText()) and not self.core:IsModuleActive(module.translatedName) then
 		self.core:EnableModule(module.translatedName)
 	end
 end
@@ -339,7 +339,7 @@ function module:ResetModule()
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct >= 10 and lowHp ~= nil then
 			lowHp = nil
@@ -377,7 +377,7 @@ function module:Event(msg)
 		
 	elseif string.find(msg, L["trigger_parryYou"]) and self.db.profile.parry then
 		if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil then
-			if UnitName("Target") == "Sapphiron" and UnitName("TargetTarget") ~= UnitName("Player") then
+			if BigWigs:IsMob(UnitName("Target"), "Sapphiron") and UnitName("TargetTarget") ~= UnitName("Player") then
 				self:ParryYou()
 			end
 		end
@@ -455,7 +455,7 @@ function module:IceBlock(rest)
 	end
 	
 	if rest == UnitName("Player") then
-		SendChatMessage("Ice Block on "..UnitName("Player").."!","YELL")
+		BigWigs:SendChat("Ice Block on "..UnitName("Player").."!","YELL")
 	end
 end
 

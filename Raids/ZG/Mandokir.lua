@@ -339,7 +339,7 @@ function module:Gaze(rest)
 	if rest == UnitName("Player") then
 		self:Sound("Beware")
 		self:WarningSign(icon.gaze, timer.gazeDur)
-		SendChatMessage("Threatening Gaze on "..UnitName("Player").." !", "SAY")
+		BigWigs:SendChat("Threatening Gaze on "..UnitName("Player").." !", "SAY")
 		
 		if self.db.profile.cancelaction then
 			self:CancelAllAction()

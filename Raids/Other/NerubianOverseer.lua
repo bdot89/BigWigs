@@ -274,12 +274,12 @@ function module:Event(msg)
 
 	elseif string.find(msg, L["trigger_necroticPoison"]) then
 		local _, _, necroticPlayer, _ = string.find(msg, L["trigger_necroticPoison"])
-		if UnitName("Target") == "Nerubian Overseer" and UnitName("TargetTarget") == necroticPlayer then
+		if BigWigs:IsMob(UnitName("Target"), "Nerubian Overseer") and UnitName("TargetTarget") == necroticPlayer then
 			self:Sync(syncName.necroticPoison .. " " .. necroticPlayer)
 		end
 
 	elseif msg == L["trigger_necroticPoisonYou"] then
-		if UnitName("Target") == "Nerubian Overseer" and UnitName("TargetTarget") == UnitName("Player") then
+		if BigWigs:IsMob(UnitName("Target"), "Nerubian Overseer") and UnitName("TargetTarget") == UnitName("Player") then
 			self:Sync(syncName.necroticPoison .. " " .. UnitName("Player"))
 		end
 

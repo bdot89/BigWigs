@@ -224,10 +224,11 @@ local groundSpells = {
 	[52729] = { name = "Rune of Power (Thaurissan)", r = 0.6, g = 0.4, b = 1, zones = { "Molten Core" } },
 }
 
--- Onyxia's Deep Breath: at the instant she starts, the server places 12 "Heated
--- Ground" areas (22191-22202) along her whole flight line. They are drawn like the
--- other ground areas, and the line through them gives the breath's path: a band
--- is drawn along it for the sweep (logs: 2.6-3.1 s). Width: 16 breaths in the logs
+-- Onyxia's Deep Breath: at the instant she starts flying, the server places 12 "Heated
+-- Ground" areas (22191-22202). They are in the egg pits, at the same 12 places whatever her
+-- line (19 breaths in 7 DucielReplay recordings, Dec 2026): drawn like the other ground
+-- areas, and they tell that the fire is on (4.0-4.1 s), never where it goes. Where: the line
+-- from the spot she hovers at (breathSpots). Width of the band: 16 breaths in the logs
 -- hit players 15-35 yd either side of the line (none closer: they stand clear of it);
 -- the Breath hits (18584-18595) of 4 more, measured against her own flight path with
 -- positions interpolated, stay within 29 yd. So 36 yd either side (20 was too narrow
@@ -238,17 +239,17 @@ for id = 22191, 22202 do
 	breathPathSpells[id] = true
 end
 local BREATH_HALF_WIDTH = 36
--- The fire carries on past the ends of the Heated Ground line (and of her hover spots
--- for the prediction). Behind where she starts: those 4 breaths hit players up to 15.5
--- yd back, so 18. Past the far end: seen going much further than the line in game,
+-- The fire carries on past both ends of her line. Behind where she starts: those 4 breaths
+-- hit players up to 15.5 yd back, so 18. Past the far end: seen going much further in game,
 -- not measurable (the logs follow her, not the fire), so 30. The DLL takes 100 at most.
 local BREATH_BACK = 18
 local BREATH_AHEAD = 30
 -- From her "takes in a deep breath" emote (BigWigsAreas:DeepBreathCast, called by the
--- Onyxia module) the predicted band is drawn bright: the cast takes ~5 s before the
--- Heated Ground and the sweep, so it no longer turns bright only when the fire comes.
-local BREATH_CAST = 7 -- covers the ~5 s cast; the real band takes over at the Heated Ground
-local breathCastAt = nil
+-- Onyxia module) the band is red: the fire comes 4.95-4.98 s later and its Heated Ground lasts
+-- 4.0-4.1 s. Red until that is gone, or for BREATH_CAST + BREATH_FIRE if it is never seen;
+-- the Heated Ground alone, without the emote, turns it red too.
+local BREATH_CAST = 5
+local BREATH_FIRE = 4.1
 -- Diagonal warning stripes (DucielPerf 0.9.63; older DLLs ignore them and draw the
 -- plain fill): 3 yd stripes every 10 yd, to pick the band out on the lair's floor.
 local breathBand = { shape = "rect", r = 1, g = 0.15, b = 0, fill = 0.25, edge = 0.9,
@@ -257,9 +258,9 @@ local breathBand = { shape = "rect", r = 1, g = 0.15, b = 0, fill = 0.25, edge =
 -- Deep Breath prediction. In phase 2 Onyxia hovers at fixed spots, and from each
 -- spot her breath always follows the same line (24 breaths in the Onyxia logs,
 -- Oct 22 - Nov 19). While she hovers at a spot, a faint band shows where a breath
--- from there would go; it moves with her and turns bright when she really breathes.
+-- from there would go; it moves with her and turns red when she really breathes.
 -- Coordinates as logged by Chronicle; the DLL's x/y may be swapped, so both orders
--- are tried (see predictBreath).
+-- are tried (see breathSpotAt).
 local breathSpots = {
 	{ 22.9, -217.2, -53.0, -214.3 },
 	{ -31.5, -250.1, -33.6, -182.7 },
@@ -276,6 +277,7 @@ local breathSpots = {
 	{ -65.8, -213.8, 10.1, -217.1 },
 }
 local SPOT_RANGE = 5          -- yards from a spot to count as hovering there
+local SPOT_MEMORY = 2         -- s: the spot she has just left is still the breath's when its fire is seen
 local FLYING_ABOVE = -75      -- her height: ~-86 on the ground, ~-65 hovering
 local BREATH_FLOOR_Z = -86
 -- the same stripes, faint, and a dashed edge to tell it from the real breath
@@ -515,10 +517,15 @@ for name, entries in pairs(pullWatch) do
 	end
 end
 
--- GetRealZoneText(), read once per scan by the scanner (nil before its first scan)
+-- The zones of the tables here are English names
+local function realZone()
+	return BigWigs:EnglishZone(GetRealZoneText())
+end
+
+-- realZone(), read once per scan by the scanner (nil before its first scan)
 local scanZone = nil
 local function currentZone()
-	return scanZone or GetRealZoneText()
+	return scanZone or realZone()
 end
 
 local POLL = 0.25          -- seconds between scans
@@ -665,7 +672,7 @@ end
 
 -- (a dead mob is skipped: another one of that name may be alive)
 local function guidIfNamed(token, who)
-	if UnitName(token) ~= who then return nil end
+	if not BigWigs:IsMob(UnitName(token), who) then return nil end
 	local exists, guid = unitExists(token)
 	if not exists or not guid or unitState(token) == "dead" then return nil end
 	return guid
@@ -841,7 +848,8 @@ function BigWigsAreas:CreatureTargets(name)
 	if not name or not scanHasNumbers() then return nil end
 	local s = targetScans[name]
 	if not s then
-		s = { filter = { [name] = true }, list = {}, targets = {} }
+		s = { filter = {}, list = {}, targets = {} }
+		for _, shown in ipairs(BigWigs:MobNames(name)) do s.filter[shown] = true end
 		for _, entry in ipairs(BigWigs:GetCreatureIds(name) or {}) do s.filter[entry] = true end
 		targetScans[name] = s
 	end
@@ -863,7 +871,12 @@ end
 -- Is this GUID one of these creatures (English name -> true)? By name, else by number.
 local function isOneOf(guid, names)
 	local ok, name = pcall(UnitName, guid)
-	if ok and name and names[name] then return true end
+	if ok and name then
+		if names[name] then return true end
+		for wanted in pairs(names) do
+			if BigWigs:IsMob(name, wanted) then return true end
+		end
+	end
 	if not scanHasNumbers() then return false end
 	local around = creatureSnapshot()
 	for wanted in pairs(names) do
@@ -880,12 +893,18 @@ local function forgetSnapshot()
 	for name in pairs(snapshotNames) do snapshotNames[name] = nil end
 end
 
-local function addLiving(found, list)
+-- `seen` (optional): GUIDs not to add again
+local function addLiving(found, list, seen)
 	if not list then return end
 	for i = 1, table.getn(list) do
 		local g = list[i]
-		local okDead, dead = pcall(UnitIsDead, g)
-		if not (okDead and dead) then table.insert(found, g) end
+		if not (seen and seen[g]) then
+			local okDead, dead = pcall(UnitIsDead, g)
+			if not (okDead and dead) then
+				table.insert(found, g)
+				if seen then seen[g] = true end
+			end
+		end
 	end
 end
 
@@ -902,7 +921,18 @@ function BigWigsAreas:FindNearbyCreatures(name, range, prefix, maxAge)
 				if string.sub(unitName, 1, len) == name then addLiving(found, guids) end
 			end
 		else
-			addLiving(found, names[name])
+			-- under several names (see above), each creature once
+			local seen
+			for _, shown in ipairs(BigWigs:MobNames(name)) do
+				local list = names[shown]
+				if list and list[1] then
+					if found[1] and not seen then
+						seen = {}
+						for i = 1, table.getn(found) do seen[found[i]] = true end
+					end
+					addLiving(found, list, seen)
+				end
+			end
 		end
 		return found
 	end
@@ -916,7 +946,7 @@ function BigWigsAreas:FindNearbyCreatures(name, range, prefix, maxAge)
 			if prefix then
 				match = string.sub(unitName, 1, string.len(name)) == name
 			else
-				match = unitName == name
+				match = BigWigs:IsMob(unitName, name)
 			end
 			if match then
 				local okDead, dead = pcall(UnitIsDead, g)
@@ -1653,7 +1683,7 @@ local function scanCleavers(list)
 	if not filter then
 		filter = {}
 		for name, radius in pairs(list) do
-			filter[name] = radius
+			for _, shown in ipairs(BigWigs:MobNames(name)) do filter[shown] = radius end
 			for _, entry in ipairs(BigWigs:GetCreatureIds(name) or {}) do filter[entry] = radius end
 		end
 		cleaveFilters[zone] = filter
@@ -2034,23 +2064,18 @@ for _, info in pairs(groundSpells) do
 	for _, zone in ipairs(info.zones) do watchedZones[zone] = true end
 end
 
--- Deep Breath bands: caster -> { id = model id or nil, t = GetTime() when drawn }
-local breathBands = {}
+-- Deep Breath band, faint or red (one table: a file has 200 local variables at most)
+local breath = {
+	key = nil, id = nil,      -- the spot it is drawn for (see drawBreath) and its model
+	castAt = nil,             -- GetTime() of the emote, until that breath is over
+	fire = false,             -- is the breath's Heated Ground there (last scan)?
+	burning = false,          -- was it there at the last updateBreath?
+	spot = nil, swap = 0, spotAt = nil, -- the last spot she was seen hovering at, and when
+}
 
-local function clearBreathBands()
-	for caster, b in pairs(breathBands) do
-		if b.id then removeModel(b.id) end
-		breathBands[caster] = nil
-	end
-end
-
--- faint predicted Deep Breath band: which spot it is drawn for, and its model
-local predicted = { spot = nil, id = nil }
-
-local function clearPrediction()
-	if predicted.id then removeModel(predicted.id) end
-	predicted.id = nil
-	predicted.spot = nil
+local function clearBreath()
+	if breath.id then removeModel(breath.id) end
+	breath.key, breath.id = nil, nil
 end
 
 local stopAreaCalls -- (with the ground scanner, below)
@@ -2061,109 +2086,79 @@ function BigWigsAreas:ClearGround()
 		if id then removeModel(id) end
 		drawnGround[guid] = nil
 	end
-	clearBreathBands()
-	clearPrediction()
+	clearBreath()
+	breath.castAt, breath.fire, breath.burning, breath.spot = nil, false, false, nil
 	clearGameObjectAreas()
 end
 
--- Onyxia starts casting Deep Breath (her emote): the predicted band turns bright now
-function BigWigsAreas:DeepBreathCast()
-	breathCastAt = GetTime()
+-- one spot's line: x, y of her spot, then of the line's end (swap: the DLL's order)
+local function breathLine(i, swap)
+	local s = breathSpots[i]
+	if swap == 1 then return s[2], s[1], s[4], s[3] end
+	return s[1], s[2], s[3], s[4]
 end
 
--- Called every scan in Onyxia's Lair. breathing: a real breath band is up.
-local function predictBreath(breathing)
-	if breathing or type(DP_UnitWorldPosition) ~= "function" then
-		clearPrediction()
-		return
-	end
-	local onyxia = resolveTarget("Onyxia")
-	if not onyxia then return end -- nobody targets her right now: keep what is drawn
-	local ok, x, y, z = pcall(DP_UnitWorldPosition, onyxia)
-	if not ok or not x or not y or not z or z < FLYING_ABOVE then
-		clearPrediction() -- on the ground (phases 1 and 3)
-		return
-	end
-	for i, s in ipairs(breathSpots) do
+-- the spot at x, y: its number and swap, or nil
+local function breathSpotAt(x, y)
+	for i = 1, table.getn(breathSpots) do
 		for swap = 0, 1 do
-			local sx, sy, ex, ey = s[1], s[2], s[3], s[4]
-			if swap == 1 then sx, sy, ex, ey = s[2], s[1], s[4], s[3] end
+			local sx, sy = breathLine(i, swap)
 			local dx, dy = x - sx, y - sy
-			if dx * dx + dy * dy <= SPOT_RANGE * SPOT_RANGE then
-				-- bright during the cast, faint otherwise
-				local casting = breathCastAt and GetTime() - breathCastAt < BREATH_CAST
-				local key = (i * 2 + swap) * 2 + (casting and 1 or 0)
-				if predicted.spot ~= key then
-					clearPrediction()
-					local spec = {}
-					for k, v in pairs(casting and breathBand or breathPredict) do spec[k] = v end
-					spec.length = math.min(math.sqrt((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy)) + BREATH_AHEAD, 100)
-					spec.back = BREATH_BACK
-					spec.width = BREATH_HALF_WIDTH * 2
-					predicted.id = spawnSafe(DP_SpawnGroundShape, spec, sx, sy, BREATH_FLOOR_Z, math.atan2(ey - sy, ex - sx))
-					predicted.spot = key
-				end
-				return
-			end
+			if dx * dx + dy * dy <= SPOT_RANGE * SPOT_RANGE then return i, swap end
 		end
 	end
-	clearPrediction() -- flying between spots
+	return nil
 end
 
--- points: caster -> list of Heated Ground areas seen this scan
-local function updateBreathBands(points)
+local function drawBreath(i, swap, red)
+	local key = (i * 2 + swap) * 2 + (red and 1 or 0)
+	if breath.key == key then return end
+	clearBreath()
+	local sx, sy, ex, ey = breathLine(i, swap)
+	local spec = {}
+	for k, v in pairs(red and breathBand or breathPredict) do spec[k] = v end
+	spec.length = math.min(math.sqrt((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy)) + BREATH_AHEAD, 100)
+	spec.back = BREATH_BACK
+	spec.width = BREATH_HALF_WIDTH * 2
+	breath.id = spawnSafe(DP_SpawnGroundShape, spec, sx, sy, BREATH_FLOOR_Z, math.atan2(ey - sy, ex - sx))
+	if breath.id then breath.key = key end -- (refused by the DLL: tried again at the next scan)
+end
+
+-- Called every scan in Onyxia's Lair. The band is faint while she hovers, and red from the
+-- emote or the first Heated Ground to the end of the fire: then it stays on the line she
+-- breathes along, whatever her place.
+local function updateBreath()
+	if type(DP_UnitWorldPosition) ~= "function" then return end
 	local now = GetTime()
-	for caster, list in pairs(points) do
-		if not breathBands[caster] and table.getn(list) >= 2 then
-			-- the two areas farthest apart are the ends of the flight line
-			local a1, a2, best = nil, nil, -1
-			for i = 1, table.getn(list) do
-				for j = i + 1, table.getn(list) do
-					local dx, dy = list[j].x - list[i].x, list[j].y - list[i].y
-					local d = dx * dx + dy * dy
-					if d > best then best, a1, a2 = d, list[i], list[j] end
-				end
-			end
-			local length = math.sqrt(best)
-			local id = nil
-			if length > 1 then
-				-- she is at the end she breathes from when the Heated Ground appears:
-				-- start the band there (less behind her, more past the far end)
-				if type(DP_UnitWorldPosition) == "function" then
-					local ok, ox, oy = pcall(DP_UnitWorldPosition, caster)
-					if ok and ox and oy then
-						local d1 = (ox - a1.x) * (ox - a1.x) + (oy - a1.y) * (oy - a1.y)
-						local d2 = (ox - a2.x) * (ox - a2.x) + (oy - a2.y) * (oy - a2.y)
-						if d2 < d1 then a1, a2 = a2, a1 end
-					end
-				end
-				local spec = {}
-				for k, v in pairs(breathBand) do spec[k] = v end
-				spec.length = math.min(length + BREATH_AHEAD, 100)
-				spec.back = BREATH_BACK
-				spec.width = BREATH_HALF_WIDTH * 2
-				local facing = math.atan2(a2.y - a1.y, a2.x - a1.x)
-				id = spawnSafe(DP_SpawnGroundShape, spec, a1.x, a1.y, a1.z, facing)
-			end
-			breathBands[caster] = { id = id, t = now }
-			breathCastAt = nil -- this breath's cast is over: the prediction comes back faint
-		end
+	if breath.fire then
+		breath.burning = true
+	elseif breath.burning or (breath.castAt and now - breath.castAt >= BREATH_CAST + BREATH_FIRE) then
+		breath.burning, breath.castAt = false, nil -- the breath is over
+		clearBreath()
 	end
-	for caster, b in pairs(breathBands) do
-		-- the band stays where the breath went until its Heated Ground is gone (it
-		-- does not follow her to the next spot); while it is up there is no
-		-- prediction. Then the next breath can be drawn.
-		local list = points[caster]
-		if not list or table.getn(list) == 0 then
-			if b.id then removeModel(b.id) end
-			breathBands[caster] = nil
-		end
+	local red = breath.burning or breath.castAt ~= nil
+	if red and breath.key and math.mod(breath.key, 2) == 1 then return end
+
+	local onyxia = resolveTarget("Onyxia")
+	local ok, x, y, z
+	if onyxia then ok, x, y, z = pcall(DP_UnitWorldPosition, onyxia) end
+	if ok and x and y and z and z >= FLYING_ABOVE then
+		local i, swap = breathSpotAt(x, y)
+		if i then breath.spot, breath.swap, breath.spotAt = i, swap, now end
+		if i and not red then drawBreath(i, swap, false) end
+		if not i and not red then clearBreath() end -- flying between spots
+	elseif onyxia then
+		breath.spot = nil -- on the ground (phases 1 and 3)
+		clearBreath()
+	end
+	-- (nobody targets her right now: what is drawn stays, and is the line of a breath)
+	if red and breath.spot and (breath.key or now - breath.spotAt <= SPOT_MEMORY) then
+		drawBreath(breath.spot, breath.swap, true)
 	end
 end
 
 local scanSerial = 0
 local seenGround = {}   -- area guid -> scanSerial of the last scan that saw it
-local breathPoints = {} -- caster -> Heated Ground areas of one Deep Breath (this scan)
 local scanOut = {}      -- filled by DP_ScanAreaEffects, entries reused scan after scan
 local groundFilter = nil -- spell id -> true, the ground spells watched (made at the first scan)
 
@@ -2215,7 +2210,6 @@ end
 local AREA_DOUBT = 0.5
 local AREA_CALL_RANGE = 500 -- yards: the calls have no range, the check has to see as far
 local GONE_TRUST = 3        -- s
-local BREATH_SETTLE = 0.1   -- s without a new Heated Ground before the line is read
 local areaCalls = { on = false, tried = false, missed = nil, told = 0, gone = 0 }
 local toldAreas = {}  -- area guid -> true: told, not gone since
 local goneAreas = {}  -- area guid -> GetTime() when told gone (see toldGone)
@@ -2243,8 +2237,8 @@ local function onAreaCall(what, guid, spellId, caster, radius, x, y, z)
 		if drawnGround[guid] then removeModel(drawnGround[guid]) end
 		drawnGround[guid] = nil
 	end
-	-- Onyxia's breath: the band needs the whole line, read by a scan once it is all there
-	if breathPathSpells[spellId] then groundScanAt = GetTime() + BREATH_SETTLE end
+	-- Onyxia's breath starts or ends: the scan of this frame turns the band red or removes it
+	if breathPathSpells[spellId] then groundScanAt = GetTime() end
 end
 
 local function areaCall(a1, a2, a3, a4, a5, a6, a7, a8)
@@ -2293,16 +2287,18 @@ local function checkAreaCalls()
 	end
 end
 
-local function predictInLair(zone)
-	if zone == "Onyxia's Lair" then
-		-- (a breath's fire still up, drawn or not: no prediction yet)
-		predictBreath(next(breathBands) and true or false)
-	end
+-- Onyxia starts casting Deep Breath (her emote): the band turns red at the next frame
+function BigWigsAreas:DeepBreathCast()
+	breath.castAt = GetTime()
+	groundScanAt = breath.castAt
 end
 
 -- every POLL s; `check`: the one of them in four that is the check scan of areaCalls
 local function scanGround(check)
 	local self = BigWigsAreas
+	local now = GetTime()
+	local wanted = groundScanAt and now >= groundScanAt
+	if wanted then groundScanAt = nil end
 	if not (self.db and self.db.profile.draw and self.db.profile.ground) or not hasGroundDll() then
 		if next(drawnGround) or areaCalls.tried then self:ClearGround() end
 		return
@@ -2313,12 +2309,9 @@ local function scanGround(check)
 		return
 	end
 	startAreaCalls()
-	local now = GetTime()
-	local wanted = groundScanAt and now >= groundScanAt
-	if wanted then groundScanAt = nil end
-	-- (groundScanAt still to come: a breath's line is being told, not to be read half way)
-	if not wanted and areaCalls.on and (groundScanAt or not areaCalls.missed and not check) then
-		predictInLair(zone)
+	local inLair = zone == "Onyxia's Lair"
+	if not wanted and areaCalls.on and not areaCalls.missed and not check then
+		if inLair then updateBreath() end
 		return
 	end
 
@@ -2337,26 +2330,15 @@ local function scanGround(check)
 		n = table.getn(list)
 	end
 
-	-- runs 4 times a second: reuses its tables instead of making new ones
 	scanSerial = scanSerial + 1
-	for _, points in pairs(breathPoints) do
-		for i = table.getn(points), 1, -1 do points[i] = nil end
-		table.setn(points, 0)
-	end
+	local fire = false
 	for i = 1, n do
 		local a = list[i]
 		local info = a and groundSpells[a.spellId]
 		if info and a.guid then
 			seenGround[a.guid] = scanSerial
 			local gone = toldGone(a.guid, now)
-			if not gone and breathPathSpells[a.spellId] and a.caster and a.x and a.y then
-				local points = breathPoints[a.caster]
-				if not points then
-					points = {}
-					breathPoints[a.caster] = points
-				end
-				table.insert(points, a)
-			end
+			if not gone and breathPathSpells[a.spellId] then fire = true end
 			if not gone and drawGroundArea(a.guid, a.spellId, a.caster, a.radius, a.x, a.y, a.z) and areaCalls.on then
 				groundScanAt = now -- (budget spent: next frame; without the calls, at the next scan)
 			end
@@ -2374,8 +2356,8 @@ local function scanGround(check)
 		if serial ~= scanSerial then seenGround[guid] = nil end
 	end
 
-	updateBreathBands(breathPoints)
-	predictInLair(zone)
+	breath.fire = fire
+	if inLair then updateBreath() end
 end
 
 -- for /bwareasdebug
@@ -2402,7 +2384,7 @@ scanner:SetScript("OnUpdate", function()
 		this.elapsed = 0
 		this.phase = math.mod(this.phase + 1, 4)
 		local phase = this.phase
-		scanZone = GetRealZoneText()
+		scanZone = realZone()
 		retrySoon = false
 		scanGround(phase == 3)
 		if BigWigsAreas.db then
@@ -2501,7 +2483,7 @@ local function onCastEvent(caster, target, action, spell, castTime)
 		-- (Magmadar's Lava Bomb): one ground circle per throw, for atTargetFor s
 		if action ~= "START" and action ~= "CAST" then return end
 		if not target or target == "" or target == "0x0000000000000000" then return end
-		if not castZones[GetRealZoneText()] then return end
+		if not castZones[realZone()] then return end
 		if type(DP_UnitWorldPosition) ~= "function" then return end
 		local now = GetTime()
 		local once = key .. target
@@ -2517,7 +2499,7 @@ local function onCastEvent(caster, target, action, spell, castTime)
 		-- instant spell recast on a fixed timer by each mob: draw it before the next one.
 		-- A channel (Gout of Flame) is only sent as CHANNEL.
 		if action ~= "START" and action ~= "CAST" and action ~= "CHANNEL" then return end
-		if not castZones[GetRealZoneText()] then return end
+		if not castZones[realZone()] then return end
 		local now = GetTime()
 		if instantDrawn[key] and now - instantDrawn[key] < 1 then return end
 		instantDrawn[key] = now
@@ -2552,7 +2534,7 @@ local function onCastEvent(caster, target, action, spell, castTime)
 		-- SuperWoW sends START (cast time 0) then CHANNEL (with the channel length),
 		-- not CAST, so draw on whichever comes first and don't redraw for the others.
 		if action ~= "START" and action ~= "CHANNEL" and action ~= "CAST" then return end
-		if not castZones[GetRealZoneText()] then return end
+		if not castZones[realZone()] then return end
 		-- on the caster, or on the unit the spell was cast on (a debuff)
 		local who = caster
 		if info.onTarget then
@@ -2573,7 +2555,7 @@ local function onCastEvent(caster, target, action, spell, castTime)
 		if info.refresh and self:Extend(self, key, duration) then return end
 		self:Draw(self, key, who, info.spec, duration)
 	elseif action == "START" then
-		if not castZones[GetRealZoneText()] then return end
+		if not castZones[realZone()] then return end
 		if info.atCasterTarget then
 			-- cast at the spot where the caster's target stands now; the circle stays
 			-- there even if that player moves (Flamestrike)
@@ -2666,7 +2648,7 @@ end
 function BigWigsAreas:ExpectCast(spell, who, from, untilT)
 	local info = castSpells[spell]
 	if not info or not info.every or not who or not untilT then return end
-	if not (self.db and self.db.profile.casts) or not castZones[GetRealZoneText()] then return end
+	if not (self.db and self.db.profile.casts) or not castZones[realZone()] then return end
 	local now = GetTime()
 	local e = expected[spell]
 	if e and now - e.asked < e.untilT then return end

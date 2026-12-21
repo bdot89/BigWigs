@@ -7,7 +7,7 @@ module.enabletrigger = {
 	"Dreamform of Kronn",
 }
 module.toggleoptions = {"hpframe", "dreamfever", "bodycasts", "bosskill"}
-module.zonename = "Timbermaw Hold"
+module.zonename = AceLibrary("Babble-Zone-2.2")["Timbermaw Hold"]
 
 module.defaultDB = {
 	hpframe = true,
@@ -172,7 +172,7 @@ function module:FadeEvent(msg)
 end
 
 function module:ZONE_CHANGED_NEW_AREA()
-	if GetRealZoneText() ~= "Timbermaw Hold" and self.hpFrame then
+	if not self.core:InZone("Timbermaw Hold") and self.hpFrame then
 		self.hpFrame:Hide()
 	end
 end
@@ -182,7 +182,7 @@ function module:PollHp()
 	for i = 1, GetNumRaidMembers() do
 		local unit = "raid"..i.."target"
 		local name = UnitName(unit)
-		if name == realKronn then
+		if BigWigs:IsMob(name, realKronn) then
 			foundKronn = true
 			-- Archdruid Kronn never actually dies; the fight ends when he
 			-- becomes non-hostile.
@@ -199,7 +199,7 @@ function module:PollHp()
 					self:Sync(syncName.kronnHp.." "..pct)
 				end
 			end
-		elseif name == dreamKronn then
+		elseif BigWigs:IsMob(name, dreamKronn) then
 			foundDream = true
 			local h, m = UnitHealth(unit), UnitHealthMax(unit)
 			if h and m and m > 0 then

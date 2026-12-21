@@ -388,7 +388,7 @@ function module:SpellGo(itemId, spellId, casterGuid)
 end
 
 function module:MINIMAP_ZONE_CHANGED(msg)
-	if GetMinimapZoneText() ~= "Ragnaros' Lair" or self.core:IsModuleActive(module.translatedName) then
+	if not self.core:InZone("Ragnaros' Lair", GetMinimapZoneText()) or self.core:IsModuleActive(module.translatedName) then
 		return
 	end
 	
@@ -400,7 +400,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 
 	if msg == L["trigger_domoDeath"] then
 		self:IntroEnd()
-	elseif (msg == string.format(UNITDIESOTHER, "Son of Flame")) then
+	elseif (BigWigs:IsMobDeath(msg, "Son of Flame")) then
 		addDead = addDead + 1
 		if addDead <= 10 then
 			self:Sync(syncName.addDead .. " " .. addDead)
@@ -544,7 +544,7 @@ end
 -- OctoWoW: he submerges at 50% health (lebron's fork, Chronicle logs). "Near 50%" warning
 -- from 56%, and the 50% crossing stands in for the submerge yell if it is not seen.
 function module:UNIT_HEALTH(msg)
-	if phase ~= "emerged" or UnitName(msg) ~= module.translatedName then return end
+	if phase ~= "emerged" or not BigWigs:IsMob(UnitName(msg), module.translatedName) then return end
 
 	local health, healthMax = UnitHealth(msg), UnitHealthMax(msg)
 	if not healthMax or healthMax == 0 then return end
@@ -813,11 +813,11 @@ function module:EmergeKnockback(emergeEnd, quiet)
 end
 
 function module:CheckForEmerge()
-	if UnitExists("Target") and UnitName("Target") == module.translatedName and UnitExists("TargetTarget") and UnitName("TargetTarget") ~= "Majordomo Executus" then
+	if UnitExists("Target") and BigWigs:IsMob(UnitName("Target"), module.translatedName) and UnitExists("TargetTarget") and not BigWigs:IsMob(UnitName("TargetTarget"), "Majordomo Executus") then
 		self:Sync(syncName.emerge)
 	else
 		for i=1,GetNumRaidMembers() do
-			if UnitExists("raid"..i.."Target") and UnitName("raid"..i.."Target") == module.translatedName and UnitExists("raid"..i.."TargetTarget") and UnitName("raid"..i.."TargetTarget") ~= "Majordomo Executus" then
+			if UnitExists("raid"..i.."Target") and BigWigs:IsMob(UnitName("raid"..i.."Target"), module.translatedName) and UnitExists("raid"..i.."TargetTarget") and not BigWigs:IsMob(UnitName("raid"..i.."TargetTarget"), "Majordomo Executus") then
 				self:Sync(syncName.emerge)
 				break
 			end

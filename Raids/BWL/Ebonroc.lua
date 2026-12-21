@@ -22,7 +22,7 @@ L:RegisterTranslations("enUS", function() return {
 
 	sparks_cmd = "sparks",
 	sparks_name = "Shadowflame Sparks Bar",
-	sparks_desc = "Warn for recurring Shadowflame Spark waves (every 8s) with wave numbered countdown bars",
+	sparks_desc = "Warn for recurring Shadowflame Spark waves (16s after the pull, 10s later, then every 8s) with wave numbered countdown bars",
 
 	sparksyou_cmd = "sparksyou",
 	sparksyou_name = "Shadowflame Spark Aggro Alert",
@@ -68,11 +68,22 @@ local timer = {
 	shadowFlameCd = 14, --16 - 2sec cast
 	shadowFlameCast = 2,
 	
+	-- logs (22 pulls, 201 casts): 7.8-7.9 s after the pull, then 9.9-10.5 s (Shadow Flame is
+	-- being cast at 8 s), then 7.9-8.1 s, up to 9 s when Wing Buffet delays it
 	shadowOfEbonrocCd = 8,
+	shadowOfEbonrocSecondCd = 10,
+	shadowOfEbonrocFirstEnd = 12, -- an application this soon after the pull is the first one
 	shadowOfEbonrocDur = 8,
 
+	-- Shadowflame Sparks, logs (22 fights, 169 waves): 15.9-16 s after the pull, 10-10.5 s later
+	-- (Shadow Flame is being cast at 16 s), then every 8 s; a Wing Buffet cast over a wave
+	-- (90 s) delays the next one by its 1 s
 	sparksFirst = 16,
+	sparksSecond = 10,
 	sparksCd = 8,
+	-- how far a Wing Buffet cast may start before or after a wave of the bar and still be over it
+	sparksBuffetBefore = 1.5,
+	sparksBuffetAfter = 0.5,
 }
 local icon = {
 	wingBuffet = "INV_Misc_MonsterScales_14",
@@ -103,6 +114,8 @@ local spellId = {
 	shadowFlame = 22539,
 	sparkSpell = 30207,
 }
+
+local engageTime = nil
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
@@ -139,7 +152,9 @@ end
 
 function module:OnSetup()
 	self.started = nil
+	engageTime = nil
 	self.sparksWaveCount = 0
+	self.sparksWaveAt, self.sparksNextAt, self.sparksBuffetAt = nil, nil, nil
 end
 
 function module:OnDisengage()
@@ -152,10 +167,13 @@ function module:OnDisengage()
 	self:RemoveBar(L["bar_sparksCd"])
 	self:RemoveWarningSign(icon.sparks)
 	self.sparksWaveCount = 0
+	self.sparksWaveAt, self.sparksNextAt, self.sparksBuffetAt = nil, nil, nil
 end
 
 function module:OnEngage()
-	-- Shadowflame Sparks: 3 every ~8 s, living 3-8 s, switching targets 1-7 times (logs)
+	engageTime = GetTime()
+	-- Shadowflame Sparks: 3 every 8 s (10 s between the first two waves), living 3-8 s,
+	-- switching targets 1-7 times (logs)
 	if self.db.profile.sparkmarks then
 		self:StartTargetMarks("sparks", "Shadowflame Spark", { 6, 5, 4, 3, 2, 1 }, 0.3)
 	end
@@ -173,11 +191,21 @@ function module:OnEngage()
 	end
 	
 	self.sparksWaveCount = 0
+	self.sparksWaveAt, self.sparksNextAt, self.sparksBuffetAt = nil, nil, nil
 	if self.db.profile.sparks then
 		self:Message(L["msg_sparks"], "Attention")
-		self:Bar(string.format(L["bar_sparksCdCount"], 1), timer.sparksFirst, icon.sparks, true, color.sparks)
-		self:ScheduleEvent("EbonrocSparks", self.SparksSpawn, timer.sparksFirst, self)
+		self:SparksNext(timer.sparksFirst)
 	end
+end
+
+-- bar and schedule of the wave after the last one announced, `delay` seconds from now
+function module:SparksNext(delay)
+	local text = string.format(L["bar_sparksCdCount"], self.sparksWaveCount + 1)
+	self.sparksNextAt = GetTime() + delay
+	self:CancelScheduledEvent("EbonrocSparks")
+	self:RemoveBar(text)
+	self:Bar(text, delay, icon.sparks, true, color.sparks)
+	self:ScheduleEvent("EbonrocSparks", self.SparksSpawn, delay, self)
 end
 
 function module:SparksSpawn()
@@ -189,8 +217,27 @@ function module:SparksSpawn()
 	self:RemoveBar(L["bar_sparksCd"])
 	
 	self:Message(string.format(L["msg_sparksSpawnCount"], self.sparksWaveCount), "Attention", false, nil, false)
-	self:Bar(string.format(L["bar_sparksCdCount"], self.sparksWaveCount + 1), timer.sparksCd, icon.sparks, true, color.sparks)
-	self:ScheduleEvent("EbonrocSparks", self.SparksSpawn, timer.sparksCd, self)
+
+	local now = GetTime()
+	-- counted from when this wave was due: a late frame must not add up wave after wave
+	local due = self.sparksNextAt or now
+	self.sparksWaveAt = due
+	local delay = self.sparksWaveCount == 1 and timer.sparksSecond or timer.sparksCd
+	if self.sparksBuffetAt and due - self.sparksBuffetAt <= timer.sparksBuffetBefore then
+		delay = delay + timer.wingBuffetCast
+	end
+	self:SparksNext(due + delay - now)
+end
+
+-- a Wing Buffet cast starts: over a wave, it delays the next one (whether its sync arrives
+-- just before the bar ends or just after)
+function module:SparksWingBuffet()
+	if not self.db.profile.sparks then return end
+	local now = GetTime()
+	self.sparksBuffetAt = now
+	if self.sparksWaveAt and self.sparksNextAt and now - self.sparksWaveAt <= timer.sparksBuffetAfter then
+		self:SparksNext(self.sparksNextAt - now + timer.wingBuffetCast)
+	end
 end
 
 -- a pet afflicted by Shadow of Ebonroc: one plain search per creature DoT line
@@ -257,8 +304,11 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.wingBuffet and self.db.profile.wingbuffet then
-		self:WingBuffet()
+	if sync == syncName.wingBuffet then
+		self:SparksWingBuffet()
+		if self.db.profile.wingbuffet then
+			self:WingBuffet()
+		end
 	elseif sync == syncName.shadowFlameCast and self.db.profile.shadowflame then
 		self:RemoveBar(L["bar_shadowFlameCd"])
 		self:Bar(L["bar_shadowFlameCast"], timer.shadowFlameCast, icon.shadowFlame, true, color.shadowFlameCast)
@@ -285,7 +335,13 @@ function module:WingBuffet()
 end
 
 function module:ShadowOfEbonroc(rest)
+	-- the first application is told by its time, not by a count: it can be resisted
+	local cd = timer.shadowOfEbonrocCd
+	if engageTime and GetTime() - engageTime < timer.shadowOfEbonrocFirstEnd then
+		cd = timer.shadowOfEbonrocSecondCd
+	end
 	self:RemoveBar(L["bar_shadowOfEbonrocCd"])
+	self:Bar(L["bar_shadowOfEbonrocCd"], cd, icon.shadowOfEbonroc, true, color.shadowOfEbonrocCd)
 	
 	self:DebuffBar("Shadow of Ebonroc", rest, rest..L["bar_shadowOfEbonrocDur"], timer.shadowOfEbonrocDur, icon.shadowOfEbonroc, true, color.shadowOfEbonrocDur)
 	self:Message(rest..L["msg_shadowOfEbonroc"], "Important", false, nil, false)

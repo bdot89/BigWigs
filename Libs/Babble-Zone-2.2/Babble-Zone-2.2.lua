@@ -10,7 +10,7 @@ Dependencies: AceLibrary, AceLocale-2.2
 ]]
 
 local MAJOR_VERSION = "Babble-Zone-2.2"
-local MINOR_VERSION = 30142
+local MINOR_VERSION = 30143
 
 if not AceLibrary then error(MAJOR_VERSION .. " requires AceLibrary") end
 
@@ -251,7 +251,7 @@ BabbleZone:RegisterTranslations("esES", function()
 		["Feralas"] = "Feralas",
 		["The Forbidding Sea"] = "Mar Adusto",
 		["Gadgetzan"] = "Gadgetzan",
-		["Gates of Ahn'Qiraj"] = "Portones de Ahn'Qiraj",
+		["Gates of Ahn'Qiraj"] = "Puertas de Ahn'Qiraj",
 		["Gnomeregan"] = "Gnomeregan",
 		["Grom'gol Base Camp"] = "Campamento Grom'gol",
 		["The Great Sea"] = "Mare Magnum",
@@ -713,7 +713,7 @@ BabbleZone:RegisterTranslations("frFR", function()
 		["Elwynn Forest"] = "For\195\170t d'Elwynn",
 		["Everlook"] = "Long-guet",
 		["Felwood"] = "Gangrebois (Felwood)",
-		["Feralas"] = "Feralas",
+		["Feralas"] = "Féralas",
 		["The Forbidding Sea"] = "La Mer interdite",
 		["Gadgetzan"] = "Gadgetzan",
 		["Gates of Ahn'Qiraj"] = "Portes d'Ahn'Qiraj",

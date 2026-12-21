@@ -235,7 +235,7 @@ end
 
 function BigWigsRespawnTimers:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	for key, table in pairs(deathTable) do
-		if msg == string.format(UNITDIESOTHER, key) then
+		if BigWigs:IsMobDeath(msg, key) then
 			self:StartRespawnTimer(table[2], table[1], table[3])
 			break
 		end

@@ -129,7 +129,7 @@ local RAIDS = {
 local SECTIONS = {
 	{ "On your screen", { "BigWigsBars", "BigWigsMessages", "BigWigsWarningSign", "BigWigsProximity", "BigWigsFrostBlast", "BigWigsMageTools" } },
 	{ "Sounds and colors", { "BigWigsSound", "BigWigsColors", "BigWigsBossBlock" } },
-	{ "In the world", { "BigWigsAreas", "BigWigsWorldIcons", "BigWigsWorldMarkers", "BigWigsFarclip" } },
+	{ "In the world", { "BigWigsAreas", "BigWigsWorldIcons", "BigWigsTauntIcons", "BigWigsWorldMarkers", "BigWigsFarclip" } },
 	{ "Raid", { "BigWigsRaidIcon", "BigWigsRaidWarn", "BigWigsPulltimer", "BigWigsCustomBar", "BigWigsGearCheck", "BigWigsCommonAuras",
 		"BigWigsCombatAnnouncement", "BigWigsSpellRequests", "BigWigsTranq", "BigWigsRespawnTimers", "BigWigsWorldBuffs", "BigWigsVersionQuery" } },
 }
@@ -1445,7 +1445,7 @@ function W:Open(page)
 	end
 	if not self.boss then
 		-- first time: the raid the player is in
-		local zone = GetRealZoneText()
+		local zone = BigWigs:ZoneName(GetRealZoneText())
 		for _, raid in ipairs(self.raids) do
 			if raid.name == zone then self.open[raid.key] = true end
 		end

@@ -282,7 +282,7 @@ function module:OnRegister()
 end
 
 function module:MINIMAP_ZONE_CHANGED(msg)
-	if GetMinimapZoneText() ~= "Blackrock Stadium" or self.core:IsModuleActive(module.translatedName) then
+	if not self.core:InZone("Blackrock Stadium", GetMinimapZoneText()) or self.core:IsModuleActive(module.translatedName) then
 		return
 	end
 
@@ -317,26 +317,26 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if msg == string.format(UNITDIESOTHER, gyth) then
+	if BigWigs:IsMobDeath(msg, gyth) then
 		self:Sync(syncName.gythDead)
-	elseif msg == string.format(UNITDIESOTHER, rend) then
+	elseif BigWigs:IsMobDeath(msg, rend) then
 		self:Sync(syncName.rendDead)
 
-	elseif msg == string.format(UNITDIESOTHER, "Chromatic Whelp") then
+	elseif BigWigs:IsMobDeath(msg, "Chromatic Whelp") then
 		if self.db.profile.waves then
 			bwWhelpDead = bwWhelpDead + 1
 			if WaveCleared() then
 				self:Sync(syncName.waves)
 			end
 		end
-	elseif msg == string.format(UNITDIESOTHER, "Chromatic Dragonspawn") then
+	elseif BigWigs:IsMobDeath(msg, "Chromatic Dragonspawn") then
 		if self.db.profile.waves then
 			bwSpawnDead = bwSpawnDead + 1
 			if WaveCleared() then
 				self:Sync(syncName.waves)
 			end
 		end
-	elseif msg == string.format(UNITDIESOTHER, "Blackhand Dragon Handler") then
+	elseif BigWigs:IsMobDeath(msg, "Blackhand Dragon Handler") then
 		if self.db.profile.waves then
 			bwHandlerDead = bwHandlerDead + 1
 			if WaveCleared() then
@@ -427,7 +427,7 @@ function module:Dismount()
 				bwPlayerIsAttacking = true
 			end
 			
-			TargetByName("Warchief Rend Blackhand",true)
+			TargetByName(BigWigs:MobName("Warchief Rend Blackhand"),true)
 			SetRaidTarget("target",6)
 			TargetLastTarget()
 			if bwPlayerIsAttacking == true then

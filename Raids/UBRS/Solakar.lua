@@ -155,7 +155,7 @@ function module:OnRegister()
 	self:RegisterEvent("MINIMAP_ZONE_CHANGED")
 end
 function module:MINIMAP_ZONE_CHANGED(msg)
-	if GetMinimapZoneText() ~= "The Rookery" or self.core:IsModuleActive(module.translatedName) then
+	if not self.core:InZone("The Rookery", GetMinimapZoneText()) or self.core:IsModuleActive(module.translatedName) then
 		return
 	end
 

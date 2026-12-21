@@ -350,13 +350,13 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 	
-	if (msg == string.format(UNITDIESOTHER, "Gozzo")) then
+	if (BigWigs:IsMobDeath(msg, "Gozzo")) then
 		self:Sync(syncName.gozzoDead)
 	
-	elseif (msg == string.format(UNITDIESOTHER, "Liang")) then
+	elseif (BigWigs:IsMobDeath(msg, "Liang")) then
 		self:Sync(syncName.liangDead)
 	
-	elseif (msg == string.format(UNITDIESOTHER, "Concavius"))then
+	elseif (BigWigs:IsMobDeath(msg, "Concavius"))then
 		self:SendBossDeathSync()
 	end
 end
@@ -366,9 +366,9 @@ function module:CheckAddHP()
 	local gozzoHealth
 	
 	for i=1,GetNumRaidMembers() do
-		if UnitName("Raid"..i.."Target") == "Liang" then
+		if BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Liang") then
 			liangHealth = math.ceil((UnitHealth("Raid"..i.."Target") / UnitHealthMax("Raid"..i.."Target")) * 100)
-		elseif UnitName("Raid"..i.."Target") == "Gozzo" then
+		elseif BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Gozzo") then
 			gozzoHealth = math.ceil((UnitHealth("Raid"..i.."Target") / UnitHealthMax("Raid"..i.."Target")) * 100)
 		end
 		if liangHealth and gozzoHealth then

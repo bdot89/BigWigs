@@ -217,7 +217,7 @@ function module:CheckBossHealth()
 		local targetString = "raid" .. i .. "target"
 		local targetName = UnitName(targetString)
 
-		if targetName == module.translatedName then
+		if BigWigs:IsMob(targetName, module.translatedName) then
 			local health = UnitHealth(targetString)
 			local healthMax = UnitHealthMax(targetString)
 
@@ -360,7 +360,7 @@ function module:LeyBeamStarted(player)
 	if player == UnitName("player") then
 		self:Message(L["msg_leyBeamYou"], "Important", true, "Alarm")
 		self:WarningSign(icon.beam, 3, true, L["msg_leyBeamYou"])
-		SendChatMessage(L["msg_leyBeamSay"], "SAY")
+		BigWigs:SendChat(L["msg_leyBeamSay"], "SAY")
 	else
 		self:Message(string.format(L["msg_leyBeam"], player), "Important")
 	end

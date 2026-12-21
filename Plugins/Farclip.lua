@@ -38,13 +38,13 @@ end)
 ----------------------------------
 
 local function isInNaxx()
-	return AceLibrary("Babble-Zone-2.2")["Naxxramas"] == GetRealZoneText()
+	return BigWigs:InZone("Naxxramas")
 end
 
 local function isInKara()
-	return AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"] == GetRealZoneText() or
+	return BigWigs:InZone("Tower of Karazhan") or
 			GetRealZoneText() == "Outland" or
-			GetRealZoneText() == "The Rock of Desolation"
+			BigWigs:InZone("The Rock of Desolation")
 end
 
 BigWigsFarclip = BigWigs:NewModule(L["Farclip"])

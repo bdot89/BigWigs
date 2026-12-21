@@ -176,7 +176,7 @@ function module:OnDisengage()
 end
 
 function module:MINIMAP_ZONE_CHANGED(msg)
-	if GetMinimapZoneText() == "Eastern Plaguelands" and self.core:IsModuleActive(module.translatedName) then
+	if self.core:InZone("Eastern Plaguelands", GetMinimapZoneText()) and self.core:IsModuleActive(module.translatedName) then
 		self:TriggerEvent("BigWigs_RebootModule", module.translatedName)
 		self:ResetModule()
 		DEFAULT_CHAT_FRAME:AddMessage("|cff7fff7f   [BigWigs]|r - Auto-Rebooting Module: "..module.translatedName)
@@ -190,7 +190,7 @@ function module:ResetModule()
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct <= 30 and gateOpen == nil then
 			self:Sync(syncName.gateOpen)
@@ -216,10 +216,10 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if msg == string.format(UNITDIESOTHER, "Unrelenting Rider") and self.db.profile.adddeath then
+	if BigWigs:IsMobDeath(msg, "Unrelenting Rider") and self.db.profile.adddeath then
 		self:Message(L["msg_riderDead"], "Important", false, nil, false)
 	
-	elseif msg == string.format(UNITDIESOTHER, "Unrelenting Deathknight") and self.db.profile.adddeath then
+	elseif BigWigs:IsMobDeath(msg, "Unrelenting Deathknight") and self.db.profile.adddeath then
 		self:Message(L["msg_dkDead"], "Important", false, nil, false)
 	end
 end

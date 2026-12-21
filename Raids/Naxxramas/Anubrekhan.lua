@@ -292,7 +292,7 @@ end
 function module:Enrage()
 	self:Message(L["msg_enrage"], "Important", false, nil, false)
 	self:Sound("Alarm")
-	if UnitName("Target") == "Crypt Guard" then
+	if BigWigs:IsMob(UnitName("Target"), "Crypt Guard") then
 		self:WarningSign(icon.enrage, 0.7)
 	end
 end

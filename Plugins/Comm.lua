@@ -125,7 +125,8 @@ function BigWigsComm:BigWigs_SendSync(msg)
 	-- the key is shared with the reception: a sync already received from
 	-- another raider in the window is not sent again
 	if Passes(sync, key, GetTime()) then
-		SendAddonMessage("BigWigs", msg, "RAID")
+		-- (outside a raid group the client sends "RAID" to the party: not in test mode)
+		if not BigWigs:InTestMode() then SendAddonMessage("BigWigs", msg, "RAID") end
 		self:CHAT_MSG_ADDON("BigWigs", msg, "RAID", playerName)
 	end
 end

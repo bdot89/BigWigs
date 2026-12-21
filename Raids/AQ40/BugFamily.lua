@@ -279,11 +279,11 @@ end
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
-	if msg == string.format(UNITDIESOTHER, kri) then
+	if BigWigs:IsMobDeath(msg, kri) then
 		self:Sync(syncName.kriDead)
-	elseif msg == string.format(UNITDIESOTHER, yauj) then
+	elseif BigWigs:IsMobDeath(msg, yauj) then
 		self:Sync(syncName.yaujDead)
-	elseif msg == string.format(UNITDIESOTHER, vem) then
+	elseif BigWigs:IsMobDeath(msg, vem) then
 		self:Sync(syncName.vemDead)
 	end
 end
@@ -354,7 +354,7 @@ function module:Heal()
 	self:Message(L["msg_heal"], "Attention", false, nil, false)
 	
 	if UnitClass("Player") == "Rogue" or UnitClass("Player") == "Warrior" or UnitClass("Player") == "Mage" then
-		if UnitName("Target") == "Princess Yauj" then
+		if BigWigs:IsMob(UnitName("Target"), "Princess Yauj") then
 			self:WarningSign(icon.heal, timer.heal)
 			self:Sound("Beware")
 		else

@@ -407,7 +407,7 @@ end
 
 local function lurkingGuid(token)
 	local ok, exists, guid = pcall(UnitExists, token)
-	if ok and exists and guid and UnitName(token) == LURKING_NAME then return guid end
+	if ok and exists and guid and BigWigs:IsMob(UnitName(token), LURKING_NAME) then return guid end
 	return nil
 end
 
@@ -430,7 +430,7 @@ local function unmarkedShadows()
 	if SUPERWOW_VERSION then
 		local guids, n = BigWigs:GetNameplateGuids()
 		for i = 1, n do
-			if UnitName(guids[i]) == LURKING_NAME then add(guids[i]) end
+			if BigWigs:IsMob(UnitName(guids[i]), LURKING_NAME) then add(guids[i]) end
 		end
 	end
 	return found
@@ -470,7 +470,7 @@ function module:LurkingShadowAnnounce(class, mark)
 	if not self.db.profile.announcelurking or not IsRaidLeader() then return end
 	-- "{skull} SHAMAN Lurking Shadow!": {skull} and the like are turned into icons by
 	-- the RaidIcon plugin
-	SendChatMessage(string.format(L["msg_lurkingAnnounce"], mark and (MARK_TEXT[mark] .. " ") or "", string.upper(class)), "RAID_WARNING")
+	BigWigs:SendChat(string.format(L["msg_lurkingAnnounce"], mark and (MARK_TEXT[mark] .. " ") or "", string.upper(class)), "RAID_WARNING")
 end
 
 -- a new pull: no shadow marked or waiting

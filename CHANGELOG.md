@@ -7,6 +7,238 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.56 (2026-12-21)
+
+Ebonroc's Shadowflame Spark waves (issue #179), measured in 22 Blackwing Lair fights (169 waves).
+Not tested in game.
+
+- The "Sparks (N)" bar and message came 2 s early from the 2nd wave on: the second wave comes 10 s
+  after the first (which is still 16 s after the pull), then every 8 s.
+- A Wing Buffet cast over a wave (the third one, at 90 s) delays the next one by 1 s: the bar
+  follows, even with the Wing Buffet alert off. It was 3 s early from the 11th wave on.
+- A late frame no longer adds up from wave to wave.
+
+## 2.0.55 (2026-12-21)
+
+Clients not in English, tried in game (issue #147):
+
+- A boss turns its module on, and its death ends it, under the name the server gives it. The names of
+  creatures come from the server, and many are not those of our translations (Maexxna, Grobbulus and
+  Heigan in Chinese, the Firelords of Molten Core in most languages): their module never came on.
+  The new `MobNames.lua` has the server's names for the creatures BigWigs looks for, and all the
+  modules use it: activation, wipe and death checks, marks, world icons, areas, health bars, clicks
+  that target a mob, Nefarian's drakonids and corrupted totems.
+- French and Korean clients have no zone names in their files: the game says "" everywhere, so no
+  raid pack was loaded and BigWigs stayed off in Stratholme, Dire Maul and The Black Morass. The zones
+  are now known by their number there, and whenever the client gives a name BigWigs does not know
+  (Portuguese). It needs ClassicAPI, which the OctoWoW client has.
+- Tried on a test client in French, German, Spanish, Russian, Korean, Simplified Chinese, Portuguese
+  and English: login, options window, Test, every raid pack, Stratholme outside a group, and bosses
+  of Molten Core (Naxxramas in Chinese) targeted and killed. Not in a real raid.
+- No change for English clients. The sentences of the fights are still mostly in English only: the
+  timers that wait for a translated sentence do not start in another language.
+- For modules: compare a mob's name with `BigWigs:IsMob(UnitName(unit), "English name")`, its death
+  line with `BigWigs:IsMobDeath(msg, "English name")`, and target it with `BigWigs:MobName("English
+  name")`; tools/tests/test_mob_names.lua checks it.
+
+## 2.0.54 (2026-12-21)
+
+Alerts that fired wrongly, or without their option. Measured on raid recordings and covered by
+tools/tests/test_false_alerts.lua; not yet tested in game.
+- Onyxia, Fireball: the bar, raid mark and sign go to the player the Fireball is cast at. They were
+  read 0.1 s after the cast starts, when Onyxia often looks at the next target already (right in only
+  107 of 225 Fireballs in 8 recordings; right in all of them when read at the start). With her target
+  unknown, nobody is marked or warned (it was the previous target again, issue #49). The marks go back
+  5 s after the last Fireball of a series, no longer at the end of the fight only.
+- Onyxia: with Fireball off, no more raid mark or sign (issue #70).
+- Chromaggus: a "???" from a raider without nampower, arriving up to 5 s after the shield told the
+  school, no longer removes the vulnerability bar (issue #39). Without nampower in the raid, nothing
+  changes.
+- Lord Kazzak: "Healed Lord Kazzak by dying!" only for raid members, not for pets or players outside
+  the raid, also when an older version sends it (issue #107).
+- Buru: new option "Raid Icon on Watched Player", on by default, for the skull (issue #70). The
+  player's own mark comes back afterwards.
+
+## 2.0.53 (2026-12-21)
+
+- Ebonroc: the Shadow of Ebonroc CD bar starts again after each application (it was shown at the
+  pull only, issue #36): 8 s after the pull, 10 s after the first one, then 8 s. Measured in the logs
+  of 22 pulls, 201 casts. Wing Buffet can delay a cast by up to 1 s; after a resisted one (1 of the
+  201) there is no bar until the next.
+- Firemaw: the first Shadow Flame bar is 16 s instead of 14 s (issue #32; 15.8-16.0 s in 22 pulls).
+- Not tested in game; tools/tests/test_drake_timers.lua.
+
+## 2.0.52 (2026-12-21)
+
+Zul'Gurub. Checked against 3 recorded raids, 16 Chronicle logs and the server's script; tests in
+tools/tests/test_zg_modules.lua. Not tested in game.
+- Jeklik: "Swarm of Bats! AoE!" had no trigger. It now comes from her emote ("Jeklik emits a
+  deafening shriek, calling for help."), and the "Bat Swarm" bar starts again: 40 s after the pull
+  (was 45), then every 65 s, until phase 2. The sentence and the times come from the server's script:
+  in every logged fight she was under 50% before 40 s, so no swarm has been seen (#50).
+- Mar'li: the spiders that come 20 s after the pull are announced, and one gets the Skull, as soon
+  as someone targets one. Before, it took the death of one of them. With "Spider Adds Alert" off,
+  no Skull is put any more (#57).
+- Gurubashi Bat Rider: the explosion alert only looks at the end of the emote, so it works whether
+  or not the server puts his name in it. It does today: the alert already worked in English (#61).
+- Gri'lek: the Skull on his target is asked once per target instead of every 0.5 s; fixed on
+  19 Dec, now covered by a test (#60).
+
+## 2.0.51 (2026-12-21)
+
+- New: `/bw testmode`, a test mode to try a boss module alone (issue #144), also in the options
+  window (General). Off by default, kept per character, no effect in a raid group. Outside one:
+  - BigWigs stays on, after a /reload or leaving the group too. A chat line says so each time, and
+    the icon's tooltip shows it. Turning it off outside a raid group turns BigWigs off, as before.
+  - A module enabled while you are in combat looks for its boss at once instead of at the next pull.
+    Only in test mode: in a raid, a /reload during a fight would start its timers late, for every
+    raider whose module is not engaged.
+  - Nothing is sent to other players: syncs only work for you, and the say, raid or whisper lines
+    are printed in your chat window instead.
+- The raid zone is read again when BigWigs comes on, so that targeting a boss enables its module even
+  when the zone's name was not known yet (login or /reload in the instance).
+- For modules: send chat with `BigWigs:SendChat(msg, channel)`, not `SendChatMessage`.
+  Checked outside the game (tools/tests/test_test_mode.lua); not yet tested in game.
+
+## 2.0.50 (2026-12-21)
+
+- Onyxia, Deep Breath: the band turns red on the line she breathes along, from her "takes in a deep
+  breath" emote to the end of the fire (about 9 s). It left that line when the fire started: the 12
+  Heated Ground areas were taken for her flight path, but they are always in the same places, in the
+  egg pits (19 breaths in 7 recordings, 3-21 Dec). They now only tell when the fire starts and ends;
+  the place comes from the spot she hovers at. The emote or the fire alone is enough.
+  Checked with the recording of the 21 Dec raid, played back in a test client and in
+  tools/tests/test_onyxia_breath.lua (its 4 breaths); not yet in a live raid.
+
+## 2.0.49 (2026-12-21)
+
+Clients not in English: zones were compared to their English name in many places, so part of BigWigs
+never started there (issue #147). Zone names taken from the client's own files (AreaTable.dbc,
+WMOAreaTable.dbc). Checked outside the game for the 8 languages; not yet tested in game on such a
+client. Nothing changes on an English client.
+- The Black Morass, Dire Maul and Stratholme turn BigWigs on outside a raid group; the Alterac Valley
+  and Arathi Basin modules start in their battleground.
+- Timbermaw Hold: 8 of its boss modules were never enabled. Upper Karazhan: The Rock of Desolation
+  is recognized.
+- Zones with two names in one language, depending on the part the player is in: both are accepted
+  (German: The Black Morass, Blackrock Spire; Spanish: these two, Blackwing Lair, Dire Maul,
+  Timbermaw Hold). French Feralas corrected.
+- Modules enabled or reset by a part of the instance: Ragnaros, Sapphiron, Kel'Thuzad, Gothik,
+  C'Thun, Emberseer, Rend, Solakar, the Mad Servants, Atiesh.
+- Danger areas, view distance in Karazhan, Razorgore's orb, Kronn's health frame and the Blood Ring
+  announcements know the zone too.
+- Lua errors at the start of a fight: the four Dragons of Nightmare, the Twin Emperors and the
+  Mindslayers looked for other modules by their English name. Same for the Test button in Spanish.
+- For modules: `BigWigs:InZone("English name"[, text])` instead of comparing `GetRealZoneText()`,
+  `GetZoneText()` or `GetMinimapZoneText()` (Zones.lua).
+- Still missing: most combat sentences in every language but English and Chinese, so the timers
+  that read them don't start; no official zone names were found for Traditional Chinese.
+
+## 2.0.47 (2026-12-21)
+
+A boss module turned off then on again gets all its events back (issue #162). Reproduced and checked
+on the mock client; not tested in game.
+- C'Thun, Ragnaros, Gothik, Sapphiron, Kel'Thuzad, Atiesh, Emberseer, Rend, Solakar and the Mad
+  Servant follow the part of the zone you are in, to start by themselves or to reset after a wipe.
+  This stopped working until a /reload once the module had been off (boss dead, raid group left).
+  Kel'Thuzad's engage yell had the same problem.
+- A module stopped then started again by hand (/bw, options window) sees the pull, the wipe and the
+  deaths again.
+- A module you stop by hand (options, or Alt-click on the minimap icon) is not started again by the
+  zone or by Kel'Thuzad's yell. Targeting the boss, or another raider's BigWigs, still starts it.
+- For module authors: events registered in `OnRegister` are put back by the core. Turn a module off
+  from code with `DisableModule`: `ToggleModuleActive(module, false)` counts as stopped by hand.
+
+## 2.0.46 (2026-12-21)
+
+Ezzel Darkbrewer: "CoT missing!" is harder to miss (issue #164). Not tested in game: checked on the
+mock client.
+- From 15% health until Transmute to Gold begins, the icon stays as long as Curse of Tongues is not
+  on the boss. It was looked at once, at 15%, and shown for one second: a curse that fell off
+  later was never reported.
+- The icon goes within half a second once the curse is on, and at once when Transmute begins or
+  the fight ends.
+- One sound per absence.
+- Rank 1 of the curse counts too: it raised a false alert.
+- The acid and charge icons still show over this one, which comes back after them.
+- The "Curse of Tongues Alert" option turns it all on or off, as before.
+
+## 2.0.45 (2026-12-21)
+
+The icons over the units of four bosses show the time left, like the taunt icons. Needs DucielPerf
+1.4; an older one shows the icons alone, as before. Not tested in game: checked on the mock client,
+and the durations against the Molten Core logs of December 2026 (none of Grobbulus yet).
+- Baron Geddon: the time before the Living Bomb goes off, and the player's name.
+- Grobbulus: the time before the Mutating Injection ends, and the player's name.
+- Majordomo: the time left on Magic Reflection and Damage Shield, over each add that has it.
+- Shazzrah: the time left on Deaden Magic (with SuperWoW: he can renew it, and without it nothing
+  tells).
+- The time is counted from the cast (SuperWoW), else from your own combat log. When your client saw
+  neither (only another raider's sync, a unit that has just come into view), the icon has no time.
+- The icons still go with the debuff or the buff, never with the time.
+- For other modules (Plugins/WorldIcons.lua): `keepCountdown` in an icon spec.
+
+## 2.0.44 (2026-12-21)
+
+The taunt icons say when the mob is free again and who taunted it. Needs DucielPerf 1.4; an older
+one shows the icon alone, as before. Not tested in game: checked on the mock client, and the
+timing rules against 50 combat log files (9 to 20 December 2026).
+- On the icon: the taunt's name above, the time left in the middle with a clock, the player who
+  taunted below. For a target dummy: its name and the time, no player.
+- The server never sends the time an aura has left on a mob: it is counted from the taunt that
+  hit. A taunt by another tank starts it again, with their name; a resisted one changes nothing.
+- When the start was not seen, or can't be told for certain, the icon is shown without a time.
+- The icon still goes with the aura, never with the time: at zero only the text goes.
+- Best with nampower 5 (resisted taunts) and its aura events, that Chronicle Companion turns on
+  (`NP_EnableAuraCastEvents`): without these events, two AoE taunts of the same spell within
+  6 seconds leave the icon without a time until the first is over.
+- For other plugins and modules (Plugins/WorldIcons.lua): `text`, `topText`, `bottomText` and
+  `countdown` in an icon spec, `timing` in a `TrackAuraIcons` spec. No boss module uses them yet.
+- The test icon of the world icons shows these texts.
+
+## 2.0.43 (2026-12-21)
+
+Razorgore: some eggs were counted twice (issue #167). Reproduced on the mock client with the casts
+of the raid of 2026-12-20; not tested in game.
+- The cause: prodigeomix's BigWigs 2.0.7 uses the same sync as this fork, but without a count
+  ("one more egg"). When it came just after the egg had been counted, the egg counted again, for
+  the whole raid. It was a matter of milliseconds, so only some eggs were doubled.
+- An interrupted Destroy Egg no longer counts: a raider without SuperWoW sees only the start of
+  the cast, and guessed an egg for 14 of the 18 interrupted casts in the logs. The clients that
+  see the casts (SuperWoW) now say so, and their count wins over a guess and corrects it.
+- Any other report adds one egg at most, and none less than 9 s after the last one (two eggs are
+  always 10 s apart). "20/20 Eggs Destroyed" can no longer show twice.
+- Without SuperWoW: no egg when the orb is lost during the cast, and Mind Exhaustion ending
+  during a cast no longer loses the egg.
+- After a `/reload` in the fight the count is taken back from the raid. A raider who turned the
+  "eggs" option off still sends the right count to the others.
+- Works with raiders on older versions (the module's sync names are unchanged, one was added),
+  but their own counter can still be wrong until they update.
+- `/bwrazordebug eggs` lists every egg counted or refused since the pull, and who reported it.
+
+## 2.0.42 (2026-12-20)
+
+Taunt icons: the icon of the taunt over every mob that is taunted, for as long as the taunt
+lasts (issue #166). Needs the world icons (DucielPerf DLL 1.2 or newer); without them nothing is
+shown. Not tested in game: checked on the mock client only.
+- Single-target taunts (Taunt, Growl, Hand of Reckoning, Earthshaker Slam, Mocking Blow), AoE
+  taunts (Challenging Shout, Challenging Roar) and target dummies (Target Dummy, Advanced Target
+  Dummy, Gizlock's Dummy), on trash and bosses, wherever BigWigs is on.
+- Only a taunt seen on the mob counts: nothing for a resisted taunt or an immune boss. The icon
+  goes when the aura fades or the mob dies. With several taunts on one mob, the newest is shown.
+- With SuperWoW each mob has its own icon, even among mobs of the same name. Without it, a taunt
+  is only recognised on a mob someone targets, and its texture counts only after the combat log
+  has named that taunt on that mob (other debuffs share these textures).
+- The icon sits above the icons a boss module already shows over that mob.
+- Options in "General settings", "In the world", "Taunt Icons": on/off, and one switch for each
+  kind (all on by default). `/bw taunticons` from the chat.
+- Cheap in crowded rooms: a single-target taunt reads its mob only; every hostile mob around is
+  read only for the few seconds after an AoE taunt or a dummy.
+- Not shown, as they put no taunt aura on the mob: Masterwork Target Dummy, pet Growl, Torment,
+  Suffering, Stoneclaw Totem.
+- For other plugins and modules: `TrackAuraIcons` takes `hostile = true` to follow any hostile
+  mob nearby, with `WatchAuraMobs` to name the mobs to read (Plugins/WorldIcons.lua).
+
 ## 2.0.41 (2026-12-19)
 
 An options window replaces the cascading menus of the BigWigs icon. Checked in game, at 1920x1080
@@ -684,6 +916,17 @@ Not tested in game.
   missed it, so a scan made while another Firesworn died could take every
   Eruption circle away with the dead one's.
 
+## 2026-12-06
+
+Not tested in game.
+- Ragnaros: the first knockback (Wrath of Ragnaros) bar, "Melee Out" warning and
+  range were started by his engage yell, 38 s before the knockback. The yell comes
+  ~10 s before he can be attacked, and when the raid waits before pulling him (51 s
+  and 95 s in the last two MC logs) all of it ran out long before the knockback.
+  They now start when he is pulled (his first melee swing, shared with the raid, or
+  his health going down) and end 30 s later: in 15 kills the first knockback came
+  25.2-29.8 s after the pull.
+
 ## 2026-12-04
 
 Not tested in game.
@@ -1013,7 +1256,7 @@ Options: Areas plugin (draw areas, ground areas, cast areas, test) and a
 | Onyxia's Lair | Wing Buffet (Onyxia) | 20 yd 120° cone during the cast |
 | Onyxia's Lair | Tail Sweep (Onyxia) | 30 yd 90° cone behind her in phases 1 and 3 (needs a DucielPerf build with shape `rotation`) |
 | Onyxia's Lair | Fireball (Onyxia, phase 2) | 8 yd around her target during the cast |
-| Onyxia's Lair | Deep Breath | while she hovers in phase 2, a faint band where a breath from her spot would go; bright when she breathes, plus the Heated Ground it leaves |
+| Onyxia's Lair | Deep Breath | while she hovers in phase 2, a faint band where a breath from her spot would go; red from her emote to the end of the fire, plus the Heated Ground it leaves |
 | BWL | Bomb (Blackwing Technician) | 5 yd where the Technician's target stood when the throw started, until it lands |
 | BWL | Rain of Fire (Blackwing Warlock) | ground area (10 yd) |
 | BWL | Flamestrike (Death Talon Hatcher, Blackwing Spellbinder) | 5 yd at the spot it is cast on, for the cast; then the 8 s fire it leaves |

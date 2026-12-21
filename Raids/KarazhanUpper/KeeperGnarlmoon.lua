@@ -351,7 +351,7 @@ function module:CheckHps()
 		local targetString = "raid" .. i .. "target"
 		local targetName = UnitName(targetString)
 
-		if targetName == module.translatedName then
+		if BigWigs:IsMob(targetName, module.translatedName) then
 			-- Check Gnarlmoon's health
 			local tempH = UnitHealth(targetString)
 			if tempH > 0 then

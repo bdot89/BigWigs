@@ -31,7 +31,7 @@ L:RegisterTranslations("enUS", function() return {
 
 	worldicons_cmd = "worldicons",
 	worldicons_name = "Deaden Magic World Icon",
-	worldicons_desc = "Show the Deaden Magic icon over Shazzrah while he has it. On by default for priests and shamans, who can remove it. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
+	worldicons_desc = "Show the Deaden Magic icon over Shazzrah while he has it, with the time left (DucielPerf 1.4 and SuperWoW). On by default for priests and shamans, who can remove it. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 
 	drawareas_cmd = "drawareas",
 	drawareas_name = "Draw Danger Areas",
@@ -151,11 +151,13 @@ end
 -- the buff to show on him, and goes when it is purged.
 local DEADEN = 19714
 local deadenAura = { spell = DEADEN, texture = "Interface\\Icons\\" .. icon.deaden }
-local deadenIcon = { spell = DEADEN, size = 2, aura = deadenAura }
-local deadenCastIcon = { spell = DEADEN, size = 2, aura = deadenAura, confirm = true }
+-- The time left (DucielPerf 1.4) is counted from the cast only: he can cast it again while he has
+-- it, and the combat log says nothing then, so without SuperWoW the icon has no time.
+local deadenIcon = { spell = DEADEN, size = 2, aura = deadenAura, keepCountdown = true }
+local deadenCastIcon = { spell = DEADEN, size = 2, aura = deadenAura, confirm = true, countdown = timer.deadenDur }
 
 function module:UNIT_CASTEVENT(caster, target, action, spell)
-	if spell ~= DEADEN or action ~= "CAST" or UnitName(caster) ~= module.translatedName then return end
+	if spell ~= DEADEN or action ~= "CAST" or not BigWigs:IsMob(UnitName(caster), module.translatedName) then return end
 	self:WorldIcon("deaden", caster, deadenCastIcon, timer.deadenDur)
 end
 
@@ -345,13 +347,13 @@ end
 function module:CheckBlink()
 	--define current shazzTarget first
 	if shazzTarget == nil then
-		if UnitName("Target") == "Shazzrah" then
+		if BigWigs:IsMob(UnitName("Target"), "Shazzrah") then
 			if UnitName("TargetTarget") ~= nil then
 				shazzTarget = UnitName("TargetTarget")
 			end
 		else 
 			for i=1,GetNumRaidMembers() do
-				if UnitName("raid"..i.."Target") == "Shazzrah" then
+				if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Shazzrah") then
 					if UnitName("raid"..i.."TargetTarget") ~= nil then
 						shazzTarget = UnitName("raid"..i.."TargetTarget")
 						break
@@ -362,13 +364,13 @@ function module:CheckBlink()
 	
 	--then check for target change, if changed, guessing it's a blink
 	else
-		if UnitName("Target") == "Shazzrah" and UnitName("TargetTarget") ~= nil then
+		if BigWigs:IsMob(UnitName("Target"), "Shazzrah") and UnitName("TargetTarget") ~= nil then
 			if shazzTarget ~= UnitName("TargetTarget") then
 				self:Sync(syncName.blink)
 			end
 		else 
 			for i=1,GetNumRaidMembers() do
-				if UnitName("raid"..i.."Target") == "Shazzrah" and UnitName("raid"..i.."TargetTarget") ~= nil then
+				if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Shazzrah") and UnitName("raid"..i.."TargetTarget") ~= nil then
 					if shazzTarget ~= UnitName("raid"..i.."TargetTarget") then
 						self:Sync(syncName.blink)
 						break

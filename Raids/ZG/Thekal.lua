@@ -550,7 +550,7 @@ function module:OnDisengage()
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	if (msg == string.format(UNITDIESOTHER, "Zulian Tiger")) or (msg == string.format(UNITDIESOTHER, "Zulian Guardian")) then
+	if (BigWigs:IsMobDeath(msg, "Zulian Tiger")) or (BigWigs:IsMobDeath(msg, "Zulian Guardian")) then
 		addDead = addDead + 1
 		if addDead <= 2 then
 			self:Sync(syncName.addDead .. " " .. addDead)
@@ -558,7 +558,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	
 	
 	
-	elseif (msg == string.format(UNITDIESOTHER, "Zealot Zath")) then
+	elseif (BigWigs:IsMobDeath(msg, "Zealot Zath")) then
 		if lorkhanDead == nil and thekalDead == nil and self.db.profile.reztimer then
 			self:Bar(L["bar_rezTimer"], timer.rezTimer, icon.rezTimer, true, color.rezTimer)
 		end
@@ -572,7 +572,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 		self:TriggerEvent("BigWigs_StopHPBar", self, "Zealot Zath")
 	
 	
-	elseif (msg == string.format(UNITDIESOTHER, "Zealot Lor'Khan")) then
+	elseif (BigWigs:IsMobDeath(msg, "Zealot Lor'Khan")) then
 		if zathDead == nil and thekalDead == nil and self.db.profile.reztimer then
 			self:Bar(L["bar_rezTimer"], timer.rezTimer, icon.rezTimer, true, color.rezTimer)
 		end
@@ -588,7 +588,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 		self:TriggerEvent("BigWigs_StopHPBar", self, "Zealot Lor'Khan")
 	
 	
-	elseif (msg == string.format(UNITDIESOTHER, "High Priest Thekal")) then
+	elseif (BigWigs:IsMobDeath(msg, "High Priest Thekal")) then
 		if zathDead == nil and lorkhanDead == nil and self.db.profile.reztimer then
 			self:Bar(L["bar_rezTimer"], timer.rezTimer, icon.rezTimer, true, color.rezTimer)
 		end
@@ -638,11 +638,11 @@ function module:PhaseChangeCheck()
 	local thekalDeadConfirm = true
 	
 	for i=1,GetNumRaidMembers() do
-		if UnitName("Raid"..i.."Target") == "Zealot Zath" and not UnitIsDead("Raid"..i.."Target") then
+		if BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Zealot Zath") and not UnitIsDead("Raid"..i.."Target") then
 			zathDeadConfirm = nil
-		elseif UnitName("Raid"..i.."Target") == "Zealot Lor'Khan" and not UnitIsDead("Raid"..i.."Target") then
+		elseif BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Zealot Lor'Khan") and not UnitIsDead("Raid"..i.."Target") then
 			lorkhanDeadConfirm = nil
-		elseif UnitName("Raid"..i.."Target") == "High Priest Thekal" and not UnitIsDead("Raid"..i.."Target") then
+		elseif BigWigs:IsMob(UnitName("Raid"..i.."Target"), "High Priest Thekal") and not UnitIsDead("Raid"..i.."Target") then
 			thekalDeadConfirm = nil
 		end
 	end
@@ -657,20 +657,20 @@ function module:CheckHp()
 	local lorkhanHealth
 	local thekalHealth
 	
-	if UnitName("PlayerTarget") == "Zealot Zath" then
+	if BigWigs:IsMob(UnitName("PlayerTarget"), "Zealot Zath") then
 		zathHealth = math.ceil((UnitHealth("PlayerTarget") / UnitHealthMax("PlayerTarget")) * 100)
-	elseif UnitName("PlayerTarget") == "Zealot Lor'Khan" then
+	elseif BigWigs:IsMob(UnitName("PlayerTarget"), "Zealot Lor'Khan") then
 		lorkhanHealth = math.ceil((UnitHealth("PlayerTarget") / UnitHealthMax("PlayerTarget")) * 100)
-	elseif UnitName("PlayerTarget") == "High Priest Thekal" then
+	elseif BigWigs:IsMob(UnitName("PlayerTarget"), "High Priest Thekal") then
 		thekalHealth = math.ceil((UnitHealth("PlayerTarget") / UnitHealthMax("PlayerTarget")) * 100)
 	end
 	
 	for i=1,GetNumRaidMembers() do
-		if UnitName("Raid"..i.."Target") == "Zealot Zath" then
+		if BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Zealot Zath") then
 			zathHealth = math.ceil((UnitHealth("Raid"..i.."Target") / UnitHealthMax("Raid"..i.."Target")) * 100)
-		elseif UnitName("Raid"..i.."Target") == "Zealot Lor'Khan" then
+		elseif BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Zealot Lor'Khan") then
 			lorkhanHealth = math.ceil((UnitHealth("Raid"..i.."Target") / UnitHealthMax("Raid"..i.."Target")) * 100)
-		elseif UnitName("Raid"..i.."Target") == "High Priest Thekal" then
+		elseif BigWigs:IsMob(UnitName("Raid"..i.."Target"), "High Priest Thekal") then
 			thekalHealth = math.ceil((UnitHealth("Raid"..i.."Target") / UnitHealthMax("Raid"..i.."Target")) * 100)
 		end
 		if zathHealth and lorkhanHealth and thekalHealth then break end

@@ -104,20 +104,20 @@ local function AlchemistAlive()
 			and (type(DP_ScanCreatures) == "function" or type(DP_GetNearbyCreatures) == "function") then
 		return table.getn(BigWigsAreas:FindNearbyCreatures(name, 100)) > 0
 	end
-	if UnitName("target") == name and not UnitIsDead("target") then return true end
+	if BigWigs:IsMob(UnitName("target"), name) and not UnitIsDead("target") then return true end
 	for i = 1, GetNumRaidMembers() do
 		local unit = "raid" .. i .. "target"
-		if UnitName(unit) == name and not UnitIsDead(unit) then return true end
+		if BigWigs:IsMob(UnitName(unit), name) and not UnitIsDead(unit) then return true end
 	end
 	for i = 1, GetNumPartyMembers() do
 		local unit = "party" .. i .. "target"
-		if UnitName(unit) == name and not UnitIsDead(unit) then return true end
+		if BigWigs:IsMob(UnitName(unit), name) and not UnitIsDead(unit) then return true end
 	end
 	return false
 end
 
 function module:CheckForBossDeath(msg)
-	if msg == string.format(UNITDIESOTHER, self:ToString())
+	if BigWigs:IsMobDeath(msg, self:ToString())
 			or (SELFKILLOTHER and msg == string.format(SELFKILLOTHER, self.translatedName)) then
 		if not AlchemistAlive() then
 			self:SendBossDeathSync()
@@ -157,7 +157,7 @@ function module:AlchemistsFire(player)
 		self:Message(L["msg_fire"], "Important", true, "RunAway")
 		self:DebuffBar("Alchemist's Fire", player, L["bar_fire"], timer.fire, icon.fire, true, "Red")
 		if self.db.profile.firesay then
-			SendChatMessage(L["say_fire"], "SAY")
+			BigWigs:SendChat(L["say_fire"], "SAY")
 		end
 	elseif self.db.profile.fireother then
 		self:Message(string.format(L["msg_fireOther"],player), "Urgent")

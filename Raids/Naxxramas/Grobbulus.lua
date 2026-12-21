@@ -29,7 +29,7 @@ L:RegisterTranslations("enUS", function() return {
 
 	worldicons_cmd = "worldicons",
 	worldicons_name = "Mutating Injection World Icon",
-	worldicons_desc = "Show the Mutating Injection icon over every injected player. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
+	worldicons_desc = "Show the Mutating Injection icon over every injected player, with their name and the time left (DucielPerf 1.4). No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 
 	cloud_cmd = "cloud",
 	cloud_name = "Poison Cloud",
@@ -83,7 +83,7 @@ L:RegisterTranslations("zhCN", function() return {
 
     worldicons_cmd = "worldicons",
     worldicons_name = "变异注射世界图标",
-    worldicons_desc = "在每个被注射的玩家头顶显示变异注射图标。不需要团长或助理权限。需要 DucielPerf DLL 1.2 或更高版本，否则不显示。",
+    worldicons_desc = "在每个被注射的玩家头顶显示变异注射图标、玩家名字和剩余时间（DucielPerf 1.4）。不需要团长或助理权限。需要 DucielPerf DLL 1.2 或更高版本，否则不显示。",
 
     cloud_cmd = "cloud",
     cloud_name = "毒云",
@@ -201,7 +201,7 @@ function module:OnDisengage()
 end
 
 function module:UNIT_HEALTH(msg)
-	if UnitName(msg) == module.translatedName then
+	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct >= 30 and lowHp ~= nil then
 			lowHp = nil
@@ -220,10 +220,12 @@ function module:Event(msg)
 	
 	
 	elseif msg == L["trigger_injectYou"] then
+		self:InjectIcon(UnitName("Player"), UnitName("Player"), "line")
 		self:Sync(syncName.inject.." "..UnitName("Player"))
 	
 	elseif string.find(msg, L["trigger_injectOther"]) then
 		local _,_, injectPerson, _ = string.find(msg, L["trigger_injectOther"])
+		self:InjectIcon(injectPerson, injectPerson, "line")
 		self:Sync(syncName.inject.." "..injectPerson)
 	
 	elseif string.find(msg, L["trigger_injectFade"]) then
@@ -246,19 +248,29 @@ end
 local INJECTION = 28169
 local injectAura = { spell = INJECTION, texture = "Interface\\Icons\\" .. icon.inject }
 -- (debuff: kept on the player until it fades, also when Grobbulus dies first)
-local injectIcon = { spell = INJECTION, size = 2, float = true, aura = injectAura, debuff = "Mutating Injection" }
-local injectCastIcon = { spell = INJECTION, size = 2, float = true, aura = injectAura, debuff = "Mutating Injection", confirm = true }
+-- Under it the player's name, in the middle the time left (DucielPerf 1.4). `from`:
+--   "cast": seen with SuperWoW, the aura starts now;
+--   "line": this client's own combat log. With SuperWoW the cast would have been seen: without
+--     it the start isn't known (the player has just come into view), so no time;
+--   "sync": another raider's, maybe late: no time.
+-- A countdown running is only started again by a cast.
+function module:InjectIcon(player, who, from)
+	local known = from == "cast" or (from == "line" and not (SUPERWOW_VERSION or SetAutoloot))
+	self:WorldIcon("inject" .. player, who, { spell = INJECTION, size = 2, float = true, aura = injectAura, debuff = "Mutating Injection",
+		confirm = from == "cast", bottomText = player,
+		countdown = known and timer.injectDuration or nil, keepCountdown = from ~= "cast" }, timer.injectDuration + 1)
+end
 
 function module:UNIT_CASTEVENT(caster, target, action, spell)
 	if spell ~= INJECTION or action ~= "CAST" or not target then return end
 	local name = UnitName(target)
-	if name then self:WorldIcon("inject" .. name, target, injectCastIcon, timer.injectDuration + 1) end
+	if name then self:InjectIcon(name, target, "cast") end
 end
 
 function module:BigWigs_RecvSync( sync, rest, nick )
 	-- the world icon has its own option
 	if sync == syncName.inject and rest then
-		self:WorldIcon("inject" .. rest, rest, injectIcon, timer.injectDuration + 1)
+		self:InjectIcon(rest, rest, "sync")
 	elseif sync == syncName.injectFade and rest then
 		self:RemoveWorldIcon("inject" .. rest)
 	end
@@ -303,7 +315,7 @@ function module:Inject(rest)
 	end
 	
 	if rest == UnitName("Player") then
-		SendChatMessage("Inject on "..UnitName("Player").."!","SAY")
+		BigWigs:SendChat("Inject on "..UnitName("Player").."!","SAY")
 		self:Sound("Beware")
 		self:WarningSign(icon.inject, 3)
 		amInjected = true
@@ -323,7 +335,7 @@ function module:InjectFade(rest)
 	
 	if rest == UnitName("Player") and amInjected then
 		self:RemoveWarningSign(icon.inject)
-		SendChatMessage("Poison Cloud under Me!","SAY")
+		BigWigs:SendChat("Poison Cloud under Me!","SAY")
 		self:WarningSign(icon.cleanse, 1)
 		self:Sound("Long")
 		amInjected = nil
