@@ -4,7 +4,7 @@ local print = print or function(t) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME
 -- module variables
 module.revision = 30141
 module.enabletrigger = module.translatedName
-module.toggleoptions = { "charge", "chargemark", "precharge", "chemicalRage", "acid", "transmute", "tongues", "bosskill" }
+module.toggleoptions = { "charge", "chargemark", "precharge", "chemicalRage", "acid", "transmute", "tongues", "worldicons", "bosskill" }
 
 -- module defaults
 module.defaultDB = {
@@ -15,6 +15,7 @@ module.defaultDB = {
 	acid = true,
 	transmute = true,
 	tongues = true,
+	worldicons = true,
 }
 
 -- localization
@@ -50,6 +51,10 @@ L:RegisterTranslations("enUS", function()
 		tongues_name = "Curse of Tongues Alert",
 		tongues_desc = "Shows an icon from 15% health until the boss begins to cast Transmute, as long as Curse of Tongues is not on the boss",
 
+		worldicons_cmd = "worldicons",
+		worldicons_name = "Transmute to Gold World Icon",
+		worldicons_desc = "Show an icon over Ezzel while he casts Transmute to Gold, with the time left to kill him (longer with Curse of Tongues). No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
+
 		trigger_charge = "Raka begins charging (.+)!",
 		bar_charge = "Charge on %s",
 		say_charge = "Charge On Me!",
@@ -84,6 +89,9 @@ local icon = {
 	tongues = "Spell_Shadow_CurseOfTounges",
 }
 
+-- over him while he casts it (Plugins/WorldIcons.lua)
+local transmuteIcon = { texture = "Interface\\Icons\\" .. icon.transmute, size = 2.5 }
+
 local syncName = {
 	charge = "EzzelCharge" .. module.revision,
 	concussion = "EzzelConcussion" .. module.revision,
@@ -92,6 +100,7 @@ local syncName = {
 
 local spellId = {
 	tongues = { 11719, 1714 }, -- ranks 2 and 1
+	transmute = 30204,
 }
 
 local guid = {
@@ -115,6 +124,9 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "EnemyDebuffEvent")
 	
 	self:RegisterEvent("CHAT_MSG_RAID_BOSS_EMOTE")
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --transmute
+	end
 
 	self:ThrottleSync(3, syncName.charge)
 	self:ThrottleSync(3, syncName.concussion)
@@ -153,6 +165,21 @@ function module:CastEvent(msg)
 	end
 end
 
+-- The cast event gives the real length: 8 s, 12.8 or 16 with Curse of Tongues (logs).
+function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
+	if spell ~= spellId.transmute then return end
+	if action == "START" then
+		self:TransmuteIcon(caster, castTime and castTime > 0 and castTime / 1000 or timer.transmute)
+	elseif action == "CAST" or action == "FAIL" then
+		self:RemoveWorldIcon("transmute")
+	end
+end
+
+function module:TransmuteIcon(who, seconds)
+	transmuteIcon.countdown = seconds
+	self:WorldIcon("transmute", who, transmuteIcon, seconds + 0.5)
+end
+
 function module:EnemyDebuffEvent(msg)
 	if string.find(msg, L["trigger_concussion"]) then
 		self:Sync(syncName.concussion)
@@ -178,6 +205,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:TransmuteToGold()
+	if not SUPERWOW_VERSION then -- (with it, the cast event)
+		self:TransmuteIcon(module.translatedName, timer.transmute * BigWigs:GetCastTimeCoefficient(guid.ezzel))
+	end
 	if not self.db.profile.transmute then return end
 
 	self:Bar(L["bar_transmute"], timer.transmute * BigWigs:GetCastTimeCoefficient(guid.ezzel), icon.transmute)

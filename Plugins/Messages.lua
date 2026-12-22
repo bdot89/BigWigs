@@ -365,7 +365,7 @@ function BigWigsMessages:ResetAnchor()
 	self:RestorePosition()
 end
 
-function BigWigsMessages:BigWigs_Message(text, color, noraidsay, sound, broadcastonly)
+function BigWigsMessages:BigWigs_Message(text, color, noraidsay, sound, broadcastonly, module)
 	if self.db.profile.enable == false then
 		return
 	end
@@ -384,6 +384,11 @@ function BigWigsMessages:BigWigs_Message(text, color, noraidsay, sound, broadcas
 			color = BigWigsColors:MsgColor(color)
 		end
 		_, r, g, b = paint:GetRGBPercent(color or "white")
+	end
+
+	-- the raid marks of the monsters it is about, on the screen only
+	if module and BigWigsMobMarks then
+		text = BigWigsMobMarks:MessageText(module, text)
 	end
 
 	if self.db.profile.display == L["RaidWarning frame"] then

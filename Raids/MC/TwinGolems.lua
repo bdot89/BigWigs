@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Twin Golems", "Molten Core")
 -- module variables
 module.revision = 30000
 module.enabletrigger = { "Smoldaris", "Basalthar" }
-module.toggleoptions = { "bulwark", "wrongtarget", "wrongnames", -1, "slam", "gout", "drawareas", "bosskill" }
+module.toggleoptions = { "bulwark", "wrongtarget", "wrongnames", -1, "slam", "gout", "drawareas", "worldicons", "bosskill" }
 
 -- module defaults
 module.defaultDB = {
@@ -13,7 +13,10 @@ module.defaultDB = {
 	slam = true,
 	gout = true,
 	drawareas = true,
+	worldicons = true,
 }
+
+module.markedMobs = { "Smoldaris", "Basalthar" } -- (raid mark beside their name)
 
 -- localization
 L:RegisterTranslations("enUS", function()
@@ -27,6 +30,10 @@ L:RegisterTranslations("enUS", function()
 		drawareas_cmd = "drawareas",
 		drawareas_name = "Draw Danger Areas",
 		drawareas_desc = "Draw Basalthar's Wide Backhand zone (90 degrees, 10 yd behind him) for the whole fight. Smoldaris' Gout of Flame cone is drawn by the Areas plugin. Needs the DucielPerf DLL; does nothing without it.",
+
+		worldicons_cmd = "worldicons",
+		worldicons_name = "Molten Bulwark World Icon",
+		worldicons_desc = "Show the Molten Bulwark icon over the golem that has it, with the time left. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
 
 		trigger_bulwarkGain = "(.+) gains Molten Bulwark",
 		trigger_bulwarkFade = "Molten Bulwark fades from (.+)%.",
@@ -118,6 +125,11 @@ local icon = {
 	gout = "spell_fire_flamebolt",
 }
 
+-- over the golem that has it (Plugins/WorldIcons.lua); height: just over its head (seen in
+-- game), as its name hangs about 4 yards above it
+local bulwarkIcon = { aura = "Molten Bulwark", spell = 47375, duration = timer.bulwark, size = 2.5, height = -3.5,
+	texture = "Interface\\Icons\\" .. icon.bulwark, auraTexture = "Interface\\Icons\\" .. icon.bulwark }
+
 local color = {
 	bulwark = "Red",
 	slamCd = "Black",
@@ -133,6 +145,11 @@ local syncName = {
 	slamMiss = "MCTwinGolemsSlamMiss" .. module.revision,
 	gout = "MCTwinGolemsGout" .. module.revision,
 }
+
+-- bars that do not name the golem
+module:MobText(L["bar_slamCd"], "Basalthar")
+module:MobText(L["bar_gout"], "Smoldaris")
+module:MobText(L["bar_goutCd"], "Smoldaris")
 
 local golems = { "Basalthar", "Smoldaris" }
 local targetCheckId = "TwinGolemsTargetCheck"
@@ -165,6 +182,9 @@ ResetState()
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS")
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER")
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --bulwarkIcon
+	end
 
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "DamageEvent") --trigger_slamYou
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "DamageEvent") --trigger_slamOther
@@ -270,6 +290,7 @@ function module:CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS(msg)
 	-- Bulwark gain
 	local _, _, mob = string.find(msg, L["trigger_bulwarkGain"])
 	if mob then
+		self:AuraIcon(bulwarkIcon, mob, "line") -- (each golem has its own name)
 		self:Sync(syncName.bulwarkGain .. " " .. mob)
 	elseif string.find(msg, L["trigger_goutGain"]) then
 		self:Sync(syncName.gout)
@@ -302,8 +323,16 @@ function module:CHAT_MSG_SPELL_AURA_GONE_OTHER(msg)
 	end
 end
 
+-- the golem casts it on itself
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell == bulwarkIcon.spell and action == "CAST" then
+		self:AuraIcon(bulwarkIcon, caster, "cast")
+	end
+end
+
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.bulwarkGain and rest then
+		self:AuraIcon(bulwarkIcon, rest)
 		self:BulwarkGain(rest)
 	elseif sync == syncName.bulwarkFade and rest then
 		self:BulwarkFade(rest)

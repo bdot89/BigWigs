@@ -160,6 +160,7 @@ local pokeCount = 0
 local globDeathCount = 0
 local checkPhysical = nil
 local checkFrost = nil
+local globsSeen = nil
 
 local maxFreezeCount = 200
 local maxPokeCount = 110
@@ -247,6 +248,7 @@ function module:OnEngage()
 	globDeathCount = 0
 	checkPhysical = nil
 	checkFrost = true
+	globsSeen = nil
 
 	if self.db.profile.freezecount then
 		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_frostDmg"], maxFreezeCount, "Interface\\Icons\\" .. icon.frostDmg, true, color.frostDmg)
@@ -377,65 +379,42 @@ function module:Crack()
 	end
 end
 
---on shatter emote, start looking for globs
+--on shatter emote, start looking for the globs, then for Viscidus coming back
 function module:Shatter()
 	if self.db.profile.freezestages then
 		self:Message(L["msg_shatter"], "Attention", false, nil, false)
 	end
 
-	self:ScheduleRepeatingEvent("bwviscFindGlob", self.FindGlob, 0.5, self)
+	if self:IsWatchingCreatures("ViscidusShattered") then return end -- (told twice)
+	globsSeen = nil
+	self:OnCreatureAppear("ViscidusShattered", { "Glob of Viscidus", "Viscidus" }, "Appears")
 end
 
-
-
-
---look for globs, once found, stop looking, stop registering physical hits, go in glob section
-function module:FindGlob()
-	if BigWigs:IsMob(UnitName("target"), "Glob of Viscidus") and not UnitIsDeadOrGhost("target") then
-		self:CancelScheduledEvent("bwviscFindGlob")
-		self:ScheduleRepeatingEvent("bwviscFindViscidus", self.FindViscidus, 0.5, self)
-		checkPhysical = false
-		self:StartGlobBar()
-	else
-		for i = 1, GetNumRaidMembers(), 1 do
-			if BigWigs:IsMob(UnitName("Raid"..i.."target"), "Glob of Viscidus") and not UnitIsDeadOrGhost("Raid"..i.."target") then
-				self:CancelScheduledEvent("bwviscFindGlob")
-				self:ScheduleRepeatingEvent("bwviscFindViscidus", self.FindViscidus, 0.5, self)
-				checkPhysical = false
-				self:StartGlobBar()
-				break
-			end
+--After the shatter emote: the first living glob that comes starts the glob section (no more
+--physical hits counted). Viscidus himself, gone while the globs live (the server hides him),
+--then back, starts the frost section. He is still there for a while when the globs come: only
+--his coming back counts.
+function module:Appears(guid, name)
+	if name == "Glob of Viscidus" then
+		if not globsSeen then
+			globsSeen = true
+			checkPhysical = false
+			self:StartGlobBar()
 		end
+	elseif globsSeen then
+		self:CancelCreatureAppear("ViscidusShattered")
+		self:StartFostDmgBar()
+		checkFrost = true
 	end
 end
 
---glob section, remove the poke bar, start the glob bar, start looking for visc
+--glob section, remove the poke bar, start the glob bar
 function module:StartGlobBar()
 	self:TriggerEvent("BigWigs_StopCounterBar", self, L["bar_poke"])
 
 	if self.db.profile.glob then
 		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_glob"], maxGlobDeathCount, "Interface\\Icons\\"..icon.glob, true, color.glob)
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_glob"], globDeathCount)
-	end
-	
-	self:ScheduleRepeatingEvent("bwviscFindGlob", self.FindGlob, 0.5, self)
-end
-
---look for visc, once found, stop looking, start registering frost damage, go in frost section
-function module:FindViscidus()
-	if BigWigs:IsMob(UnitName("target"), "Viscidus") then
-		self:CancelScheduledEvent("bwviscFindViscidus")
-		self:StartFostDmgBar()
-		checkFrost = true
-	else
-		for i = 1, GetNumRaidMembers(), 1 do
-			if BigWigs:IsMob(UnitName("Raid"..i.."target"), "Viscidus") then
-				self:CancelScheduledEvent("bwviscFindViscidus")
-				self:StartFostDmgBar()
-				checkFrost = true
-				break
-			end
-		end
 	end
 end
 

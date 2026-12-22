@@ -103,6 +103,11 @@ L:RegisterTranslations("enUS", function()
 end)
 
 -- timer and icon variables
+-- raid mark of the monster in the bars and messages (Plugins/MobMarks.lua)
+module.markedMobs = { "King", "Queen", "Rook", "Bishop" }
+module:MobText(L["bar_shieldbash"], "Rook")
+module:MobText(L["bar_charmingpresence"], "Queen")
+
 local timer = {
 	subservience = 8, -- duration of subservience debuff
 	kingsfury = 5, -- duration of king's fury cast

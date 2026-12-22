@@ -73,7 +73,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_enrageGain = "Boss is ENRAGED!",
 	
 	trigger_enrageFade = "Enrage fades from Grand Widow Faerlina.",--CHAT_MSG_SPELL_AURA_GONE_OTHER
-	msg_silencedEnrageFull = "Enrage silenced! next in 61 seconds",
+	msg_silencedEnrageFull = "Enrage silenced! next in %d seconds",
 	
 	msg_enrageSoon = "Enrage in 10 seconds",
 	
@@ -152,7 +152,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_enrageGain = "Boss激怒！",
     
     trigger_enrageFade = "激怒效果从黑女巫法琳娜身上消失了。",--CHAT_MSG_SPELL_AURA_GONE_OTHER
-    msg_silencedEnrageFull = "激怒被沉默！下一个激怒在61秒后",
+    msg_silencedEnrageFull = "激怒被沉默！下一个激怒在%d秒后",
     
     msg_enrageSoon = "激怒将在10秒后到来",
     
@@ -161,9 +161,12 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_dispel = "(.+) casts Dispel Magic on Naxxramas Worshipper.",--CHAT_MSG_SPELL_FRIENDLYPLAYER_BUFF
     msg_dispelCast = "驱散了一个信徒！请勿驱散心灵控制！",
 } end )
+-- From the server script (boss_faerlina.cpp): Enrage every 60 s; Widow's Embrace removes it and puts
+-- the next one at least 30 s away (enrage timer = max(timer, 30 s)), and she can't enrage while she
+-- has it (30 s, Spell.dbc 28732). Her Enrage (28798) lasts 30 min: only Widow's Embrace ends it.
 local timer = {
-	silencedEnrage = 61,
-	silencedWithoutEnrage = 30,
+	enrage = 60,
+	silencedEnrage = 30,
 	
 	silence = 30,
 	raidSilence = 8,
@@ -189,9 +192,9 @@ local syncName = {
 
 local bwWorshipperDiesTime = 0
 local bwFaerlinaMcEndTime = 0
-local bwFaerlinaEnragedFadedTime = 0
 local bwFaerlinaIsEnraged = false
-local delayedEnrage = nil
+local nextEnrageTime = 0 -- when the server's enrage timer runs out
+local lastSilenceTime = 0
 
 module:RegisterYellEngage(L["trigger_start1"])
 module:RegisterYellEngage(L["trigger_start2"])
@@ -231,21 +234,11 @@ end
 function module:OnEngage()
 	bwWorshipperDiesTime = 0
 	bwFaerlinaMcEndTime = 0
-	bwFaerlinaEnragedFadedTime = GetTime()
 	bwFaerlinaIsEnraged = false
-	delayedEnrage = nil
+	nextEnrageTime = GetTime() + timer.enrage
+	lastSilenceTime = GetTime()
 	
-	if self.db.profile.enrage then
-		self:DelayedMessage(timer.silencedEnrage - 11, L["msg_enrageSoon"], "Urgent", nil, nil)
-		self:Bar(L["bar_enrageCD"], timer.silencedEnrage - 1, icon.enrage, true, "red")
-	end
-	
-	if UnitClass("player") == "Priest" and self.db.profile.bigicon then
-		self:DelayedWarningSign(timer.silencedEnrage - 12, icon.mc, 0.7)
-	end
-	if UnitClass("player") == "Priest" and self.db.profile.sounds then
-		self:DelayedSound(timer.silencedEnrage - 12, "Info")
-	end
+	self:ScheduleEnrage(timer.enrage, 12)
 end
 
 function module:OnDisengage()
@@ -299,7 +292,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:RaidSilence()
 	elseif sync == syncName.mc and rest and self.db.profile.mc then
 		self:Mc(rest)
-	elseif sync == syncName.mcEnd and rest and self.db.profile.mc then
+	elseif sync == syncName.mcEnd and rest then
+		-- always run: it also tells a silence
 		self:McEnd(rest)
 	elseif sync == syncName.enrage then
 		self:Enrage()
@@ -346,80 +340,68 @@ function module:WorshipperDies()
 end
 
 function module:CheckForSuccess()
-	--enraged was removed, so don't go through with the code
-	if (bwFaerlinaEnragedFadedTime + 5) > GetTime() then return end
-	
 	--confirm mcFade and worshipperDies within 1sec of each other -> high chance of it being a successful silence
-	if ((abs(bwWorshipperDiesTime - bwFaerlinaMcEndTime)) < 1) and bwFaerlinaIsEnraged == false then
+	if (abs(bwWorshipperDiesTime - bwFaerlinaMcEndTime)) < 1 then
 		self:Embrace()
 	end
 end
 
-function module:Embrace()
-	--Already did a silence before enrage that was ORE THAN 30, LESS THAN 60sec after silence -->> time to enrage is 30sec
-	if delayedEnrage == true and GetTime() < (bwFaerlinaEnragedFadedTime + 30) then
-		bwFaerlinaEnragedFadedTime = GetTime()
-		delayedEnrage = true
-		
-		self:RemoveBar(L["bar_enrageGain"])
-		self:RemoveBar(L["bar_silence"])
-		self:RemoveBar(L["bar_enrageCD"])
-		self:CancelDelayedMessage(L["msg_enrageSoon"])
-		self:CancelDelayedWarningSign(icon.mc)
-		self:CancelDelayedSound("Info")
-		
-		if self.db.profile.silence then
-			self:Bar(L["bar_silence"], timer.silence, icon.silence, true, "white")
+-- the bar, the message and the priests' warning before the next enrage, in left seconds
+function module:ScheduleEnrage(left, priestLead)
+	self:RemoveBar(L["bar_enrageCD"])
+	self:CancelDelayedMessage(L["msg_enrageSoon"])
+	self:CancelDelayedWarningSign(icon.mc)
+	self:CancelDelayedSound("Info")
+	
+	if self.db.profile.enrage then
+		self:Bar(L["bar_enrageCD"], left, icon.enrage, true, "red")
+		self:DelayedMessage(left - 10, L["msg_enrageSoon"], "Urgent", nil, nil)
+	end
+	if UnitClass("player") == "Priest" and self.db.profile.bigicon then
+		self:DelayedWarningSign(left - (priestLead or 10), icon.mc, 0.7)
+	end
+	if UnitClass("player") == "Priest" and self.db.profile.sounds then
+		self:DelayedSound(left - (priestLead or 10), "Info")
+	end
+end
+
+-- Widow's Embrace hit her (a worshipper sacrificed while mind controlled, or her Enrage taken away):
+-- silenced 30 s, her Enrage is gone, and the next one comes in max(time left, 30 s), as the server
+-- does. A silence 60 s or more after the last enrage (an enrage we did not see, or one held back by
+-- the previous Embrace) gives 30 s too.
+function module:Embrace(enrageFaded)
+	local now = GetTime()
+	local wasEnraged = bwFaerlinaIsEnraged or enrageFaded
+	bwFaerlinaIsEnraged = false
+	
+	--the enrage fade and the worshipper's death both tell the same silence
+	if now < lastSilenceTime + 5 then return end
+	lastSilenceTime = now
+	
+	local left = nextEnrageTime - now
+	local delayed = left < timer.silencedEnrage
+	if delayed then
+		left = timer.silencedEnrage
+		nextEnrageTime = now + left
+	end
+	
+	self:RemoveBar(L["bar_enrageGain"])
+	self:RemoveBar(L["bar_silence"])
+	
+	if self.db.profile.silence then
+		self:Bar(L["bar_silence"], timer.silence, icon.silence, true, "white")
+		if wasEnraged then
+			self:Message(string.format(L["msg_silencedEnrageFull"], math.floor(left + 0.5)), "Urgent")
+		elseif delayed then
 			self:Message(L["msg_silencedHalf"], "Urgent")
-		end
-		
-		if self.db.profile.enrage then
-			self:Bar(L["bar_enrageCD"], timer.silencedWithoutEnrage, icon.enrage, true, "red")
-			self:DelayedMessage(timer.silencedWithoutEnrage - 10, L["msg_enrageSoon"], "Urgent", nil, nil)
-		end
-		if UnitClass("player") == "Priest" and self.db.profile.bigicon then
-			self:DelayedWarningSign(timer.silencedWithoutEnrage - 10, icon.mc, 0.7)
-		end
-		if UnitClass("player") == "Priest" and self.db.profile.sounds then
-			self:DelayedSound(timer.silencedWithoutEnrage - 10, "Info")
-		end
-		
-	--WAY Too Soon, LESS THAN 30sec after silence -->> time to enrage is not changed
-	elseif (GetTime() < (bwFaerlinaEnragedFadedTime + 30)) then
-		self:RemoveBar(L["bar_enrageGain"])
-		self:RemoveBar(L["bar_silence"])
-		if self.db.profile.silence then
-			self:Bar(L["bar_silence"], timer.silence, icon.silence, true, "white")
+		else
+			--WAY too soon: time to enrage is not changed
 			self:Message(L["msg_silenceZero"], "Urgent")
 		end
-
+	end
 	
-	--Too Soon but still silences, MORE THAN 30, LESS THAN 60sec after silence -->> time to enrage is 30sec
-	elseif (GetTime() < (bwFaerlinaEnragedFadedTime + 60)) then 
-		bwFaerlinaEnragedFadedTime = GetTime()
-		delayedEnrage = true
-		self:RemoveBar(L["bar_enrageGain"])
-		self:RemoveBar(L["bar_silence"])
-		self:RemoveBar(L["bar_enrageCD"])
-		self:CancelDelayedMessage(L["msg_enrageSoon"])
-		self:CancelDelayedWarningSign(icon.mc)
-		self:CancelDelayedSound("Info")
-		
-		if self.db.profile.silence then
-			self:Bar(L["bar_silence"], timer.silence, icon.silence, true, "white")
-			self:Message(L["msg_silencedHalf"], "Urgent")
-		end
-		
-		if self.db.profile.enrage then
-			self:Bar(L["bar_enrageCD"], timer.silencedWithoutEnrage, icon.enrage, true, "red")
-			self:DelayedMessage(timer.silencedWithoutEnrage - 10, L["msg_enrageSoon"], "Urgent", nil, nil)
-		end
-		if UnitClass("player") == "Priest" and self.db.profile.bigicon then
-			self:DelayedWarningSign(timer.silencedWithoutEnrage - 10, icon.mc, 0.7)
-		end
-		if UnitClass("player") == "Priest" and self.db.profile.sounds then
-			self:DelayedSound(timer.silencedWithoutEnrage - 10, "Info")
-		end
+	if delayed or wasEnraged then
+		self:ScheduleEnrage(left)
 	end
 end
 
@@ -431,11 +413,11 @@ function module:Enrage()
 	self:CancelDelayedSound("Info")
 	
 	bwFaerlinaIsEnraged = true
-	delayedEnrage = false
+	nextEnrageTime = GetTime() + timer.enrage
 	
 	if self.db.profile.enrage then
 		self:Message(L["msg_enrageGain"], nil, nil, false)
-		self:Bar(L["bar_enrageGain"], timer.silencedEnrage, icon.enrage, true, "red")
+		self:Bar(L["bar_enrageGain"], timer.enrage, icon.enrage, true, "red")
 	end
 	if (UnitClass("player") == "Warrior" or UnitClass("player") == "Priest") and self.db.profile.bigicon then
 		self:WarningSign(icon.enrage, 0.7)
@@ -446,29 +428,8 @@ function module:Enrage()
 end
 
 function module:EnrageFade()
-	bwFaerlinaEnragedFadedTime = GetTime()
-	bwFaerlinaIsEnraged = false
-	delayedEnrage = false
-	
-	--Silence DURING an enrage, -->> time to enrage is 60(61)sec
-	self:RemoveBar(L["bar_enrageGain"])
-	self:RemoveBar(L["bar_enrageCD"])
-	
-	if self.db.profile.silence then
-		self:Bar(L["bar_silence"], timer.silence, icon.silence, true, "white")
-		self:Message(L["msg_silencedEnrageFull"], "Urgent")
-	end
-	
-	if self.db.profile.enrage then
-		self:Bar(L["bar_enrageCD"], timer.silencedEnrage, icon.enrage, true, "red")
-		self:DelayedMessage(timer.silencedEnrage - 10, L["msg_enrageSoon"], "Urgent", nil, nil)
-	end
-	if UnitClass("player") == "Priest" and self.db.profile.bigicon then
-		self:DelayedWarningSign(timer.silencedEnrage - 10, icon.mc, 0.7)
-	end
-	if UnitClass("player") == "Priest" and self.db.profile.sounds then
-		self:DelayedSound(timer.silencedEnrage - 10, "Info")
-	end
+	--her Enrage lasts 30 min: only Widow's Embrace takes it away
+	self:Embrace(true)
 end
 
 function module:Dispel(rest)

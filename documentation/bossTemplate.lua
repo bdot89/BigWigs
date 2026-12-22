@@ -4,6 +4,8 @@ local module, L = BigWigs:ModuleDeclaration("BOSS EXACT NAME", "Emerald Sanctum"
 module.revision = 30020
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"ability1", "ability2", "ability3", "bosskill"}
+-- several bosses with their own names: their raid mark goes beside their name (see API.txt)
+--module.markedMobs = {"Boss A", "Boss B"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Bossname",

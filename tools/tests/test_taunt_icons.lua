@@ -490,13 +490,13 @@ for _, client in ipairs(CLIENTS) do
 	local tells = np ~= nil -- resisted taunts are told
 	local function start() texts(true, np, events, classic) end
 
-	wow.test("single taunt: name, time left, caster (" .. label .. ")", function()
+	wow.test("single taunt: time left and caster, no name (" .. label .. ")", function()
 		start()
 		local a, b = mob(1, "Blackwing Taskmaster"), mob(2, "Blackwing Taskmaster")
 		taunt(A, 355, a, { a })
 		wait(0.5)
 		wow.eq(on(a), 1); wow.eq(on(b), 0)
-		wow.eq(top(a), "Taunt"); wow.eq(bottom(a), "Avixt")
+		wow.ok(not top(a), "no spell name"); wow.eq(bottom(a), "Avixt")
 		near(left(a), 2.5)
 		near(icons(a)[1].countdownTotal, 3, "whole length")
 		wow.eq(icons(a)[1].duration, nil, "no end of its own: it goes with the aura")
@@ -573,14 +573,14 @@ for _, client in ipairs(CLIENTS) do
 		local a = mob(1, "Chromaggus")
 		taunt(A, 694, a, { a })
 		wait(1)
-		wow.eq(top(a), "Mocking Blow"); near(left(a), 5)
+		wow.eq(spellOn(a), 694); wow.ok(not top(a)); near(left(a), 5)
 		taunt(B, 6795, a, { a })
 		wait(0.5)
 		wow.eq(on(a), 1)
-		wow.eq(top(a), "Growl"); wow.eq(bottom(a), "Hapto"); near(left(a), 2.5)
+		wow.eq(spellOn(a), 6795); wow.ok(not top(a)); wow.eq(bottom(a), "Hapto"); near(left(a), 2.5)
 		world[a].debuffs = { 694 }
 		wait(1)
-		wow.eq(top(a), "Mocking Blow"); wow.eq(bottom(a), "Avixt"); near(left(a), 3.5)
+		wow.eq(spellOn(a), 694); wow.ok(not top(a)); wow.eq(bottom(a), "Avixt"); near(left(a), 3.5)
 	end)
 
 	wow.test("AoE taunt: each mob hit, one time (" .. label .. ")", function()
@@ -589,7 +589,7 @@ for _, client in ipairs(CLIENTS) do
 		taunt(A, 1161, nil, { a, b })
 		wait(0.5)
 		for _, guid in ipairs({ a, b }) do
-			wow.eq(top(guid), "Challenging Shout"); wow.eq(bottom(guid), "Avixt"); near(left(guid), 5.5)
+			wow.ok(not top(guid), "no spell name"); wow.eq(bottom(guid), "Avixt"); near(left(guid), 5.5)
 		end
 		wow.eq(on(c), 0)
 		-- a second one, that only reaches b
@@ -619,10 +619,10 @@ for _, client in ipairs(CLIENTS) do
 		wow.fire("UNIT_CASTEVENT", A, "", "CAST", 1161, 0) -- a scan, for another taunt
 		wait(0.5)
 		wow.eq(on(a), 1)
-		wow.eq(top(a), "Taunt"); wow.eq(bottom(a), false); wow.eq(left(a), nil)
+		wow.ok(not top(a)); wow.ok(not bottom(a)); wow.eq(left(a), nil)
 	end)
 
-	wow.test("unknown caster: the time, no name (" .. label .. ")", function()
+	wow.test("unknown caster: the time, no caster (" .. label .. ")", function()
 		start()
 		local a = mob(1, "Blackwing Guardsman")
 		taunt("0x00000000000000FF", 355, a, { a })
@@ -655,14 +655,29 @@ for _, client in ipairs(CLIENTS) do
 	end)
 end
 
-wow.test("combat log alone: the time, no name; two lines of one name: the icon alone", function()
+wow.test("no spell name over any single-target or AoE taunt", function()
+	for _, id in ipairs({ 355, 6795, 45806, 51302, 51365, 694, 7400, 7402, 20559, 20560, 1161, 5209 }) do
+		texts(true, nil, false, false)
+		local p = player(1, "Anna")
+		local a = mob(1, "Core Hound")
+		wow.fire("UNIT_CASTEVENT", p, a, "CAST", id, 0)
+		world[a].debuffs = { id }
+		wait(0.5)
+		wow.eq(spellOn(a), id)
+		wow.ok(not top(a), "no name over " .. id)
+		wow.eq(bottom(a), "Anna")
+		wow.ok(left(a), "the time left, " .. id)
+	end
+end)
+
+wow.test("combat log alone: the time, no caster; two lines of one name: the icon alone", function()
 	texts(false)
 	local p = player(1, "Anna")
 	local a = mob(1, "Blackwing Guardsman", 355)
 	tokens.raid1target, world[p].target = a, a
 	line("Blackwing Guardsman", "Taunt")
 	wait(0.5)
-	wow.eq(top(a), "Taunt"); wow.eq(bottom(a), false); near(left(a), 2.5)
+	wow.ok(not top(a)); wow.eq(bottom(a), false); near(left(a), 2.5)
 	wait(0.5)
 	line("Blackwing Guardsman", "Taunt") -- this mob, or another one of that name
 	wait(0.3)

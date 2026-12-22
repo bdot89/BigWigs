@@ -33,8 +33,8 @@ L:RegisterTranslations("enUS", function() return {
 	icon_desc = "Put a Raid Icon on the person who's the bomb. (Requires assistant or higher)",
 
 	worldicons_cmd = "worldicons",
-	worldicons_name = "Living Bomb World Icon",
-	worldicons_desc = "Show the Living Bomb icon over the player who is the bomb, with their name and the time before it goes off (DucielPerf 1.4). No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
+	worldicons_name = "Living Bomb and Inferno World Icons",
+	worldicons_desc = "Show the Living Bomb icon over the player who is the bomb, with their name and the time before it goes off, and the Inferno icon over Geddon with the time it still lasts (DucielPerf 1.4 for the time). No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 
 	drawareas_cmd = "drawareas",
 	drawareas_name = "Draw Danger Areas",
@@ -92,6 +92,12 @@ local icon = {
 	armageddon = "Spell_Fire_SelfDestruct",
 	ignite = "Spell_Fire_Incinerate",
 }
+-- Inferno (19695) over Geddon, with the time it still lasts: 8 s (Spell.dbc; 7.92-8.02 s from
+-- the aura's gain to its loss, 18 whole ones in 14 Chronicle logs). Gone when it fades, at his
+-- death or the end of the fight (Plugins/WorldIcons.lua). Ignite Mana shares the image, but
+-- only on players. height: the default (his name point) puts it just over his head, seen in game.
+local infernoIcon = { aura = "Inferno", spell = 19695, duration = timer.infernoChannel, size = 2.5, height = nil,
+	texture = "Interface\\Icons\\" .. icon.inferno, auraTexture = "Interface\\Icons\\" .. icon.inferno }
 local color = {
 	bomb = "Cyan",
 	bombCd = "Cyan",
@@ -136,7 +142,7 @@ function module:OnEnable()
 
 
 	if SUPERWOW_VERSION or SetAutoloot then
-		self:RegisterEvent("UNIT_CASTEVENT") --Living Bomb world icon
+		self:RegisterEvent("UNIT_CASTEVENT") --Living Bomb and Inferno world icons
 	end
 
 	self:ThrottleSync(5, syncName.bomb)
@@ -189,6 +195,7 @@ function module:Event(msg)
 		
 		
 	elseif msg == L["trigger_inferno"] then
+		self:AuraIcon(infernoIcon, module.translatedName, "line")
 		self:Sync(syncName.inferno)
 	
 	elseif msg == L["trigger_infernoFade"] then
@@ -225,6 +232,10 @@ function module:BombIcon(player, who, from)
 end
 
 function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell == infernoIcon.spell then
+		if action == "CAST" then self:AuraIcon(infernoIcon, caster, "cast") end -- (instant, on himself)
+		return
+	end
 	if spell ~= LIVING_BOMB or action ~= "CAST" or not target then return end
 	local name = UnitName(target)
 	if name then self:BombIcon(name, target, "cast") end
@@ -243,8 +254,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.bombFade and rest then -- also with the options turned off meanwhile
 		self:BombFade(rest)
 	
-	elseif sync == syncName.inferno and self.db.profile.inferno then
-		self:Inferno()
+	elseif sync == syncName.inferno then
+		self:AuraIcon(infernoIcon, module.translatedName) -- (its own option; no time: maybe late)
+		if self.db.profile.inferno then self:Inferno() end
 	elseif sync == syncName.infernoFade and self.db.profile.inferno then
 		self:InfernoFade()
 	

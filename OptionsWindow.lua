@@ -127,7 +127,7 @@ local RAIDS = {
 -- Where each plugin's options go in "General settings", by the plugin's global (a plugin's
 -- name is translated). Any other is in "Other".
 local SECTIONS = {
-	{ "On your screen", { "BigWigsBars", "BigWigsMessages", "BigWigsWarningSign", "BigWigsProximity", "BigWigsFrostBlast", "BigWigsMageTools" } },
+	{ "On your screen", { "BigWigsBars", "BigWigsMessages", "BigWigsMobMarks", "BigWigsWarningSign", "BigWigsProximity", "BigWigsFrostBlast", "BigWigsMageTools" } },
 	{ "Sounds and colors", { "BigWigsSound", "BigWigsColors", "BigWigsBossBlock" } },
 	{ "In the world", { "BigWigsAreas", "BigWigsWorldIcons", "BigWigsTauntIcons", "BigWigsWorldMarkers", "BigWigsFarclip" } },
 	{ "Raid", { "BigWigsRaidIcon", "BigWigsRaidWarn", "BigWigsPulltimer", "BigWigsCustomBar", "BigWigsGearCheck", "BigWigsCommonAuras",

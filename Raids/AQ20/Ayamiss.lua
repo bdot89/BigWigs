@@ -20,6 +20,9 @@ L:RegisterTranslations("enUS", function() return {
 	
 	sacrificeother_trigger = "(.*) is afflicted by Paralyze.",
 	sacrificeyou_trigger = "(.*) are afflicted by Paralyze.",
+	-- CHAT_MSG_SPELL_AURA_GONE_*: the larva only walks to a player who has Paralyze and feeds
+	-- on them at the end of its path (server: mob_zara_larvaAI); once Paralyze is gone (10 s, or
+	-- the player died or broke the stun), the larva stops and can no longer hurt anyone
 	sacrificeend_trigger = "Paralyze fades from",
 	
 	larva_bar = "Larva >Click Me!<",
@@ -47,9 +50,9 @@ L:RegisterTranslations("zhCN", function() return {
 	bigicon_desc = "当幼虫产生时显示大图标警告",
 	
 	
-	sacrificeother_trigger = "(.*) is afflicted by Paralyze.",
-	sacrificeyou_trigger = "(.*) are afflicted by Paralyze.",
-	sacrificeend_trigger = "Paralyze fades from",
+	sacrificeother_trigger = "(.*)受到了麻痹效果的影响。",
+	sacrificeyou_trigger = "你受到了麻痹效果的影响。",
+	sacrificeend_trigger = "麻痹效果从",
 	
 	larva_bar = "幼虫 >点我!<",
 	nextlarva_bar = "幼虫/牺牲冷却",
@@ -80,6 +83,9 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")
 	self:RegisterEvent("CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE", "Event")
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") -- Paralyze fades
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")
 	self:RegisterEvent("UNIT_HEALTH")
 	
 	self:ThrottleSync(5, syncName.sacrifice)

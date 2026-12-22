@@ -165,7 +165,9 @@ function module:CheckHoundPulls()
 			houndCount = houndCount + 1
 			local okMark, mark = pcall(GetRaidTargetIndex, guid)
 			local label = (okMark and mark and MARK_NAMES[mark]) or ("#" .. houndCount)
-			self:Bar(L["bar_debuff"] .. " (" .. label .. ")", timer.debuffFirst, icon.debuff, true, color.debuff)
+			local text = L["bar_debuff"] .. " (" .. label .. ")"
+			self:MobText(text, guid) -- (its raid mark, kept up to date: the text has the one of the pull)
+			self:Bar(text, timer.debuffFirst, icon.debuff, true, color.debuff)
 		end
 	end
 end

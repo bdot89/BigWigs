@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Chromaggus", "Blackwing Lair")
 
 module.revision = 30142
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"frenzy", "tranq", "enrage", -1, "breath", "shelter", "vulnerability", "affliction", "bosskill"}
+module.toggleoptions = {"frenzy", "tranq", "enrage", -1, "breath", "shelter", "worldicons", "vulnerability", "affliction", "bosskill"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Chromaggus",
@@ -25,6 +25,10 @@ L:RegisterTranslations("enUS", function() return {
 	shelter_desc = "While a breath is cast, a sign says whether you are sheltered from it (a wall or a door between you and Chromaggus) or exposed, and follows you as you move. During Time Lapse only the players who are sheltered see it (requires the DucielPerf DLL 1.1 or newer)",
 	sign_sheltered = "|cff20ff20SAFE|r",
 	sign_exposed = "|cffff3030EXPOSED|r",
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Breath World Icon",
+	worldicons_desc = "Show the next breath's icon over Chromaggus with the time until he casts it, from 10 s before, then the time left of the cast (also needs the Breaths Alert option). Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
 
 	vulnerability_cmd = "vulnerability",
 	vulnerability_name = "Vulnerability Alert",
@@ -139,6 +143,8 @@ local timer = {
 	breathCast = 2,
 
 	vulnerability = 20,--was 45, changed to 20 in early dec 2023 patch
+
+	breathIconLead = 10, -- the next breath's icon, from this long before its cast
 }
 local icon = {
 	frenzy = "Ability_Druid_ChallangingRoar",
@@ -248,6 +254,13 @@ local function HideWarning(breath)
 	end
 	return breath .. L["msg_breathSoon3"]
 end
+
+-- Over Chromaggus (Plugins/WorldIcons.lua), the same clock as the bars: the next breath's icon
+-- with the time until he starts it (its last 10 s), then the time left of the cast, bigger.
+-- Measured in 15 Chronicle logs: 30.0 s (29.9-30.1) from a breath's start to the next one's,
+-- casts of 1.97-2.08 s. The first breath is timed from his aggro, within about 1 s.
+-- height: the default (the name point); not seen in game (summoning him outside BWL crashes the server).
+local BREATH_ICON_HEIGHT = nil
 
 local currentVulnerability = "???"
 local vulnerabilityResetTime = GetTime()
@@ -364,6 +377,25 @@ function module:FirstBreathBar(delay)
 	end
 	if delay > 2 then self:DelayedSound(delay - 2, "Two") end
 	if delay > 1 then self:DelayedSound(delay - 1, "One") end
+	self:ScheduleBreathIcon(1, delay)
+end
+
+-- the icon of breath 1 or 2 over Chromaggus, `seconds` before he casts it, or while he does
+function module:BreathIcon(which, seconds, casting)
+	local name = which == 1 and icon.breath1 or icon.breath2
+	self:WorldIcon("breath", module.translatedName, { texture = "Interface\\Icons\\" .. name,
+		size = casting and 4 or 3, height = BREATH_ICON_HEIGHT, countdown = seconds },
+		seconds + (casting and 0.3 or 1))
+end
+
+-- that icon, from timer.breathIconLead before the cast due in `delay`
+function module:ScheduleBreathIcon(which, delay)
+	self:CancelScheduledEvent("ChromaggusBreathIcon")
+	if delay <= timer.breathIconLead then
+		self:BreathIcon(which, delay)
+	else
+		self:ScheduleEvent("ChromaggusBreathIcon", self.BreathIcon, delay - timer.breathIconLead, self, which, timer.breathIconLead)
+	end
 end
 
 -- His shield cast, seen through nampower at any range. The first one after a quiet spell is
@@ -789,6 +821,8 @@ function module:Breath(rest)
 		self:Message(L["msg_breathCast"]..breath1, "Attention", false, nil, false)
 		
 		self:Bar(L["bar_breathCast"]..breath1, timer.breathCast, icon.breath1, true, color.breath1)
+		self:BreathIcon(1, timer.breathCast, true)
+		self:ScheduleBreathIcon(2, timer.breathCast + timer.breathCd)
 		
 		self:DelayedBar(timer.breathCast, breath2..L["bar_breathCd"], timer.breathCd, icon.breath2, true, color.breath2)
 		self:DelayedMessage(timer.breathCast + timer.breathCd - 5, breath2..L["msg_breathSoon5"], "Attention", false, nil, false)
@@ -802,6 +836,8 @@ function module:Breath(rest)
 		self:Message(L["msg_breathCast"]..breath2, "Attention", false, nil, false)
 		
 		self:Bar(L["bar_breathCast"]..breath2, timer.breathCast, icon.breath2, true, color.breath2)
+		self:BreathIcon(2, timer.breathCast, true)
+		self:ScheduleBreathIcon(1, timer.breathCast + timer.breathCd)
 		
 		self:DelayedBar(timer.breathCast, breath1..L["bar_breathCd"], timer.breathCd, icon.breath1, true, color.breath1)
 		self:DelayedMessage(timer.breathCast + timer.breathCd - 5, breath1..L["msg_breathSoon5"], "Attention", false, nil, false)

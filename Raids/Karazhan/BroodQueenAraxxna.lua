@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Brood Queen Araxxna", "Karazhan")
 
 module.revision = 30037
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"volley", "leechingbite", "egg", "bosskill"}
+module.toggleoptions = {"volley", "leechingbite", "egg", "worldicons", "bosskill"}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -23,9 +23,11 @@ L:RegisterTranslations("enUS", function() return {
 	egg_cmd = "egg",
 	egg_name = "Egg Spawn Alert",
 	egg_desc = "Warns for Egg Spawn",
-	
-	
-	
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Egg World Icons",
+	worldicons_desc = "Show an icon over each Skitterweb Egg with the time left until it hatches (also needs the Egg Spawn Alert option). Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
+
 	trigger_volley = "Brood Queen Araxxna's Brood Venom Volley hits",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 	bar_volley = "Brood Venom Volley",
 	
@@ -84,6 +86,7 @@ local timer = {
 	--eggs are first targeted 29-33 sec into the fight, the next pair 29-35 later
 	eggFirst = 28.5,
 	eggNext = {28, 36},
+	eggsSearchFor = 3, -- they come with the yell, 15 yd from her
 }
 local icon = {
 	volley = "Spell_Nature_InsectSwarm",
@@ -96,6 +99,16 @@ local color = {
 	eggHatch = "Red",
 	eggSpawn = "Yellow",
 }
+-- Over each egg, its time left until it hatches (Plugins/WorldIcons.lua). The server spawns 2
+-- Skitterweb Eggs (30008) with her yell; each kills itself 20 s later and a spider comes out
+-- (boss_brood_queen_araxxna.cpp; in the logs, 19.4 s from one egg seen to the next one's
+-- spider). One killed first loses its icon with its death. height: the default (the name point), not seen in game.
+local eggIcon = { texture = "Interface\\Icons\\" .. icon.eggHatch, size = 1.5, height = nil }
+local eggCount = 2
+local eggsHatchAt = nil  --when the last pair hatches (GetTime)
+local eggsFound = {}     --GUIDs of the pair that got their icon
+local eggsFoundCount = 0
+
 local syncName = {
 	volley = "BroodQueenAraxxnaVolley"..module.revision,
 	leechingBite = "BroodQueenAraxxnaLeechingBite"..module.revision,
@@ -218,6 +231,24 @@ function module:EggSpawn()
 	
 	self:RemoveBar(L["bar_eggSpawn"])
 	self:Bar(L["bar_eggHatch"], timer.eggHatch, icon.eggHatch, true, color.eggHatch)
+	eggsHatchAt = GetTime() + timer.eggHatch
+	eggsFound, eggsFoundCount = {}, 0
+	if self:CanShowWorldIcons() and self.db.profile.worldicons ~= false then
+		self:OnCreatureAppear("AraxxnaEggs", { "Skitterweb Egg" }, "EggAppears", timer.eggsSearchFor)
+	end
 	self:IntervalBar(L["bar_eggSpawn"], timer.eggNext[1], timer.eggNext[2], icon.eggHatch, true, color.eggSpawn)
 	self:Message(L["msg_eggSpawn"], "Urgent", false, nil, false)
+end
+
+-- an egg of the pair just spawned: its icon, with the same end as the bar however late it
+-- was found (self:OnCreatureAppear, Plugins/CreatureAppear.lua)
+function module:EggAppears(guid)
+	if not guid or eggsFound[guid] then return end
+	local left = eggsHatchAt and eggsHatchAt - GetTime() or 0
+	if left <= 0 then return end
+	eggsFound[guid] = true
+	eggsFoundCount = eggsFoundCount + 1
+	eggIcon.countdown, eggIcon.countdownTotal = left, timer.eggHatch
+	self:WorldIcon("egg" .. guid, guid, eggIcon, left + 0.5)
+	if eggsFoundCount >= eggCount then self:CancelCreatureAppear("AraxxnaEggs") end
 end

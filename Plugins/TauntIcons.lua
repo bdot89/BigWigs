@@ -21,8 +21,9 @@ assert(BigWigs, "BigWigs not found!")
 --     as its aura can last;
 --   - and the mobs that have an icon, until it goes.
 --
--- With DucielPerf 1.4 (iconVersion 2, text on icons): the taunt's name above, the time left
--- in the middle, who taunted below. The server never sends the time an aura has left on a
+-- With DucielPerf 1.4 (iconVersion 2, text on icons): the time left in the middle, who taunted
+-- below, and the dummy's name above for a target dummy (the taunts have none: on a pack they
+-- overlapped, and the icon tells the spell). The server never sends the time an aura has left on a
 -- mob: it is counted from the taunt that hit, see "When it ends". Unknown, or in doubt: the
 -- icon alone. The icon always goes with the aura, whatever the time said.
 --
@@ -39,7 +40,7 @@ L:RegisterTranslations("enUS", function()
 
 		["show"] = true,
 		["Show taunt icons"] = true,
-		["Show the icon of the taunt over the taunted mobs, trash and bosses, with its name, the time left and who taunted (DucielPerf 1.4). Only a taunt seen on the mob counts, not a resisted one. Needs the world icons on."] = true,
+		["Show the icon of the taunt over the taunted mobs, trash and bosses, with the time left and who taunted (DucielPerf 1.4). Only a taunt seen on the mob counts, not a resisted one. Needs the world icons on."] = true,
 
 		["single"] = true,
 		["Single-target taunts"] = true,
@@ -96,7 +97,7 @@ BigWigsTauntIcons.consoleOptions = {
 		[L["show"]] = {
 			type = "toggle",
 			name = L["Show taunt icons"],
-			desc = L["Show the icon of the taunt over the taunted mobs, trash and bosses, with its name, the time left and who taunted (DucielPerf 1.4). Only a taunt seen on the mob counts, not a resisted one. Needs the world icons on."],
+			desc = L["Show the icon of the taunt over the taunted mobs, trash and bosses, with the time left and who taunted (DucielPerf 1.4). Only a taunt seen on the mob counts, not a resisted one. Needs the world icons on."],
 			order = 1,
 			get = function() return BigWigsTauntIcons.db.profile.show end,
 			set = function(v)
@@ -116,7 +117,7 @@ BigWigsTauntIcons.consoleOptions = {
 
 -- The spells that put the taunt aura (aura 11) on a mob, from Spell.dbc: the ids of the
 -- aura (also the ids cast, but for the dummies), its longest duration, its texture and
--- its name in the combat log (label: the one on the icon, if not the spell's).
+-- its name in the combat log (label: the name written over the icon, the dummies only).
 local TAUNTS = {
 	{ kind = "single", ids = { 355 }, duration = 3, texture = "Spell_Nature_Reincarnation", name = "Taunt" },
 	{ kind = "single", ids = { 6795 }, duration = 3, texture = "Ability_Physical_Taunt", name = "Growl" },
@@ -293,18 +294,6 @@ local function timing(aura, guid, unit, since, now)
 	return nil
 end
 
--- the name written over the icon: the spell's, in the client's language
-local function labelOf(taunt, id)
-	if taunt.label then return taunt.label end
-	for _, info in ipairs({ SpellInfo or false, GetSpellInfo or false }) do
-		if type(info) == "function" then
-			local ok, name = pcall(info, id)
-			if ok and type(name) == "string" and name ~= "" then return name end
-		end
-	end
-	return taunt.name
-end
-
 -- the tracking's spec, for the kinds that are on
 local spec
 local function buildSpec(profile)
@@ -313,7 +302,7 @@ local function buildSpec(profile)
 		if profile[taunt.kind] then
 			for _, id in ipairs(taunt.ids) do
 				table.insert(spec.auras, { spell = id, texture = "Interface\\Icons\\" .. taunt.texture, taunt = taunt,
-				                           icon = { spell = id, size = ICON_SIZE, topText = labelOf(taunt, id) } })
+				                           icon = { spell = id, size = ICON_SIZE, topText = taunt.label } })
 			end
 		end
 	end

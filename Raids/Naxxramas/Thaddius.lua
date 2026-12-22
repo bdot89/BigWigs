@@ -164,6 +164,10 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_polarityShiftAfflic = "现在你感到疼痛了！", --CHAT_MSG_MONSTER_YELL
 	bar_polarityShiftCd = "极性转换倒计时",
 } end )
+-- raid mark of the monster in the bars and messages (Plugins/MobMarks.lua)
+module.markedMobs = { feugen, stalagg }
+module:MobText(L["bar_powerSurge"], stalagg)
+
 local timer = {
 	powerSurge = 10,
 	magneticPull = 20.5,

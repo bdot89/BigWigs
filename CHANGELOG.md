@@ -7,6 +7,131 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.66 (2026-12-21)
+
+Icons with the time left over four more bosses (World Icons option of each module; the time needs
+DucielPerf 1.4, an icon without time 1.2).
+
+- Baron Geddon: the Inferno icon over him with the 8 s it lasts (Spell.dbc; 7.92-8.02 s from the
+  aura's gain to its loss in 14 Molten Core logs). Shares the module's World Icons option with Living
+  Bomb. Seen in game over a summoned Geddon: the icon sits just over his head.
+- Azuregos: the Reflection icon over him with the 10 s it lasts (Spell.dbc; no log of him).
+- Brood Queen Araxxna: an icon over each of the two Skitterweb Eggs with the time until they hatch
+  (the server's eggs hatch 20 s after they appear; in the logs an egg was seen 19.4 s before its
+  spider). The eggs are found as they appear (Skitterweb Egg added to the creature numbers). Needs
+  the Egg Spawn Alert option too.
+- Chromaggus: the icon of the next breath over him from 10 s before it, with the time left (the
+  breaths come every 30.0 s, ±0.1 s, in the Blackwing Lair logs), then a bigger icon with the 2 s of
+  the cast. Same clock as the breath bars; a question mark until the breath is known. Needs the
+  Breaths Alert option too.
+
+Tested off-game (tools/tests/test_spell_icons.lua). The heights of the Azuregos, egg and Chromaggus
+icons were not seen in game (summoning Chromaggus outside Blackwing Lair crashes the server).
+
+## 2.0.65 (2026-12-21)
+
+Two fixes in Ruins of Ahn'Qiraj, from the server's scripts (no AQ20 log or test in a raid yet).
+
+- General Rajaxx (#65): the module now ends after a wipe, never between two waves. The raid leaves
+  combat between the waves, so the usual check stays off; instead the module ends when Rajaxx yells
+  "Run if you want cowards! It will do you no good!" (the server resets the event when a mob of a
+  wave evades), when the whole raid is dead, or when no raid member has been in combat for 4 minutes
+  (the server sends the next wave at the latest 180 s after the last one, and puts the zone in
+  combat with it). Andorov's yell starts the next attempt as before.
+- Ayamiss (#63): the larva bar goes when Paralyze fades (the events were not listened to). The larva
+  only walks to a player who has Paralyze: once it fades (10 s, a death, a broken stun) the larva
+  stops and can hurt no one. The Chinese client's Paralyze sentences, which were the English ones.
+
+## 2.0.64 (2026-12-21)
+
+Naxxramas, from the server's script (not tested in game: Naxxramas isn't out on the server yet).
+- Grand Widow Faerlina: a silence (Widow's Embrace) 60 s or more after the last enrage showed
+  nothing; it now shows the message and the Boss Silenced bar, and the enrage bar says 30 s, as the
+  server does (the next enrage comes in the time left, but never sooner than 30 s). After her Enrage
+  is taken away, the next one is counted from when it came (60 s), no longer 61 s from the silence.
+  The silence is also seen with the mind control bars turned off.
+- Sapphiron: the Enrage alert (off by default) now fires, on her emote "Sapphiron enrages!" or the
+  Berserk buff line; it never could before.
+
+## 2.0.63 (2026-12-21)
+
+Incindis' eggs and Viscidus' globs are found sooner, through a new tool shared by the boss modules:
+`self:OnCreatureAppear(id, names, handler [, seconds])` (Plugins/CreatureAppear.lua) tells a module
+once about each living creature of some names in sight, those already there at once, then each one
+that comes, until the module stops it, its time is up or the fight ends. With DucielPerf after 1.2 it
+asks the DLL only for these creatures, by their number, every 0.1 s; with an older DLL it reads the
+list of every creature around every 0.2 s, as before; without the DLL, the targets of the raid.
+
+- Incindis: each egg gets its circle and its icon within 0.1 s of coming (0.2 s before), for the same
+  3 s at most. Alerts, bar and timers do not change.
+- Viscidus: the glob count starts when the first glob comes, and the frost count when Viscidus comes
+  back, found by the DLL too (before: only when a raid member targeted one, every 0.5 s). The glob bar
+  no longer starts over while the globs live.
+- The numbers of Viscidus (15299) and of the Glob of Viscidus (15667), from the server's database.
+
+## 2.0.62 (2026-12-21)
+
+No spell name over the taunt icons any more: on a pack, the "Challenging Shout" of each mob covered
+the screen. The icon, the time left and who taunted stay, for single-target and AoE taunts; target
+dummies keep their name, and the bar and the message of the AoE taunts don't change. Only tested
+off-game.
+
+## 2.0.61 (2026-12-21)
+
+A monster's raid mark (skull, cross...) beside its name, in the bars and the messages on the screen.
+Tried in game on a test client, alone: the Twin Golems and two Flamewaker Priests with their real
+spells, marks set, changed and removed, two monsters of the same name, narrow, wide and reversed
+bars, messages in the raid warning frame and in MSBT. The other bosses below were only tested
+off-game, and none of it in a raid.
+
+- Bars: the mark stands before the text, and follows the monster's while the bar is up. On a bar too
+  narrow for it, it goes to the left of the spell's icon. Messages: the mark at the time they appear.
+- Bosses: Twin Golems, Lucifron (Dominate Mind), Sulfuron (Dark Mending), Lava Surger, Ancient Core
+  Hound, Bug Family, Four Horsemen, Thaddius (Stalagg and Feugen), Thekal, Rajaxx, Solnius and
+  Erennius, King (Karazhan chess). The Wyrmguards' bars had one already: it is now before the text,
+  and their Bronze message has it too.
+- Never a guess: when several living monsters have the same name and nothing tells which one it is,
+  there is no mark. Same thing while two priests cast at once.
+- Texts, bar names, syncs and what is sent to the raid don't change. New option "Show raid marks"
+  ("Mob Marks" in the general settings, /bw mobmarks), on by default.
+- Needs SuperWoW, and ClassicAPI for the mark inside a text (without it, the mark is on the left of the
+  bar's icon and messages have none). Nothing changes without SuperWoW.
+- With SuperWoW, the "Interrupt!" messages of Dark Mending and Dominate Mind come 0.05 s later, the time
+  to know who casts.
+
+## 2.0.60 (2026-12-21)
+
+The time left over whoever has a dangerous effect, for 9 spells of Molten Core, Blackwing Lair and
+Onyxia's Lair. Tried in game on a test client, alone: Molten Bulwark, Dark Mending and Searing Chains
+with the real spells, the height over Ezzel with a simulated cast. The others were only tested
+off-game, and none in a raid.
+
+- New icons over the players hit, one each, with their name and the time left: Burning Adrenaline
+  (Vaelastrasz, 20 s), Alchemist's Fire (Alchemists, 8 s), Dominate Mind (Lucifron, 15 s), Shadow
+  Command (Nefarian, 15 s), Conflagration (Razorgore, 10 s) and Searing Chains (Axelus, 12 s). They
+  stand over the raid mark, and go as soon as the effect is dispelled or ends.
+- New icons over the monster: Molten Bulwark on the golem that has it (15 s), Dark Mending on each of
+  Sulfuron's priests while they cast (gone if interrupted), and Transmute to Gold over Ezzel (the real
+  length of the cast, longer with Curse of Tongues).
+- Each has its own option, on by default ("... World Icon"). Icons go on death and at the end of the
+  fight, except the debuffs that stay after the boss dies.
+- Needs the DucielPerf DLL 1.2 or newer (1.4 for the time); nothing changes without it. Dark Mending
+  also needs SuperWoW: without it, nothing tells which priest is casting.
+- Axelus: the warning on your screen when you are chained had an image the game doesn't have. It now
+  shows the spell's own image.
+
+## 2.0.59 (2026-12-21)
+
+Incindis: the time left over the eggs and over him. Tried in game on a test client, alone (3 eggs,
+one of them killed, 2 Fire Novas); not in a raid.
+
+- New icons, with the new "Egg and Fire Nova World Icons" option: over each egg with the time before it
+  hatches (larger over the large one), and over Incindis while he casts Fire Nova. They end with
+  the bar and the circle, and an egg found late shows the time really left.
+- An icon goes when its egg hatches or dies, when the cast is cut, and at the end of the fight.
+- Icons and circles work without each other. The eggs' icons also need the "Incendic Eggs" option.
+- Needs the DucielPerf DLL 1.2 or newer (1.4 for the time), and SuperWoW for Fire Nova.
+
 ## 2.0.58 (2026-12-21)
 
 Incindis' eggs (2 small and 1 large, once per fight, at 50%). Tried

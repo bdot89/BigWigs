@@ -142,6 +142,12 @@ L:RegisterTranslations("zhCN", function() return {
     
     
 } end )
+-- raid mark of the monster in the bars and messages (Plugins/MobMarks.lua)
+module.markedMobs = { thane, mograine, zeliek, blaumeux }
+module:MobText(L["meteorbar"], thane)
+module:MobText(L["wrathbar"], zeliek)
+module:MobText(L["voidbar"], blaumeux)
+
 local timer = {
 	firstMark = 20,
 	mark = 12,

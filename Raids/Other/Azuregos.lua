@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Azuregos", "Azshara")
 
 module.revision = 30071
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"chill", "arcanevacuum", "reflection", "selfreflect", "manastorm", "frostbreath", "bosskill"}
+module.toggleoptions = {"chill", "arcanevacuum", "reflection", "selfreflect", "manastorm", "frostbreath", "worldicons", "bosskill"}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Azshara"],
@@ -35,6 +35,10 @@ L:RegisterTranslations("enUS", function() return {
 	frostbreath_cmd = "frostbreath",
 	frostbreath_name = "Frost Breath Alert",
 	frostbreath_desc = "Warn for Frost Breath",
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Reflection World Icon",
+	worldicons_desc = "Show the Reflection icon over Azuregos while he reflects spells, with the time it still lasts (DucielPerf 1.4 for the time). Needs the DucielPerf DLL 1.2 or newer; does nothing without it.",
 	
 	
 	--increasing the time between their attacks by 300%, and movement speed by 40%
@@ -171,6 +175,12 @@ local icon = {
 	manaStorm = "spell_frost_icestorm",
 	frostBreath = "spell_frost_frostnova",
 }
+-- Reflection (22067) over Azuregos, with the time it still lasts: 10 s (Spell.dbc; the server
+-- casts that spell, its creature_spells 61090; no log of him). Gone when it fades or a
+-- felhunter devours it, at his death or the end of the fight (Plugins/WorldIcons.lua).
+-- height: the default (the name point), not seen in game.
+local reflectionIcon = { aura = "Reflection", spell = 22067, duration = timer.reflectionDur, size = 3, height = nil,
+	texture = "Interface\\Icons\\" .. icon.reflection, auraTexture = "Interface\\Icons\\" .. icon.reflection }
 local color = {
 	chillCd = "White",
 	chillDur = "Orange",
@@ -220,6 +230,17 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.reflection)
 	self:ThrottleSync(5, syncName.reflectionFade)
 	self:ThrottleSync(5, syncName.frostBreath)
+
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --Reflection world icon
+	end
+end
+
+-- he casts it on himself, instantly
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell == reflectionIcon.spell and action == "CAST" then
+		self:AuraIcon(reflectionIcon, caster, "cast")
+	end
 end
 
 function module:OnSetup()
@@ -274,6 +295,7 @@ function module:Event(msg)
 	
 
 	elseif string.find(msg, L["trigger_reflection"]) then
+		self:AuraIcon(reflectionIcon, module.translatedName, "line")
 		self:Sync(syncName.reflection)
 	elseif string.find(msg, L["trigger_reflectionFade"]) then
 		self:Sync(syncName.reflectionFade)
@@ -300,8 +322,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.arcaneVacuum and self.db.profile.arcanevacuum then
 		self:ArcaneVacuum()
 	
-	elseif sync == syncName.reflection and self.db.profile.reflection then
-		self:Reflection()
+	elseif sync == syncName.reflection then
+		self:AuraIcon(reflectionIcon, module.translatedName) -- (its own option; no time: maybe late)
+		if self.db.profile.reflection then self:Reflection() end
 	elseif sync == syncName.reflectionFade and self.db.profile.reflection then
 		self:ReflectionFade()
 		

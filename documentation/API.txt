@@ -22,6 +22,13 @@ module:Message(text, color, noRaidSay, sound, broadcastOnly)
 module:DelayedMessage(delay, text, color, noRaidSay, sound, broadcastOnly)
 module:CancelDelayedMessage(text)
 
+-- Raid mark of a monster beside its name, on the screen only (Plugins/MobMarks.lua). Texts and names don't change.
+module.markedMobs = { "Boss A", "Boss B" }            -- their mark goes before their name in every bar and message; ["short name"] = "Boss A" when the text shortens it
+module:MobText(text, who, seconds)                    -- the bar or message `text` is about `who`: a name, or a GUID for monsters of the same name (then forgotten after `seconds`, or at the end of the fight)
+module:MobCast(caster, seconds, barText, messageText) -- on UNIT_CASTEVENT START, one of several monsters of the same name; no mark while two of them cast
+module:MobCastOver(caster, barText)                   -- on CAST and FAIL
+module:MobCastMessage(text, color, noRaidSay, sound, broadcastOnly) -- the message of such a cast: 0.05 s later with SuperWoW, as the chat line comes before UNIT_CASTEVENT
+
 module:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
 module:RemoveBar(text)
 module:DelayedBar(delay, text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)

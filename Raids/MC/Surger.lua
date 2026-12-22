@@ -106,23 +106,25 @@ end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.charge and rest then
-		local _, _, target = string.find(rest, "^%S+ (.+)$")
+		local _, _, surger, target = string.find(rest, "^(%S+) (.+)$")
 		if target then
-			self:Surge(target)
+			self:Surge(target, surger)
 		end
 	end
 end
 
 
-function module:Surge(target)
+function module:Surge(target, surger)
 	self:CancelScheduledEvent("LavaSurgerHits")
 	lastAlert = GetTime()
 	if not self.db.profile.surge then return end
 	if target == UnitName("Player") then
+		self:MobText(L["msg_surgeYou"], surger, 1) -- (its raid mark)
 		self:Message(L["msg_surgeYou"], "Personal", false, nil, false)
 		self:Sound("Beware")
 		self:WarningSign(icon.surge, 0.7)
 	else
+		self:MobText(target..L["msg_surge"], surger, 1)
 		self:Message(target..L["msg_surge"], "Important", false, nil, false)
 	end
 end

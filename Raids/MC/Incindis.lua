@@ -2,7 +2,7 @@ local module, L = BigWigs:ModuleDeclaration("Incindis", "Molten Core")
 
 module.revision = 30001
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"firenova", "eggs", "drawareas", "bosskill"}
+module.toggleoptions = {"firenova", "eggs", "drawareas", "worldicons", "bosskill"}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Molten Core"],
 	AceLibrary("Babble-Zone-2.2")["Molten Core"],
@@ -22,6 +22,10 @@ L:RegisterTranslations("enUS", function() return {
 	drawareas_cmd = "drawareas",
 	drawareas_name = "Draw Danger Areas",
 	drawareas_desc = "Draw the Fire Nova range (15 yd) around Incindis from its Quaking Stomp until the nova goes off, and the explosion range (10 yd) around each Incendic Egg until it hatches or dies: yellow for the small ones, purple for the large one (also needs the Incendic Eggs option). Needs the DucielPerf DLL; does nothing without it.",
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Egg and Fire Nova World Icons",
+	worldicons_desc = "Show an icon with the time left over each Incendic Egg until it hatches (larger over the large one; also needs the Incendic Eggs option), and over Incindis while he casts Fire Nova (needs SuperWoW). Works with or without the areas. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
 
 	trigger_quakingStomp = "Incindis's Quaking Stomp hits (.+) for",
 	bar_stompCd = "Next Stomp + Fire Nova",
@@ -47,8 +51,7 @@ local timer = {
 	--reaches 50% (local log: crossed 50% at 20.53 s, eggs seen 20.63 s); unkilled eggs hatch 10 s later
 	eggsHatch = 10,
 	eggsWarning = 3, -- last warning, before they hatch
-	eggsSearch = 0.2, -- between two looks for the eggs...
-	eggsSearchFor = 3, -- ...for that long at most
+	eggsSearchFor = 3, -- the eggs are looked for that long at most
 }
 local icon = {
 	fireNova = "spell_fire_selfdestruct",
@@ -79,17 +82,25 @@ local area = {
 	eggSmall = { shape = "circle", radius = 10, r = 1, g = 0.9, b = 0, fill = 0.2, edge = 0.9 },
 	eggLarge = { shape = "circle", radius = 10, r = 0.75, g = 0.1, b = 1, fill = 0.3, edge = 1 },
 }
+-- Icons over their heads, with the icon of their bar and the time left (Plugins/WorldIcons.lua)
+local worldIcon = {
+	-- (his name hangs 12 yd over his back, out of the screen from 25 yd: seen in game)
+	fireNova = { texture = "Interface\\Icons\\" .. icon.fireNova, size = 3, height = -12 },
+	eggSmall = { texture = "Interface\\Icons\\" .. icon.eggs, size = 1.5 },
+	eggLarge = { texture = "Interface\\Icons\\" .. icon.eggs, size = 2.2 },
+}
 -- one wave: 2 small eggs and 1 large
 local eggs = {
-	{ name = "Small Incendic Egg", spec = area.eggSmall },
-	{ name = "Large Incendic Egg", spec = area.eggLarge },
+	["Small Incendic Egg"] = { spec = area.eggSmall, icon = worldIcon.eggSmall },
+	["Large Incendic Egg"] = { spec = area.eggLarge, icon = worldIcon.eggLarge },
 }
+local eggNames = { "Small Incendic Egg", "Large Incendic Egg" }
 local eggCount = 3
 
 local eggsSoonSent = nil  --soon warning sent or shown this pull
 local eggsSeen = nil      --the wave started this pull (one wave per pull)
 local eggsHatchAt = nil   --when the wave hatches (GetTime)
-local eggsFound = {}      --GUIDs of the wave's eggs that got their circle
+local eggsFound = {}      --GUIDs of the wave's eggs that got their circle and icon
 local eggsFoundCount = 0
 
 function module:OnEnable()
@@ -113,7 +124,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_COMBAT_PET_HITS", "EggEvent")
 	self:RegisterEvent("UNIT_HEALTH")
 
-	-- SuperWoW: draw the nova from the stomp until its own cast ends
+	-- SuperWoW: draw the nova from the stomp until its own cast ends, and its icon
 	if SUPERWOW_VERSION or SetAutoloot then
 		self:RegisterEvent("UNIT_CASTEVENT")
 	end
@@ -127,16 +138,21 @@ function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
 		end
 	elseif spell == spellId.fireNova then
 		if action == "START" then
-			self:DrawNova(caster, (castTime or 4500) / 1000 + 0.5)
+			local seconds = (castTime or 4500) / 1000
+			self:DrawNova(caster, seconds + 0.5)
+			worldIcon.fireNova.countdown = seconds
+			self:WorldIcon("fireNova", caster, worldIcon.fireNova, seconds + 0.5)
 		elseif action == "CAST" or action == "FAIL" then
 			self:RemoveArea("fireNova")
+			self:RemoveWorldIcon("fireNova")
 			self.novaDrawnAt = nil
 		end
 	elseif spell == spellId.hatchSmall or spell == spellId.hatchLarge then
 		-- hatched (CAST), or killed before (FAIL). Their START can't be relied on: none
-		-- in the raid recordings (6 waves), though the test server sends it. See FindEggs.
+		-- in the raid recordings (6 waves), though the test server sends it. See EggAppears.
 		if (action == "CAST" or action == "FAIL") and caster then
 			self:RemoveArea("egg" .. caster)
+			self:RemoveWorldIcon("egg" .. caster)
 		end
 	end
 end
@@ -232,25 +248,32 @@ function module:EggsSoon()
 	end
 end
 
--- A circle on each egg. No event tells for sure that they came, so they are looked
--- for in DucielPerf's list of the mobs around until the 3 are found. An egg that dies or is
--- gone loses its circle (Plugins/Areas.lua).
-function module:FindEggs()
-	local now = GetTime()
-	local left = eggsHatchAt and eggsHatchAt - now or 0
-	if left > timer.eggsHatch - timer.eggsSearchFor and self:CanDrawAreas() and BigWigsAreas.FindNearbyCreatures then
-		for _, egg in ipairs(eggs) do
-			for _, guid in ipairs(BigWigsAreas:FindNearbyCreatures(egg.name, 100)) do
-				if not eggsFound[guid] then
-					eggsFound[guid] = true
-					eggsFoundCount = eggsFoundCount + 1
-					self:DrawArea("egg" .. guid, guid, egg.spec, left + 0.5)
-				end
-			end
-		end
-		if eggsFoundCount < eggCount then return end
+-- are the eggs worth looking for: circles or icons wanted and possible
+function module:WantsEggs()
+	return (self:CanDrawAreas() and self.db.profile.drawareas ~= false)
+		or (self:CanShowWorldIcons() and self.db.profile.worldicons ~= false)
+end
+
+-- A circle and an icon on each egg, each with its own option. No event tells for sure that
+-- they came: they are looked for (self:OnCreatureAppear) for 3 s at most, until the 3 are
+-- found. An egg that dies or is gone loses its circle (Plugins/Areas.lua) and its icon
+-- (Plugins/WorldIcons.lua).
+function module:EggAppears(guid, name)
+	if not guid or eggsFound[guid] then return end
+	if not self:WantsEggs() then
+		self:CancelCreatureAppear("IncindisEggs")
+		return
 	end
-	self:CancelScheduledEvent("IncindisFindEggs")
+	local egg = eggs[name]
+	local left = eggsHatchAt and eggsHatchAt - GetTime() or 0
+	if not egg or left <= 0 then return end
+	eggsFound[guid] = true
+	eggsFoundCount = eggsFoundCount + 1
+	self:DrawArea("egg" .. guid, guid, egg.spec, left + 0.5)
+	-- same end as the bar, however late it was found
+	egg.icon.countdown, egg.icon.countdownTotal = left, timer.eggsHatch
+	self:WorldIcon("egg" .. guid, guid, egg.icon, left + 0.5)
+	if eggsFoundCount >= eggCount then self:CancelCreatureAppear("IncindisEggs") end
 end
 
 function module:Eggs()
@@ -266,9 +289,8 @@ function module:Eggs()
 
 		eggsHatchAt = GetTime() + timer.eggsHatch
 		eggsFound, eggsFoundCount = {}, 0
-		if self:CanDrawAreas() and self.db.profile.drawareas ~= false then
-			self:ScheduleRepeatingEvent("IncindisFindEggs", self.FindEggs, timer.eggsSearch, self)
-			self:FindEggs()
+		if self:WantsEggs() then
+			self:OnCreatureAppear("IncindisEggs", eggNames, "EggAppears", timer.eggsSearchFor)
 		end
 	end
 end

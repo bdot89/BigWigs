@@ -163,6 +163,13 @@ L:RegisterTranslations("zhCN", function() return {
     msg_yaujDead = "亚尔基公主死了 - 杀死幼虫！",
     msg_vemDead = "维姆死了 - 复仇！",
 } end )
+-- raid mark of the monster in the bars and messages (Plugins/MobMarks.lua)
+module.markedMobs = { kri, yauj, vem }
+module:MobText(L["bar_heal"], yauj)
+module:MobText(L["msg_heal"], yauj)
+module:MobText(L["bar_panic"], yauj)
+module:MobText(L["bar_volley"], kri)
+
 local timer = {
 	earliestFirstPanic = 10,
 	latestFirstPanic = 20,

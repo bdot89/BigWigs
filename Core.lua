@@ -535,6 +535,7 @@ function BigWigs:ToggleModuleActive(module, state, automatic)
 		elseif automatic and self:IsActive() then
 			hearWaitingEvents(module)
 		end
+		if not active and BigWigsCreatureAppear then BigWigsCreatureAppear:StopOwner(module) end
 	end
 	return active
 end
@@ -818,6 +819,7 @@ function BigWigs.modulePrototype:Disengage()
 		end
 
 		self:CancelAllScheduledEvents()
+		if BigWigsCreatureAppear then BigWigsCreatureAppear:StopOwner(self) end
 
 		-- marks following mobs' targets (StartTargetMarks) come off the players
 		if self.targetMarks then
@@ -864,6 +866,11 @@ function BigWigs.modulePrototype:Disengage()
 		end
 
 		self.recentlyUsedMarks = {}
+
+		-- texts about a monster told by its GUID (MobText)
+		for text, who in pairs(self.mobTexts or {}) do
+			if string.sub(who, 1, 2) == "0x" then self.mobTexts[text] = nil end
+		end
 
 		self:OnDisengage()
 	end
@@ -1923,13 +1930,65 @@ function BigWigs.modulePrototype:ThrottleSync(throttle, sync, nameOnly)
 end
 
 function BigWigs.modulePrototype:Message(text, priority, noRaidSay, sound, broadcastOnly)
-	self:TriggerEvent("BigWigs_Message", text, priority, noRaidSay, sound, broadcastOnly)
+	self:TriggerEvent("BigWigs_Message", text, priority, noRaidSay, sound, broadcastOnly, self)
 end
 function BigWigs.modulePrototype:DelayedMessage(delay, text, priority, noRaidSay, sound, broadcastOnly)
-	return self:ScheduleEvent(delayPrefix .. "Message" .. self:ToString() .. text, "BigWigs_Message", delay, text, priority, noRaidSay, sound, broadcastOnly)
+	return self:ScheduleEvent(delayPrefix .. "Message" .. self:ToString() .. text, "BigWigs_Message", delay, text, priority, noRaidSay, sound, broadcastOnly, self)
 end
 function BigWigs.modulePrototype:CancelDelayedMessage(text)
 	self:CancelScheduledEvent(delayPrefix .. "Message" .. self:ToString() .. text)
+end
+
+-- Raid mark of a monster in the bars and messages (Plugins/MobMarks.lua), on the screen only.
+-- module.markedMobs = { "Boss A", "Boss B" }: their mark goes before their name in every text of
+-- the module that has it. MobText: the bar or message `text` is about `who`, a GUID (monsters of
+-- the same name) or a name (a text that does not name the monster). Before or after the bar
+-- starts; before the message. A GUID is forgotten at the end of the fight, or after `seconds`: the
+-- next bar of this text is not about the same monster.
+function BigWigs.modulePrototype:MobText(text, who, seconds)
+	if not text then return end
+	if who and string.upper(string.sub(who, 1, 2)) == "0X" then
+		who = "0x" .. string.upper(string.sub(who, 3))
+	end
+	self.mobTexts = self.mobTexts or {}
+	self.mobTextsUntil = self.mobTextsUntil or {}
+	self.mobTexts[text] = who
+	self.mobTextsUntil[text] = who and seconds and GetTime() + seconds or nil
+	if BigWigsMobMarks then BigWigsMobMarks:SetBarMob(self, text, who) end
+end
+
+-- One of several monsters of the same name starts a cast (UNIT_CASTEVENT, SuperWoW) that the bar
+-- and the message text1, text2 announce for all of them. While two of them cast at the same time,
+-- there is no telling which one the bar is about: no mark. seconds: length of the cast.
+function BigWigs.modulePrototype:MobCast(caster, seconds, text1, text2)
+	if type(caster) ~= "string" then return end
+	local now = GetTime()
+	self.mobCasts = self.mobCasts or {}
+	local cast = self.mobCasts[text1]
+	local who = caster
+	local ends = now + seconds
+	if cast and now < cast.ends and cast.who ~= caster then
+		who = nil
+		if cast.ends > ends then ends = cast.ends end
+	end
+	self.mobCasts[text1] = { who = who, ends = ends }
+	self:MobText(text1, who, seconds)
+	if text2 then self:MobText(text2, who, seconds) end
+end
+-- that cast is over (landed or interrupted): the next monster to cast is alone
+function BigWigs.modulePrototype:MobCastOver(caster, text1)
+	local cast = self.mobCasts and self.mobCasts[text1]
+	if cast and cast.who == caster then self.mobCasts[text1] = nil end
+end
+-- The message of such a cast. The line in the chat that announces it comes just before the
+-- UNIT_CASTEVENT, in the same frame (seen in game): the message waits for it, as its mark can't
+-- be added once it is on the screen.
+function BigWigs.modulePrototype:MobCastMessage(text, priority, noRaidSay, sound, broadcastOnly)
+	if SUPERWOW_VERSION then
+		self:DelayedMessage(0.05, text, priority, noRaidSay, sound, broadcastOnly)
+	else
+		self:Message(text, priority, noRaidSay, sound, broadcastOnly)
+	end
 end
 
 function BigWigs.modulePrototype:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
@@ -2252,6 +2311,21 @@ function BigWigs.modulePrototype:CanDrawAreas()
 	return BigWigsAreas and BigWigsAreas:CanDraw() or false
 end
 
+-- Creatures that appear (Plugins/CreatureAppear.lua): handler(module, guid, name) once for each
+-- living creature of these names in sight, those already there at once, then each one that
+-- comes (again if it went out of sight and came back), until CancelCreatureAppear, `seconds`
+-- or the end of the fight. Works with or without the DLL (faster with DucielPerf after 1.2).
+-- e.g. self:OnCreatureAppear("eggs", { "Small Incendic Egg", "Large Incendic Egg" }, "EggAppears", 3)
+function BigWigs.modulePrototype:OnCreatureAppear(id, names, handler, seconds)
+	if BigWigsCreatureAppear then BigWigsCreatureAppear:Watch(self, id, names, handler, seconds) end
+end
+function BigWigs.modulePrototype:CancelCreatureAppear(id)
+	if BigWigsCreatureAppear then BigWigsCreatureAppear:Cancel(self, id) end
+end
+function BigWigs.modulePrototype:IsWatchingCreatures(id)
+	return BigWigsCreatureAppear and BigWigsCreatureAppear:IsWatching(self, id) or false
+end
+
 -- World icons (DucielPerf DLL 1.2, see Plugins/WorldIcons.lua for the specs): a spell icon
 -- in the world over the mob or player a mechanic is on. Silently does nothing without the
 -- DLL or with an older one, with the plugin option off, or with the module's own
@@ -2260,6 +2334,11 @@ end
 -- over one unit, e.g. self:WorldIcon("bomb", "Tester", { spell = 20475 }, 8)
 function BigWigs.modulePrototype:WorldIcon(key, who, spec, duration)
 	if BigWigsWorldIcons then BigWigsWorldIcons:ShowIcon(self, key, who, spec, duration) end
+end
+-- over who has an aura, with its time left, until it ends however it does, e.g.
+-- self:AuraIcon({ aura = "Dominate Mind", spell = 20604, texture = path, duration = 15 }, guid, "cast")
+function BigWigs.modulePrototype:AuraIcon(spec, who, how, at)
+	if BigWigsWorldIcons then BigWigsWorldIcons:ShowAura(self, spec, who, how, at) end
 end
 -- over every mob of some names (or any hostile one: spec.hostile) that carries one of some
 -- auras, for as long as it does

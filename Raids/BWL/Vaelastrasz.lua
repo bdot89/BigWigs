@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Vaelastrasz the Corrupt", "Blackwin
 
 module.revision = 30085
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"start", "adrenaline", "icon","flamebreath", "flamebreathdot", "firenova", "blaze", "tailsweep", "parry", "drawareas", "bosskill"}
+module.toggleoptions = {"start", "adrenaline", "icon","flamebreath", "flamebreathdot", "firenova", "blaze", "tailsweep", "parry", "drawareas", "worldicons", "bosskill"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Vaelastrasz",
@@ -24,6 +24,10 @@ L:RegisterTranslations("enUS", function() return {
 	drawareas_name = "Draw Danger Areas",
 	drawareas_desc = "Draw the Burning Adrenaline explosion range (10 yd) around each afflicted player and the Tail Sweep zone (90 degrees, 30 yd) behind Vaelastrasz. Flame Breath's cone is drawn by the Areas plugin. Needs the DucielPerf DLL; does nothing without it.",
 	
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Burning Adrenaline World Icon",
+	worldicons_desc = "Show the Burning Adrenaline icon over every player who has it, with their name and the time before they explode. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
+
 	flamebreath_cmd = "flamebreath",
 	flamebreath_name = "Flame Breath Alert",
 	flamebreath_desc = "Warn for Flame Breath",
@@ -127,6 +131,10 @@ local icon = {
 	parry = "ability_parry",
 	blaze = "Spell_Fire_Immolation",
 }
+-- over each player who has it (Plugins/WorldIcons.lua)
+local adrenalineIcon = { aura = "Burning Adrenaline", spell = 23620, duration = timer.adrenalineDur, outlives = true,
+	texture = "Interface\\Icons\\" .. icon.adrenalineDur, auraTexture = "Interface\\Icons\\" .. icon.adrenaline,
+	size = 2, showName = true }
 local color = {
 	gossip = "White",
 	
@@ -200,6 +208,9 @@ function module:OnEnable()
 		pcall(self.RegisterEvent, self, "DEBUFF_ADDED_OTHER", "AdrenalineAuraAdded")
 		pcall(self.RegisterEvent, self, "DEBUFF_REMOVED_SELF", "AdrenalineAuraRemoved")
 		pcall(self.RegisterEvent, self, "DEBUFF_REMOVED_OTHER", "AdrenalineAuraRemoved")
+	end
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --adrenalineIcon
 	end
 	
 	
@@ -335,10 +346,12 @@ function module:Event(msg)
 		module:SendEngageSync()
 		
 	elseif msg == L["trigger_adrenalineYou"] then
+		self:AuraIcon(adrenalineIcon, UnitName("player"), "line")
 		self:Sync(syncName.adrenalinePlayer .. " " .. UnitName("Player"))
 	
 	elseif string.find(msg, L["trigger_adrenalineOther"]) then
 		local _,_,adrenalinePlayer,_ = string.find(msg, L["trigger_adrenalineOther"])
+		self:AuraIcon(adrenalineIcon, adrenalinePlayer, "line")
 		self:Sync(syncName.adrenalinePlayer .. " " .. adrenalinePlayer)
 		
 	elseif string.find(msg, L["trigger_adrenalineFade"]) then
@@ -417,7 +430,18 @@ function module:AdrenalineAuraRemoved(guid, slot, spellId)
 	if name then self:AdrenalinePlayerFade(name) end
 end
 
+-- the victim casts it on themselves, again while they have it: the time starts again
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell == adrenalineIcon.spell and action == "CAST" then
+		self:AuraIcon(adrenalineIcon, caster, "cast")
+	end
+end
+
 function module:BigWigs_RecvSync(sync, rest, nick)
+	if sync == syncName.adrenalinePlayer and rest then
+		self:AuraIcon(adrenalineIcon, rest) -- (its own option)
+	end
+
 	if sync == syncName.gossip1 and self.db.profile.start then
 		self:Gossip1()
 	elseif sync == syncName.gossip2 and self.db.profile.start then

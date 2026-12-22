@@ -16,6 +16,7 @@ assert(BigWigs, "BigWigs not found!")
 --
 -- Module API (see Core.lua). A module with a "worldicons" option shows none when it is off.
 --   self:WorldIcon(key, unitOrGuidOrName, spec [, duration])   -- same key again: updates it
+--   self:AuraIcon(spec, who, how [, at])       -- over who has an aura, with its time left
 --   self:TrackAuraIcons(key, spec [, window])  -- on every mob that carries an aura
 --   self:TrackMobIcons(key, spec [, window])   -- on every mob of some names
 --   self:WatchAuraMobs(key, spec, who, seconds)  -- a hostile tracking also reads this mob
@@ -38,6 +39,24 @@ assert(BigWigs, "BigWigs not found!")
 --   WorldIcon only: aura = { spell = id, texture = path }, the aura the icon stands for:
 --   the icon goes when the unit, in sight, no longer has it. confirm = true: not shown
 --   before that aura is seen on the unit (a cast can be resisted).
+--   confirm = "wait": also waits, until `duration`, while the unit is out of sight.
+--   option: the module option that turns this icon off, instead of "worldicons" (a module
+--   whose icons show two different things).
+-- AuraIcon spec: an icon spec, and aura = "Name" as in "X fades from Y.", spell = its id,
+--   auraTexture = its own icon (to find it without SuperWoW; `texture` is the image shown),
+--   duration, showName (a player: their name under the icon, which stands over their raid
+--   mark unless `height` says otherwise), outlives = true (a debuff
+--   that stays after its caster's death: its icon too, see HideOwner). One icon per name.
+--   how: what tells that `who` has it, so whether its time is known:
+--     "cast": the cast that puts it has just landed on `who` (their GUID). The time starts,
+--             or starts again. Nothing is shown before the aura is seen (resisted, immune).
+--     "line": "X is afflicted by" in the combat log. at: when a cast that hits several
+--             players at once was seen (their lines follow it); else the time is only known
+--             without SuperWoW, which shows the cast first.
+--     nil:    another raider says it: no time, as it may have started earlier, and nothing
+--             before the aura is seen (it may be over).
+--   The module has nothing to remove: the icon goes when the aura fades or is dispelled, at
+--   death, after `duration`, and with the fight unless `outlives`.
 -- TrackAuraIcons spec: { names = { [mob name] = true }, auras = { { spell = id,
 --   texture = path, icon = icon spec }, ... } }. `texture` is only used without SuperWoW,
 --   where auras have no id: leave it out when other auras share it.
@@ -139,8 +158,11 @@ local POLL = 0.25        -- seconds between two checks of the icons shown
 local RETRY = 0.5        -- seconds before asking again for an icon the DLL refused
 local AURA_GRACE = 1.5   -- an aura not seen yet on the unit: wait this long for it
 local AURA_LOST = 0.3    -- an aura seen before and missing for this long is gone
+local LANDING = 1.5      -- the lines of a cast's victims come at most this long after it
+local RECAST = 0.5       -- a fade this soon after a cast is the end of the aura it renews
 local UNSEEN = 1         -- a mob whose auras can't be read any more keeps its icon this long
 local DEFAULT_SIZE, DEFAULT_HEIGHT = 1.5, 0.25 -- yards
+local OVER_MARK = 1.1 -- yards: just over the raid mark of a player (seen in game)
 
 ------------------------------
 --      DLL access          --
@@ -360,11 +382,12 @@ local poller = CreateFrame("Frame")
 poller:Hide()
 poller.elapsed = 0
 
--- may `owner` (a boss module, or this plugin for its test) show icons?
-local function wanted(owner)
+-- may `owner` (a boss module, or this plugin for its test) show icons? `option`: the one of
+-- its options that turns them off ("worldicons" when not given)
+local function wanted(owner, option)
 	local self = BigWigsWorldIcons
 	if not (self.db and self.db.profile.show) or not hasDll() then return false end
-	if owner ~= self and owner.db and owner.db.profile and owner.db.profile.worldicons == false then return false end
+	if owner ~= self and owner.db and owner.db.profile and owner.db.profile[option or "worldicons"] == false then return false end
 	return true
 end
 
@@ -431,7 +454,7 @@ end
 -- Shows an icon over a unit: token, GUID or name (a raid member, a boss). Not found yet, or
 -- out of sight: shown when it is, until `duration` is over.
 function BigWigsWorldIcons:ShowIcon(owner, key, who, spec, duration)
-	if not key or not who or not spec or not wanted(owner) then return end
+	if not key or not who or not spec or not wanted(owner, spec.option) then return end
 	local now = GetTime()
 	local ends = type(duration) == "number" and duration > 0 and now + duration or nil
 	local unit, state = resolve(who)
@@ -452,6 +475,43 @@ function BigWigsWorldIcons:ShowIcon(owner, key, who, spec, duration)
 	setCountdown(icon, spec, duration, now)
 	if unit and icon.confirmed and not attach(icon, now) then return end
 	putIcon(owner, key, icon)
+end
+
+-- An icon over who has an aura, with its time left (see AuraIcon above).
+function BigWigsWorldIcons:ShowAura(owner, aura, who, how, at)
+	if type(who) ~= "string" or not wanted(owner, aura.option) then return end
+	local name = who
+	if isGuid(who) then name = UnitName(who) end
+	if not name or name == "" or name == UNKNOWNOBJECT then return end
+	local now = GetTime()
+	local key = aura.aura .. " " .. name
+	local left
+	if how == "cast" then
+		left = aura.duration
+	elseif how == "line" then
+		if at and now - at < LANDING then
+			left = aura.duration - (now - at)
+		elseif not SUPERWOW_VERSION then
+			left = aura.duration
+		end
+	end
+	if not left and icons[owner] and icons[owner][key] then return end -- (nothing new)
+
+	local spec = {}
+	for k, v in pairs(aura) do spec[k] = v end
+	spec.aura = { spell = aura.spell, texture = aura.auraTexture }
+	spec.spell = nil -- (the aura's: the image is `texture`)
+	spec.fades = aura.aura
+	spec.debuff = aura.outlives and aura.aura or nil
+	spec.countdown, spec.countdownTotal = left, aura.duration
+	spec.confirm = how ~= "line" and "wait" -- (the line itself is a proof)
+	if aura.showName then
+		spec.bottomText = name
+		spec.height = spec.height or OVER_MARK
+	end
+	self:ShowIcon(owner, key, who, spec, (left or aura.duration) + 0.5)
+	local icon = icons[owner] and icons[owner][key]
+	if icon and how == "cast" then icon.castAt = now end
 end
 
 -- an icon, or a tracking with all its icons
@@ -485,22 +545,27 @@ function BigWigsWorldIcons:HideOwner(owner, keepDebuffs)
 	end
 end
 
--- is an icon left after its fight?
-function BigWigsWorldIcons:HasKept()
+-- is an icon shown that a fade line ends? (ShowAura, or left after its fight)
+function BigWigsWorldIcons:WaitsForFade()
 	for _, list in pairs(icons) do
 		for _, icon in pairs(list) do
-			if icon.kept then return true end
+			if icon.kept or icon.spec.fades then return true end
 		end
 	end
 	return false
 end
 
--- "`aura` fades from `player`." (from PlayerDebuffs.lua): the icons kept after their fight
--- for it go. (While its fight runs, a module removes its own.)
-function BigWigsWorldIcons:AuraGone(aura, player)
+-- "`aura` fades from `name`." (from PlayerDebuffs.lua): the icons of ShowAura for it go, and
+-- the ones kept after their fight. (While its fight runs, a module removes its others.)
+function BigWigsWorldIcons:AuraGone(aura, name)
+	local now = GetTime()
 	for owner, list in pairs(icons) do
 		for key, icon in pairs(list) do
-			if icon.kept and icon.spec.debuff == aura and icon.name == player then dropIcon(owner, key) end
+			if icon.name == name and (icon.spec.fades == aura or (icon.kept and icon.spec.debuff == aura))
+				-- (just cast again: the old one ends, checkIcon looks at the new one)
+				and not (icon.castAt and now - icon.castAt < RECAST) then
+				dropIcon(owner, key)
+			end
 		end
 	end
 end
@@ -535,9 +600,9 @@ local function checkIcon(icon, now)
 	end
 	if icon.id and not modelExists(icon.id) then icon.id = nil end -- dead or out of range
 
-	local aura = icon.spec.aura
+	local aura, has = icon.spec.aura, nil
 	if aura then
-		local has = unitHasAura(icon.unit, aura)
+		has = unitHasAura(icon.unit, aura)
 		if has then
 			icon.confirmed, icon.seen, icon.missing = true, true, nil
 		elseif has == false then
@@ -545,7 +610,9 @@ local function checkIcon(icon, now)
 			if now - icon.missing >= (icon.seen and AURA_LOST or AURA_GRACE) then return false end
 		end
 	end
-	if not icon.confirmed then return now - icon.since < AURA_GRACE end
+	if not icon.confirmed then
+		return (has == nil and icon.spec.confirm == "wait") or now - icon.since < AURA_GRACE
+	end
 	if not icon.id and now >= (icon.retryAt or 0) then return attach(icon, now) end
 	return true
 end
@@ -876,7 +943,7 @@ local function check()
 	local now = GetTime()
 	for owner, list in pairs(trackers) do
 		if not wanted(owner) then
-			BigWigsWorldIcons:HideOwner(owner)
+			for key in pairs(list) do BigWigsWorldIcons:HideIcon(owner, key) end
 		else
 			for key, t in pairs(list) do
 				t.open = not t.ends or now < t.ends
@@ -893,11 +960,9 @@ local function check()
 		end
 	end
 	for owner, list in pairs(icons) do
-		if not wanted(owner) then
-			BigWigsWorldIcons:HideOwner(owner)
-		else
-			for key, icon in pairs(list) do
-				if not icon.tracked and not checkIcon(icon, now) then dropIcon(owner, key) end
+		for key, icon in pairs(list) do
+			if not wanted(owner, icon.spec.option) or (not icon.tracked and not checkIcon(icon, now)) then
+				dropIcon(owner, key)
 			end
 		end
 	end

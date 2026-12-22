@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Sulfuron Harbinger", "Molten Core")
 
 module.revision = 30078
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"heal", "knockback", "flamespear", "inspire", "shadowwordpain", "immolate", "adds", "drawareas", "bosskill"}
+module.toggleoptions = {"heal", "knockback", "flamespear", "inspire", "shadowwordpain", "immolate", "adds", "drawareas", "worldicons", "bosskill"}
 module.wipemobs = {"Flamewaker Priest"}
 
 L:RegisterTranslations("enUS", function() return {
@@ -16,6 +16,10 @@ L:RegisterTranslations("enUS", function() return {
 	drawareas_cmd = "drawareas",
 	drawareas_name = "Draw Danger Areas",
 	drawareas_desc = "Draw the Hand of Ragnaros range (10 yd) around Sulfuron from 3 s before it is due until it lands. Needs the DucielPerf DLL; does nothing without it.",
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Dark Mending World Icon",
+	worldicons_desc = "Show an icon over each Flamewaker Priest while it casts Dark Mending, with the time left to interrupt it. Needs SuperWoW, which tells which priest casts. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
 
 	heal_cmd = "heal",
 	heal_name = "Dark Mending Alert",
@@ -93,6 +97,10 @@ local icon = {
 	shadowWordPain = "spell_shadow_shadowwordpain",
 	immolate = "spell_fire_immolation",
 }
+-- over the priest that casts (Plugins/WorldIcons.lua): they all have the same name, only
+-- the cast event tells which one, so there is none without SuperWoW
+local DARK_MENDING = 19775
+local mendingIcon = { texture = "Interface\\Icons\\" .. icon.darkMending, size = 2 }
 local color = {
 	handOfRagnarosCd = "Black",
 	handOfRagnarosDur = "White",
@@ -129,6 +137,9 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_flameSpear
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_inspire
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --mendingIcon
+	end
 	
 	
 	self:ThrottleSync(1, syncName.darkMending)
@@ -223,6 +234,19 @@ function module:Event(msg)
 end
 
 
+function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
+	if spell ~= DARK_MENDING then return end
+	if action == "START" then
+		local seconds = castTime and castTime > 0 and castTime / 1000 or timer.darkMendingCast
+		mendingIcon.countdown = seconds
+		self:WorldIcon("mending" .. caster, caster, mendingIcon, seconds + 0.5)
+		self:MobCast(caster, seconds, L["bar_darkMending"], L["msg_darkMending"]) -- (raid mark of the priest)
+	elseif action == "CAST" or action == "FAIL" then -- (FAIL: interrupted, at once in the logs)
+		self:RemoveWorldIcon("mending" .. caster)
+		self:MobCastOver(caster, L["bar_darkMending"])
+	end
+end
+
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.handOfRagnaros then
 		self:HandOfRagnaros()
@@ -264,7 +288,7 @@ function module:DarkMending()
 	self:Bar(L["bar_darkMending"], timer.darkMendingCast, icon.darkMending, true, color.darkMendingCast)
 	
 	if UnitClass("Player") == "Rogue" or UnitClass("Player") == "Warrior" or UnitClass("Player") == "Mage" then
-		self:Message(L["msg_darkMending"], "Urgent", false, nil, false)
+		self:MobCastMessage(L["msg_darkMending"], "Urgent", false, nil, false)
 		self:Sound("Info")
 		self:WarningSign(icon.darkMending, 0.7)
 	end

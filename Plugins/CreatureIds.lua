@@ -63,9 +63,11 @@ BigWigs.creatureIds = {
 	["Gurubashi Bat Rider"] = { 14750 },
 	["Dark Rider Champion"] = { 61204 },
 	["Phantom Servant"] = { 61205 },
+	["Skitterweb Egg"] = { 30008 },
 
 	-- no log of these yet: db + web
 	["Anubisath Defender"] = { 15277 },
+	["Glob of Viscidus"] = { 15667 }, -- db only
 	["Anubisath Sentinel"] = { 15264 },
 	["Anubisath Warder"] = { 15311 },
 	["Death Lord"] = { 16861 },
@@ -78,6 +80,7 @@ BigWigs.creatureIds = {
 	["Qiraji Mindslayer"] = { 15246 },
 	["Shade of Taerar"] = { 15302 },
 	["The Prophet Skeram"] = { 15263 },
+	["Viscidus"] = { 15299 }, -- db only
 	-- creatures of this server, no log: db + `.lookup creature` on a test server in game
 	["Lurking Shadow"] = { 81266 },
 	["Sanctum Dragonkin"] = { 60743 },

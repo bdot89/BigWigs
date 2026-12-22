@@ -14,6 +14,15 @@ local surface = AceLibrary("Surface-1.0")
 
 local count = 1
 
+-- the text shown on a bar, with the raid mark of its monster if it has one
+local function SetBarText(id, text)
+	if BigWigsMobMarks then
+		BigWigsMobMarks:SetBarText(id, text)
+	else
+		candybar:SetText(id, text)
+	end
+end
+
 local new, del
 do
 	local cache = setmetatable({}, { __mode = "k" })
@@ -642,12 +651,9 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 
 	self:StartCandyBar(id, true)
 
-	-- recycled frame: drop any raid mark left from a previous bar (BigWigs_SetBarRaidMark re-adds it)
-	local handler = candybar.var.handlers[id]
-	if handler and handler.frame and handler.frame.bwRaidMark then
-		handler.frame.bwRaidMark:SetScript("OnUpdate", nil)
-		handler.frame.bwRaidMark:Hide()
-	end
+	-- the raid mark of the monster the bar is about (also drops the one of the previous bar on
+	-- this frame)
+	if BigWigsMobMarks then BigWigsMobMarks:BarStarted(module, id) end
 
 	local barExist = false
 	for i = 1, table.getn(barCache) do
@@ -715,77 +721,12 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 	end
 end
 
-------------------------------
---   Raid mark next to a bar  --
-------------------------------
--- BigWigs_SetBarRaidMark(module, text, unit, mark)
---   unit: unit id or GUID (SuperWoW) whose raid mark is shown and kept up to date
---   mark: fixed mark index (1-8), used when unit is nil or can't be read
--- The mark sits just left of the bar's icon and disappears with the bar.
-
-local function SetRaidMarkTexture(tex, index)
-	if index and index >= 1 and index <= 8 then
-		local col = math.mod(index - 1, 4)
-		local row = math.floor((index - 1) / 4)
-		tex:SetTexCoord(col * 0.25, col * 0.25 + 0.25, row * 0.25, row * 0.25 + 0.25)
-		tex:Show()
-	else
-		tex:Hide()
-	end
-end
-
-local function RaidMarkRefresh(m)
-	-- frames are recycled by CandyBar: hide if this frame now belongs to another bar
-	local h = candybar.var.handlers[m.barId]
-	if not h or h.frame ~= m:GetParent() then
-		m:SetScript("OnUpdate", nil)
-		m:Hide()
-		return
-	end
-	local index = nil
-	if m.unit then
-		local ok, result = pcall(GetRaidTargetIndex, m.unit)
-		if ok then index = result end
-	end
-	if not index then index = m.mark end
-	SetRaidMarkTexture(m.tex, index)
-end
-
-local function RaidMarkOnUpdate()
-	this.elapsed = (this.elapsed or 0) + arg1
-	if this.elapsed >= 0.5 then
-		this.elapsed = 0
-		RaidMarkRefresh(this)
-	end
-end
-
+-- Raid mark on a bar that is up (Plugins/MobMarks.lua)
+--   unit: GUID (SuperWoW) of the monster whose raid mark is shown and kept up to date
+--   mark: fixed mark index (1-8), used when unit is nil
 function BigWigsBars:BigWigs_SetBarRaidMark(module, text, unit, mark)
-	if not text then return end
-	local id = "BigWigsBar " .. text
-	local h = candybar.var.handlers[id]
-	if not h or not h.frame then return end
-	local f = h.frame
-
-	if not f.bwRaidMark then
-		local m = CreateFrame("Frame", nil, f)
-		m.tex = m:CreateTexture(nil, "OVERLAY")
-		m.tex:SetAllPoints(m)
-		m.tex:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
-		f.bwRaidMark = m
-	end
-	local m = f.bwRaidMark
-	local size = f.icon and f.icon:GetHeight() or f:GetHeight()
-	m:ClearAllPoints()
-	m:SetWidth(size)
-	m:SetHeight(size)
-	m:SetPoint("RIGHT", f.icon or f, "LEFT", -2, 0)
-	m.barId = id
-	m.unit = unit
-	m.mark = mark
-	m.elapsed = 0
-	m:SetScript("OnUpdate", RaidMarkOnUpdate)
-	m:Show()
-	RaidMarkRefresh(m)
+	if not text or not BigWigsMobMarks then return end
+	BigWigsMobMarks:SetBarMob(module, text, unit, mark)
 end
 
 function BigWigsBars:BigWigs_StopBar(module, text)
@@ -841,7 +782,7 @@ function BigWigsBars:BigWigs_UpdateBar(module, barName, value, text, paused, col
 
 	-- adjust display text
 	if text then
-		candybar:SetText(id, text)
+		SetBarText(id, text)
 	end
 
 	-- adjust paused state (bar.paused is either nil or true)
@@ -1101,7 +1042,7 @@ function BigWigsBars:UpdateAllMonitorBars()
 			assembledText = assembledText.." - "..L["dead"]
 		end
 		-- update bar
-		candybar:SetText(monitorBarCache[i][1], assembledText)
+		SetBarText(monitorBarCache[i][1], assembledText)
 	end
 
 	-- check again in quarter of a second; non-repeatable so it auto-cancels if bar cache is empty

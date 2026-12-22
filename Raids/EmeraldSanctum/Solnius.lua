@@ -130,6 +130,9 @@ L:RegisterTranslations("zhCN", function() return {
     
     --trigger_yellSmt = "The dream beckons us all, you shall remain here forever...",
 } end )
+-- raid mark of the monster in the bars and messages (Plugins/MobMarks.lua)
+module.markedMobs = { "Solnius", "Erennius" }
+
 local timer = {
 	isImmune = 600,
 	isSleeping = 45,

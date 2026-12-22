@@ -93,6 +93,9 @@ L:RegisterTranslations("enUS", function() return {
 	msg_wave8 = "Wave 8/8 -- General Rajaxx",
 	trigger_thundercrash = "Thundercrash",
 	bar_thundercrash = "Thundercrash CD",
+
+	-- the server resets the event when a mob of a wave evades (a wipe): Rajaxx yells this
+	trigger_wipe = "Run if you want cowards! It will do you no good!",--CHAT_MSG_MONSTER_YELL
 } end )
 
 
@@ -185,7 +188,18 @@ L:RegisterTranslations("zhCN", function() return {
 	msg_wave8 = "第8/8波 -- 拉贾克斯将军",
 	trigger_thundercrash = "雷霆碰撞",
 	bar_thundercrash = "雷霆冲击 CD",
+
+	trigger_wipe = "跑吧，胆小鬼！别自讨苦吃！",--CHAT_MSG_MONSTER_YELL
 } end )
+-- raid mark of the monster in the bars and messages (Plugins/MobMarks.lua)
+module:MobText(L["bar_fear"], "Captain Qeez")
+module:MobText(L["bar_shockwave"], "Captain Xurrem")
+module:MobText(L["bar_shield"], "Major Yeggeth")
+module:MobText(L["bar_slam"], "Major Pakkon")
+module:MobText(L["bar_enlarge"], "Colonel Zerran")
+module:MobText(L["msg_enlarge"], "Colonel Zerran")
+module:MobText(L["bar_thundercrash"], module.translatedName)
+
 local timer = {
 	
 	firstFear = 11,--wave1
@@ -200,7 +214,15 @@ local timer = {
 	enlargeDuration = 60,--wave7
 	firstThundercrash = 11,--wave8 (boss)
 	thundercrashCD = 24,--wave8 (boss)
+
+	-- The raid leaves combat between the waves, so the usual wipe check (out of combat) cannot
+	-- run. The server starts the next wave at the latest 180 s after the last one (map event
+	-- time limit), and puts the whole zone in combat with it: no raid member in combat for
+	-- longer than this is a wipe.
+	noCombatWipe = 240,
+	wipeCheck = 5,
 }
+local lastCombat = 0 -- GetTime() when a raid member was last seen in combat, or a wave came
 local icon = {
 	eventStart = "Inv_Misc_PocketWatch_01",
 	
@@ -279,12 +301,56 @@ end
 function module:OnEngage()
 	self:Bar("Target Andorov", 3600, icon.eventStart, true, "Cyan")
 	self:SetCandyBarOnClick("BigWigsBar ".."Target Andorov", function(name, button, extra) TargetByName(BigWigs:MobName("Lieutenant General Andorov"), true) end, "Lieutenant General Andorov")
+	lastCombat = GetTime()
+	self:ScheduleRepeatingEvent("RajaxxWipeCheck", self.WipeCheck, timer.wipeCheck, self)
 end
 
 function module:OnDisengage()
 end
 
+local function RaidMemberAlive()
+	if not UnitIsDeadOrGhost("player") then return true end
+	for i = 1, GetNumRaidMembers() do
+		local unit = "raid" .. i
+		if UnitExists(unit) and not UnitIsDeadOrGhost(unit) then return true end
+	end
+	return false
+end
+
+local function RaidMemberInCombat()
+	if UnitAffectingCombat("player") then return true end
+	for i = 1, GetNumRaidMembers() do
+		local unit = "raid" .. i
+		if UnitExists(unit) and UnitAffectingCombat(unit) then return true end
+	end
+	return false
+end
+
+function module:Wipe()
+	self:CancelScheduledEvent("RajaxxWipeCheck")
+	self:TriggerEvent("BigWigs_RebootModule", self:ToString())
+end
+
+-- The core's check would reset the module as soon as the raid is out of combat, which it is
+-- between the waves: here only the whole raid dead is a wipe at once (PLAYER_REGEN_ENABLED,
+-- a friendly death). Rajaxx's yell and WipeCheck catch the other wipes.
 function module:CheckForWipe()
+	if self.engaged and BigWigs:ZoneIsTrigger(self, GetRealZoneText()) and not RaidMemberAlive() then
+		self:Wipe()
+	end
+end
+
+function module:WipeCheck()
+	if not self.engaged or not BigWigs:ZoneIsTrigger(self, GetRealZoneText()) then
+		return
+	end
+	if not RaidMemberAlive() then
+		self:Wipe()
+	elseif RaidMemberInCombat() then
+		lastCombat = GetTime()
+	elseif GetTime() - lastCombat > timer.noCombatWipe then
+		self:Wipe()
+	end
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
@@ -300,7 +366,13 @@ function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 	if msg == L["trigger_eventStarted"] and BigWigs:IsMob(sender, "Lieutenant General Andorov") then
 		module:SendEngageSync()
 		self:Sync(syncName.wave1)
-		
+
+	elseif msg == L["trigger_wipe"] and BigWigs:IsMob(sender, "General Rajaxx") then
+		-- the server resets the event: every client in the zone hears it, no sync needed
+		if self.engaged then
+			self:Wipe()
+		end
+
 	--elseif string.find(msg, L["trigger_wave1"]) then
 		--self:Sync(syncName.wave1)
 		
@@ -363,6 +435,9 @@ function module:Event(msg)
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
+	if string.find(sync, "^RajaxxWave%d") then
+		lastCombat = GetTime()
+	end
 	if sync == syncName.wave1 then
 		self:Wave1()
 	elseif sync == syncName.wave2 then

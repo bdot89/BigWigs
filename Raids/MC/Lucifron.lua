@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Lucifron", "Molten Core")
 
 module.revision = 30085
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"curse", "doom", "mc", "mcdamage", -1, "shock", -1, "adds", "enrage", "bosskill"}
+module.toggleoptions = {"curse", "doom", "mc", "mcdamage", "worldicons", -1, "shock", -1, "adds", "enrage", "bosskill"}
 module.wipemobs = {"Flamewaker Protector"}
 
 L:RegisterTranslations("enUS", function() return {
@@ -26,6 +26,10 @@ L:RegisterTranslations("enUS", function() return {
 	mcdamage_desc = "Warn you when your damage lands on a mind-controlled raid member",
 	msg_mcDamage = "STOP - you are hitting %s (mind controlled)!",
 	sign_mcDamage = "STOP DPS",
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Dominate Mind World Icon",
+	worldicons_desc = "Show the Dominate Mind icon over every mind-controlled player, with their name and the time left. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
 
 	shock_cmd = "shock",
 	shock_name = "Shadow Shock Alert",
@@ -100,6 +104,9 @@ local icon = {
 	mc = "Spell_Shadow_ShadowWordDominate",
 	shadowShock = "spell_shadow_shadowbolt",
 }
+-- over each player under it (Plugins/WorldIcons.lua). It ends with the Protector that cast it.
+local mcIcon = { aura = "Dominate Mind", spell = 20604, duration = timer.mc, size = 2, showName = true,
+	texture = "Interface\\Icons\\" .. icon.mc, auraTexture = "Interface\\Icons\\" .. icon.mc }
 local color = {
 	curse = "Blue",
 	
@@ -156,6 +163,9 @@ function module:OnEnable()
 	-- which replaced a handler registered here
 	
 	
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --mcIcon
+	end
 	self:ThrottleSync(5, syncName.curse)
 	self:ThrottleSync(5, syncName.impendingDoom)
 	
@@ -301,14 +311,17 @@ function module:Event(msg)
 		self:Sync(syncName.mcCast)
 	
 	elseif msg == L["trigger_mcYou"] then
+		self:AuraIcon(mcIcon, UnitName("player"), "line")
 		self:Sync(syncName.mc .. " " .. UnitName("Player"))
 	
 	elseif string.find(msg, L["trigger_mcOther2"]) then
 		local _,_, mcPerson, _ = string.find(msg, L["trigger_mcOther2"])
+		self:AuraIcon(mcIcon, mcPerson, "line")
 		self:Sync(syncName.mc .. " " .. mcPerson)
 
 	elseif string.find(msg, L["trigger_mcOther"]) then
 		local _,_, mcPerson, _ = string.find(msg, L["trigger_mcOther"])
+		self:AuraIcon(mcIcon, mcPerson, "line")
 		self:Sync(syncName.mc .. " " .. mcPerson)
 	
 	elseif string.find(msg, L["trigger_mcFade"]) then
@@ -330,8 +343,20 @@ function module:Event(msg)
 end
 
 
+function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
+	if spell ~= mcIcon.spell then return end
+	if action == "START" then -- (raid mark of the Protector that casts)
+		local seconds = castTime and castTime > 0 and castTime / 1000 or timer.mcCast
+		self:MobCast(caster, seconds, L["bar_mcCast"], L["msg_mcCast"])
+	elseif action == "CAST" then
+		self:AuraIcon(mcIcon, target, "cast")
+	end
+	if action == "CAST" or action == "FAIL" then self:MobCastOver(caster, L["bar_mcCast"]) end
+end
+
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if rest and sync == syncName.mc then
+		self:AuraIcon(mcIcon, rest)
 		mcNames[rest] = GetTime() + timer.mc + 1
 	elseif rest and sync == syncName.mcFade then
 		mcNames[rest] = nil
@@ -391,7 +416,7 @@ function module:McCast()
 	
 	self:Bar(L["bar_mcCast"], timer.mcCast, icon.mc, true, color.mcCast)
 	if UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Mage" then
-		self:Message(L["msg_mcCast"], "Important", false, nil, false)
+		self:MobCastMessage(L["msg_mcCast"], "Important", false, nil, false)
 		self:WarningSign(icon.mc, 0.7)
 	end
 end

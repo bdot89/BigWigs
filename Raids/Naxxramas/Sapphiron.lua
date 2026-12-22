@@ -71,7 +71,10 @@ L:RegisterTranslations("enUS", function() return {
 	bar_iceBlock4 = "Ice Block 4",
 	bar_iceBlock5 = "Ice Block 5",
 	
-	trigger_enrage = "Sapphiron gains Enrage", --to be confirmed
+	-- server script (boss_sapphiron.cpp): Berserk (26662) after 15 min, with this emote, again every 5 min
+	trigger_enrage = "enrages!$", --CHAT_MSG_MONSTER_EMOTE, "%s enrages!"
+	trigger_enrageBuff = "Sapphiron gains Berserk.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+	msg_enrage = "Enrage!",
 	bar_enrage = "Enrage",
 	msg_enrage60 = "60sec to Enrage!",
 	msg_enrage10 = "10sec to Enrage!",
@@ -160,7 +163,9 @@ L:RegisterTranslations("zhCN", function() return {
     bar_iceBlock4 = "冰块 4",
     bar_iceBlock5 = "冰块 5",
 	
-	trigger_enrage = "萨菲隆获得了狂暴的效果。", --to be confirmed
+	trigger_enrage = "愤怒了！$", --CHAT_MSG_MONSTER_EMOTE, "%s愤怒了！"
+	trigger_enrageBuff = "萨菲隆获得了狂暴的效果。", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+	msg_enrage = "狂暴！",
     bar_enrage = "狂暴",
     msg_enrage60 = "距离狂暴还有60秒！",
     msg_enrage10 = "距离狂暴还有10秒！",
@@ -229,6 +234,7 @@ local syncName = {
 	iceboltHits = "SapphironIceboltHits"..module.revision,
 	lowHp = "SapphironLowHp"..module.revision,
 	enableProximity = "SapphironEnableProximity"..module.revision,
+	enrage = "SapphironEnrage"..module.revision,
 }
 
 --local lastLifeDrainTime = nil
@@ -264,6 +270,9 @@ function module:OnEnable()
 	
 	self:RegisterEvent("CHAT_MSG_COMBAT_SELF_MISSES", "Event") --trigger_parryYou
 	
+	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE") --trigger_enrage
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_enrageBuff
+	
 	
 	self:ThrottleSync(3, syncName.frostBreath)
 	self:ThrottleSync(3, syncName.lifeDrain)
@@ -273,6 +282,7 @@ function module:OnEnable()
 	self:ThrottleSync(30, syncName.iceboltHits)
 	self:ThrottleSync(10, syncName.lowHp)
 	self:ThrottleSync(10, syncName.enableProximity)
+	self:ThrottleSync(10, syncName.enrage)
 end
 
 function module:OnSetup()
@@ -349,8 +359,17 @@ function module:UNIT_HEALTH(msg)
 	end
 end
 
+function module:CHAT_MSG_MONSTER_EMOTE(msg, sender)
+	if sender and BigWigs:IsMob(sender, module.translatedName) and string.find(msg, L["trigger_enrage"]) then
+		self:Sync(syncName.enrage)
+	end
+end
+
 function module:Event(msg)
-	if string.find(msg, L["trigger_frostBreath"]) then
+	if msg == L["trigger_enrageBuff"] then
+		self:Sync(syncName.enrage)
+	
+	elseif string.find(msg, L["trigger_frostBreath"]) then
 		self:Sync(syncName.frostBreath)
 	
 	
@@ -403,6 +422,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:LowHp()
 	elseif sync == syncName.enableProximity and self.db.profile.proximity then
 		self:EnableProximity()
+	elseif sync == syncName.enrage and self.db.profile.enrage then
+		self:Enrage()
 	end
 end
 
@@ -461,6 +482,9 @@ end
 
 function module:Enrage()
 	self:RemoveBar(L["bar_enrage"])
+	self:CancelDelayedMessage(L["msg_enrage60"])
+	self:CancelDelayedMessage(L["msg_enrage10"])
+	self:Message(L["msg_enrage"], "Important", false, nil, false)
 	self:WarningSign(icon.enrage, 1)
 	self:Sound("Beware")
 end

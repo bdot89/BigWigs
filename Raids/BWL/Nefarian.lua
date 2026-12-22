@@ -5,6 +5,7 @@ module.enabletrigger = {"Nefarian", "Lord Victor Nefarius"}
 module.toggleoptions = {
 	"mc",
 	"mcdamage",
+	"mcworldicon",
 	"icon",
 	"drakonidcolor",
 	"drakonidcounter",
@@ -84,6 +85,10 @@ L:RegisterTranslations("enUS", function() return {
 	totemmarks_cmd = "totemmarks",
 	totemmarks_name = "Mark Corrupted Totems",
 	totemmarks_desc = "During the Shaman class call, put raid marks on the Corrupted Totems: Fire Nova Skull, Healing Stream Cross, Windfury Square, Stoneskin Moon (more totems get the next free marks). Raid leader or assist only; totems are found through the DucielPerf DLL (all nearby), else through targets and nameplates (nameplates need SuperWoW).",
+
+	mcworldicon_cmd = "mcworldicon",
+	mcworldicon_name = "Shadow Command World Icon",
+	mcworldicon_desc = "Show the Shadow Command icon over every mind-controlled player, with their name and the time left. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
 
 	worldicons_cmd = "worldicons",
 	worldicons_name = "Corrupted Totem World Icons",
@@ -389,7 +394,12 @@ local classCallSyncs = {
 }
 local spellId = {
 	shadowFlame = 22539,
+	shadowCommand = 22667,
 }
+-- over each player under it (Plugins/WorldIcons.lua); its own option, apart from the totems
+local mcIcon = { aura = "Shadow Command", spell = spellId.shadowCommand, duration = timer.mcDur, size = 2, showName = true,
+	texture = "Interface\\Icons\\" .. icon.mc, auraTexture = "Interface\\Icons\\Spell_Shadow_UnholyFrenzy",
+	option = "mcworldicon" }
 
 local drakonidsSelfCount = 0
 local drakonidsDead = 0
@@ -693,13 +703,16 @@ function module:Event(msg)
 		self:McDamage(msg) -- your DoT ticking on a mind-controlled player
 	end
 	if msg == L["trigger_mcYou"] then
+		self:AuraIcon(mcIcon, UnitName("player"), "line")
 		self:Sync(syncName.mc .. " " .. UnitName("Player"))
 
 	elseif string.find(msg, L["trigger_mcOther2"]) then
 		local _,_,mcPlayer,_ = string.find(msg, L["trigger_mcOther2"])
+		self:AuraIcon(mcIcon, mcPlayer, "line")
 		self:Sync(syncName.mc .. " " .. mcPlayer)
 	elseif string.find(msg, L["trigger_mcOther"]) then
 		local _,_,mcPlayer,_ = string.find(msg, L["trigger_mcOther"])
+		self:AuraIcon(mcIcon, mcPlayer, "line")
 		self:Sync(syncName.mc .. " " .. mcPlayer)
 
 	elseif string.find(msg, L["trigger_mcFade"]) then
@@ -783,6 +796,9 @@ function module:UNIT_CASTEVENT(caster,target,action,spell,castTime)
 		self:DelayedSync(castTime/1000, syncName.shadowFlameHit)
 		return
 	end
+	if spell == spellId.shadowCommand and action == "CAST" then
+		self:AuraIcon(mcIcon, target, "cast")
+	end
 end
 
 
@@ -807,6 +823,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	-- who is under MC, for the STOP DPS warning (whatever the MC bar option)
 	if rest and sync == syncName.mc then
 		mcNames[rest] = GetTime() + timer.mcDur + 1
+		self:AuraIcon(mcIcon, rest)
 	elseif rest and sync == syncName.mcFade then
 		mcNames[rest] = nil
 		self:McMarkFade(rest) -- whatever the options: they may have been turned off since

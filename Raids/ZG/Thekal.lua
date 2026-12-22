@@ -318,6 +318,10 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_bossDead = "哈卡不再束缚我！终于平安了！", --CHAT_MSG_MONSTER_YELL
 } end )
+-- raid mark of the monster in the bars and messages (Plugins/MobMarks.lua)
+module.markedMobs = { "High Priest Thekal", "Zealot Zath", "Zealot Lor'Khan" }
+module:MobText(L["bar_heal"], "Zealot Lor'Khan")
+
 local timer = {
 	heal = 4,
 	silence = 6,

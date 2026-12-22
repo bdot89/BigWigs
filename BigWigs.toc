@@ -1,15 +1,15 @@
 ## Interface: 11200
 
-## X-Revision: 30198
+## X-Revision: 30206
 ## X-Fork: Pepo
-## Title: |cFFFF8080Pepopo|r Big Wigs |cff7fff7f30198|r |cffabd473Turtle-WoW|r
+## Title: |cFFFF8080Pepopo|r Big Wigs |cff7fff7f30206|r |cffabd473Turtle-WoW|r
 ## Title-zhCN: |cffabd473Turtle-WoW|r Big Wigs
 ## Notes: Boss Mods with Timer bars.
 ## Notes-esES: Módulos para Jefes con barras temporizadoras.
 ## Notes-zhCN: 团队首领战信息提示插件，带有计时条。
 ## Notes-zhTW: 團隊首領戰訊息提示插件，帶有計時條。
 ## Author: Relar, Balake, Pepopo, Bethy, Tekkub Stoutwrithe, Ammo, Shyva, Rabbit, LYQ, Dorann, Hosq & Others
-## Version: 2.0.58
+## Version: 2.0.66
 ## X-Website: https://github.com/pepopo978/BigWigs/
 ## X-Category: Raid
 ## X-RelSite-WoWI: 5086
@@ -62,6 +62,7 @@ OptionsWindow.lua
 Plugins\Comm.lua
 Plugins\Colors.lua
 Plugins\TargetMonitor.lua
+Plugins\MobMarks.lua
 Plugins\Bars.lua
 Plugins\Messages.lua
 Plugins\Sound.lua
@@ -71,6 +72,7 @@ Plugins\RaidIcon.lua
 Plugins\WorldMarkers.lua
 Plugins\CreatureIds.lua
 Plugins\Areas.lua
+Plugins\CreatureAppear.lua
 Plugins\WorldIcons.lua
 Plugins\TauntIcons.lua
 Plugins\PlayerDebuffs.lua

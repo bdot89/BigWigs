@@ -772,6 +772,7 @@ local function scanHasNumbers()
 	end
 	return scanNumbers
 end
+BigWigsAreas.ScanHasNumbers = scanHasNumbers -- (Plugins/CreatureAppear.lua)
 
 local function addToSnapshot(unitName, g)
 	local list = snapshotNames[unitName]

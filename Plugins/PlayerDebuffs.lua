@@ -139,7 +139,7 @@ end
 ------------------------------
 
 local function onAuraGone(msg)
-	if not next(debuffs) and not (BigWigsWorldIcons and BigWigsWorldIcons:HasKept()) then return end
+	if not next(debuffs) and not (BigWigsWorldIcons and BigWigsWorldIcons:WaitsForFade()) then return end
 	local aura, player = BigWigsAreas.ParseAuraGone(msg)
 	if not aura then return end
 	if BigWigsWorldIcons then BigWigsWorldIcons:AuraGone(aura, player) end

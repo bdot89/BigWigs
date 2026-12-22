@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Razorgore the Untamed", "Blackwing 
 
 module.revision = 30141
 module.enabletrigger = {"Razorgore the Untamed", "Grethok the Controller"}
-module.toggleoptions = {"polymorph", "dominatemind", "slow", -1, "phase", "eggs", "orb", "mindexhaustion", -1, "volley", "conflagration", "warstomp", "drawareas", "bosskill"}
+module.toggleoptions = {"polymorph", "dominatemind", "slow", -1, "phase", "eggs", "orb", "mindexhaustion", -1, "volley", "conflagration", "warstomp", "drawareas", "worldicons", "bosskill"}
 
 local eggsTotal = 20
 
@@ -45,6 +45,10 @@ L:RegisterTranslations("enUS", function() return {
 	volley_cmd = "volley",
 	volley_name = "Fireball Volley Alert",
 	volley_desc = "Warn for Fireball Volley",
+
+	worldicons_cmd = "worldicons",
+	worldicons_name = "Conflagration World Icon",
+	worldicons_desc = "Show the Conflagration icon over every player who burns, with their name and the time left. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
 
 	conflagration_cmd = "conflagration",
 	conflagration_name = "Conflagration Alert",
@@ -236,6 +240,12 @@ local spellId = {
 	destroyEgg = 19873, -- logs: 20 successful casts per kill, ~10.5s apart; START (3s) then GO or FAIL
 	conflagration = 23023, -- its cone is drawn by the Areas plugin (Plugins/Areas.lua castSpells)
 }
+
+-- over each player it hits (Plugins/WorldIcons.lua)
+local conflagIcon = { aura = "Conflagration", spell = spellId.conflagration, duration = timer.conflagrationDur, outlives = true,
+	texture = "Interface\\Icons\\" .. icon.conflagration, auraTexture = "Interface\\Icons\\" .. icon.conflagration,
+	size = 2, showName = true }
+local conflagCastAt = nil -- GetTime() of his last cast of it (SuperWoW)
 
 local phase = "phase1"
 local eggsDestroyed = 0
@@ -444,12 +454,14 @@ function module:Event(msg)
 	elseif msg == L["trigger_conflagrationYou"] then
 		if not dbg.firstConflagChat then dbg.firstConflagChat, dbg.firstConflagMsg = GetTime(), msg end
 		self:ConflagratedArea(UnitName("Player"))
+		self:AuraIcon(conflagIcon, UnitName("player"), "line", conflagCastAt)
 		self:Sync(syncName.conflagration .. " " .. UnitName("Player"))
 
 	elseif string.find(msg, L["trigger_conflagrationOther"]) then
 		local _,_,conflagPlayer,_ = string.find(msg, L["trigger_conflagrationOther"])
 		if not dbg.firstConflagChat then dbg.firstConflagChat, dbg.firstConflagMsg = GetTime(), msg end
 		self:ConflagratedArea(conflagPlayer)
+		self:AuraIcon(conflagIcon, conflagPlayer, "line", conflagCastAt)
 		self:Sync(syncName.conflagration .. " " .. conflagPlayer)
 
 	elseif string.find(msg, L["trigger_conflagrationFade"]) then
@@ -510,6 +522,8 @@ function module:Razorgore_DestroyEgg()
 end
 
 function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
+	-- (a cone: the cast names no player, the lines that follow it do)
+	if spell == spellId.conflagration and action == "CAST" then conflagCastAt = GetTime() end
 	if spell ~= spellId.destroyEgg then return end
 	castEventEggs = true
 	eggWatchedAt = GetTime()
@@ -590,6 +604,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Volley()
 		
 	elseif sync == syncName.conflagration and rest then
+		self:AuraIcon(conflagIcon, rest)
 		lastConflagTime = GetTime()
 		if not dbg.firstConflagSync then dbg.firstConflagSync = GetTime() end
 		self:FirstStompAfterConflag()

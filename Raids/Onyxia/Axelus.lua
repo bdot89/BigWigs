@@ -9,7 +9,7 @@ end
 -- module variables
 module.revision = 30144
 module.enabletrigger = { module.translatedName, "Broodcommander Axelus", "Axelus" }
-module.toggleoptions = { "chains", "chainsmark", "chainsyou", "chainssay", "wipewarning", "warder", "wardermark", "tankdot", "bosskill" }
+module.toggleoptions = { "chains", "chainsmark", "chainsyou", "chainssay", "wipewarning", "warder", "wardermark", "tankdot", "worldicons", "bosskill" }
 
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Onyxia's Lair"],
@@ -26,6 +26,7 @@ module.defaultDB = {
 	warder = true,
 	wardermark = true,
 	tankdot = true,
+	worldicons = true,
 	bosskill = true,
 }
 
@@ -65,6 +66,10 @@ L:RegisterTranslations("enUS", function()
 		tankdot_cmd = "tankdot",
 		tankdot_name = "Tank DoT Warnings",
 		tankdot_desc = "Warns for Tank DoT (47403) afflictions and durations",
+
+		worldicons_cmd = "worldicons",
+		worldicons_name = "Searing Chains World Icon",
+		worldicons_desc = "Show the Searing Chains icon over the 2 chained players, with their name and the time left. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
 
 		-- Triggers (Voice lines & Combat log)
 		trigger_engage = "She must not be disturbed!",
@@ -118,13 +123,14 @@ local timer = {
 	chainsFirst = 12.5,   -- First Chains at exactly 12.5s on pull in logs
 	warderFirst = 15,    -- First Onyxian Warder spawns at 15s in logs
 	warderCd = 30,       -- Warder add cadence is ~30s in logs
+	chainsDur = 12,      -- Searing Chains (47406); broken after 5.3s in the median in logs
 	tankDotDur = 5,      -- Searing Wound debuff duration is exactly 5s (ticks twice for 1575 dmg)
 }
 
 local icon = {
 	chainsCast = "Spell_Nature_ChainLightning",
 	chainsCd = "Spell_Fire_FlameBlades",
-	chains = "INV_Misc_SteelWeaponChain",
+	chains = "Spell_BurningChains",
 	meltedChains = "Spell_Fire_SelfDestruct",
 	warder = "Spell_Fire_Fire",
 	tankDot = "Spell_Fire_Immolation",
@@ -143,6 +149,11 @@ local spellId = {
 	tankDot = 47403,
 	meltedChains = 48312,
 }
+
+-- over each chained player (Plugins/WorldIcons.lua)
+local chainsIcon = { aura = "Searing Chains", spell = spellId.searingChains, duration = timer.chainsDur, outlives = true,
+	texture = "Interface\\Icons\\" .. icon.chains, auraTexture = "Interface\\Icons\\" .. icon.chains,
+	size = 2, showName = true }
 
 local syncName = {
 	chainsCast = "AxelusChainsCast" .. module.revision,
@@ -302,11 +313,13 @@ function module:AfflictionEvent(msg)
 
 	-- Searing Chains (47406) applied to self
 	if string.find(msg, L["trigger_searingChainsYou"]) then
+		self:AuraIcon(chainsIcon, UnitName("player"), "line")
 		self:Sync(syncName.chainsHit .. " " .. UnitName("player"))
 	else
 		-- Searing Chains (47406) applied to others
 		local _, _, target = string.find(msg, L["trigger_searingChainsOther"])
 		if target then
+			self:AuraIcon(chainsIcon, target, "line")
 			self:Sync(syncName.chainsHit .. " " .. target)
 		end
 	end
@@ -374,6 +387,7 @@ function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
 
 	-- Spell 47406: Searing Chains debuff
 	if spell == spellId.searingChains then
+		if action == "CAST" then self:AuraIcon(chainsIcon, target, "cast") end
 		if action == "CAST" or action == "START" then
 			if target then
 				local targetName = ResolvePlayerName(target)
@@ -407,6 +421,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.chainsCast then
 		self:ChainsCast()
 	elseif sync == syncName.chainsHit and rest then
+		self:AuraIcon(chainsIcon, rest)
 		self:ChainsHit(rest)
 	elseif sync == syncName.chainsFade and rest then
 		self:ChainsFade(rest)

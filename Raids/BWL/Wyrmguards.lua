@@ -361,6 +361,7 @@ function module:GuidVulnerability(guid, school, mark, brood)
 	if isBronze and not bronzeShown[guid] then
 		bronzeShown[guid] = true
 		local who = raidMarkNames[LiveMark(guid) or mark] or L["no_mark"]
+		self:MobText(format(L["bronze_message"], who), guid, 1)
 		self:Message(format(L["bronze_message"], who), "Important", false, nil, false)
 		self:WarningSign(icon.bronze, 4, true, format(L["bronze_sign"], who))
 		self:Sound("Alarm")

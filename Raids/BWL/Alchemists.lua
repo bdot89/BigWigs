@@ -4,7 +4,7 @@ local module, L = BigWigs:ModuleDeclaration("Blackwing Alchemist", "Blackwing La
 module.revision = 30141
 module.trashMod = true
 module.enabletrigger = module.translatedName
-module.toggleoptions = { "fire", "firesay", "fireother", "firemark", "drawareas" }
+module.toggleoptions = { "fire", "firesay", "fireother", "firemark", "drawareas", "worldicons" }
 
 -- module defaults
 module.defaultDB = {
@@ -13,6 +13,7 @@ module.defaultDB = {
 	fireother = true,
 	firemark = false,
 	drawareas = true,
+	worldicons = true,
 }
 
 -- localization
@@ -36,6 +37,10 @@ L:RegisterTranslations("enUS", function()
 		firemark_name = "Alchemist's Fire Mark",
 		firemark_desc = "Mark players suffering from Alchemist's Fire (raid leader or assist only; enable it on ONE person). Never uses Skull/Cross or a mark already on a mob; the mark follows the fire when it jumps.",
 
+
+		worldicons_cmd = "worldicons",
+		worldicons_name = "Alchemist's Fire World Icon",
+		worldicons_desc = "Show the Alchemist's Fire icon over everyone who has it, with their name and the time before it explodes. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
 
 		drawareas_cmd = "drawareas",
 		drawareas_name = "Draw Danger Areas",
@@ -65,6 +70,10 @@ local syncName = {
 -- aura: kept on the player until the fire fades, also when the Alchemists die first
 local fireArea = { shape = "circle", radius = 6, r = 1, g = 0.35, b = 0, fill = 0.25, edge = 0.9, aura = "Alchemist's Fire" }
 
+-- over each player who has it (Plugins/WorldIcons.lua)
+local fireIcon = { aura = "Alchemist's Fire", spell = 36735, duration = timer.fire, outlives = true,
+	texture = "Interface\\Icons\\" .. icon.fire, auraTexture = "Interface\\Icons\\" .. icon.fire, size = 2, showName = true }
+
 -- marks never used for players: Skull and Cross are kill targets
 local reservedMarks = { 8, 7 }
 
@@ -76,6 +85,9 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "AfflictionEvent")
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "AfflictionEvent")
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "AfflictionEvent") -- for pets
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --fireIcon
+	end
 
 	self:ThrottleSync(1, syncName.fire)
 end
@@ -129,10 +141,18 @@ function module:AfflictionEvent(msg)
 	local _, _, player = string.find(msg, L["trigger_fire"])
 	if player then
 		player = player == "You" and UnitName("player") or player
+		self:AuraIcon(fireIcon, player, "line")
 		-- player name inside the sync name: the comm throttle is per sync name, so two
 		-- players afflicted within 1s would otherwise drop the second one
 		self:Sync(syncName.fire .. player)
 		return
+	end
+end
+
+-- another Alchemist, or the fire of another player, can put it again on someone who has it
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell == fireIcon.spell and action == "CAST" then
+		self:AuraIcon(fireIcon, target, "cast")
 	end
 end
 
@@ -149,6 +169,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:AlchemistsFire(player)
+	self:AuraIcon(fireIcon, player)
 	local now = GetTime()
 	if lastFire[player] and now - lastFire[player] < 2 then return end
 	lastFire[player] = now
