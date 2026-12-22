@@ -3,6 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Twin Golems", "Molten Core")
 -- module variables
 module.revision = 30000
 module.enabletrigger = { "Smoldaris", "Basalthar" }
+module.multipleMobs = true -- the second death is the victory (Core: CheckForBossDeath)
 module.toggleoptions = { "bulwark", "wrongtarget", "wrongnames", -1, "slam", "gout", "drawareas", "worldicons", "bosskill" }
 
 -- module defaults
@@ -35,7 +36,7 @@ L:RegisterTranslations("enUS", function()
 		worldicons_name = "Molten Bulwark World Icon",
 		worldicons_desc = "Show the Molten Bulwark icon over the golem that has it, with the time left. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
 
-		trigger_bulwarkGain = "(.+) gains Molten Bulwark",
+		trigger_bulwarkGain = "^(.+) gains Molten Bulwark",
 		trigger_bulwarkFade = "Molten Bulwark fades from (.+)%.",
 		msg_switch = "SWITCH to %s",
 		bar_bulwark = "%s Bulwark",
@@ -62,7 +63,7 @@ L:RegisterTranslations("enUS", function()
 
 		-- OctoWoW spell 47374: first at 14.3-17.8, then 16.3-19.1 apart
 		trigger_slamYou = "You are afflicted by Crushing Slam",
-		trigger_slamOther = "(.+) is afflicted by Crushing Slam",
+		trigger_slamOther = "^(.+) is afflicted by Crushing Slam",
 		-- a dodged/parried/blocked/missed/resisted/immune Slam leaves no debuff, only one of these
 		-- ("Basalthar's Crushing Slam was dodged by X.", "... missed X.", "... fails. X is immune.");
 		-- hit lines ("hits"/"crits") are left to the debuff line
@@ -88,7 +89,7 @@ L:RegisterTranslations("zhCN", function()
 		bulwark_name = "熔火壁垒警报",
 		bulwark_desc = "为熔火壁垒提供计时条和切换目标提示",
 
-		trigger_bulwarkGain = "(.+)获得了熔火壁垒的效果",
+		trigger_bulwarkGain = "^(.+)获得了熔火壁垒的效果",
 		trigger_bulwarkFade = "熔火壁垒效果从(.+)身上消失。",
 		msg_switch = "切换攻击 %s",
 		bar_bulwark = "%s 壁垒",
@@ -199,10 +200,6 @@ function module:OnEnable()
 	self:ThrottleSync(8, syncName.slamMiss)
 	-- one sync per channel: the ticks keep coming for 8 sec
 	self:ThrottleSync(9, syncName.gout)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 -- Basalthar's Wide Backhand (47373): MC logs (32 casts, 77 hits) show it hits his

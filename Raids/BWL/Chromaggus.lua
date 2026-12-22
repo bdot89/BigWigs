@@ -320,10 +320,6 @@ function module:OnEnable()
 
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	frenzyStartTime = 0
 	frenzyEndTime = 0
@@ -600,9 +596,10 @@ function module:Event(msg)
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.frenzy and self.db.profile.frenzy then
+	-- (the tranq call-outs have their own option)
+	if sync == syncName.frenzy and (self.db.profile.frenzy or self.db.profile.tranq) then
 		self:Frenzy()
-	elseif sync == syncName.frenzyFade and self.db.profile.frenzy then
+	elseif sync == syncName.frenzyFade and (self.db.profile.frenzy or self.db.profile.tranq) then
 		self:FrenzyFade()
 	elseif sync == "TranqShotFired" and rest and self.db.profile.tranq then
 		self:TranqFired(rest) -- BigWigs Tranq plugin, for hunters out of nampower's sight
@@ -638,7 +635,9 @@ function module:Frenzy()
 	-- is told, and everyone sees who tranq'd (TranqFired). With the tranq option off a hunter
 	-- still gets the plain frenzy alert, as before.
 	if IsHunter() then
-		self:Message(L["msg_frenzy"], "Urgent", false, nil, false)
+		if self.db.profile.frenzy then
+			self:Message(L["msg_frenzy"], "Urgent", false, nil, false)
+		end
 		if self.db.profile.tranq then
 			self:WarningSign(icon.tranquil, timer.frenzyDur, true, L["sign_tranqNow"])
 			self:Sound("Alarm")
@@ -649,7 +648,9 @@ function module:Frenzy()
 		end
 	end
 
-	self:Bar(L["bar_frenzyDur"], timer.frenzyDur, icon.frenzy, true, color.frenzyDur)
+	if self.db.profile.frenzy then
+		self:Bar(L["bar_frenzyDur"], timer.frenzyDur, icon.frenzy, true, color.frenzyDur)
+	end
 	frenzyStartTime = GetTime()
 
 	local nextIn = frenzyCount == 1 and timer.frenzySecond or timer.frenzyNext

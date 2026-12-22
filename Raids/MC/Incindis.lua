@@ -171,7 +171,6 @@ function module:DrawNova(who, duration)
 end
 
 function module:OnSetup()
-	self.started = nil
 	self.novaDrawnAt = nil
 end
 

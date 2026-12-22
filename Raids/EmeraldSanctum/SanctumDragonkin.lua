@@ -59,14 +59,16 @@ local syncName = {
 	reflect = "SanctumDragonkinReflect" .. module.revision,
 }
 
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	reflect = { spell = 27564, show = "Reflect", option = "reflect", seconds = timer.reflect * 2, window = 1 },
+}
+
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_reflect
 
 	self:ThrottleSync(1, syncName.reflect)
-end
-
-function module:OnSetup()
-	self.started = nil
+	self:MobCasts(casts, "Sanctum Dragonkin")
 end
 
 function module:OnEngage()
@@ -82,18 +84,18 @@ function module:Event(msg)
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.reflect and self.db.profile.reflect then
-		self:Reflect()
+	if sync == syncName.reflect then
+		self:MobSync(casts.reflect)
 	end
 end
 
-function module:Reflect()
-	self:Bar(L["bar_reflect"], timer.reflect, icon.reflect, true, color.reflect)
+function module:Reflect(guid, n, fresh)
+	self:Bar(self:MobLine(L["bar_reflect"], guid, n), timer.reflect, icon.reflect, true, color.reflect)
 	if (UnitClass("Player") ~= "Warrior") and (UnitClass("Player") ~= "Rogue") then
-		self:DelayedBar(timer.reflect, L["next_reflect"], timer.reflect, icon.reflect, true, color.reflect)
+		self:DelayedBar(timer.reflect, self:MobLine(L["next_reflect"], guid, n), timer.reflect, icon.reflect, true, color.reflect)
 	end
 
-	if UnitName("Target") ~= nil then
+	if fresh and UnitName("Target") ~= nil then
 		if BigWigs:IsMob(UnitName("Target"), "Sanctum Dragonkin") then
 			if UnitClass("Player") == "Mage" then
 				self:WarningSign(icon.reflect, 2)
@@ -102,7 +104,7 @@ function module:Reflect()
 			end
 
 			if (UnitClass("Player") ~= "Warrior") and (UnitClass("Player") ~= "Rogue") then
-				self:Message(L["msg_reflect"], "Important", false, nil, false)
+				self:Message(self:MobLine(L["msg_reflect"], guid), "Important", false, nil, false)
 				self:Sound("Long")
 			end
 		end

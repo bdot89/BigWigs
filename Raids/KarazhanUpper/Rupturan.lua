@@ -129,9 +129,9 @@ function module:Event(msg)
 		self:Sync(syncName.earthstomp)
 		return
 	end
-	if self.db.profile.dirtmound then
+	if self.db.profile.dirtmound or self.db.profile.dirtmoundmark then
 		-- Quake hit on you
-		if string.find(msg, L.trigger_dm_quake) then
+		if self.db.profile.dirtmound and string.find(msg, L.trigger_dm_quake) then
 			self:DirtMoundQuake() -- personal damage, no syncing
 			return
 		end

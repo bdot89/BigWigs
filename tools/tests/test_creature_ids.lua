@@ -1,7 +1,7 @@
 -- From the addon folder:
 --   wowtest --pre tools/tests/pre_superwow.lua . Raids/MC Raids/BWL Raids/Onyxia tools/tests/test_creature_ids.lua
 -- Creatures told by their number (DucielPerf after 1.2, scanVersion 2) whatever the client calls
--- them, and their targets read in one call; with DucielPerf 1.2, by name as before; without it,
+-- them; with DucielPerf 1.2, by name as before; without it,
 -- nothing and no error. Plugins/CreatureIds.lua, Areas.lua, Core.lua, WorldIcons.lua, Golemagg,
 -- Alchemists. Also meant to run with --locale frFR (and the others).
 
@@ -12,6 +12,8 @@ local ME = "0x0000000000000001"
 local world, raid, tokens, zone = {}, {}, {}, "Molten Core"
 local function guidFor(u)
 	if type(u) ~= "string" then return nil end
+	local _, _, mob = string.find(u, "^(0x%x+)target$")
+	if mob then return world[mob] and world[mob].target end
 	if string.sub(u, 1, 2) == "0x" then return u end
 	u = string.lower(u)
 	if u == "player" then return ME end
@@ -182,7 +184,6 @@ wow.test("DucielPerf 1.2: by name only, as before", function()
 	reset("1.2")
 	mob(12076, "Élémentaire de lave"); mob(12076, "Lava Elemental")
 	wow.eq(found("Lava Elemental"), 1)
-	wow.eq(areas:CreatureTargets("Lava Elemental"), nil)
 end)
 
 wow.test("no DLL, or one that answers badly: nothing and no error", function()
@@ -190,7 +191,6 @@ wow.test("no DLL, or one that answers badly: nothing and no error", function()
 	mob(12076, "Lava Elemental")
 	wow.eq(found("Lava Elemental"), 0)
 	wow.eq(areas:FindNearbyCreature("Lava Elemental"), nil)
-	wow.eq(areas:CreatureTargets("Lava Elemental"), nil)
 	areas.db.profile.cleaves = true
 	wait(2)
 	for _, bad in ipairs({
@@ -202,26 +202,11 @@ wow.test("no DLL, or one that answers badly: nothing and no error", function()
 		reset("1.2"); bad()
 		mob(12076, "Lava Elemental")
 		wow.eq(found("Lava Elemental"), 1)
-		wow.eq(areas:CreatureTargets("Lava Elemental"), nil)
 	end
 	reset("new")
 	DP_ScanCreatures = function() error("no") end
 	mob(12076, "Lava Elemental")
 	wow.eq(found("Lava Elemental"), 1, "the older function instead")
-	wow.eq(areas:CreatureTargets("Lava Elemental"), nil)
-end)
-
-wow.test("CreatureTargets: living ones only, false without a target, cleared", function()
-	reset("new")
-	local a = player(1, "Anna")
-	local d1 = mob(11672, "Chien", { target = a })
-	local d2, d3 = mob(11672, "Chien"), mob(11672, "Chien", { dead = true, target = a })
-	local list, targets = areas:CreatureTargets("Core Rager")
-	wow.eq(table.getn(list), 2)
-	wow.eq(targets[d1], a); wow.eq(targets[d2], false); wow.eq(targets[d3], nil)
-	world[d1], world[d2].target = nil, a
-	list, targets = areas:CreatureTargets("Core Rager")
-	wow.eq(table.getn(list), 1); wow.eq(targets[d1], nil); wow.eq(targets[d2], a)
 end)
 
 ----------------------------------------------------------------- what uses them
@@ -281,7 +266,6 @@ wow.test("Golemagg's dogs: marks follow their targets", function()
 		wow.eq(marks[a], nil); wow.eq(marks[b], 6, c[1])
 		world[d].target = nil
 		wait(0.7); wow.eq(marks[b], 6, "no target: the mark stays, as before")
-		if c[1] == "new" then wow.eq(calls.target, nil, "no DP_UnitTarget") else wow.ok(calls.target > 0) end
 		m:StopRagerMarks()
 		wow.eq(marks[b], nil)
 	end
@@ -297,7 +281,6 @@ wow.test("marks on the targets of mobs (Core: Ebonroc's sparks)", function()
 		wow.eq(marks[a], 6, c[1])
 		world[s1].target = b
 		wait(0.7); wow.eq(marks[b], 6); wow.eq(marks[a], nil)
-		if c[1] == "new" then wow.eq(calls.target, nil) else wow.ok(calls.target > 0) end
 		world[s1] = nil
 		wait(1.5); wow.eq(marks[b], nil, "mob gone: its mark too")
 		m:StopTargetMarks("sparks")

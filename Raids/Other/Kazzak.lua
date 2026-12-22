@@ -55,7 +55,7 @@ L:RegisterTranslations("enUS", function() return {
 	msg_berserk = "Berserk!",
 	
 	trigger_markOfKazzakYou = "You are afflicted by Mark of Kazzak.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_markOfKazzakOther = "(.+) is afflicted by Mark of Kazzak.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_markOfKazzakOther = "^(.+) is afflicted by Mark of Kazzak.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_markOfKazzakFade = "Mark of Kazzak fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_markOfKazzakCd = "Mark of Kazzak CD",
 	bar_markOfKazzakDur = " Mark of Kazzak",
@@ -64,7 +64,7 @@ L:RegisterTranslations("enUS", function() return {
 	msg_lowMana = "WARNING - You have low Mana - Mark of Kazzak could be Lethal!",
 	
 	trigger_twistedReflectionYou = "You are afflicted by Twisted Reflection.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_twistedReflectionOther = "(.+) is afflicted by Twisted Reflection.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_twistedReflectionOther = "^(.+) is afflicted by Twisted Reflection.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_twistedReflectionFade = "Twisted Reflection fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_twistedReflectionCd = "Twisted Reflection CD",
 	bar_twistedReflectionDur = " Twisted Reflect",
@@ -75,7 +75,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_voidBoltCast = "Void Bolt!",
 		
 	trigger_deadYou = "You die.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
-	trigger_deadOther = "(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
+	trigger_deadOther = "^(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
 	msg_corruptSoul = " Healed Lord Kazzak by dying!",
 } end )
 
@@ -128,7 +128,7 @@ L:RegisterTranslations("zhCN", function() return {
     msg_berserk = "狂暴！",
 	
 	trigger_markOfKazzakYou = "You are afflicted by Mark of Kazzak.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_markOfKazzakOther = "(.+) is afflicted by Mark of Kazzak.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_markOfKazzakOther = "^(.+) is afflicted by Mark of Kazzak.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_markOfKazzakFade = "Mark of Kazzak fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_markOfKazzakCd = "卡扎克印记 CD",
     bar_markOfKazzakDur = " 卡扎克印记",
@@ -137,7 +137,7 @@ L:RegisterTranslations("zhCN", function() return {
     msg_lowMana = "警告 - 你的法力很低 - 卡扎克印记可能致命！",
 	
 	trigger_twistedReflectionYou = "You are afflicted by Twisted Reflection.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_twistedReflectionOther = "(.+) is afflicted by Twisted Reflection.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_twistedReflectionOther = "^(.+) is afflicted by Twisted Reflection.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_twistedReflectionFade = "Twisted Reflection fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_twistedReflectionCd = "扭曲反射 CD",
     bar_twistedReflectionDur = " 扭曲反射",
@@ -148,7 +148,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_voidBoltCast = "虚空箭！",
 		
 	trigger_deadYou = "You die.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
-	trigger_deadOther = "(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
+	trigger_deadOther = "^(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
     msg_corruptSoul = " 死亡治疗了魔王卡扎克！",
 } end )
 local timer = {
@@ -265,6 +265,9 @@ function module:OnDisengage()
 	self:CancelScheduledEvent("CheckMana")
 end
 
+-- who the sign on the screen is about: the fade or the death of another one leaves it
+local markSignOf, reflectionSignOf
+
 -- the player or a member of the raid: not a pet, nor a player outside the raid
 local function InOurRaid(name)
 	if name == UnitName("player") then return true end
@@ -379,12 +382,14 @@ function module:MarkOfKazzak(rest)
 	if rest == UnitName("Player") and not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue") then
 		self:Message(L["msg_markOfKazzakYou"], "Personal", false, nil, false)
 		self:Sound("Beware")
+		markSignOf = rest
 		self:DebuffSign("Mark of Kazzak", rest, icon.markOfKazzak, timer.markOfKazzakDur)
 	end
 	
 	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
 		self:Message(rest..L["msg_markOfKazzak"], "Urgent", false, nil, false)
 		self:Sound("Info")
+		markSignOf = rest
 		self:DebuffSign("Mark of Kazzak", rest, icon.markOfKazzak, timer.markOfKazzakDur)
 	end
 	
@@ -397,11 +402,8 @@ function module:MarkOfKazzakFade(rest)
 	self:RemoveArea("mark" .. rest)
 	self:RemoveBar(rest..L["bar_markOfKazzakDur"])
 	
-	if rest == UnitName("Player") then
-		self:RemoveWarningSign(icon.markOfKazzak)
-	end
-	
-	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
+	if rest == markSignOf then
+		markSignOf = nil
 		self:RemoveWarningSign(icon.markOfKazzak)
 	end
 	
@@ -416,6 +418,7 @@ function module:TwistedReflection(rest)
 	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
 		self:Message(rest..L["msg_twistedReflection"], "Urgent", false, nil, false)
 		self:Sound("Info")
+		reflectionSignOf = rest
 		self:DebuffSign("Twisted Reflection", rest, icon.twistedReflection, timer.twistedReflectionDur)
 	end
 	
@@ -425,7 +428,8 @@ end
 function module:TwistedReflectionFade(rest)
 	self:RemoveBar(rest..L["bar_twistedReflectionDur"])
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
+	if rest == reflectionSignOf then
+		reflectionSignOf = nil
 		self:RemoveWarningSign(icon.twistedReflection)
 	end
 	

@@ -46,9 +46,9 @@ L:RegisterTranslations("enUS", function()
 		--activate check on death -> scan for not dead, when not dead -> expect this to be the timer
 		--getting rez'd / corpse rez / canceling spirit rez / ankh etc
 	
-	trigger_gyUnderAttack = "(.+) is under attack! If left unchecked, the (.+) will capture it!", --CHAT_MSG_MONSTER_YELL
-	trigger_towerUnderAttack = "(.+) is under attack! If left unchecked, the (.+) will destroy it!", --CHAT_MSG_MONSTER_YELL
-	trigger_defend = "(.+) was taken by the (.+)!", --CHAT_MSG_MONSTER_YELL
+	trigger_gyUnderAttack = "^(.+) is under attack! If left unchecked, the (.+) will capture it!", --CHAT_MSG_MONSTER_YELL
+	trigger_towerUnderAttack = "^(.+) is under attack! If left unchecked, the (.+) will destroy it!", --CHAT_MSG_MONSTER_YELL
+	trigger_defend = "^(.+) was taken by the (.+)!", --CHAT_MSG_MONSTER_YELL
 	
 	msg_DrekHp = "Drek'Thar HP: ",
 	msg_VannHp = "Vanndar HP: ",
@@ -57,7 +57,7 @@ L:RegisterTranslations("enUS", function()
 	msg_balindaDead = "Captain Balinda Stonehearth Died",
 	msg_korrakDead = "Korrak the Bloodrager Died",
 	
-	trigger_gameStart = "(.+) (.+) until the battle for Alterac Valley begins.",
+	trigger_gameStart = "^(.+) (.+) until the battle for Alterac Valley begins.",
 	trigger_gameHasStarted = "The battle for Alterac Valley has begun!",
 	bar_gameStart = "Game Start",
 	
@@ -109,22 +109,13 @@ local syncName = {
 	countPlayers = "AV_CountPlayers"..module.revision,
 }
 
-function module:OnRegister()
-	--self:RegisterEvent("ZONE_CHANGED_NEW_AREA")
-	--self:RegisterEvent("MINIMAP_ZONE_CHANGED")
-end
-
 function module:OnEnable()
-    --self:RegisterEvent("CHAT_MSG_SAY") --debug
 	
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")
 	self:RegisterEvent("CHAT_MSG_SYSTEM")
 	self:RegisterEvent("CHAT_MSG_BG_SYSTEM_NEUTRAL")
 	
-	--self:RegisterEvent("CHAT_MSG_BATTLEGROUND")
-	--self:RegisterEvent("CHAT_MSG_BG_SYSTEM_HORDE")
-	--self:RegisterEvent("CHAT_MSG_BG_SYSTEM_ALLIANCE")
 	
 	
 	self:RegisterEvent("UNIT_HEALTH")
@@ -373,5 +364,4 @@ function module:CountPlayers()
 	else
 		self:DelayedSync(5, syncName.countPlayers)
 	end
-	--DEFAULT_CHAT_FRAME:AddMessage("Horde Players: "..numHorde.." // Alliance Players: "..numAlliance)
 end

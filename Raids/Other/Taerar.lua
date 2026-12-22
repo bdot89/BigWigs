@@ -66,13 +66,13 @@ L:RegisterTranslations("enUS", function() return {
 
 	--if nox you, for loop, find bossTarget, if bossTarget not you then WarningSign + msg only tank should
 	trigger_noxiousBreathYou = "You are afflicted by Noxious Breath", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_noxiousBreathOther = "(.+) is afflicted by Noxious Breath", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_noxiousBreathOther = "^(.+) is afflicted by Noxious Breath", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	bar_noxiousBreathCd = "Noxious Breath CD",
 	msg_noxiousBreathYou = "Noxious Breath - Don't stand in front of Dragons!",
 
 	--if is 3+ then bar
 	trigger_noxiousBreathStackYou = "You are afflicted by Noxious Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_noxiousBreathStackOther = "(.+) is afflicted by Noxious Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_noxiousBreathStackOther = "^(.+) is afflicted by Noxious Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_noxiousBreathFade = "Noxious Breath fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_noxiousBreath = " Noxious Breath",
 	
@@ -86,7 +86,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_summon = "Children of Madness - I release you upon this world!", --CHAT_MSG_MONSTER_YELL
 	msg_summon = "3 Shades of Taerar - Kill the Adds!",
 	msg_summonSoon = "Adds Soon",
-	msg_shadeDead = "/3 Shade of Tarear Dead",
+	msg_shadeDead = "/3 Shade of Taerar Dead",
 	
 	trigger_poisonCloud = "You are afflicted by Poison Cloud.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_poisonCloudFade = "Poison Cloud fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
@@ -141,13 +141,13 @@ L:RegisterTranslations("zhCN", function() return {
 
 	--if nox you, for loop, find bossTarget, if bossTarget not you then WarningSign + msg only tank should
 	trigger_noxiousBreathYou = "You are afflicted by Noxious Breath", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_noxiousBreathOther = "(.+) is afflicted by Noxious Breath", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_noxiousBreathOther = "^(.+) is afflicted by Noxious Breath", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     bar_noxiousBreathCd = "毒性吐息 CD",
     msg_noxiousBreathYou = "毒性吐息 - 不要站在龙的前面！",
 
 	--if is 3+ then bar
 	trigger_noxiousBreathStackYou = "You are afflicted by Noxious Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_noxiousBreathStackOther = "(.+) is afflicted by Noxious Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_noxiousBreathStackOther = "^(.+) is afflicted by Noxious Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_noxiousBreathFade = "Noxious Breath fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_noxiousBreath = " 毒性吐息",
 	
@@ -484,9 +484,8 @@ function module: ArcaneBlast()
 end
 
 -- At each split (75, 50, 25 %) Taerar becomes three Shades of Taerar: the raid
--- leader or an assist marks them Skull, Cross, Square. They are found among the mobs
--- around (DucielPerf), everyone's targets and, with SuperWoW, the nameplates, for
--- SHADE_SCAN s after the yell (they appear right after it).
+-- leader or an assist marks them Skull, Cross, Square as they appear, for SHADE_SCAN s
+-- after the yell (they come right after it).
 local SHADE_NAME = "Shade of Taerar"
 local SHADE_SCAN = 15
 local shadeMarkOrder = { 8, 7, 6 } -- Skull, Cross, Square
@@ -494,44 +493,12 @@ local markedShades = {} -- guid -> mark
 local shadeMarksUsed = 0
 
 function module:MarkShade(guid)
-	if not guid or markedShades[guid] or shadeMarksUsed >= table.getn(shadeMarkOrder) then return end
-	local ok, dead = pcall(UnitIsDead, guid)
-	if ok and dead then return end
+	if not guid or markedShades[guid] then return end
 	local mark = shadeMarkOrder[shadeMarksUsed + 1]
 	if pcall(SetRaidTarget, guid, mark) then
 		markedShades[guid] = mark
 		shadeMarksUsed = shadeMarksUsed + 1
-	end
-end
-
-local function shadeGuid(token)
-	local ok, exists, guid = pcall(UnitExists, token)
-	if ok and exists and guid and BigWigs:IsMob(UnitName(token), SHADE_NAME) then return guid end
-	return nil
-end
-
-function module:ScanShades()
-	if not (IsRaidLeader() or IsRaidOfficer()) then return end
-	if shadeMarksUsed >= table.getn(shadeMarkOrder) then
-		self:CancelScheduledEvent("TaerarShadeMarks")
-		return
-	end
-	if BigWigsAreas and BigWigsAreas.FindNearbyCreatures then
-		for _, guid in ipairs(BigWigsAreas:FindNearbyCreatures(SHADE_NAME, 100)) do
-			self:MarkShade(guid)
-		end
-	end
-	self:MarkShade(shadeGuid("target"))
-	self:MarkShade(shadeGuid("mouseover"))
-	for i = 1, GetNumRaidMembers() do
-		self:MarkShade(shadeGuid("raid" .. i .. "target"))
-	end
-	-- nameplates (Core: GetNameplateGuids); a GUID as a unit needs SuperWoW
-	if SUPERWOW_VERSION then
-		local guids, n = BigWigs:GetNameplateGuids()
-		for i = 1, n do
-			if BigWigs:IsMob(UnitName(guids[i]), SHADE_NAME) then self:MarkShade(guids[i]) end
-		end
+		if shadeMarksUsed >= table.getn(shadeMarkOrder) then self:CancelCreatureAppear("shades") end
 	end
 end
 
@@ -540,9 +507,7 @@ function module:StartShadeMarks()
 	if not (IsRaidLeader() or IsRaidOfficer()) then return end
 	markedShades = {}
 	shadeMarksUsed = 0
-	self:ScheduleRepeatingEvent("TaerarShadeMarks", self.ScanShades, 0.5, self)
-	self:ScheduleEvent("TaerarShadeMarksStop", function() self:CancelScheduledEvent("TaerarShadeMarks") end, SHADE_SCAN)
-	self:ScanShades()
+	self:OnCreatureAppear("shades", SHADE_NAME, "MarkShade", SHADE_SCAN)
 end
 
 function module:Summon()

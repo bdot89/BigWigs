@@ -53,7 +53,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")
 
-	self:ThrottleSync(0, syncName.mightStack)
+	self:ThrottleSync(1, syncName.mightStack) -- (per number of stacks)
 	self:ThrottleSync(5, syncName.immuneGain)
 	self:ThrottleSync(5, syncName.immuneFade)
 end

@@ -65,7 +65,7 @@ L:RegisterTranslations("enUS", function()
 		msg_selfReflect = "Spell Reflect - STOP KILLING YOURSELF!",
 
 		trigger_plagueYou = "You are afflicted by Plague.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_plagueOther = "(.+) is afflicted by Plague.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+		trigger_plagueOther = "^(.+) is afflicted by Plague.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 		trigger_plagueFade = "^Plague fades from (.+)%.$", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_plague = " Plagued",
 		msg_plague = "Plague on ",
@@ -148,7 +148,7 @@ L:RegisterTranslations("zhCN", function() return {
     msg_selfReflect = "法术反射 - 停止自残！",
 	
 	trigger_plagueYou = "你受到了瘟疫效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_plagueOther = "(.+)受到了瘟疫效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_plagueOther = "^(.+)受到了瘟疫效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     bar_plague = "瘟疫",
     msg_plague = "瘟疫在 ",
 	
@@ -213,9 +213,28 @@ local syncName = {
 
 local fireArcaneReflectFound = nil
 local shadowFrostReflectFound = nil
-local thunderClapFound = nil
-local shadowStormFound = nil
-local meteorFound = nil
+local FIRE_ARCANE_REFLECT, SHADOW_FROST_REFLECT = 13022, 19595 -- auras
+local reflectMob = {} -- [bar] = GUID of the one it is about
+
+-- the abilities already told: [GUID, or "" when the monster is not known] = { [ability] = true }
+local told = {}
+local function toldOf(guid)
+	local t = told[guid or ""]
+	if not t then
+		t = {}
+		told[guid or ""] = t
+	end
+	return t
+end
+
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	thunderClap = { spell = 26554, show = "Thunderclap", option = "thunderclap", seconds = timer.thunderClap[2], window = 5 },
+	shadowStorm = { spell = 26555, show = "ShadowStorm", option = "shadowstorm", seconds = timer.shadowStorm[2], window = 5 },
+	meteor = { spell = 26558, show = "Meteor", option = "meteor", seconds = timer.meteor[2], window = 5 },
+	explode = { spell = 25698, show = "Explode", option = "explode", seconds = timer.explode, window = 5 },
+	enrage = { spell = 8269, show = "Enrage", option = "enrage", window = 5 },
+}
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --debug
@@ -247,6 +266,7 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.meteor)
 	self:ThrottleSync(5, syncName.explode)
 	self:ThrottleSync(5, syncName.enrage)
+	self:MobCasts(casts, "Anubisath Defender")
 end
 
 function module:OnSetup()
@@ -255,9 +275,8 @@ end
 function module:OnEngage()
 	fireArcaneReflectFound = nil
 	shadowFrostReflectFound = nil
-	thunderClapFound = nil
-	shadowStormFound = nil
-	meteorFound = nil
+	told = {}
+	reflectMob = {}
 
 	--in case the bars are still there when pulling a new one
 	self:RemoveBar(L["bar_fireArcaneReflect"])
@@ -270,13 +289,12 @@ end
 function module:OnDisengage()
 	fireArcaneReflectFound = nil
 	shadowFrostReflectFound = nil
-	thunderClapFound = nil
-	shadowStormFound = nil
-	meteorFound = nil
+	told = {}
+	reflectMob = {}
 end
 
 function module:Event(msg)
-	if string.find(msg, L["trigger_selfReflect"]) and not (string.find(msg, "Elemental Vulnerability") or string.find(msg, "Fire Strike")) then
+	if self.db.profile.reflect and string.find(msg, L["trigger_selfReflect"]) and not (string.find(msg, "Elemental Vulnerability") or string.find(msg, "Fire Strike")) then
 		self:SelfReflect()
 	end
 
@@ -327,48 +345,60 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.plague and rest and self.db.profile.plague then
 		self:Plague(rest)
 
-	elseif sync == syncName.thunderClap and self.db.profile.thunderclap then
-		self:Thunderclap()
-	elseif sync == syncName.shadowStorm and self.db.profile.shadowstorm then
-		self:ShadowStorm()
+	elseif sync == syncName.thunderClap then
+		self:MobSync(casts.thunderClap)
+	elseif sync == syncName.shadowStorm then
+		self:MobSync(casts.shadowStorm)
 
-	elseif sync == syncName.meteor and self.db.profile.meteor then
-		self:Meteor()
+	elseif sync == syncName.meteor then
+		self:MobSync(casts.meteor)
 
-	elseif sync == syncName.explode and self.db.profile.explode then
-		self:Explode()
-	elseif sync == syncName.enrage and self.db.profile.enrage then
-		self:Enrage()
+	elseif sync == syncName.explode then
+		self:MobSync(casts.explode)
+	elseif sync == syncName.enrage then
+		self:MobSync(casts.enrage)
 	end
 end
 
 function module:ArcaneReflect()
 	if fireArcaneReflectFound == nil then
-		self:Bar(L["bar_fireArcaneReflect"], timer.fireArcaneReflect, icon.fireArcaneReflect, true, color.fireArcaneReflect)
+		-- the only one around that has this reflection; the other bar stays if it is about another one
+		local guid = BigWigs:OnlyMobWithAura("Anubisath Defender", FIRE_ARCANE_REFLECT)
+		local other = reflectMob.shadowFrostReflect
+		reflectMob.fireArcaneReflect = guid
+		self:Bar(self:MobLine(L["bar_fireArcaneReflect"], guid), timer.fireArcaneReflect, icon.fireArcaneReflect, true, color.fireArcaneReflect)
 
 		if UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" then
 			self:WarningSign(icon.fireArcaneReflect, 1)
 		end
 
-		self:RemoveBar(L["bar_shadowFrostReflect"])
+		if not (guid and other and guid ~= other) then
+			self:RemoveBar(L["bar_shadowFrostReflect"])
+			shadowFrostReflectFound = nil
+		end
 
-		shadowFrostReflectFound = nil
 		fireArcaneReflectFound = true
 	end
 end
 
 function module:ShadowReflect()
 	if shadowFrostReflectFound == nil then
-		self:Bar(L["bar_shadowFrostReflect"], timer.shadowFrostReflect, icon.shadowFrostReflect, true, color.shadowFrostReflect)
+		-- the only one around that has this reflection; the other bar stays if it is about another one
+		local guid = BigWigs:OnlyMobWithAura("Anubisath Defender", SHADOW_FROST_REFLECT)
+		local other = reflectMob.fireArcaneReflect
+		reflectMob.shadowFrostReflect = guid
+		self:Bar(self:MobLine(L["bar_shadowFrostReflect"], guid), timer.shadowFrostReflect, icon.shadowFrostReflect, true, color.shadowFrostReflect)
 
 		if UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" then
 			self:WarningSign(icon.shadowFrostReflect, 1)
 		end
 
-		self:RemoveBar(L["bar_fireArcaneReflect"])
+		if not (guid and other and guid ~= other) then
+			self:RemoveBar(L["bar_fireArcaneReflect"])
+			fireArcaneReflectFound = nil
+		end
 
 		shadowFrostReflectFound = true
-		fireArcaneReflectFound = nil
 	end
 end
 
@@ -387,7 +417,7 @@ function module:Plague(rest)
 		self:ScheduleEvent("DefenderPlagueMark" .. rest, self.PlagueMarkFade, timer.plague, self, rest)
 	end
 
-	meteorFound = nil
+	toldOf().meteor = nil
 end
 
 -- seen by each client that marks (no sync): gives the plagued player's mark back
@@ -406,53 +436,60 @@ function module:PlagueMarkFade(player)
 	self:RestorePreviousRaidTargetForPlayer(player)
 end
 
-function module:Thunderclap()
-	self:IntervalBar(L["bar_thunderClap"], timer.thunderClap[1], timer.thunderClap[2], icon.thunderClap, true, color.thunderClap)
-	if thunderClapFound == nil then
-		self:Message(L["msg_thunderClap"], "Urgent", false, nil, false)
+function module:Thunderclap(guid, n, fresh)
+	local known = toldOf(guid)
+	self:IntervalBar(self:MobLine(L["bar_thunderClap"], guid, n), timer.thunderClap[1], timer.thunderClap[2], icon.thunderClap, true, color.thunderClap)
+	if fresh and not known.thunderClap then
+		self:Message(self:MobLine(L["msg_thunderClap"], guid), "Urgent", false, nil, false)
 		self:WarningSign(icon.thunderClap, 1)
 		self:Sound("Beware")
+		known.thunderClap = true
 	end
 
-	self:RemoveBar(L["bar_shadowStorm"])
-
-	thunderClapFound = true
-	shadowStormFound = nil
+	if not guid then -- (which one has the other ability is not known)
+		self:RemoveBar(L["bar_shadowStorm"])
+		known.shadowStorm = nil
+	end
 end
 
-function module:ShadowStorm()
-	self:IntervalBar(L["bar_shadowStorm"], timer.shadowStorm[1], timer.shadowStorm[2], icon.shadowStorm, true, color.shadowStorm)
-	if shadowStormFound == nil then
-		self:Message(L["msg_shadowStorm"], "Attention", false, nil, false)
+function module:ShadowStorm(guid, n, fresh)
+	local known = toldOf(guid)
+	self:IntervalBar(self:MobLine(L["bar_shadowStorm"], guid, n), timer.shadowStorm[1], timer.shadowStorm[2], icon.shadowStorm, true, color.shadowStorm)
+	if fresh and not known.shadowStorm then
+		self:Message(self:MobLine(L["msg_shadowStorm"], guid), "Attention", false, nil, false)
 		self:WarningSign(icon.shadowStorm, 1)
 		self:Sound("Beware")
+		known.shadowStorm = true
 	end
 
-	self:RemoveBar(L["bar_thunderClap"])
-
-	thunderClapFound = nil
-	shadowStormFound = true
+	if not guid then -- (which one has the other ability is not known)
+		self:RemoveBar(L["bar_thunderClap"])
+		known.thunderClap = nil
+	end
 end
 
-function module:Meteor()
-	self:IntervalBar(L["bar_meteor"], timer.meteor[1], timer.meteor[2], icon.meteor, true, color.meteor)
-	if meteorFound == nil then
-		self:Message(L["msg_meteor"], "Important", false, nil, false)
+function module:Meteor(guid, n, fresh)
+	local known = toldOf(guid)
+	self:IntervalBar(self:MobLine(L["bar_meteor"], guid, n), timer.meteor[1], timer.meteor[2], icon.meteor, true, color.meteor)
+	if fresh and not known.meteor then
+		self:Message(self:MobLine(L["msg_meteor"], guid), "Important", false, nil, false)
 		self:WarningSign(icon.meteor, 1)
+		known.meteor = true
 	end
-
-	meteorFound = true
 end
 
-function module:Explode()
-	self:Bar(L["bar_explode"], timer.explode, icon.explode, true, color.explode)
-	self:Message(L["msg_explode"], "Urgent", false, nil, false)
-	self:WarningSign(icon.explode, timer.explode)
-	self:Sound("RunAway")
+function module:Explode(guid, n, fresh)
+	self:Bar(self:MobLine(L["bar_explode"], guid, n), timer.explode, icon.explode, true, color.explode)
+	if fresh then
+		self:Message(self:MobLine(L["msg_explode"], guid), "Urgent", false, nil, false)
+		self:WarningSign(icon.explode, timer.explode)
+		self:Sound("RunAway")
+	end
 end
 
-function module:Enrage()
-	self:Message(L["msg_enrage"], "Important", false, nil, false)
+function module:Enrage(guid, n, fresh)
+	if not fresh then return end
+	self:Message(self:MobLine(L["msg_enrage"], guid), "Important", false, nil, false)
 	self:WarningSign(icon.enrage, 1)
 end
 

@@ -138,7 +138,7 @@ L:RegisterTranslations("enUS", function()
 
 		spell_trigger = "You gain %s",
 
-		friendly_death_playername = "(.+) dies",
+		friendly_death_playername = "^(.+) dies",
 
 		forbearance = "Cannot request BOP while you have Forbearance",
 	}
@@ -163,7 +163,8 @@ local function GetSpellSlot(targetSpellName)
 	return nil;
 end
 
-function string.split(str, delimiter)
+-- (local: string.split is ClassicAPI's, other addons use it)
+local function splitString(str, delimiter)
 	local result = {}
 	local from = 1
 	local delim_from, delim_to = string.find(str, delimiter, from)
@@ -307,7 +308,7 @@ BigWigsSpellRequests.consoleOptions = {
 						BigWigsSpellRequests.db.profile.ignorelist = {}
 
 						-- convert comma separated string to table
-						local playernames = string.split(v, ",")
+						local playernames = splitString(v, ",")
 						for key, val in pairs(playernames) do
 							if val and val ~= "" then
 								local trimmedName = string.gsub(val, "%s+", "")
@@ -593,7 +594,6 @@ function BigWigsSpellRequests:HasForbearance()
 		if texture == forbearanceTexture then
 			return true
 		end
-		i = i + 1
 	end
 
 	return nil
@@ -931,12 +931,17 @@ function BigWigsSpellRequests:FriendlyDeath(msg)
 end
 
 function BigWigsSpellRequests:OnEnable()
+	self.playerName = UnitName("player")
+
+	-- unticked before the last /reload
+	if not self.db.profile.enabled then
+		return
+	end
+
 	self:RegisterEvent("BigWigs_RecvSync")
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS")
 	self:RegisterEvent("LEARNED_SPELL_IN_TAB", "ScanForSpells")
 	self:RegisterEvent("CHAT_MSG_COMBAT_FRIENDLY_DEATH", "FriendlyDeath")
-
-	self.playerName = UnitName("player")
 
 	self:ThrottleSync(0.1, modulePrefix .. spellRequestCommand)
 	self:ThrottleSync(0.1, modulePrefix .. spellReceivedCommand)
@@ -962,7 +967,10 @@ end
 
 function BigWigsSpellRequests:CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS(msg)
 	for spellShortName, spellData in pairs(Spells) do
-		if string.find(msg, string.format(L["spell_trigger"], spellData.localizedSpellName)) then
+		if not spellData.trigger then
+			spellData.trigger = string.format(L["spell_trigger"], spellData.localizedSpellName)
+		end
+		if string.find(msg, spellData.trigger) then
 			-- player has received the spell, send a sync
 			BigWigsSpellRequests:SendReceivedSpell(spellShortName, self.playerName)
 		end
@@ -1010,7 +1018,8 @@ function BigWigsSpellRequests:BigWigs_RecvSync(sync, data)
 		return
 	end
 
-	if self.db.profile[spellShortName] == false then
+	if self.db.profile[spellShortName] == false and command ~= cooldownResponseCommand then
+		-- (an answer to our own question is always read)
 		-- ignore requests for spells we don't want to see
 		return
 	end

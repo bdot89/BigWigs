@@ -23,9 +23,9 @@ L:RegisterTranslations("enUS", function()
 		scorch_test = ".+ Scorch (.+)s (.+) for",
 		fireblast_test = ".+ Fire Blast (.+)s (.+) for",
 		scorch_fades_test = "Fire Vulnerability fades from (.+).",
-		scorch_resist_test = "(.+) Scorch was resisted by (.+).",
-		fireblast_resist_test = "(.+) Fire Blast was resisted by (.+).",
-		fire_vuln_resist_test = "(.+) Fire Vulnerability was resisted by (.+).", -- Scorch can hit but fire vulnerability can resist independently
+		scorch_resist_test = "^(.+) Scorch was resisted by (.+).",
+		fireblast_resist_test = "^(.+) Fire Blast was resisted by (.+).",
+		fire_vuln_resist_test = "^(.+) Fire Vulnerability was resisted by (.+).", -- Scorch can hit but fire vulnerability can resist independently
 
 		ignite_afflict_test = "^(.+) is afflicted by Ignite(.*)", -- for stacks 2-5 will be "Ignite (2)".
 		ignite_gains_test = "^(.+) gains Ignite(.*)", -- for stacks 2-5 will be "Ignite (2)".
@@ -34,9 +34,9 @@ L:RegisterTranslations("enUS", function()
 		ignite_dmg = "^(.+) suffers (.+) Fire damage from (.+) Ignite",
 		ignite_fades_test = "Ignite fades from (.+).",
 
-		slain_test = "(.+) is slain by (.+)",
+		slain_test = "^(.+) is slain by (.+)",
 		self_slain_test = "You have slain (.+)",
-		death_test = "(.+) dies.",
+		death_test = "^(.+) dies.",
 	}
 end)
 
@@ -322,28 +322,6 @@ function MageToolEventsV1:Initialize(parentModule)
 
 	parentModule.AuraFadeEvents = function(self, msg)
 		MageToolEventsV1:AuraFadeEvents(msg)
-	end
-
-	-- Hook event parsing functions to parent module
-	parentModule.ScorchEvent = function(self, msg)
-		return MageToolEventsV1:ScorchEvent(msg)
-	end
-
-	parentModule.IgniteEvent = function(self, msg)
-		return MageToolEventsV1:IgniteEvent(msg)
-	end
-
-	-- Hook helper functions to parent module
-	parentModule.UpdateScorchTimer = function(self, target, time)
-		MageToolEventsV1:UpdateScorchTimer(target, time)
-	end
-
-	parentModule.IsMageFireSpell = function(self, spellName)
-		return MageToolEventsV1:IsMageFireSpell(spellName)
-	end
-
-	parentModule.UpdateIgniteOwner = function(self, playername, target)
-		MageToolEventsV1:UpdateIgniteOwner(playername, target)
 	end
 end
 

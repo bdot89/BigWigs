@@ -124,10 +124,15 @@ BigWigsWarningSign.consoleOptions = {
 			desc = L["Show the anchor frame."],
 			order = 100,
 			get = function()
-				return BigWigsWarningSign.db.profile.isVisible
+				local frames = BigWigsWarningSign.frames
+				return frames and frames.anchor and frames.anchor:IsShown() and true or false
 			end,
 			set = function(v)
-				BigWigsWarningSign:ShowAnchor()
+				if v then
+					BigWigsWarningSign:ShowAnchor()
+				else
+					BigWigsWarningSign:HideAnchor()
+				end
 			end,
 		},
 		scale = {
@@ -143,8 +148,9 @@ BigWigsWarningSign.consoleOptions = {
 			end,
 			set = function(v)
 				BigWigsWarningSign.db.profile.scale = v
-				if BigWigsWarningSign.frames then
-					BigWigsWarningSign.frames.sign:SetScale(v)
+				local frames = BigWigsWarningSign.frames -- (no sign in it before the first one is shown)
+				if frames and frames.sign then
+					frames.sign:SetScale(v)
 				end
 			end,
 		},
@@ -161,8 +167,9 @@ BigWigsWarningSign.consoleOptions = {
 			end,
 			set = function(v)
 				BigWigsWarningSign.db.profile.alpha = v
-				if BigWigsWarningSign.frames then
-					BigWigsWarningSign.frames.sign:SetAlpha(v)
+				local frames = BigWigsWarningSign.frames
+				if frames and frames.sign then
+					frames.sign:SetAlpha(v)
 				end
 			end,
 		},
@@ -174,12 +181,11 @@ BigWigsWarningSign.consoleOptions = {
 			func = function()
 				BigWigsWarningSign:ResetPosition()
 				BigWigsWarningSign.db.profile.scale = 1.0
-				if BigWigsWarningSign.frames then
-					BigWigsWarningSign.frames.sign:SetScale(1.0)
-				end
 				BigWigsWarningSign.db.profile.alpha = 0.8
-				if BigWigsWarningSign.frames then
-					BigWigsWarningSign.frames.sign:SetAlpha(0.8)
+				local frames = BigWigsWarningSign.frames
+				if frames and frames.sign then
+					frames.sign:SetScale(1.0)
+					frames.sign:SetAlpha(0.8)
 				end
 			end,
 		},
@@ -199,11 +205,6 @@ BigWigsWarningSign.consoleOptions = {
 				end
 			end,
 		},
-		--[[spacer = {
-		type = "header",
-		name = " ",
-		order = 103,
-		},]]
 	}
 }
 
@@ -212,8 +213,6 @@ BigWigsWarningSign.consoleOptions = {
 ------------------------------
 
 function BigWigsWarningSign:OnEnable()
-	self.db.profile.isVisible = false
-
 	self:RegisterEvent("BigWigs_ShowWarningSign")
 	self:RegisterEvent("BigWigs_HideWarningSign")
 	self:RegisterEvent("PLAYER_DEAD")
@@ -254,14 +253,12 @@ function BigWigsWarningSign:BigWigs_ShowWarningSign(texturePath, duration, force
 		end
 
 		self.frames.sign:Show()
-		self.db.profile.isVisible = true
 
 		-- initialize the OnUpdate
 		self.frames.sign:SetScript('OnUpdate', function()
 			if GetTime() > c.endTime then
 				c.texture = "";
 				self.frames.sign:Hide()
-				self.db.profile.isVisible = false
 				self.frames.sign:SetScript('OnUpdate', nil)
 			end
 		end)
@@ -285,7 +282,6 @@ function BigWigsWarningSign:BigWigs_HideWarningSign(texturePath, forceHide, owne
 
 		if self.frames and self.frames.sign then
 			self.frames.sign:Hide()
-			self.db.profile.isVisible = false
 			self.frames.sign:SetScript('OnUpdate', nil)
 		end
 	end
@@ -473,24 +469,8 @@ function BigWigsWarningSign:CreateAnchor()
 end
 
 function BigWigsWarningSign:CreateWarningSignFrame()
-	--[[
-	self.msgframe = CreateFrame("MessageFrame")
-	self.msgframe:SetWidth(512)
-	self.msgframe:SetHeight(80)
-
-	self.msgframe:SetPoint("TOP", self.frames.anchor, "BOTTOM", 0, 0)
-	self.msgframe:SetScale(self.db.profile.scale or 1)
-	self.msgframe:SetInsertMode("TOP")
-	self.msgframe:SetFrameStrata("HIGH")
-	self.msgframe:SetToplevel(true)
-	self.msgframe:SetFontObject(GameFontNormalLarge)
-	self.msgframe:Show()
-	]]
-
-
 	self.frames.sign = CreateFrame("Frame", "BigWigsWarningSignFrame", UIParent)
 	self.frames.sign:Hide()
-	self.db.profile.isVisible = false
 
 	self.frames.sign:SetWidth(100)
 	self.frames.sign:SetHeight(100)
@@ -502,16 +482,6 @@ function BigWigsWarningSign:CreateWarningSignFrame()
 	self.frames.sign:SetFrameStrata("HIGH")
 	self.frames.sign:SetToplevel(true)
 
-	--self.frames.sign:EnableMouse(true)
-	--self.frames.sign:SetClampedToScreen(true)
-	--self.frames.sign:RegisterForDrag("LeftButton")
-	--self.frames.sign:SetMovable(true)
-	--self.frames.sign:SetScript("OnDragStart", function() this:StartMoving() end)
-	--[[self.frames.sign:SetScript("OnDragStop", function()
-	this:StopMovingOrSizing()
-	self:SavePosition()
-	end)]]
-
 	self.texture = self.frames.sign:CreateTexture(nil, "BACKGROUND")
 	self.texture:SetAllPoints(self.frames.sign)
 	self.texture:SetTexCoord(0.08, 0.92, 0.08, 0.92) -- zoom in to hide border
@@ -519,28 +489,9 @@ function BigWigsWarningSign:CreateWarningSignFrame()
 	self.text = self.frames.sign:CreateFontString(nil, "OVERLAY", "ZoneTextFont")
 	--self.text:SetAllPoints(self.frames.sign)
 	self.text:SetPoint("CENTER", self.frames.sign, "CENTER", 0, 0)
-	--[[local x = self.db.profile.posx
-	local y = self.db.profile.posy
-	if x and y then
-	local s = self.frames.sign:GetEffectiveScale()
-	self.frames.sign:ClearAllPoints()
-	self.frames.sign:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / s, y / s)
-	else
-	self:ResetPosition()
-	end]]
 end
 
 function BigWigsWarningSign:ResetPosition()
-	--[[if not BigWigsWarningSign.frame then
-	self:SetupFrames()
-	end
-	BigWigsWarningSign.frame:ClearAllPoints()
-	--frame:SetPoint("CENTER", UIParent, "CENTER")
-	--BigWigsWarningSign.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", 1000, 500)
-	BigWigsWarningSign.frame:SetPoint("CENTER", 0, 150)
-	self.db.profile.posx = nil
-	self.db.profile.posy = nil]]
-
 	if not self.frames or not self.frames.anchor then
 		self:SetupFrames()
 	end
@@ -553,14 +504,6 @@ function BigWigsWarningSign:ResetPosition()
 end
 
 function BigWigsWarningSign:SavePosition()
-	--[[if not BigWigsWarningSign.frame then
-	self:SetupFrames()
-	end
-
-	local s = BigWigsWarningSign.frame:GetEffectiveScale()
-	self.db.profile.posx = BigWigsWarningSign.frame:GetLeft() * s
-	self.db.profile.posy = BigWigsWarningSign.frame:GetTop() * s]]
-
 	if not self.frames or not self.frames.anchor then
 		self:SetupFrames()
 	end

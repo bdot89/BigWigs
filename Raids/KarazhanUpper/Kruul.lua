@@ -49,7 +49,7 @@ L:RegisterTranslations("enUS", function()
   proximity_desc = "Show Proximity Warning Frame",
 
   trigger_markofthelordYou = "You are afflicted by Mark of the Highlord",
-  trigger_markofthelordOther = "(.+) is afflicted by Mark of the Highlord",
+  trigger_markofthelordOther = "^(.+) is afflicted by Mark of the Highlord",
   trigger_markofthelordFade = "Mark of the Highlord fades from you",
   trigger_markofthelordFadeOther = "Mark of the Highlord fades from (.+)%.",
   trigger_wrathOfTheHighlord = "Kruul gains Wrath of the Highlord",
@@ -118,7 +118,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
- self.started = nil
  self.enragePhase = false
 
  -- Enable proximity warning
@@ -198,7 +197,7 @@ function module:CHAT_MSG_SPELL_AURA_GONE_OTHER(msg)
 end
 
 function module:OnFriendlyDeath(msg)
-	local _, _, player = string.find(msg, "(.+) dies")
+	local _, _, player = string.find(msg, "^(.+) dies")
 	if player then
 		self:Sync(syncName.markofthelordFade .. " " .. player)
 	end

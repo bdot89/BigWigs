@@ -452,11 +452,12 @@ function module:Phase()
 	
 	if self.db.profile.phase then
 		self:Message(L["msg_p2"])
-		
-		self:RemoveBar(L["bar_fearCd"])
-		self:RemoveBar(L["bar_silenceCd"])
-		self:RemoveBar(L["bar_swam"])
-		
-		self:CancelDelayedBar(L["bar_silenceCd"])
 	end
+
+	-- the bars of phase 1 end with it, whatever the option
+	self:RemoveBar(L["bar_fearCd"])
+	self:RemoveBar(L["bar_silenceCd"])
+	self:RemoveBar(L["bar_swam"])
+
+	self:CancelDelayedBar(L["bar_silenceCd"])
 end

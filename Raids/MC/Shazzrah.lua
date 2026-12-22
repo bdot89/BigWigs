@@ -214,7 +214,6 @@ end
 function module:OnDisengage()
 	aeDrawn = nil
 	self:CancelScheduledEvent("ShazzrahArcaneArea")
-	self:CancelScheduledEvent("CheckBlink")
 	self:CancelDelayedSync(syncName.enableCheckBlink)
 end
 
@@ -341,48 +340,21 @@ end
 
 function module:EnableCheckBlink()
 	shazzTarget = nil
-	self:ScheduleRepeatingEvent("CheckBlink", self.CheckBlink, 0.5, self)
+	self:WatchCreature("blink", "Shazzrah", { target = "CheckBlink" })
 end
 
-function module:CheckBlink()
-	--define current shazzTarget first
-	if shazzTarget == nil then
-		if BigWigs:IsMob(UnitName("Target"), "Shazzrah") then
-			if UnitName("TargetTarget") ~= nil then
-				shazzTarget = UnitName("TargetTarget")
-			end
-		else 
-			for i=1,GetNumRaidMembers() do
-				if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Shazzrah") then
-					if UnitName("raid"..i.."TargetTarget") ~= nil then
-						shazzTarget = UnitName("raid"..i.."TargetTarget")
-						break
-					end
-				end
-			end
-		end
-	
-	--then check for target change, if changed, guessing it's a blink
-	else
-		if BigWigs:IsMob(UnitName("Target"), "Shazzrah") and UnitName("TargetTarget") ~= nil then
-			if shazzTarget ~= UnitName("TargetTarget") then
-				self:Sync(syncName.blink)
-			end
-		else 
-			for i=1,GetNumRaidMembers() do
-				if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Shazzrah") and UnitName("raid"..i.."TargetTarget") ~= nil then
-					if shazzTarget ~= UnitName("raid"..i.."TargetTarget") then
-						self:Sync(syncName.blink)
-						break
-					end
-				end
-			end
-		end
+-- another target than the first one seen: a blink, most likely
+function module:CheckBlink(shazzrah)
+	if not shazzrah.targetName then return end
+	if not shazzTarget then
+		shazzTarget = shazzrah.targetName
+	elseif shazzTarget ~= shazzrah.targetName then
+		self:Sync(syncName.blink)
 	end
 end
 
 function module:Blink()
-	self:CancelScheduledEvent("CheckBlink")
+	self:CancelWatchCreature("blink")
 	self:CancelDelayedSync(syncName.enableCheckBlink)
 	
 	self:RemoveBar(L["bar_blinkCd"])

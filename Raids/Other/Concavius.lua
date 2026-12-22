@@ -59,7 +59,7 @@ L:RegisterTranslations("enUS", function() return {
 	msg_manaBurn3 = "Mana Burn in 3sec - Hide!",
 	
 	trigger_veilOfShadow_you = "You are afflicted by Veil of Shadow", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_veilOfShadow_other = "(.+) is afflicted by Veil of Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_veilOfShadow_other = "^(.+) is afflicted by Veil of Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_veilOfShadow_fade = "Veil of Shadow fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	bar_veilOfShadow = "Veil of Shadow",
 	msg_veilOfShadow = "Veil of Shadow - Decurse!",
@@ -71,7 +71,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_piercingShadow_cast = "Concavius begins to cast Piercing Shadow.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	trigger_piercingShadow_you = "You are afflicted by Piercing Shadow", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_piercingShadow_other = "(.+) is afflicted by Piercing Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_piercingShadow_other = "^(.+) is afflicted by Piercing Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_piercingShadow_fade = "Piercing Shadow fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	bar_piercingShadowCd = "Piercing Shadow CD",
 	bar_piercingShadowCast = "Casting Piercing Shadow",
@@ -142,7 +142,7 @@ L:RegisterTranslations("zhCN", function() return {
 	msg_manaBurn3 = "法力燃烧将在3秒后出现 - 快躲开!",
 	
 	trigger_veilOfShadow_you = "You are afflicted by Veil of Shadow", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_veilOfShadow_other = "(.+) is afflicted by Veil of Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_veilOfShadow_other = "^(.+) is afflicted by Veil of Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_veilOfShadow_fade = "Veil of Shadow fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	bar_veilOfShadow = "暗影迷雾",
 	msg_veilOfShadow = "暗影迷雾 - 快解诅咒!",
@@ -154,7 +154,7 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_piercingShadow_cast = "Concavius begins to cast Piercing Shadow.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	trigger_piercingShadow_you = "You are afflicted by Piercing Shadow", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_piercingShadow_other = "(.+) is afflicted by Piercing Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_piercingShadow_other = "^(.+) is afflicted by Piercing Shadow", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_piercingShadow_fade = "Piercing Shadow fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	bar_piercingShadowCd = "刺骨暗影冷却",
 	bar_piercingShadowCast = "正在施放刺骨暗影",
@@ -300,10 +300,6 @@ function module:OnEnable()
 	self:ThrottleSync(10, syncName.vacuum)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	gozzoDead = nil
 	liangDead = nil
@@ -329,10 +325,6 @@ function module:OnEngage()
 	if self.db.profile.vacuum then
 		self:Bar(L["bar_vacuum"], timer.vacuum_first, icon.vacuum, true, color.vacuum)
 	end
-end
-
-function module:OnDisengage()
-	self:CancelScheduledEvent("CheckAddHP")
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg, sender)
@@ -361,30 +353,10 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	end
 end
 
-function module:CheckAddHP()
-	local liangHealth
-	local gozzoHealth
-	
-	for i=1,GetNumRaidMembers() do
-		if BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Liang") then
-			liangHealth = math.ceil((UnitHealth("Raid"..i.."Target") / UnitHealthMax("Raid"..i.."Target")) * 100)
-		elseif BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Gozzo") then
-			gozzoHealth = math.ceil((UnitHealth("Raid"..i.."Target") / UnitHealthMax("Raid"..i.."Target")) * 100)
-		end
-		if liangHealth and gozzoHealth then
-			break
-		end
-	end
-	
-	if liangHealth then
-		self.liangHP = liangHealth
-		self:TriggerEvent("BigWigs_SetHPBar", self, "Liang", 100-self.liangHP)
-	end
-	
-	if gozzoHealth then
-		self.gozzoHP = gozzoHealth
-		self:TriggerEvent("BigWigs_SetHPBar", self, "Gozzo", 100-self.gozzoHP)
-	end
+function module:AddHealth(add)
+	local health = math.ceil(add.percent)
+	if add.name == "Liang" then self.liangHP = health else self.gozzoHP = health end
+	self:TriggerEvent("BigWigs_SetHPBar", self, add.name, 100-health)
 end
 
 function module:Event(msg)
@@ -486,7 +458,7 @@ function module:GozzoAlive()
 	self:TriggerEvent("BigWigs_StartHPBar", self, "Gozzo", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
 	self:TriggerEvent("BigWigs_SetHPBar", self, "Gozzo", 0)
 	
-	self:ScheduleRepeatingEvent("CheckAddHP", self.CheckAddHP, 0.5, self)
+	self:WatchCreature("adds", { "Liang", "Gozzo" }, { health = "AddHealth" })
 end
 
 function module:LiangAlive()
@@ -496,7 +468,7 @@ function module:LiangAlive()
 	self:TriggerEvent("BigWigs_StartHPBar", self, "Liang", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
 	self:TriggerEvent("BigWigs_SetHPBar", self, "Liang", 0)
 	
-	self:ScheduleRepeatingEvent("CheckAddHP", self.CheckAddHP, 0.5, self)
+	self:WatchCreature("adds", { "Liang", "Gozzo" }, { health = "AddHealth" })
 end
 
 function module:GozzoDead()
@@ -505,7 +477,7 @@ function module:GozzoDead()
 	self:TriggerEvent("BigWigs_StopHPBar", self, "Gozzo")
 	
 	if liangDead == true or liangDead == nil then
-		self:CancelScheduledEvent("CheckAddHP")
+		self:CancelWatchCreature("adds")
 	end
 end
 
@@ -515,7 +487,7 @@ function module:LiangDead()
 	self:TriggerEvent("BigWigs_StopHPBar", self, "Liang")
 	
 	if gozzoDead == true or gozzoDead == nil then
-		self:CancelScheduledEvent("CheckAddHP")
+		self:CancelWatchCreature("adds")
 	end
 end
 

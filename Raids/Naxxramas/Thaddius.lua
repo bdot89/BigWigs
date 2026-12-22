@@ -269,7 +269,6 @@ end
 function module:OnSetup()
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 
-	self.started = nil
 	self.previousCharge = ""
 end
 
@@ -294,7 +293,7 @@ function module:OnEngage()
 	self:TriggerEvent("BigWigs_StartHPBar", self, stalagg, 100, "Interface\\Icons\\" .. icon.hpBar, true, color.hpBar)
 	self:TriggerEvent("BigWigs_SetHPBar", self, stalagg, 0)
 
-	self:ScheduleRepeatingEvent("CheckAddHP", self.CheckAddHP, 0.5, self)
+	self:WatchCreature("adds", { feugen, stalagg }, { health = "AddHealth" })
 
 	if self.db.profile.magneticPull then
 		self:Bar(L["bar_magneticPull"], timer.magneticPull, icon.magneticPull, true, color.magneticPull)
@@ -304,6 +303,7 @@ end
 
 function module:OnDisengage()
 	-- stop listening for tank threat updates when combat ends
+	BigWigsThreat:DisableEventsForTank()
 	if self.threatWasListening == false then
 		BigWigsThreat:StopListening()
 	end
@@ -358,7 +358,7 @@ function module:UpdateTankStatusFrame()
 		self.tankStatusFrame.feugen = self.tankStatusFrame:CreateFontString(nil, "ARTWORK")
 		self.tankStatusFrame.feugen:SetFontObject(GameFontNormal)
 		self.tankStatusFrame.feugen:SetPoint("TOPLEFT", self.tankStatusFrame, "TOPLEFT", 10, -10)
-		self.tankStatusFrame.feugen:SetText("Feugan Tank:")
+		self.tankStatusFrame.feugen:SetText("Feugen Tank:")
 		self.tankStatusFrame.feugen:SetFont(font, fontSize)
 
 		self.tankStatusFrame.feugenTank = self.tankStatusFrame:CreateFontString(nil, "ARTWORK")
@@ -451,30 +451,10 @@ function module:CHAT_MSG_RAID_BOSS_EMOTE(msg)
 	end
 end
 
-function module:CheckAddHP()
-	local feugenHealth
-	local stalaggHealth
-
-	for i = 1, GetNumRaidMembers() do
-		if BigWigs:IsMob(UnitName("Raid" .. i .. "Target"), feugen) then
-			feugenHealth = math.ceil((UnitHealth("Raid" .. i .. "Target") / UnitHealthMax("Raid" .. i .. "Target")) * 100)
-		elseif BigWigs:IsMob(UnitName("Raid" .. i .. "Target"), stalagg) then
-			stalaggHealth = math.ceil((UnitHealth("Raid" .. i .. "Target") / UnitHealthMax("Raid" .. i .. "Target")) * 100)
-		end
-		if feugenHealth and stalaggHealth then
-			break
-		end
-	end
-
-	if feugenHealth then
-		self.feugenHP = feugenHealth
-		self:TriggerEvent("BigWigs_SetHPBar", self, feugen, 100 - self.feugenHP)
-	end
-
-	if stalaggHealth then
-		self.stalaggHP = stalaggHealth
-		self:TriggerEvent("BigWigs_SetHPBar", self, stalagg, 100 - self.stalaggHP)
-	end
+function module:AddHealth(add)
+	local health = math.ceil(add.percent)
+	if add.name == feugen then self.feugenHP = health else self.stalaggHP = health end
+	self:TriggerEvent("BigWigs_SetHPBar", self, add.name, 100 - health)
 end
 
 function module:ThreatUpdate(player, threat, perc, tank, melee)
@@ -571,11 +551,10 @@ function module:Phase2()
 
 	self:TriggerEvent("BigWigs_StopHPBar", self, feugen)
 	self:TriggerEvent("BigWigs_StopHPBar", self, stalagg)
-	self:CancelScheduledEvent("CheckAddHP")
+	self:CancelWatchCreature("adds")
 	self:CancelScheduledEvent("MagneticPull")
 	self:RemoveBar(L["bar_magneticPull"])
 	self:RemoveBar(L["bar_powerSurge"])
-	self:CancelDelayedSound("Info")
 
 	if self.db.profile.phase then
 		self:Bar(L["bar_phase2"], timer.phase2, icon.phase2, true, color.phase)
@@ -599,7 +578,9 @@ function module:ThreeSec()
 
 		if self.db.profile.polarity then
 			self:DelayedIntervalBar(3, L["bar_polarityShiftCd"], timer.firstPolarity[1], timer.firstPolarity[2], icon.polarityShift, true, color.polarityShiftCd)
-			self:Message(L["msg_positionReminder"])
+			if not self.db.profile.phase then -- (said above)
+				self:Message(L["msg_positionReminder"])
+			end
 		end
 	end
 end

@@ -53,23 +53,23 @@ L:RegisterTranslations("enUS", function()
 		trigger_poisonCloudFade = "Poison Cloud fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 
 		-- -5k armor, 700dmg/5sec 30sec, poison
-		trigger_corrosivePoison = "(.+) is afflicted by Corrosive Poison.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+		trigger_corrosivePoison = "^(.+) is afflicted by Corrosive Poison.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 		trigger_corrosivePoisonYou = "You are afflicted by Corrosive Poison.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		trigger_corrosivePoisonFade = "Corrosive Poison fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 		bar_corrosivePoison = " Corrosive Poison",
 
 		-- -90% healing, 30sec, happens on anyone, often, only warn if on tank
-		trigger_necroticPoison = "(.+) is afflicted by Necrotic Poison.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+		trigger_necroticPoison = "^(.+) is afflicted by Necrotic Poison.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 		trigger_necroticPoisonYou = "You are afflicted by Necrotic Poison.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		trigger_necroticPoisonFade = "Necrotic Poison fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 		bar_necroticPoison = " Necrotic Poison",
 
-		trigger_webSpray = "(.+) is afflicted by Web Spray.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+		trigger_webSpray = "^(.+) is afflicted by Web Spray.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 		trigger_webSprayYou = "You are afflicted by Web Spray.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		bar_webSprayCd = "Next Web Spray",
 		bar_webSprayAfflic = " Web Spray",
 
-		trigger_explode = "(.+) explodes.", --CHAT_MSG_RAID_BOSS_EMOTE
+		trigger_explode = "^(.+) explodes.", --CHAT_MSG_RAID_BOSS_EMOTE
 		trigger_explodeYou = "You explode.", --CHAT_MSG_RAID_BOSS_EMOTE
 		msg_explode = " exploded, 4 Nerublings spawned!",
 	}
@@ -122,23 +122,23 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_poisonCloudFade = "Poison Cloud fades from you.",--CHAT_MSG_SPELL_AURA_GONE_SELF
 
 		-- -5k armor, 700dmg/5sec 30sec, poison
-	trigger_corrosivePoison = "(.+) is afflicted by Corrosive Poison.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_corrosivePoison = "^(.+) is afflicted by Corrosive Poison.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_corrosivePoisonYou = "You are afflicted by Corrosive Poison.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_corrosivePoisonFade = "Corrosive Poison fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
     bar_corrosivePoison = "腐蚀毒药",
 	
 		-- -90% healing, 30sec, happens on anyone, often, only warn if on tank
-	trigger_necroticPoison = "(.+) is afflicted by Necrotic Poison.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_necroticPoison = "^(.+) is afflicted by Necrotic Poison.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_necroticPoisonYou = "You are afflicted by Necrotic Poison.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_necroticPoisonFade = "Necrotic Poison fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
     bar_necroticPoison = "死灵之毒",
 	
-	trigger_webSpray = "(.+) is afflicted by Web Spray.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_webSpray = "^(.+) is afflicted by Web Spray.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_webSprayYou = "You are afflicted by Web Spray.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     bar_webSprayCd = "下一次蛛网喷射",
     bar_webSprayAfflic = "蛛网喷射",
 	
-	trigger_explode = "(.+) explodes.",--CHAT_MSG_RAID_BOSS_EMOTE
+	trigger_explode = "^(.+) explodes.",--CHAT_MSG_RAID_BOSS_EMOTE
 	trigger_explodeYou = "You explode.",--CHAT_MSG_RAID_BOSS_EMOTE
     msg_explode = " 爆炸了，诞生了4个小蛛魔！",
 } end )
@@ -156,7 +156,7 @@ local icon = {
 	shadowShock = "spell_shadow_shadowbolt",
 	venomSpit = "spell_nature_corrosivebreath",
 	poisonCloud = "spell_nature_abolishmagic",
-	corrosivePoison = "Corrosive Acid Spit",
+	corrosivePoison = "spell_nature_corrosivebreath",
 	necroticPoison = "ability_creature_poison_03",
 	webSprayCd = "spell_nature_web",
 	webSprayAfflic = "inv_egg_04",
@@ -209,10 +209,6 @@ function module:OnEnable()
 	self:ThrottleSync(2, syncName.webSprayCd)
 	self:ThrottleSync(3, syncName.webSprayAfflic)
 	self:ThrottleSync(3, syncName.explode)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

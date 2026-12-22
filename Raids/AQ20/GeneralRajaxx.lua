@@ -4,7 +4,7 @@ local andorov = AceLibrary("Babble-Boss-2.2")["Lieutenant General Andorov"]
 
 module.revision = 30069
 module.enabletrigger = {module.translatedName, andorov}
-module.toggleoptions = {"wave", "fear", "attackorder", "lightningcloud", "shockwave", "shield", "knockback", "enlarge", "thundercrash", "bosskill"}
+module.toggleoptions = {"wave", "fear", "attackorder", "lightningcloud", "shockwave", "shield", "knockback", "enlarge", "thundercrash", "enrage", "bosskill"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Rajaxx",
@@ -93,6 +93,13 @@ L:RegisterTranslations("enUS", function() return {
 	msg_wave8 = "Wave 8/8 -- General Rajaxx",
 	trigger_thundercrash = "Thundercrash",
 	bar_thundercrash = "Thundercrash CD",
+
+	enrage_cmd = "enrage",
+	enrage_name = "Enrage Alert",
+	enrage_desc = "Warn when General Rajaxx enrages (30% health)",
+	trigger_enrage = "becomes enraged!",--CHAT_MSG_MONSTER_EMOTE, his
+	trigger_enrageGain = " gains Enrage.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS, after his name
+	msg_enrage = "Rajaxx is enraged!",
 
 	-- the server resets the event when a mob of a wave evades (a wipe): Rajaxx yells this
 	trigger_wipe = "Run if you want cowards! It will do you no good!",--CHAT_MSG_MONSTER_YELL
@@ -189,6 +196,13 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_thundercrash = "雷霆碰撞",
 	bar_thundercrash = "雷霆冲击 CD",
 
+	enrage_cmd = "enrage",
+	enrage_name = "狂怒警报",
+	enrage_desc = "拉贾克斯将军狂怒时进行警告（30%生命值）",
+	trigger_enrage = "生气了！",
+	trigger_enrageGain = "获得了狂怒的效果",
+	msg_enrage = "拉贾克斯将军狂怒了！",
+
 	trigger_wipe = "跑吧，胆小鬼！别自讨苦吃！",--CHAT_MSG_MONSTER_YELL
 } end )
 -- raid mark of the monster in the bars and messages (Plugins/MobMarks.lua)
@@ -253,6 +267,7 @@ local syncName = {
 	enlarge = "RajaxxEnlarge"..module.revision,
 	enlargeFade = "RajaxxEnlargeFade"..module.revision,
 	thundercrash = "RajaxxThundercrash"..module.revision,
+	enrage = "RajaxxEnrage"..module.revision,
 }
 
 function module:OnEnable()
@@ -273,6 +288,10 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event")--Slam
 
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")
+	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE")--Enrage
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT")--Enrage, in any language
+	end
 		
 	self:ThrottleSync(5, syncName.wave1)
 	self:ThrottleSync(5, syncName.wave2)
@@ -291,6 +310,7 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.enlarge)
 	self:ThrottleSync(5, syncName.enlargeFade)
 	self:ThrottleSync(5, syncName.thundercrash)
+	self:ThrottleSync(30, syncName.enrage)
 
 end
 
@@ -393,7 +413,25 @@ function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 	end
 end
 
+-- the same emote may come from another monster: sender is its name
+function module:CHAT_MSG_MONSTER_EMOTE(msg, sender)
+	if string.find(msg, L["trigger_enrage"], 1, true) and BigWigs:IsMob(sender, module.translatedName) then
+		self:Sync(syncName.enrage)
+	end
+end
+
+-- Enrage (8269) is cast by many monsters: only Rajaxx's counts
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell == 8269 and action == "CAST" and BigWigs:IsMob(UnitName(caster), module.translatedName) then
+		self:Sync(syncName.enrage)
+	end
+end
+
 function module:Event(msg)
+	if string.find(msg, L["trigger_enrageGain"], 1, true) and BigWigs:StartsWithMob(msg, module.translatedName) then
+		self:Sync(syncName.enrage)
+	end
+
 	if string.find(msg, L["trigger_fear"]) then
 		self:Sync(syncName.fear)
 	
@@ -479,6 +517,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	
 	elseif sync == syncName.thundercrash and self.db.profile.thundercrash then
 		self:Thundercrash()
+	
+	elseif sync == syncName.enrage and self.db.profile.enrage then
+		self:Message(L["msg_enrage"], "Attention", false, nil, false)
 	end
 end
 
@@ -560,20 +601,12 @@ function module:AttackOrder(rest)
 	self:DebuffBar("Attack Order", rest, rest..L["bar_attackOrder"].." >Click Me<", timer.attackOrder, icon.attackOrder, true, "Blue")
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_attackOrder"].. " >Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)
 	
-	for i=1,GetNumRaidMembers() do
-		if UnitName("raid"..i) == rest then
-			SetRaidTarget("raid"..i, 4)
-		end
-	end
+	self:SetRaidTargetForPlayer(rest, 4)
 end
 
 function module:AttackOrderFade(rest)
 	self:RemoveBar(rest..L["bar_attackOrder"].." >Click Me<")
-	for i=1,GetNumRaidMembers() do
-		if UnitName("raid"..i) == rest then
-			SetRaidTarget("raid"..i, 0)
-		end
-	end
+	self:RestorePreviousRaidTargetForPlayer(rest)
 end
 
 function module:LightningCloud()

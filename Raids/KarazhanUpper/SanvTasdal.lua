@@ -31,7 +31,7 @@ L:RegisterTranslations("enUS", function()
 		overflowinghatred_desc = "Warns when Sanv Tas'dal begins casting Overflowing Hatred",
 
 		trigger_phaseShiftedYou = "You are afflicted by Phase Shifted",
-		trigger_phaseShiftedOther = "(.+) is afflicted by Phase Shifted",
+		trigger_phaseShiftedOther = "^(.+) is afflicted by Phase Shifted",
 		trigger_phaseShiftedFade = "Phase Shifted fades from you",
 		trigger_phaseShiftedFadeOther = "Phase Shifted fades from (.+)",
 

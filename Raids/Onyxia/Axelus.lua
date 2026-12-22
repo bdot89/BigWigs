@@ -3,7 +3,8 @@ local print = print or function(t) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME
 
 -- Allow both "Axelus" and "Broodcommander Axelus" lookups
 if BigWigs and BigWigs.modules then
-	BigWigs.modules["Axelus"] = module
+	-- (through the metatable: a second key would list the module twice)
+	setmetatable(BigWigs.modules, { __index = { ["Axelus"] = module } })
 end
 
 -- module variables
@@ -79,7 +80,7 @@ L:RegisterTranslations("enUS", function()
 		trigger_chainsCast2 = "begins to cast Searing Chains",
 		trigger_chainsCast3 = "begins to cast Casting Chains",
 		trigger_searingChainsYou = "You are afflicted by Searing Chains",
-		trigger_searingChainsOther = "(.+) is afflicted by Searing Chains",
+		trigger_searingChainsOther = "^(.+) is afflicted by Searing Chains",
 		trigger_searingChainsFadeYou = "Searing Chains fades from you",
 		trigger_searingChainsFadeOther = "Searing Chains fades from (.+)",
 
@@ -87,7 +88,7 @@ L:RegisterTranslations("enUS", function()
 		trigger_warderSpawn = "warders to me", -- "I will not fall, warders to me!"
 
 		trigger_tankDotYou = "You are afflicted by Searing Wound",
-		trigger_tankDotOther = "(.+) is afflicted by Searing Wound",
+		trigger_tankDotOther = "^(.+) is afflicted by Searing Wound",
 		trigger_tankDotFadeYou = "Searing Wound fades from you",
 		trigger_tankDotFadeOther = "Searing Wound fades from (.+)",
 
@@ -249,6 +250,14 @@ function module:OnSetup()
 	activeChainsMarks = {}
 end
 
+-- Onyxian Warder marks. In the logs one Warder comes per wave (15 s after the pull,
+-- then every 45 s, and one with his yell) and earlier ones can still be up. The raid
+-- leader or an assist marks each living, unmarked Warder with the first free mark
+-- of this list as it appears (Core: MarkCreatures). Skull and Cross are left to the
+-- Searing Chains marks, and a mark the chains marking will give back to a player is not
+-- free, so neither marking takes a mark from the other.
+local warderMarkOrder = { 6, 5, 4, 3, 2, 1 } -- Square, Moon, Triangle, Diamond, Circle, Star
+
 function module:OnEngage()
 	activeChainsTargets = {}
 	activeChainsMarks = {}
@@ -265,14 +274,13 @@ function module:OnEngage()
 	end
 
 	if self.db.profile.wardermark then
-		self:ScheduleRepeatingEvent("AxelusWarderMarks", self.MarkWarders, 1, self)
+		self:MarkCreatures("warders", "Onyxian Warder", warderMarkOrder)
 	end
 end
 
 function module:OnDisengage()
 	self:CancelScheduledEvent("AxelusWarderStart")
 	self:CancelScheduledEvent("AxelusWarderTimer")
-	self:CancelScheduledEvent("AxelusWarderMarks")
 	for i = 1, 15 do
 		self:CancelScheduledEvent("AxelusTest" .. i)
 	end
@@ -595,92 +603,6 @@ function module:WarderSpawnLoop()
 	if not self.db.profile.warder then return end
 	self:Bar(L["bar_warderSpawn"], timer.warderCd, icon.warder, true, color.warder)
 	self:DelayedMessage(timer.warderCd - 5, L["msg_warderSoon"], "Attention", false, nil, false)
-end
-
--- Onyxian Warder marks. In the logs one Warder comes per wave (15 s after the pull,
--- then every 45 s, and one with his yell) and earlier ones can still be up. Every second the raid
--- leader or an assist marks each living, unmarked Warder with the first free mark
--- of this list. Skull and Cross are left to the Searing Chains marks, and a mark is
--- "free" only if no raid member, no other Warder and no mark the chains marking
--- will give back to a player (storedPlayerMarks) has it, so neither marking
--- takes a mark from the other.
-local WARDER_NAME = "Onyxian Warder"
-local warderMarkOrder = { 6, 5, 4, 3, 2, 1 } -- Square, Moon, Triangle, Diamond, Circle, Star
-
-local function markOf(unit)
-	local ok, mark = pcall(GetRaidTargetIndex, unit)
-	if ok then return mark end
-	return nil
-end
-
--- add the living Warders visible through `token` to `list`
-local function addWarder(list, token)
-	local ok, exists, guid = pcall(UnitExists, token)
-	if ok and exists and guid and BigWigs:IsMob(UnitName(token), WARDER_NAME) and not UnitIsDead(token) then
-		list[guid] = true
-	end
-end
-
-function module:MarkWarders()
-	if not self.db.profile.wardermark then return end
-	if not (IsRaidLeader() or IsRaidOfficer()) then return end
-
-	local warders = {}
-	if BigWigsAreas and BigWigsAreas.FindNearbyCreatures then
-		for _, guid in ipairs(BigWigsAreas:FindNearbyCreatures(WARDER_NAME, 100)) do
-			warders[guid] = true
-		end
-	end
-	addWarder(warders, "target")
-	addWarder(warders, "mouseover")
-	for i = 1, GetNumRaidMembers() do
-		addWarder(warders, "raid" .. i .. "target")
-	end
-	-- nameplates (Core: GetNameplateGuids); a GUID as a unit needs SuperWoW
-	if SUPERWOW_VERSION then
-		local guids, n = BigWigs:GetNameplateGuids()
-		for i = 1, n do
-			local guid = guids[i]
-			if BigWigs:IsMob(UnitName(guid), WARDER_NAME) and not UnitIsDead(guid) then
-				warders[guid] = true
-			end
-		end
-	end
-	if not next(warders) then return end
-
-	-- marks in use: on raid members (chains targets included), on Warders, and
-	-- the ones the chains marking will restore to players when chains fade
-	local used = { [8] = true, [7] = true }
-	for i = 1, GetNumRaidMembers() do
-		local m = markOf("raid" .. i)
-		if m then used[m] = true end
-	end
-	for i = 1, GetNumPartyMembers() do
-		local m = markOf("party" .. i)
-		if m then used[m] = true end
-	end
-	local m = markOf("player")
-	if m then used[m] = true end
-	if self.storedPlayerMarks then
-		for _, stored in pairs(self.storedPlayerMarks) do
-			if stored and stored > 0 then used[stored] = true end
-		end
-	end
-	for guid in pairs(warders) do
-		local wm = markOf(guid)
-		if wm then used[wm] = true end
-	end
-
-	for guid in pairs(warders) do
-		if not markOf(guid) then
-			local mark = nil
-			for _, candidate in ipairs(warderMarkOrder) do
-				if not used[candidate] then mark = candidate break end
-			end
-			if not mark then return end -- all six in use
-			if pcall(SetRaidTarget, guid, mark) then used[mark] = true end
-		end
-	end
 end
 
 function module:WarderSpawned()

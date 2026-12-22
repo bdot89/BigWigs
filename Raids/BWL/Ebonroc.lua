@@ -45,7 +45,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_shadowFlameCd = "Shadow Flame CD",
 	
 	trigger_shadowOfEbonrocYou = "You are afflicted by Shadow of Ebonroc.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_shadowOfEbonrocOther = "(.+) is afflicted by Shadow of Ebonroc.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_shadowOfEbonrocOther = "^(.+) is afflicted by Shadow of Ebonroc.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_shadowOfEbonrocFade = "Shadow of Ebonroc fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	msg_shadowOfEbonroc = " has Shadow of Ebonroc - Taunt!",
 	bar_shadowOfEbonrocDur = " Shadow of Ebonroc",
@@ -151,7 +151,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
 	engageTime = nil
 	self.sparksWaveCount = 0
 	self.sparksWaveAt, self.sparksNextAt, self.sparksBuffetAt = nil, nil, nil

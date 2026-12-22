@@ -85,7 +85,7 @@ L:RegisterTranslations("enUS", function()
 		bar_manaAffinity = "Mana Affinity (Mages/Druids)",
 		bar_crystalAffinity = "Crystal Affinity (Melee/Hunters)",
 
-		trigger_leyBeamGain = "(.+) gain.? Guided Ley",
+		trigger_leyBeamGain = "^(.+) gain.? Guided Ley",
 		trigger_leyBeamAfflicted = "afflicted by Guided Ley",
 		msg_leyBeam = "LEY-BEAM on %s - AVOID THEM!",
 		msg_leyBeamYou = "LEY-BEAM on YOU - GET AWAY FROM OTHERS!",
@@ -166,7 +166,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
 	self.curseWarned = nil
 	self.bossHealth = 100
 end
@@ -185,16 +184,12 @@ function module:OnEngage()
 
 	-- Start health monitoring
 	if self.db.profile.cursewarning then
-		self:ScheduleRepeatingEvent("CheckBossHealth", self.CheckBossHealth, 1, self)
+		self:WatchCreature("boss", module.translatedName, { health = "BossHealth", every = 1 })
 	end
 end
 
 function module:OnDisengage()
 	self:RemoveProximity()
-
-	if self:IsEventScheduled("CheckBossHealth") then
-		self:CancelScheduledEvent("CheckBossHealth")
-	end
 end
 
 function module:IncantagosCastEvent(casterGuid, targetGuid, eventType, spellId, castTime)
@@ -205,25 +200,13 @@ function module:IncantagosCastEvent(casterGuid, targetGuid, eventType, spellId, 
 	end
 end
 
-function module:CheckBossHealth()
-	for i = 1, GetNumRaidMembers() do
-		local targetString = "raid" .. i .. "target"
-		local targetName = UnitName(targetString)
+function module:BossHealth(boss)
+	if boss.dead then return end
+	self.bossHealth = math.ceil(boss.percent)
 
-		if BigWigs:IsMob(targetName, module.translatedName) then
-			local health = UnitHealth(targetString)
-			local healthMax = UnitHealthMax(targetString)
-
-			if health > 0 and healthMax > 0 then
-				self.bossHealth = math.ceil((health / healthMax) * 100)
-
-				if self.bossHealth <= 38 and not self.curseWarned then
-					self:Message(L["msg_curseWarning"], "Important", nil, "Alarm")
-					self.curseWarned = true
-				end
-				break
-			end
-		end
+	if self.bossHealth <= 38 and not self.curseWarned then
+		self:Message(L["msg_curseWarning"], "Important", nil, "Alarm")
+		self.curseWarned = true
 	end
 end
 
@@ -250,19 +233,17 @@ function module:BuffEvent(msg)
 		self:Sync(syncName.manaAffinity)
 	elseif string.find(msg, L["trigger_crystalAffinity"]) then
 		self:Sync(syncName.crystalAffinity)
-	end
-end
-
-function module:CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS(msg)
-	local _, _, player = string.find(msg, L["trigger_leyBeamGain"])
-	if player then
-		if player == "You" then player = UnitName("player") end
-		self:Sync(syncName.beam .. " " .. player)
+	else
+		local _, _, player = string.find(msg, L["trigger_leyBeamGain"])
+		if player then
+			if player == "You" then player = UnitName("player") end
+			self:Sync(syncName.beam .. " " .. player)
+		end
 	end
 end
 
 function module:CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE(msg)
-	if string.find(msg, L["trigger_leyBeamAfflicted"]) then
+	if self.db.profile.beam and string.find(msg, L["trigger_leyBeamAfflicted"]) then
 		self:WarningSign(icon.beam, 5, true, L["warningSign_beam"])
 	end
 end
@@ -393,7 +374,7 @@ function module:Test()
 		-- Ley-Beam
 		{ time = 10, func = function()
 			print("Test: " .. UnitName("player") .. " gains Guided Ley-Beam")
-			module:CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS(UnitName("player") .. " gains Guided Ley-Beam (1).")
+			module:BuffEvent(UnitName("player") .. " gains Guided Ley-Beam (1).")
 
 			-- clear skull
 			if IsRaidLeader() or IsRaidOfficer() then
@@ -402,12 +383,12 @@ function module:Test()
 		end },
 		{ time = 15, func = function()
 			print("Test: Stormhide gains Guided Ley-Beam")
-			module:CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS("Stormhide gains Guided Ley-Beam (1).")
+			module:BuffEvent("Stormhide gains Guided Ley-Beam (1).")
 		end },
 
 		{ time = 20, func = function()
 			print("Test: You gain Guided Ley-Beam")
-			module:CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS("You gain Guided Ley-Beam (1).")
+			module:BuffEvent("You gain Guided Ley-Beam (1).")
 		end },
 
 		-- Summon Whelps

@@ -64,8 +64,8 @@ L:RegisterTranslations("enUS", function() return {
 	bar_shadowShockCd = "Shadow Shock CD",
 	
 	trigger_mcYou = "You are afflicted by Dominate Mind", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_mcOther2 = "(.+) %(.+%) is afflicted by Dominate Mind", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
-	trigger_mcOther = "(.+) is afflicted by Dominate Mind", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_mcOther2 = "^(.+) %(.+%) is afflicted by Dominate Mind", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_mcOther = "^(.+) is afflicted by Dominate Mind", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 	trigger_mcFade = "Dominate Mind fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_mcCd = "MC CD",
 	bar_mc = " MC ",
@@ -78,7 +78,7 @@ L:RegisterTranslations("enUS", function() return {
 	msg_addDead = "/4 Flamewaker Protectors Dead", --OctoWoW: four Protectors, not two
 
 	trigger_deadYou = "You die.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
-	trigger_deadOther = "(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
+	trigger_deadOther = "^(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
 } end)
 
 local timer = {
@@ -183,8 +183,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
-
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH") --addDead, mcFade
 end
 

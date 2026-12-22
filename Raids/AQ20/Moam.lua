@@ -2,7 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Moam", "Ruins of Ahn'Qiraj")
 module.revision = 30076
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"adds", "paralyze", "bosskill"}
+module.toggleoptions = {"adds", "paralyze", "eruption", "bosskill"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Moam",
@@ -15,6 +15,10 @@ L:RegisterTranslations("enUS", function() return {
 	paralyze_name = "Paralyze Alert",
 	paralyze_desc = "Warn for Paralyze",
 
+	eruption_cmd = "eruption",
+	eruption_name = "Arcane Eruption Alert",
+	eruption_desc = "Warn when Moam's mana is full and he casts Arcane Eruption",
+
 
 	trigger_adds = "drains your mana and turns to stone.",
 	bar_adds = "Adds",
@@ -25,6 +29,9 @@ L:RegisterTranslations("enUS", function() return {
 	bar_paralyse = "Paralyze",
 	msg_energizeFadeSoon = "Moam unparalyzed in %s seconds!",
 	msg_energizeFade = "Moam unparalyzed! 90 seconds until Mana Fiends!",
+
+	trigger_eruption = "bristles with energy!", --CHAT_MSG_MONSTER_EMOTE
+	msg_eruption = "Moam's mana is full: Arcane Eruption! Drain his mana!",
 } end )
 
 
@@ -41,6 +48,10 @@ L:RegisterTranslations("zhCN", function() return {
     paralyze_name = "麻痹警报",
     paralyze_desc = "麻痹出现时进行警告",
 
+	eruption_cmd = "eruption",
+    eruption_name = "奥术爆发警报",
+    eruption_desc = "莫阿姆法力全满并施放奥术爆发时进行警告",
+
 
 	trigger_adds = " 耗尽你的法力并变成石头。",
     bar_adds = "小怪",
@@ -51,6 +62,9 @@ L:RegisterTranslations("zhCN", function() return {
     bar_paralyse = "麻痹",
     msg_energizeFadeSoon = "莫阿姆在 %s 秒后解除麻痹！",
     msg_energizeFade = "莫阿姆解除麻痹！90 秒后出现法力恶魔！",
+
+	trigger_eruption = "充满了能量！",
+    msg_eruption = "莫阿姆法力已满：奥术爆发！抽取他的法力！",
 } end )
 local timer = {
 	paralyze = 90,
@@ -63,6 +77,7 @@ local icon = {
 local syncName = {
 	paralyze = "MoamParalyze"..module.revision,
 	unparalyze = "MoamUnparalyze"..module.revision,
+	eruption = "MoamEruption"..module.revision,
 }
 
 local firstunparalyze = nil
@@ -74,6 +89,7 @@ function module:OnEnable()
 
 	self:ThrottleSync(10, syncName.paralyze)
 	self:ThrottleSync(10, syncName.unparalyze)
+	self:ThrottleSync(10, syncName.eruption)
 end
 
 function module:OnSetup()
@@ -93,6 +109,9 @@ function module:Event(msg)
 	
 	elseif string.find( msg, L["trigger_energyzeFade"]) then
 		self:Sync(syncName.unparalyze)
+	
+	elseif string.find(msg, L["trigger_eruption"], 1, true) then
+		self:Sync(syncName.eruption)
 	end
 end
 
@@ -102,6 +121,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Paralyze()
 	elseif sync == syncName.unparalyze then
 		self:Unparalyze()
+	elseif sync == syncName.eruption and self.db.profile.eruption then
+		-- the server casts it in the same moment as the emote: it can't be told before
+		self:Message(L["msg_eruption"], "Important")
 	end
 end
 

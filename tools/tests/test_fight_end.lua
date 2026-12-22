@@ -223,10 +223,12 @@ for _, sticky in ipairs({ true, false }) do
 	wow.test("Gri'lek: the skull stays on his target, sent once, sticky " .. tostring(sticky), function()
 		BigWigsRaidIcon.db.profile.sticky = sticky
 		local m = on("Gri'lek")
-		target, targettarget, syncs = "Gri'lek", "Alice", {}
-		for i = 1, 6 do m:GrilekTarget(); wow.eq(mark("Alice"), 8) end
+		m.db.profile.puticon = true
+		target, targettarget, syncs, nsent = "Gri'lek", "Alice", {}, 0
+		m:Engage()
+		for i = 1, 6 do wow.advance(0.6); wow.eq(mark("Alice"), 8) end
 		wow.eq(nsent, 1); wow.eq(got(syncs, "BWCAAF"), 0)
-		targettarget = "Bob"; m:GrilekTarget(); wow.eq(mark("Bob"), 8)
+		targettarget = "Bob"; wow.advance(0.6); wow.eq(mark("Bob"), 8)
 		target, targettarget = nil, nil
 		off("Gri'lek")
 	end)

@@ -74,13 +74,14 @@ L:RegisterTranslations("enUS", function()
 		bar_shieldbash = "Shield Bash",
 
 		trigger_subservienceYou = "You are afflicted by Dark Subservience",
-		trigger_subservienceOther = "(.+) is afflicted by Dark Subservience",
+		trigger_subservienceOther = "^(.+) is afflicted by Dark Subservience",
 		trigger_subservienceFade = "Dark Subservience fades from (.+)%.",
 		trigger_subservienceFailed = "Dark Subservience fails. Grounding Totem",
 
 		trigger_kingscurseFade = "King's Curse fades from (.+)%.",
 
-		trigger_charmingPresenceOther = "(.+) is afflicted by Charming Presence",
+		trigger_charmingPresenceOther = "^(.+) is afflicted by Charming Presence",
+		trigger_charmingPresenceYou = "You are afflicted by Charming Presence",
 		trigger_charmingPresenceFade = "Charming Presence fades from (.+)%.",
 
 		trigger_kingCastFury = "King begins to cast King(.+)Fury", -- they used special character apostrophe for this and queen's Fury
@@ -211,10 +212,6 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.shieldbash)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnDisable()
 	-- restore even if throttlebow was switched off meanwhile
 	if self.origChatFrameOnEvent then
@@ -294,6 +291,9 @@ function module:AfflictionEvent(msg)
 
 	-- Charming Presence
 	local _, _, player = string.find(msg, L["trigger_charmingPresenceOther"])
+	if string.find(msg, L["trigger_charmingPresenceYou"]) then
+		player = UnitName("player")
+	end
 	if player and self.db.profile.markmindcontrol then
 		-- Mark the player with X raid target
 		self:SetRaidTargetForPlayer(player, 7) -- X
@@ -311,6 +311,10 @@ function module:CHAT_MSG_SPELL_AURA_GONE_SELF(msg)
 	elseif string.find(msg, L["trigger_kingscurseFade"]) then
 		local player = UnitName("player")
 		self:RemoveBar(string.format(L["bar_decursebow"], player))
+	elseif string.find(msg, L["trigger_charmingPresenceFade"]) then
+		if self.db.profile.markmindcontrol then
+			self:RestorePreviousRaidTargetForPlayer(UnitName("player"))
+		end
 	end
 end
 
@@ -340,7 +344,7 @@ function module:FadesEvent(msg)
 end
 
 function module:OnFriendlyDeath(msg)
-	local _, _, player = string.find(msg, "(.+) dies")
+	local _, _, player = string.find(msg, "^(.+) dies")
 	if player then
 		-- Remove raid marks for players who die
 		if self.db.profile.marksubservience or self.db.profile.markmindcontrol then
@@ -406,6 +410,10 @@ function module:SubservienceFailed(playerName)
 end
 
 function module:Subservience(player)
+	if self.db.profile.marksubservience then
+		self:SetRaidTargetForPlayer(player, 8) -- Skull
+	end
+
 	if not self.db.profile.subservience then
 		return
 	end
@@ -458,10 +466,6 @@ function module:Subservience(player)
 				end
 			end
 		end
-	end
-
-	if self.db.profile.marksubservience then
-		self:SetRaidTargetForPlayer(player, 8) -- Skull
 	end
 end
 

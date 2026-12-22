@@ -31,7 +31,7 @@ L:RegisterTranslations("enUS", function() return {
 
 
 	trigger_terrifyingPresenceSelf = "You are afflicted by Terrifying Presence %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	--trigger_terrifyingPresence = "(.+) is afflicted by Terrifying Presence %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	--trigger_terrifyingPresence = "^(.+) is afflicted by Terrifying Presence %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	bar_terrifyingPresence = "% reduced",
 	
 	trigger_curse = "afflicted by Shadowbane Curse.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
@@ -44,7 +44,7 @@ L:RegisterTranslations("enUS", function() return {
 
 	--OctoWoW: the stack count goes to 50, +1 a second within 10 yd, -5% armor each (no armor
 		--left at 20)
-	trigger_terrifyingPresenceOther = "(.+) is afflicted by Terrifying Presence %((%d+)%)",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_terrifyingPresenceOther = "^(.+) is afflicted by Terrifying Presence %((%d+)%)",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	msg_swap = "%s has %d stacks (armor -%d%%) - TAUNT SWAP!",
 
 	dpsstacks_cmd = "dpsstacks",
@@ -90,7 +90,7 @@ L:RegisterTranslations("zhCN", function() return {
 
 
     trigger_terrifyingPresenceSelf = "You are afflicted by Terrifying Presence %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    --trigger_terrifyingPresence = "(.+) is afflicted by Terrifying Presence %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+    --trigger_terrifyingPresence = "^(.+) is afflicted by Terrifying Presence %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
     bar_terrifyingPresence = "% 减益效果",
     
     trigger_curse = "afflicted by Shadowbane Curse.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
@@ -110,6 +110,7 @@ local swapAt = 13 --stacks on the current tank at the first swap call
 local swapRepeat = 3 --and again every this many stacks until someone takes him
 local bossName = "Clawlord Howlfang"
 local enrageSoon = nil
+local tpBars = {} --player -> the text of their Terrifying Presence bar
 local dpsAt = 20 --own stacks at which a damage dealer is told to step out
 local dpsRepeat = 5 --seconds between repeats while still stacking
 local dpsLastAlert = 0
@@ -161,10 +162,6 @@ function module:OnEnable()
 	self:RegisterEvent("UNIT_HEALTH")--enrageSoon
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_terrifyingPresenceFadeSelf
 	self:ThrottleSync(30, syncName.enrageSoon)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 --my own stacks while I attack Howlfang without tanking him
@@ -287,12 +284,14 @@ function module:TerrifyingPresence(rest)
 	local tpQty = tonumber(strsub(rest,strfind(rest," "),strlen(rest)))
 	local currentReduction = tpQty * 5
 	
-	for i = 5, 250, 5 do
-		self:RemoveBar(tpPlayer.." "..i..L["bar_terrifyingPresence"])
+	if tpBars[tpPlayer] then
+		self:RemoveBar(tpBars[tpPlayer])
+		tpBars[tpPlayer] = nil
 	end
 
 	if self.db.profile.terrifyingpresence then
-		self:DebuffBar("Terrifying Presence", tpPlayer, tpPlayer.." "..currentReduction..L["bar_terrifyingPresence"], timer.terrifyingPresence, icon.terrifyingPresence, true, color.terrifyingPresence)
+		tpBars[tpPlayer] = tpPlayer.." "..currentReduction..L["bar_terrifyingPresence"]
+		self:DebuffBar("Terrifying Presence", tpPlayer, tpBars[tpPlayer], timer.terrifyingPresence, icon.terrifyingPresence, true, color.terrifyingPresence)
 	end
 
 	if self.db.profile.swap and tpQty >= swapAt and math.mod(tpQty - swapAt, swapRepeat) == 0 then

@@ -10,6 +10,7 @@ module.toggleoptions = {
 	"drakonidcolor",
 	"drakonidcounter",
 	"landingparty",
+	"volley",
 	-1,
 	"shadowflame",
 	"fear",
@@ -60,6 +61,10 @@ L:RegisterTranslations("enUS", function() return {
 	landingparty_cmd = "landingparty",
 	landingparty_name = "Landing Party Alert",
 	landingparty_desc = "Warn for Landing Party",
+
+	volley_cmd = "volley",
+	volley_name = "Shadow Bolt Volley Alert",
+	volley_desc = "Bar for Lord Victor Nefarius' next Shadow Bolt Volley (phase 1)",
 	
 --Phase 2
 	shadowflame_cmd = "shadowflame",
@@ -108,7 +113,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	taillash_cmd = "taillash",
 	taillash_name = "Tail Lash Alert",
-	taillash_desc = "Warn for Class Calls",
+	taillash_desc = "Warn when his Tail Lash hits you",
 	
 	parry_cmd = "parry",
 	parry_name = "Parry Alert",
@@ -120,13 +125,13 @@ L:RegisterTranslations("enUS", function() return {
 	bar_mobsSpawn = "Drakonids Spawn",
 	
 	trigger_mcYou = "You are afflicted by Shadow Command", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_mcOther2 = "(.+) %(.+%) is afflicted by Shadow Command", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
-	trigger_mcOther = "(.+) is afflicted by Shadow Command", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_mcOther2 = "^(.+) %(.+%) is afflicted by Shadow Command", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_mcOther = "^(.+) is afflicted by Shadow Command", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 	trigger_mcFade = "Shadow Command fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_mc = (playerClass=="MAGE" and " MC >sheep<") or (playerClass=="WARLOCK" and " MC >fear<") or " MC >target<",
 	msg_mc = " mind controlled!",
 	spell_mc = (playerClass=="MAGE" and "Polymorph") or (playerClass=="WARLOCK" and "Fear") or false,
-	trigger_deadOther = "(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
+	trigger_deadOther = "^(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
 	
 	bar_addCounter = "Drakonids Left",
 	msg_red = "Red Drakonids - Does: Cone Fire Stacking Dot - Resist: Fire",
@@ -135,12 +140,14 @@ L:RegisterTranslations("enUS", function() return {
 	msg_black = "Black Drakonids - Does: Fire Attack - Resist: Shadow & Fire",
 	msg_bronze = "Bronze Drakonids - Does: Slow Atk & Cast Speed - Resist: Arcane",
 	
+	trigger_volley = "Lord Victor Nefarius begins to cast Shadow Bolt Volley.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
+	bar_volley = "Next Shadow Bolt Volley",
+
 	msg_landingParty = "Nefarian Lands very soon, Landing Party, get in position!", -- this is based on kills not time on twow/vmangos
 	
 --Phase 2
 	--nefarion engages at 40 dead drakonids, summoning stops one loop after 42 die, ending typically with 44 drakonid summoned total
 	trigger_landingStart = "Well done, my minions. The mortals' courage begins to wane! Now, let's see how they contend with the true Lord of Blackrock Spire!!!", --CHAT_MSG_MONSTER_YELL
-	bar_landingShadowFlame = "AoE Shadow Flame", --doesn't do damage on twow, not showing this bar
 	bar_landingStart = "Nefarian Lands",
 	msg_landingStart = "Nefarian is landing!",
 	
@@ -165,7 +172,7 @@ L:RegisterTranslations("enUS", function() return {
 	msg_fearWardFade = "Fear Ward faded",
 	
 	trigger_curseYou = "You are afflicted by Veil of Shadow.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_curseOther = "(.+) is afflicted by Veil of Shadow.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_curseOther = "^(.+) is afflicted by Veil of Shadow.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_curseFade = "Veil of Shadow fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_curseCd = "Veil of Shadow CD",
 	bar_curseDur = " Veil of Shadow",
@@ -184,7 +191,6 @@ L:RegisterTranslations("enUS", function() return {
 	bar_classCallSingle = "%s Class Call",
 	bar_classCallPair = "%s & %s Class Call",
 	bar_classCallFirst = "First Class Call",
-	bar_classCallSoon = "Class Call Soon",
 	bar_classCallCd = "Next Class Call",
 	
 	DRUID = "Druid",
@@ -223,7 +229,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_youClassCall = "YOU: %s",
 	
 	trigger_wildPolymorphYou = "You are afflicted by Wild Polymorph.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE -- spell 23603
-	trigger_wildPolymorphOther = "(.+) is afflicted by Wild Polymorph.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE -- spell 23603
+	trigger_wildPolymorphOther = "^(.+) is afflicted by Wild Polymorph.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE -- spell 23603
 	trigger_wildPolymorphFade = "Wild Polymorph fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER -- spell 23603
 	bar_wildPolymorph = " Sheeped",
 	msg_wildPolymorph = " Sheeped - Dispel!",
@@ -246,13 +252,15 @@ L:RegisterTranslations("enUS", function() return {
 local timer = {
 --Phase 1
 	mobSpawn = 10, --ok
+	-- Shadow Bolt Volley (2 s cast), 21 Chronicle logs of BWL: first cast start 14.8-15.4 s after the
+	-- pull (18 of 21), then 15 s from one to the next, up to 18 when he is busy, sometimes one skipped
+	volley = 15,
 	mcDur = 15, --ok
 	-- landingParty = 115, --guessing landing is time-based from engage, gives 20sec to get in position
 						--if it is kill-based, will put it @ 37 kill
 						--112 was missing 3 sec, adjusted to 115
 --Phase 2	
 	landing = 13, --ok, 1st hit from nef at 13.5
-	landingShadowFlame = 12.4, --doesn't do damage on twow, not showing this bar
 	
 	shadowFlameFirstCd = 19.7, --saw 19.747
 	shadowFlameCd = {16.5,25}, --9/4 calibration: observed 19.6-24.95s (minus 2sec cast); old max 23 was 2s too low
@@ -282,6 +290,7 @@ local icon = {
 	phase = "inv_misc_head_dragon_01",
 	mc = "Spell_Shadow_Charm",
 	addCounter = "Inv_misc_head_dragon_black",
+	volley = "Spell_Shadow_ShadowBolt",
 	
 	red = "Inv_misc_head_dragon_red",
 	blue = "Inv_misc_head_dragon_blue",
@@ -322,6 +331,7 @@ local color = {
 	phase = "White",
 	mc = "Black",
 	addCounter = "Cyan",
+	volley = "Magenta",
 
 --Phase 2
 	shadowFlameCd = "Orange",
@@ -346,6 +356,7 @@ local syncName = {
 	addDead = "NefarianDrakonidDead"..module.revision,
 	drakonidColor = "NefarianDrakonidColor"..module.revision,
 	landingParty = "NefarianLandingParty"..module.revision,
+	volley = "NefarianVolley"..module.revision,
 
 --Phase 2
 	landingStart = "NefarianLandingStart"..module.revision,
@@ -395,6 +406,7 @@ local classCallSyncs = {
 local spellId = {
 	shadowFlame = 22539,
 	shadowCommand = 22667,
+	volley = 22665,
 }
 -- over each player under it (Plugins/WorldIcons.lua); its own option, apart from the totems
 local mcIcon = { aura = "Shadow Command", spell = spellId.shadowCommand, duration = timer.mcDur, size = 2, showName = true,
@@ -405,7 +417,6 @@ local drakonidsSelfCount = 0
 local drakonidsDead = 0
 local drakonidsDeadMax = 44 -- nef spawns at 40 dead, add stop summoning at 44
 ---@type boolean?
-local fearWard = nil
 local lowHp = nil
 local phase = "phase1"
 local redFound = nil
@@ -458,6 +469,7 @@ function module:OnEnable()
 	self:ThrottleSync(0, syncName.addDead)
 	self:ThrottleSync(0.5, syncName.drakonidColor)
 	self:ThrottleSync(120, syncName.landingParty)
+	self:ThrottleSync(5, syncName.volley)
 
 --Phase 2
 	self:ThrottleSync(3, syncName.landingStart)
@@ -495,15 +507,12 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
-
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH") --bar_addCounter
 end
 
 function module:OnEngage()
 	drakonidsDead = 0
 	drakonidsSelfCount = 0
-	fearWard = nil
 	lowHp = nil
 	phase = "phase1"
 	redFound = nil
@@ -519,6 +528,7 @@ function module:OnEngage()
 	self:WatchLandingCast(true)
 
 	self:Bar(L["bar_mobsSpawn"], timer.mobSpawn, icon.phase, true, color.phase)
+	self:VolleyBar()
 
 	if self.db.profile.drakonidcounter then
 		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_addCounter"], drakonidsDeadMax, "Interface\\Icons\\"..icon.addCounter, true, color.addCounter)
@@ -534,8 +544,6 @@ function module:OnDisengage()
 		end
 	end
 	self:RemoveBar(L["bar_classCallFirst"])
-	self:CancelDelayedBar(L["bar_classCallSoon"])
-	self:RemoveBar(L["bar_classCallSoon"])
 	self:RemoveBar(L["bar_classCallCd"])
 	if L["you_classCall_" .. playerClass] then
 		self:RemoveBar(string.format(L["bar_youClassCall"], L["you_classCall_" .. playerClass]))
@@ -721,6 +729,9 @@ function module:Event(msg)
 		self:Sync(syncName.mcFade .. " " .. mcFadePlayer)
 
 
+	elseif msg == L["trigger_volley"] then
+		self:Sync(syncName.volley)
+
 	elseif msg == L["trigger_shadowFlameCast"] then
 		self:Sync(syncName.shadowFlameCast)
 	
@@ -796,6 +807,10 @@ function module:UNIT_CASTEVENT(caster,target,action,spell,castTime)
 		self:DelayedSync(castTime/1000, syncName.shadowFlameHit)
 		return
 	end
+	if spell == spellId.volley and action == "START" then
+		self:Sync(syncName.volley)
+		return
+	end
 	if spell == spellId.shadowCommand and action == "CAST" then
 		self:AuraIcon(mcIcon, target, "cast")
 	end
@@ -850,6 +865,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:LandingWarn()
 
 --Phase 2
+	elseif sync == syncName.volley then
+		self:VolleyBar()
+
 	elseif sync == syncName.landingStart then
 		self:LandingStart()
 	elseif sync == syncName.landingNow then
@@ -967,9 +985,15 @@ function module:LandingWarn(rest)
 end
 
 --Phase 2
+-- from the start of a cast (or the pull) to the start of the next one
+function module:VolleyBar()
+	if phase ~= "phase1" or not self.db.profile.volley then return end
+	self:Bar(L["bar_volley"], timer.volley, icon.volley, true, color.volley)
+end
+
 function module:LandingStart()
 	phase = "phase2"
-	--self:Bar(L["bar_landingShadowFlame"], timer.landingShadowFlame, icon.shadowFlame, true, color.shadowFlameCast)
+	self:RemoveBar(L["bar_volley"])
 	self:Bar(L["bar_landingStart"], timer.landing, icon.phase, true, color.phase)
 	self:Message(L["msg_landingStart"], "Important", false, nil, false)
 	self:WarningSign(icon.phase, 1)
@@ -1012,6 +1036,7 @@ function module:LandingCast()
 	if landedAt > 0 and GetTime() - landedAt < 60 then return end
 	landedAt = GetTime()
 	phase = "phase2"
+	self:RemoveBar(L["bar_volley"])
 	-- replace whatever the yell may have started
 	self:RemoveBar(L["bar_shadowFlameCd"])
 	self:RemoveBar(L["bar_fearCd"])
@@ -1027,7 +1052,6 @@ end
 
 function module:LandingNow()
 	self:KeepArea("roar", "Nefarian", roarArea)
-	--self:RemoveBar(L["bar_landingShadowFlame"])
 
 	-- the landing cast already set the timers, more precisely than this yell can
 	if landedAt > 0 and GetTime() - landedAt < 60 then return end
@@ -1077,8 +1101,6 @@ end
 
 function module:FearWard()
 	if phase == "phase2" then
-		fearWard = true
-
 		self:CancelDelayedWarningSign(icon.berserker)
 		self:CancelDelayedSound("BikeHorn")
 
@@ -1087,7 +1109,6 @@ function module:FearWard()
 	end
 end
 function module:FearWardFade()
-	fearWard = nil
 	self:Message(L["msg_fearWardFade"])
 end
 
@@ -1135,8 +1156,7 @@ end
 
 -- Shaman class call: the shamans' totems turn into hostile "Corrupted <totem>" units
 -- (logs: Corrupted Fire Nova Totem V, Healing Stream Totem V, Stoneskin Totem VI,
--- Windfury Totem III). They cast nothing visible, so they are found through
--- everyone's targets and, with SuperWoW, the nameplates (GetName(1) = GUID).
+-- Windfury Totem III). They cast nothing visible, so they are marked as they appear.
 local totemMarkOrder = {
 	{ "Fire Nova", 8 },      -- Skull
 	{ "Healing Stream", 7 }, -- Cross
@@ -1144,7 +1164,7 @@ local totemMarkOrder = {
 	{ "Stoneskin", 5 },      -- Moon
 }
 local spareTotemMarks = { 4, 3, 2, 1 }
-local markedTotems = {} -- guid or token -> mark
+local markedTotems = {} -- guid (or unit without one) -> true
 local usedTotemMarks = {} -- mark -> true
 
 local corruptedTotems = {
@@ -1152,17 +1172,9 @@ local corruptedTotems = {
 	"Corrupted Stoneskin Totem VI", "Corrupted Totem",
 }
 
--- the English name of a corrupted totem, from the name the game gives; nil for anything else
-local function corruptedTotem(name)
-	if not name then return nil end
-	if string.find(name, "^Corrupted .*Totem") then return name end
-	for _, totem in ipairs(corruptedTotems) do
-		if BigWigs:IsMob(name, totem) then return totem end
-	end
-end
-
-function module:MarkTotem(unit, name)
-	if markedTotems[unit] then return end
+function module:MarkTotem(guid, name, unit)
+	local key = guid or unit
+	if markedTotems[key] or not (IsRaidLeader() or IsRaidOfficer()) then return end
 	local mark
 	for _, entry in ipairs(totemMarkOrder) do
 		if string.find(name, entry[1], 1, true) and not usedTotemMarks[entry[2]] then
@@ -1178,46 +1190,8 @@ function module:MarkTotem(unit, name)
 	if not mark then return end
 	local ok = pcall(SetRaidTarget, unit, mark)
 	if ok then
-		markedTotems[unit] = mark
+		markedTotems[key] = true
 		usedTotemMarks[mark] = true
-	end
-end
-
-function module:ScanTotems()
-	if not (IsRaidLeader() or IsRaidOfficer()) then return end
-	local function check(token)
-		local ok, exists, guid = pcall(UnitExists, token)
-		if not (ok and exists) or UnitIsDead(token) then return end
-		local name = corruptedTotem(UnitName(token))
-		if name then
-			self:MarkTotem(guid or token, name)
-		end
-	end
-	check("target")
-	check("mouseover")
-	for i = 1, GetNumRaidMembers() do
-		check("raid" .. i .. "target")
-	end
-	-- DucielPerf: every totem around us, targeted or not. Searched per totem type
-	-- (name prefix) so that the Corrupted whelps are left out.
-	if BigWigsAreas and BigWigsAreas.FindNearbyCreatures then
-		for _, entry in ipairs(totemMarkOrder) do
-			local typeName = "Corrupted " .. entry[1] .. " Totem"
-			for _, guid in ipairs(BigWigsAreas:FindNearbyCreatures(typeName, 100, true)) do
-				self:MarkTotem(guid, typeName)
-			end
-		end
-	end
-	-- nameplates (Core: GetNameplateGuids); a GUID as a unit needs SuperWoW
-	if SUPERWOW_VERSION then
-		local guids, n = BigWigs:GetNameplateGuids()
-		for i = 1, n do
-			local guid = guids[i]
-			local name = corruptedTotem(UnitName(guid))
-			if name and not UnitIsDead(guid) then
-				self:MarkTotem(guid, name)
-			end
-		end
 	end
 end
 
@@ -1225,9 +1199,7 @@ function module:StartTotemMarks()
 	if not self.db.profile.totemmarks then return end
 	markedTotems = {}
 	usedTotemMarks = {}
-	self:ScheduleRepeatingEvent("NefarianTotemMarks", self.ScanTotems, 0.5, self)
-	self:ScheduleEvent("NefarianTotemMarksStop", function() self:CancelScheduledEvent("NefarianTotemMarks") end, timer.classCallDur + 2)
-	self:ScanTotems()
+	self:OnCreatureAppear("totems", corruptedTotems, "MarkTotem", timer.classCallDur + 2)
 end
 
 function module:ClassCall(class)
@@ -1278,8 +1250,6 @@ function module:ClassCall(class)
 		classCallTime = now
 
 		self:RemoveBar(L["bar_classCallFirst"])
-		self:CancelDelayedBar(L["bar_classCallSoon"])
-		self:RemoveBar(L["bar_classCallSoon"])
 		self:CancelDelayedMessage(L["msg_classCall_soon3"])
 
 		if L["msg_classCall_" .. currentClassA] then

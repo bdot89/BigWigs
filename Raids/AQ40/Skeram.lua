@@ -16,8 +16,8 @@ L:RegisterTranslations("enUS", function()
 	
 	
 		trigger_mcYou = "You are afflicted by True Fulfillment", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE (unconfirmed)
-		trigger_mcOther2 = "(.+) %(.+%) is afflicted by True Fulfillment", --CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE new client pet message format
-		trigger_mcOther = "(.+) is afflicted by True Fulfillment", --CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+		trigger_mcOther2 = "^(.+) %(.+%) is afflicted by True Fulfillment", --CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE new client pet message format
+		trigger_mcOther = "^(.+) is afflicted by True Fulfillment", --CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 	trigger_mcFade = "True Fulfillment fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	msg_mc = " is MC",
 	bar_mc = " MC",
@@ -38,7 +38,7 @@ L:RegisterTranslations("zhCN", function() return {
 
     
     trigger_mcYou = "You are afflicted by True Fulfillment.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE (unconfirmed)
-    trigger_mcOther = "(.+) is afflicted by True Fulfillment.",--CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+    trigger_mcOther = "^(.+) is afflicted by True Fulfillment.",--CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
     trigger_mcFade = "True Fulfillment fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     msg_mc = " 被精神控制，快羊他！",
     bar_mc = " 精神控制",
@@ -81,10 +81,6 @@ function module:OnEnable()
 	self:ThrottleSync(1, syncName.mcFade)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	trueMaxHealth = nil
 
@@ -97,9 +93,6 @@ end
 
 function module:OnDisengage()
 	self:CancelScheduledEvent("CheckTrueSkeram")
-end
-
-function module:CheckForWipe()
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg)
@@ -122,7 +115,8 @@ function module:CheckTrueSkeram()
 		trueMaxHealth = math.max(trueMaxHealth or 0, maxHealth)
 	end
 
-	if maxHealth > (trueMaxHealth and trueMaxHealth * 0.75 or maxHealthUnknown) and (IsRaidLeader() or IsRaidOfficer()) then
+	if maxHealth > (trueMaxHealth and trueMaxHealth * 0.75 or maxHealthUnknown) and (IsRaidLeader() or IsRaidOfficer())
+			and GetRaidTargetIndex("target") ~= 6 then
 		SetRaidTarget("target",6)
 	end
 end

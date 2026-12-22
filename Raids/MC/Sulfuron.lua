@@ -62,10 +62,12 @@ L:RegisterTranslations("enUS", function() return {
 	bar_inspireDur = "Inspire",
 	msg_inspire = "Inspire - Attack Speed +100%, Damage +25%, Damage Taken -30%", --OctoWoW adds the -30% (spell 44059)
 	
-	trigger_shadowWordPain = "(.+) is afflicted by Shadow Word: Pain.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_shadowWordPain = "^(.+) is afflicted by Shadow Word: Pain.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_shadowWordPainYou = "You are afflicted by Shadow Word: Pain.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	msg_shadowWordPain = "Shadow Word: Pain - Dispel!",
 	
-	trigger_immolate = "(.+) is afflicted by Immolate.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_immolate = "^(.+) is afflicted by Immolate.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_immolateYou = "You are afflicted by Immolate.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	msg_immolate = "Immolate - Dispel!",
 	
 	msg_addDead = "/4 Flamewaker Priests Dead",
@@ -153,8 +155,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
-
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH") --addDead
 end
 
@@ -213,6 +213,12 @@ function module:Event(msg)
 	elseif string.find(msg, L["trigger_inspire"]) then
 		self:Sync(syncName.inspire)
 		
+	elseif msg == L["trigger_shadowWordPainYou"] then
+		self:Sync(syncName.shadowWordPain)
+
+	elseif msg == L["trigger_immolateYou"] then
+		self:Sync(syncName.immolate)
+
 	elseif string.find(msg, L["trigger_shadowWordPain"]) then
 		local _,_, swpPerson, _ = string.find(msg, L["trigger_shadowWordPain"])
 		for i=1,GetNumRaidMembers() do

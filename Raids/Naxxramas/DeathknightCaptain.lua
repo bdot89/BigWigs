@@ -63,6 +63,11 @@ local syncName = {
 local wwStartTime = 0
 local wwEndTime = 0
 
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	whirlwind = { spell = 28334, action = "CHANNEL", show = "Whirlwind", option = "whirlwind", seconds = timer.whirlwindDur + timer.whirlwindCd, window = 1 },
+}
+
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_whirlwind
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_whirlwindFade
@@ -70,10 +75,7 @@ function module:OnEnable()
 	
 	self:ThrottleSync(1, syncName.whirlwind)
 	self:ThrottleSync(1, syncName.whirlwindEnd)
-end
-
-function module:OnSetup()
-	self.started = nil
+	self:MobCasts(casts, "Deathknight Captain")
 end
 
 function module:OnEngage()
@@ -94,33 +96,48 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.whirlwind and self.db.profile.whirlwind then
-		self:Whirlwind()
+	if sync == syncName.whirlwind then
+		self:MobSync(casts.whirlwind)
 	elseif sync == syncName.whirlwindEnd and self.db.profile.whirlwind then
-		self:WhirlwindEnd()
+		-- (a Captain seen casting: his cooldown bar is already planned)
+		if not casts.whirlwind.seen or GetTime() - casts.whirlwind.seen > timer.whirlwindDur + 1.5 then self:WhirlwindEnd() end
 	end
 end
 
 
-function module:Whirlwind()
-	if (GetTime() - wwStartTime) > 8 then
-		self:Bar(L["bar_whirlwind1"], timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
+-- bar_whirlwind1, 2 and further
+local function nthBar(name, n)
+	if n <= 2 then return L[name .. n] end
+	return string.gsub(L[name .. "2"], "2", n)
+end
+
+function module:Whirlwind(guid, n, fresh)
+	if guid then
+		self:Bar(self:MobLine(nthBar("bar_whirlwind", n), guid), timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
+		self:ScheduleEvent("DkCapWWCd" .. guid, self.CaptainCooldown, timer.whirlwindDur, self, guid, n)
+	elseif (GetTime() - wwStartTime) > 8 then
+		self:Bar(self:MobLine(L["bar_whirlwind1"]), timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
 	else
-		self:Bar(L["bar_whirlwind2"], timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
+		self:Bar(self:MobLine(L["bar_whirlwind2"]), timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
 	end
 	
-	if BigWigs:IsMob(UnitName("Target"), "Deathknight Captain") and (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin") then
+	if fresh and BigWigs:IsMob(UnitName("Target"), "Deathknight Captain") and (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin") then
 		self:WarningSign(icon.whirlwind, 0.7)
 	end
 	
 	wwStartTime = GetTime()
 end
 
+function module:CaptainCooldown(guid, n)
+	if UnitIsDead(guid) then return end
+	self:Bar(self:MobLine(nthBar("bar_whirlwindCd", n), guid), timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
+end
+
 function module:WhirlwindEnd()
 	if (GetTime() - wwEndTime) > 8 then
-		self:Bar(L["bar_whirlwindCd1"], timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
+		self:Bar(self:MobLine(L["bar_whirlwindCd1"]), timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
 	else
-		self:Bar(L["bar_whirlwindCd2"], timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
+		self:Bar(self:MobLine(L["bar_whirlwindCd2"]), timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
 	end
 	wwEndTime = GetTime()
 end

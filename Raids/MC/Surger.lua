@@ -3,6 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Lava Surger", "Molten Core")
 
 module.revision = 30074
 module.enabletrigger = module.translatedName
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.toggleoptions = {"surge"}
 module.trashMod = true
 module.zonename = {
@@ -61,10 +62,6 @@ function module:OnEnable()
 	
 	lastAlert = nil
 	self:ThrottleSync(3, syncName.charge) -- the same Surger charges again after 4.4 s at the soonest
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

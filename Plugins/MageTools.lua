@@ -598,6 +598,7 @@ BigWigsMageTools.frames = {}
 
 BigWigsMageTools.target = nil
 BigWigsMageTools.playerName = UnitName("player")
+BigWigsMageTools.scorchWarned = {} -- monsters with a Scorch warning to come
 BigWigsMageTools.scorchTimers = {}
 BigWigsMageTools.scorchStacks = {}
 BigWigsMageTools.igniteTimers = {}
@@ -605,8 +606,6 @@ BigWigsMageTools.igniteStacks = {}
 BigWigsMageTools.igniteOwners = {}
 BigWigsMageTools.igniteHasScorch = {}
 BigWigsMageTools.igniteDamage = {}
-BigWigsMageTools.previousThreat = {}
-BigWigsMageTools.previousThreatPercent = {}
 
 -----------------------------------------------------------------------
 --      Initialization
@@ -776,12 +775,11 @@ function BigWigsMageTools:PLAYER_REGEN_ENABLED()
 	if self:IsEventScheduled(targetChangeEvent) then
 		self:CancelScheduledEvent(targetChangeEvent)
 	end
-	if self:IsEventScheduled(warningSoundEvent) then
-		self:CancelScheduledEvent(warningSoundEvent)
+	for target in pairs(self.scorchWarned) do
+		self:CancelScheduledEvent(warningSoundEvent .. target)
+		self:CancelScheduledEvent(warningSignEvent .. target)
 	end
-	if self:IsEventScheduled(warningSignEvent) then
-		self:CancelScheduledEvent(warningSignEvent)
-	end
+	self.scorchWarned = {}
 end
 
 function BigWigsMageTools:RecheckTargetChange()
@@ -827,14 +825,16 @@ function BigWigsMageTools:Scorch(target)
 
 	local timeleft = self:GetTargetScorchTimeLeft(target)
 	self:StartScorchBar(target, timeleft, self.scorchStacks[target])
-	self:ScheduleEvent("ScorchYellowUpdate", self.ScorchYellowUpdate, 20, self, target)
-	self:ScheduleEvent("ScorchRedUpdate", self.ScorchRedUpdate, 25, self, target)
+	-- one of each per monster: a Scorch on another one must not take the place of these
+	self.scorchWarned[target] = true
+	self:ScheduleEvent("ScorchYellowUpdate" .. target, self.ScorchYellowUpdate, 20, self, target)
+	self:ScheduleEvent("ScorchRedUpdate" .. target, self.ScorchRedUpdate, 25, self, target)
 
 	if self.db.profile.scorchsound then
-		self:ScheduleEvent(warningSoundEvent, self.ScorchSoundWarning, 25, self, target)
+		self:ScheduleEvent(warningSoundEvent .. target, self.ScorchSoundWarning, 25, self, target)
 	end
 	if self.db.profile.scorchwarningsign then
-		self:ScheduleEvent(warningSignEvent, self.ScorchSignWarning, 25, self, target)
+		self:ScheduleEvent(warningSignEvent .. target, self.ScorchSignWarning, 25, self, target)
 	end
 end
 
@@ -1457,7 +1457,7 @@ function BigWigsMageTools:StartThreatBar(target, owner, percent, threat)
 		if ticksTillAggro < 10 then
 			candybar:SetIconText(id, ticksTillAggro)
 			local warning = ticksForWarning
-			if owner == self.playerName then
+			if ownerDisplayName == self.playerName then -- (owner can be a GUID)
 				warning = ticksForSelfWarning
 			end
 

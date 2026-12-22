@@ -35,11 +35,11 @@ L:RegisterTranslations("enUS", function() return {
 	bar_reaverstormCast = "Reaver Storm Cast",
 	
 	trigger_boonYou = "You are afflicted by Blackwalds Boon.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_boonOther = "(.+) is afflicted by Blackwalds Boon.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_boonOther = "^(.+) is afflicted by Blackwalds Boon.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	msg_boon = "Boon on ",
 	
 	trigger_empoweredSoulYou = "You are afflicted by Empowered Soul.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_empoweredSoulOther = "(.+) is afflicted by Empowered Soul.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_empoweredSoulOther = "^(.+) is afflicted by Empowered Soul.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	bar_empoweredSoul = " Empowered",
 
 	trigger_yellSummon = "I call upon the Scythe of Elune, grant me your power!",--CHAT_MSG_MONSTER_YELL
@@ -85,11 +85,11 @@ L:RegisterTranslations("zhCN", function() return {
     bar_reaverstormCast = "掠夺者风暴施放",
     
     trigger_boonYou = "You are afflicted by Blackwalds Boon.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_boonOther = "(.+) is afflicted by Blackwalds Boon.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+    trigger_boonOther = "^(.+) is afflicted by Blackwalds Boon.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     msg_boon = "恩赐 ",
     
     trigger_empoweredSoulYou = "You are afflicted by Empowered Soul.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_empoweredSoulOther = "(.+) is afflicted by Empowered Soul.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+    trigger_empoweredSoulOther = "^(.+) is afflicted by Empowered Soul.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     bar_empoweredSoul = " 强化灵魂",
     
     trigger_yellSummon = "I call upon the Scythe of Elune, grant me your power!",--CHAT_MSG_MONSTER_YELL
@@ -154,10 +154,6 @@ function module:OnEnable()
 
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_blessing
 	self:ThrottleSync(5, syncName.blessing)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()
@@ -257,10 +253,8 @@ end
 function module:EmpoweredSoul(rest)
 	self:IntervalBar(L["bar_empoweredSoulCd"], timer.empoweredSoulCd[1], timer.empoweredSoulCd[2], icon.empoweredSoul, true, color.empoweredSoulCd)
 
-	for i=1,GetNumRaidMembers() do
-		if UnitName("raid"..i) == rest then
-			SetRaidTarget("raid"..i, 8)
-		end
+	if self:SetRaidTargetForPlayer(rest, 8) then
+		self:ScheduleEvent("BlackwaldSoulMark" .. rest, self.RestorePreviousRaidTargetForPlayer, timer.empoweredSoul + 1, self, rest)
 	end
 	
 	self:DebuffBar("Empowered Soul", rest, rest..L["bar_empoweredSoul"].. " >Click Me<", timer.empoweredSoul, icon.empoweredSoul, true, color.empoweredSoul)

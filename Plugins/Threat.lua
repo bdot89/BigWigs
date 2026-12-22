@@ -55,11 +55,7 @@ BigWigsThreat.consoleOptions = {
 }
 
 BigWigsThreat.threatApi = 'TWTv4=';
-BigWigsThreat.UDTS = 'TWT_UDTSv4';
 
-BigWigsThreat.prefix = 'TWT'
-BigWigsThreat.channel = ''
-BigWigsThreat.threats = {}
 
 BigWigsThreat.playerNamesToNotify = {}
 BigWigsThreat.tankNotify = false
@@ -97,6 +93,10 @@ function BigWigsThreat:EnableEventsForTank()
 		self:Debug('Enabling events for tank')
 		self.tankNotify = true
 	end
+end
+
+function BigWigsThreat:DisableEventsForTank()
+	self.tankNotify = false
 end
 
 function BigWigsThreat:EnableEventsForPlayerName(playerName)

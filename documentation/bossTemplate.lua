@@ -37,7 +37,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_ability3 = "bar_ability1",
 	msg_ability3 = "msg_ability1",
 	
-	trigger_person1 = "(.+) is afflicted by Living Bomb.",--CHAT_MSG_
+	trigger_person1 = "^(.+) is afflicted by Living Bomb.",--CHAT_MSG_
 	
 	trigger_engage = "I kill you!",--CHAT_MSG_MONSTER_YELL
 } end )

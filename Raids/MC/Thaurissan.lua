@@ -65,7 +65,6 @@ L:RegisterTranslations("enUS", function() return {
 } end)
 
 local hasRuneOfDetonation = false
-local hasRuneOfPower = false
 local hasRuneOfCombustion = false
 local nextFloorWarn = 75
 local floorWarn = 3 -- how many % of HP before the recast the warning triggers
@@ -127,14 +126,12 @@ end
 
 function module:OnSetup()
 	hasRuneOfDetonation = false
-	hasRuneOfPower = false
 	hasRuneOfCombustion = false
 	nextFloorWarn = 75
 end
 
 function module:OnEngage()
 	hasRuneOfDetonation = false
-	hasRuneOfPower = false
 	hasRuneOfCombustion = false
 	nextFloorWarn = 75
 	imageSoon = nil
@@ -144,16 +141,14 @@ function module:OnEngage()
 		self:IntervalBar(L["bar_detonationNext"], timer.runeCooldown[1], timer.runeCooldown[2], icon.runeDetonation, true, color.runeUpcoming)
 	end
 	if self.db.profile.floorwarn then
-		self:ScheduleRepeatingEvent("ThaurissanHealthCheck", self.CheckHealth, 0.25, self)
+		self:WatchCreature("boss", module.translatedName, { health = "CheckHealth", every = 0.25 })
 	end
 end
 
 function module:OnDisengage()
 	hasRuneOfDetonation = false
-	hasRuneOfPower = false
 	hasRuneOfCombustion = false
 	nextFloorWarn = 75
-	self:CancelScheduledEvent("ThaurissanHealthCheck")
 end
 
 function module:Event(msg)
@@ -163,9 +158,11 @@ function module:Event(msg)
 		if string.find(msg, L["trigger_you"]) then
 			hasRuneOfDetonation = true
 
-			self:Message(L["msg_detonation"], "Personal")
-			self:Sound("RunAway")
-			self:DebuffSign("Rune of Detonation", UnitName("player"), icon.runeDetonation, timer.runeDuration, false, L["warn_detonation"])
+			if self.db.profile.runeofdetonation then
+				self:Message(L["msg_detonation"], "Personal")
+				self:Sound("RunAway")
+				self:DebuffSign("Rune of Detonation", UnitName("player"), icon.runeDetonation, timer.runeDuration, false, L["warn_detonation"])
+			end
 		end
 	elseif string.find(msg, L["trigger_runeOfDetonationFade"]) then
 		hasRuneOfDetonation = false
@@ -179,21 +176,21 @@ function module:Event(msg)
 		if string.find(msg, L["trigger_you"]) then
 			hasRuneOfCombustion = true
 
-			self:Message(L["msg_combustion"], "Personal")
-			self:Sound("Beware")
-			self:DebuffSign("Rune of Combustion", UnitName("player"), icon.runeCombustion, timer.runeDuration, false, L["warn_combustion"])
+			if self.db.profile.runeofcombustion then
+				self:Message(L["msg_combustion"], "Personal")
+				self:Sound("Beware")
+				self:DebuffSign("Rune of Combustion", UnitName("player"), icon.runeCombustion, timer.runeDuration, false, L["warn_combustion"])
+			end
 		end
 	elseif string.find(msg, L["trigger_runeOfCombustionFade"]) then
 		hasRuneOfCombustion = false
 		-- Rune of Power (floor zone)
 	elseif string.find(msg, L["trigger_runeOfPowerYou"]) then
-		hasRuneOfPower = true
 		if hasRuneOfDetonation and self.db.profile.runeofdetonation then
 			self:Message(L["msg_detonation_in_zone"], "Personal")
 			self:Sound("RunAway")
 		end
 	elseif string.find(msg, L["trigger_runeOfPowerFade"]) then
-		hasRuneOfPower = false
 		if hasRuneOfCombustion and self.db.profile.runeofcombustion then
 			self:Message(L["msg_combustion_out_of_zone"], "Personal")
 			self:Sound("Beware")
@@ -243,37 +240,16 @@ function module:DetonationCast()
 	end
 end
 
-function module:GetBossUnit()
-	-- resolve the boss unit id by scanning the player's and raid's targets
-	if UnitExists("Target") and BigWigs:IsMob(UnitName("Target"), module.translatedName) then
-		return "Target"
-	end
-	for i = 1, GetNumRaidMembers() do
-		local unit = "raid" .. i .. "Target"
-		if UnitExists(unit) and BigWigs:IsMob(UnitName(unit), module.translatedName) then
-			return unit
-		end
-	end
-	return nil
-end
-
-function module:CheckHealth()
-	if nextFloorWarn <= 0 then
-		self:CancelScheduledEvent("ThaurissanHealthCheck")
-		return
-	end
-
-	-- nobody targets the boss right now: skip this tick, keep checking
-	local unit = self:GetBossUnit()
-	if not unit then return end
-
-	local percent = BigWigs:GetHealthPercent(unit, true)
-	if percent and percent <= (nextFloorWarn + floorWarn) then
+function module:CheckHealth(boss)
+	if boss.dead then return end
+	local percent = math.floor(boss.percent)
+	while nextFloorWarn > 0 and percent <= nextFloorWarn + floorWarn do
 		if self.db.profile.floorwarn then
 			self:Message(string.format(L["msg_floorwarn"], nextFloorWarn), "Attention")
 		end
 		nextFloorWarn = nextFloorWarn - 25
 	end
+	if nextFloorWarn <= 0 then self:CancelWatchCreature("boss") end
 end
 
 function module:Test()

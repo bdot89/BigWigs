@@ -19,7 +19,7 @@ L:RegisterTranslations("enUS", function() return {
 	phantomscream_desc = "Warn for Phantom Scream",
 
 	trigger_phantomScreamYou = "You are afflicted by Phantom Scream.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_phantomScreamOther = "(.+) is afflicted by Phantom Scream.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_phantomScreamOther = "^(.+) is afflicted by Phantom Scream.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	
 	bar_phantomScreamCd = "Phantom Scream CD",
 } end )
@@ -39,7 +39,7 @@ L:RegisterTranslations("zhCN", function() return {
     phantomscream_desc = "幻影尖叫出现时进行警告",
 
     trigger_phantomScreamYou = "You are afflicted by Phantom Scream.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_phantomScreamOther = "(.+) is afflicted by Phantom Scream.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+    trigger_phantomScreamOther = "^(.+) is afflicted by Phantom Scream.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 
     bar_phantomScreamCd = "幻影尖叫冷却",
 
@@ -57,6 +57,11 @@ local syncName = {
 	phantomScream2 = "PhantomServantPhantomScream2"..module.revision,
 }
 
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	phantomScream = { spell = 57062, show = "PhantomScream", option = "phantomscream", seconds = timer.phantomScream, window = 5 },
+}
+
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_phantomScreamYou
@@ -64,10 +69,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_phantomScreamOther
 	
 	self:ThrottleSync(5, syncName.phantomScream2)
-end
-
-function module:OnSetup()
-	self.started = nil
+	self:MobCasts(casts, "Phantom Servant")
 end
 
 function module:OnEngage()
@@ -88,12 +90,12 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.phantomScream2 and self.db.profile.phantomscream then
-		self:PhantomScream()
+	if sync == syncName.phantomScream2 then
+		self:MobSync(casts.phantomScream)
 	end
 end
 
 
-function module:PhantomScream()
-	self:Bar(L["bar_phantomScreamCd"], timer.phantomScream, icon.phantomScream, true, color.phantomScreamCd)
+function module:PhantomScream(guid, n)
+	self:Bar(self:MobLine(L["bar_phantomScreamCd"], guid, n), timer.phantomScream, icon.phantomScream, true, color.phantomScreamCd)
 end

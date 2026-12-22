@@ -6,13 +6,15 @@ assert(BigWigs, "BigWigs not found!")
 -- only while a module asks for it.
 --
 -- Module API (see Core.lua):
---   self:OnCreatureAppear(id, names, handler [, seconds])
+--   self:OnCreatureAppear(id, names, handler [, seconds [, gone]])
 --       names: an English name, or a list of them (the module's own names, translated or not)
---       handler(module, guid, name): a function or the name of a method; name is the one asked
---       for. Each living creature in sight is told once: those already there at the call (at
+--       handler(module, guid, name, unit): a function or the name of a method; name is the one
+--       asked for, unit what to read or mark the creature with now (its GUID, or whoever's
+--       target it is). Each living creature in sight is told once: those already there at the call (at
 --       once, from within the call), then each one that comes. One that goes out of sight and
 --       comes back is told again: the module decides what that means.
 --       seconds: stops by itself after that long. The same id again starts over.
+--       gone(module, guid, name): one told before is dead or out of sight
 --   self:CancelCreatureAppear(id)
 --   self:IsWatchingCreatures(id)
 -- Every watch of a module stops when its fight ends (Disengage) or it is turned off.
@@ -22,9 +24,9 @@ assert(BigWigs, "BigWigs not found!")
 --    (Plugins/CreatureIds.lua) and names, every 0.1 s: a few microseconds a scan.
 -- 2. An older DucielPerf: the shared list of every creature around (BigWigsAreas
 --    FindNearbyCreatures), every 0.2 s, as the modules did before.
--- 3. No DLL: the targets of the player and of the raid (or party) and the mouseover, every
---    0.2 s. A creature is told by its GUID when the client gives one (ClassicAPI, SuperWoW),
---    else by its name alone, guid nil.
+-- 3. No DLL: the targets of the player and of the raid (or party), the mouseover and the
+--    nameplates, every 0.2 s. A creature is told by its GUID when the client gives one
+--    (ClassicAPI, SuperWoW), else by its name alone, guid nil.
 
 BigWigsCreatureAppear = {}
 local W = BigWigsCreatureAppear
@@ -32,7 +34,7 @@ local W = BigWigsCreatureAppear
 local FAST, SLOW = 0.1, 0.2  -- between two looks: with the filtered scan, without
 local RANGE = 100
 
-local watches = {}  -- in the order they came: { owner, id, names, filter, handler, ends, seen, ... }
+local watches = {}  -- in the order they came: { owner, id, names, filter, handler, gone, ends, seen, ... }
 local scanOut = {}  -- filled by DP_ScanCreatures, entries reused scan after scan
 local frame = CreateFrame("Frame")
 frame:Hide()
@@ -56,26 +58,46 @@ local function filterOf(names)
 end
 
 -- the unit tokens looked at without the DLL (built once, the raid's or the party's per call)
-local raidTokens, partyTokens = {}, {}
-for i = 1, 40 do raidTokens[i] = "raid" .. i .. "target" end
-for i = 1, 4 do partyTokens[i] = "party" .. i .. "target" end
+local raidTokens, partyTokens = { "target", "mouseover" }, { "target", "mouseover" }
+for i = 1, 40 do raidTokens[i + 2] = "raid" .. i .. "target" end
+for i = 1, 4 do partyTokens[i + 2] = "party" .. i .. "target" end
+
+-- the units a creature is looked for at: list, number of them
+function W.Tokens()
+	local raid = GetNumRaidMembers()
+	if raid > 0 then return raidTokens, raid + 2 end
+	return partyTokens, GetNumPartyMembers() + 2
+end
+
+-- the same way whatever wrote it: "0x" and 16 capital digits
+local function normalGuid(guid)
+	if type(guid) ~= "string" or string.lower(string.sub(guid, 1, 2)) ~= "0x" then return nil end
+	local digits = string.upper(string.sub(guid, 3))
+	return "0x" .. string.rep("0", 16 - string.len(digits)) .. digits
+end
+W.NormalGuid = normalGuid
 
 local function guidOf(token)
 	if type(UnitGUID) == "function" then
 		local ok, guid = pcall(UnitGUID, token)
-		if ok and type(guid) == "string" and guid ~= "" then return guid end
+		guid = ok and normalGuid(guid)
+		if guid then return guid end
 	end
 	local ok, exists, guid = pcall(UnitExists, token) -- SuperWoW: the GUID comes second
-	if ok and exists and type(guid) == "string" and string.sub(guid, 1, 2) == "0x" then return guid end
-	return nil
+	return ok and exists and normalGuid(guid) or nil
+end
+W.GuidOf = guidOf
+
+local function call(w, handler, guid, name, unit)
+	if type(handler) == "string" then handler = w.owner[handler] end
+	if handler then handler(w.owner, guid, name, unit) end
 end
 
-local function tell(w, key, guid, name)
+local function tell(w, key, guid, name, unit)
+	w.nameOf[key] = name
 	if w.seen[key] == nil then
 		w.seen[key] = w.look
-		local handler = w.handler
-		if type(handler) == "string" then handler = w.owner[handler] end
-		if handler then handler(w.owner, guid, name) end
+		call(w, w.handler, guid, name, unit)
 	else
 		w.seen[key] = w.look
 	end
@@ -83,12 +105,12 @@ end
 
 local function lookToken(w, token)
 	if w.cancelled then return end
-	local shown = UnitName(token)
-	if not shown or UnitIsDeadOrGhost(token) then return end
+	local ok, shown = pcall(UnitName, token)
+	if not ok or not shown or UnitIsDeadOrGhost(token) then return end
 	for _, name in ipairs(w.names) do
 		if BigWigs:IsMob(shown, name) then
 			local guid = guidOf(token)
-			tell(w, guid or ("name:" .. name), guid, name)
+			tell(w, guid or ("name:" .. name), guid, name, token)
 			return
 		end
 	end
@@ -105,7 +127,7 @@ local function look(w)
 			local c = scanOut[i]
 			if w.cancelled then return end
 			if c and c.guid and not c.dead then
-				tell(w, c.guid, c.guid, w.filter[c.entry] or w.filter[c.name] or w.names[1])
+				tell(w, c.guid, c.guid, w.filter[c.entry] or w.filter[c.name] or w.names[1], c.guid)
 			end
 		end
 	elseif hasCreatureList() then
@@ -113,23 +135,24 @@ local function look(w)
 		for _, name in ipairs(w.names) do
 			for _, guid in ipairs(BigWigsAreas:FindNearbyCreatures(name, RANGE, nil, FAST)) do
 				if w.cancelled then return end
-				tell(w, guid, guid, name)
+				tell(w, guid, guid, name, guid)
 			end
 		end
 	else
 		w.fast = false
-		lookToken(w, "target")
-		lookToken(w, "mouseover")
-		local raid = GetNumRaidMembers()
-		if raid > 0 then
-			for i = 1, raid do lookToken(w, raidTokens[i]) end
-		else
-			for i = 1, GetNumPartyMembers() do lookToken(w, partyTokens[i]) end
+		local tokens, count = W.Tokens()
+		for i = 1, count do lookToken(w, tokens[i]) end
+		if BigWigs.GetNameplateGuids then
+			local plates, n = BigWigs:GetNameplateGuids()
+			for i = 1, n or 0 do lookToken(w, plates[i]) end
 		end
 	end
 	if w.cancelled then return end
 	for key, at in pairs(w.seen) do
-		if at ~= w.look then w.seen[key] = nil end
+		if at ~= w.look and not w.cancelled then
+			w.seen[key] = nil
+			call(w, w.gone, string.sub(key, 1, 5) ~= "name:" and key or nil, w.nameOf[key])
+		end
 	end
 end
 
@@ -169,13 +192,13 @@ frame:SetScript("OnUpdate", function()
 	end
 end)
 
-function W:Watch(owner, id, names, handler, seconds)
+function W:Watch(owner, id, names, handler, seconds, gone)
 	if type(names) == "string" then names = { names } end
 	local old = find(owner, id)
 	if old then remove(old) end
 	local w = {
-		owner = owner, id = id, names = names, filter = filterOf(names), handler = handler,
-		ends = seconds and GetTime() + seconds, seen = {}, look = 0, waited = 0,
+		owner = owner, id = id, names = names, filter = filterOf(names), handler = handler, gone = gone,
+		ends = seconds and GetTime() + seconds, seen = {}, nameOf = {}, look = 0, waited = 0,
 	}
 	table.insert(watches, w)
 	frame:Show()

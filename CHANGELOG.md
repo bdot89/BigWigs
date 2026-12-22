@@ -7,6 +7,117 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.71 (2026-12-22)
+
+Monsters of the same name: the raid mark (skull, cross...) of the one that acts, live in its bars and in its
+messages. Needs SuperWoW. When nothing tells which monster it is, no mark is shown.
+
+Each its own bars, side by side ("Fear CD", "Fear CD 2")
+- Ahn'Qiraj: Anubisath Warder, Anubisath Defender, Qiraji Champion. Ruins: Anubisath Guardian.
+- Naxxramas: Deathknight Captain (whirlwinds), Crypt Guards of Anub'Rekhan (web, enrage).
+- Karazhan: Dark Rider Champion, Phantom Servant, Crumbling Protector. Zul'Gurub: Gurubashi Berserker.
+- Emerald Sanctum: Sanctum Dragonkin, Sanctum Wyrm. Timbermaw Hold: Roar of the Ursa, Euyonalia.
+
+In their messages
+- Living Monstrosity (Lightning Totem), Hive'Zara Soldier (Retaliation), Qiraji Mindslayer (under 20%),
+  the spider of High Priestess Mar'li, Timbermaw Hold (illumination, blessing, Ursol's Command, Ancient Rage).
+
+One bar, with the mark of the only one it can be
+- Anubisath Sentinel: "Sentinel has Thorns" with its mark now, in place of "Skull has Thorns", which stayed
+  wrong when the mark changed. The name of the mark is kept when marks are not shown.
+- Reflections of the Anubisath Defenders and Guardians; Manascale Drakes; Rend and Gyth.
+
+Checked by tests outside the game. Tried in game on a test client, two of each summoned and marked by hand:
+Gurubashi Berserker, Anubisath Warder, Anubisath Defender, Deathknight Captain. The rest not tested in game.
+
+## 2.0.70 (2026-12-22)
+
+A review of the whole code. Checked outside the game by tests; the timer bars and
+the Dark Reaver were also tried in game on a test client. The rest was not tested in game.
+
+Boss modules that stopped or stayed stuck
+- "Priest Healer Profile" switched off Target Monitor, which starts the boss modules by target. It keeps
+  it now.
+- Ancient Core Hound, Lava Surger, Firelord, Flesh Hunter, Anubisath Guardian, Living Monstrosity,
+  Gurubashi Berserker, Twin Golems: the module lasts until the last one dies, not the first.
+- Skeram, Solakar and Razorgore: nothing is left over from the try before, or from a lost orb.
+- Keeper Gnarlmoon: no more "Owls Enraged!" once the owls are dead. Incantagos: the Guided Ley-Beam
+  alert, never sent until now. Mephistroth: the mark of Doom is given back. Karrsh: alerts past their time.
+
+Options
+- Alerts follow their own option, and only this one: Loatheb (first bars), Gothik (Teleport), Kel'Thuzad
+  (Frost Blast frame), Baron Geddon and Mandokir (circles, mark), Thaurissan (runes on you), Anubisath
+  Defender and Guardian (your own reflected spell), Jeklik, Rend, Chromaggus (tranq call-outs), Chess, Rupturan.
+- Pull Timer, Soulwell, the anchor of the warning signs and Emphasize: options that did nothing work.
+- Removed, as they never had an effect: RaidWarn's "Whisper" and "Show whispers", Common Auras' "Broadcast".
+
+Raid marks
+- Dark Reaver of Karazhan: the bar and the message of a Lurking Shadow show the raid mark of this shadow.
+- Lord Blackwald II, Rajaxx and Anubisath Guardians: the player gets their own mark back.
+- Anubisath Sentinels: the bar names the mark really put ("NoIcon has Knockback"); the assistants leave
+  the leader 1 s to mark. Rend and the Brood Queen's eggs: only the right target is marked.
+
+Small corrections: Warning Sign, Tranq, Spell Requests, Proximity, Mage Tools, Colors, Farclip, Threat,
+Combat Announcement, Sound; Kel'Thuzad, Thaddius, Kazzak, Nerubian Overseer, Captain Kromcrush, Taerar, Wushoolay, Jin'do,
+Hazza'rah, Sulfuron, Anomalus, Chess, Nefarian, Axelus. Kurinnaxx, Drifting Avatar of Sand, Partath and
+Karrsh: the same news told by several raiders is handled once per second.
+
+Less work for the game
+- Timer bars are drawn again only once they moved by a quarter of a point: about half the time in game
+  (5 bars: 6.1 -> 2.8 microseconds per frame). A bar started again after a pause no longer shows "0".
+- Combat lines are compared faster, UNIT_AURA is not received unless Zombie Food is on, the proximity
+  window and Onyxia's breath read less.
+- Dead code removed, with the Raid Officer plugin: the game already lets assistants move players between
+  groups, and what the plugin added changed nothing (tried in game).
+
+## 2.0.69 (2026-12-22)
+
+Modules no longer read a creature's target, health or presence over and over: with ClassicAPI and
+nampower the client tells each change, and the module reacts at once instead of at its next look
+(0.25 to 1 s later). Without these DLLs it is looked at as before. Same alerts, bars and marks, except:
+- Marks on a boss's target (Ouro, Twin Emperors, Broodlord, Gri'lek): the leader or assist who puts
+  them no longer has to target the boss.
+- Thaddius, Concavius, Thekal, C'Thun's stomach and Four Horsemen health, Thaurissan's floor warnings
+  and Shazzrah's Blink: with a DLL that gives GUIDs, nobody in the raid needs to keep the mob targeted
+  once it was seen.
+- Axelus: no more Lua error in the Onyxian Warder marks while a Searing Chains mark is on a player.
+
+Changed the same way: Razuvious, Ezzel, Incantagos, Keeper Gnarlmoon and Kronn (health or target);
+Nefarian's totems, Firelord's Lava Spawns, Golemagg's Core Ragers, Shades of Taerar, Firemaw's jets, the
+Dark Reaver's shadows, the Ancient Core Hounds and Mar'li's spiders (seen as they appear).
+
+For modules: `self:WatchCreature(id, names, { target, health, died, gone })` (Plugins/CreatureWatch.lua)
+and `self:MarkCreatures(id, names, marks)` (Core.lua).
+
+The follow-up itself was checked in game on a test client, on ordinary monsters: target, health and
+death told in the same frame as the change, out of sight and back, a /reload in the middle of a fight,
+and the same without the DLLs' functions. The boss modules were only checked outside the game
+(tools/tests/test_watched_modules.lua, test_creature_watch.lua); not yet tried in a raid.
+
+## 2.0.68 (2026-12-22)
+
+New alerts. None was tried in game. All are on by default, except the two marked "off by default".
+
+Timers from the logs and recordings of the real server
+- Ragnaros: a warning when nobody is in his melee range and he starts throwing Magma Blasts (his yell
+  "MY PATIENCE IS DWINDLING!", or the casts themselves with nampower). The text of the yell comes from
+  the server's script; one log has the casts, 2.5 s apart.
+- Majordomo: Teleport. He has two timers, so there are two bars, each restarted by its own casts:
+  10-30 s after the pull, then 20-30 s (16 fights). Each cast moves two players in the same moment, so
+  the player moved does not tell which timer it was: the one that has waited the longest is. Message:
+  the threat on him is dropped. Needs SuperWoW on one raid member.
+- Onyxia: the whelps of phase 2. 16 of them 17 s after her yell, the next wave 38 s later, then one
+  every 33 s, until phase 3 (9 fights).
+- Nefarian, phase 1: Lord Victor Nefarius' next Shadow Bolt Volley, every 15 s (21 fights).
+- Jin'do: Banish, 15-30 s after the pull, then 15-35 s (15 fights), and who is in the skeletons' pit.
+- Thekal: Zealot Zath's Sweeping Strikes, 13 s after the pull, then 22-26 s (14 fights). Off by default.
+- Mandokir: Mortal Strike, 5 s on its victim, 15 s before he can use it again. Off by default.
+
+From the server's scripts only (no log)
+- Gehennas: new module. Gehennas' Curse (5-10 s after the pull, then 25-30 s; mages and druids are told
+  to decurse), and a warning when you stand in Rain of Fire.
+- Moam: Arcane Eruption, when his mana is full. Ayamiss: Enrage at 20% health. Rajaxx: Enrage at 30%.
+
 ## 2.0.67 (2026-12-22)
 
 Corrections after a night of checks on the test server. Order of trust: logs and recordings of
@@ -302,7 +413,9 @@ tools/tests/test_zg_modules.lua. Not tested in game.
 - The raid zone is read again when BigWigs comes on, so that targeting a boss enables its module even
   when the zone's name was not known yet (login or /reload in the instance).
 - For modules: send chat with `BigWigs:SendChat(msg, channel)`, not `SendChatMessage`.
-  Checked outside the game (tools/tests/test_test_mode.lua); not yet tested in game.
+- Checked in game on a test client, alone in Molten Core with a summoned Lucifron: BigWigs on, also
+  after a /reload; the module engaged at the pull, and at once when enabled during the fight;
+  nothing sent; BigWigs off again with the mode. Not seen in a real raid group.
 
 ## 2.0.50 (2026-12-21)
 
@@ -815,6 +928,7 @@ longer lost when two of them come within the throttle window (#16, #41).
   Thaddius' tank threat and Perotharn's shield keep the old per-name throttle
   (their value changes all the time). Raiders on an older version still drop
   the second player, for themselves and in what they send.
+
 ## 2.0.18 (2026-12-16)
 
 Not tested in game. Fixes found by reading the code of the AQ40, Naxxramas and
@@ -1119,6 +1233,10 @@ Not tested in game.
   20%, read on its own GUID. It used to go as soon as one scan of the mobs around
   missed it, so a scan made while another Firesworn died could take every
   Eruption circle away with the dead one's.
+- With ClassicAPI, the modules that look for mobs by their nameplate (Corrupted
+  Totems, Lava Spawns, Onyxian Warders, Lurking Shadows, Shades of Taerar) read
+  the nameplates directly instead of going through every frame of the screen
+  several times a second.
 
 ## 2026-12-06
 
@@ -1195,11 +1313,21 @@ Not tested in game.
   the far-south spot. Its position was guessed (10 yd off the real one, past the
   5 yd match range); now taken from the Nov-Dec logs. Not tested in game.
 
+- Venoxis: the Venom Spit alert for druids, paladins and shamans had no text; it
+  now says "Venom Spit on Name - Dispel!".
+
 ## 2026-11-27
 
 - Areas: cleave range circles are off by default (too much clutter). Turn them
   back on with "Draw cleave range" in the Areas plugin. A profile that already
   saved this option keeps its setting.
+
+## 2026-11-26
+
+Not tested in game.
+- Shorter freezes on boss pulls: timers that come due together and ground areas
+  are spread over several frames (8 ms each at most). The mobs around are listed
+  once for all the areas, with DucielPerf 0.9.64 or newer in a single call.
 
 ## 2026-11-25
 

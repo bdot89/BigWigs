@@ -12,6 +12,7 @@ module.toggleoptions = {
 	"gouge",
 	"mortalcleave",
 	"bloodlust",
+	"sweepingstrikes",
 	-1,
 	"punch",
 	"charge",
@@ -21,6 +22,9 @@ module.toggleoptions = {
 	"hpbars",
 	"reztimer",
 	"bosskill"
+}
+module.defaultDB = {
+	sweepingstrikes = false,
 }
 
 L:RegisterTranslations("enUS", function() return {
@@ -53,6 +57,10 @@ L:RegisterTranslations("enUS", function() return {
 	bloodlust_cmd = "bloodlust",
 	bloodlust_name = "Bloodlust Alert",
 	bloodlust_desc = "Warn for Bloodlust",
+
+	sweepingstrikes_cmd = "sweepingstrikes",
+	sweepingstrikes_name = "Sweeping Strikes Bar",
+	sweepingstrikes_desc = "Bar for Zealot Zath's next Sweeping Strikes (his next blows also hit a second player beside him)",
 
 	punch_cmd = "punch",
 	punch_name = "Force Punch Alert",
@@ -101,39 +109,42 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_earthShock2 = "Earth Shock crits Zealot Lor'Khan", --CHAT_MSG_SPELL_SELF_DAMAGE // CHAT_MSG_SPELL_PARTY_DAMAGE // CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_HOSTILEPLAYER_DAMAGE
 	
 	trigger_silenceYou = "You are afflicted by Silence.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_silenceOther = "(.+) is afflicted by Silence.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_silenceOther = "^(.+) is afflicted by Silence.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_silenceFade = "Silence fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_silence = " Silenced",
 	msg_silence = " Silenced - Dispel!",
 	
 	trigger_disarmYou = "You are afflicted by Disarm.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_disarmOther = "(.+) is afflicted by Disarm.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_disarmOther = "^(.+) is afflicted by Disarm.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_disarmFade = "Disarm fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_disarm = " Disarmed",
 	
 	trigger_blindYou = "You are afflicted by Blind.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_blindOther = "(.+) is afflicted by Blind.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_blindOther = "^(.+) is afflicted by Blind.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_blindFade = "Blind fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_blind = " Blinded",
 	
 	trigger_gougeYou = "You are afflicted by Gouge.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_gougeOther = "(.+) is afflicted by Gouge.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_gougeOther = "^(.+) is afflicted by Gouge.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_gougeFade = "Gouge fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_gouge = " Gouged",
 	
 	trigger_mortalCleaveYou = "You are afflicted by Mortal Cleave.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_mortalCleaveOther = "(.+) is afflicted by Mortal Cleave.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_mortalCleaveOther = "^(.+) is afflicted by Mortal Cleave.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_mortalCleaveFade = "Mortal Cleave fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_mortalCleave = " Mortal Cleave",
 	
 	--to be confirmed
-	trigger_bloodlustGain = "(.+) gains Bloodlust.", --guessing CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+	trigger_bloodlustGain = "^(.+) gains Bloodlust.", --guessing CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	trigger_bloodlustFade = "Bloodlust fades from (.+).", --guessing CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_bloodlust = " Bloodlust",
 	msg_bloodlust = " Bloodlust - Dispel!",
 	
+	trigger_sweepingStrikes = " gains Sweeping Strikes", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS, after Zath's name
+	bar_sweepingStrikes = "Zath: Sweeping Strikes",
+	
 		--unuseable due to %s
-	--trigger_mobDies = "(.+) dies.", --CHAT_MSG_MONSTER_EMOTE --High Priest Thekal // Zealot Zath // Zealot Lor'Khan
+	--trigger_mobDies = "^(.+) dies.", --CHAT_MSG_MONSTER_EMOTE --High Priest Thekal // Zealot Zath // Zealot Lor'Khan
 	bar_rezTimer = "Resurrect",
 	
 	trigger_resurrection = "is resurrected by a nearby ally!", --CHAT_MSG_MONSTER_EMOTE --High Priest Thekal // Zealot Zath // Zealot Lor'Khan
@@ -196,6 +207,10 @@ L:RegisterTranslations("zhCN", function() return {
     bloodlust_name = "嗜血警报",
     bloodlust_desc = "嗜血时进行警告",
 
+	sweepingstrikes_cmd = "sweepingstrikes",
+    sweepingstrikes_name = "横扫攻击计时条",
+    sweepingstrikes_desc = "狂热者札斯下一次横扫攻击的计时条（接下来的攻击会同时击中他身边的第二名玩家）",
+
 	punch_cmd = "punch",
     punch_name = "重击警报",
     punch_desc = "重击时进行警告",
@@ -243,39 +258,42 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_earthShock2 = "地震术致命一击对狂热者洛卡恩", --CHAT_MSG_SPELL_SELF_DAMAGE // CHAT_MSG_SPELL_PARTY_DAMAGE // CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_HOSTILEPLAYER_DAMAGE
 	
 	trigger_silenceYou = "你受到了沉默效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_silenceOther = "(.+)受到了沉默效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_silenceOther = "^(.+)受到了沉默效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_silenceFade = "沉默效果从(.+)身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_silence = " 被沉默",
     msg_silence = " 沉默 - 驱散！",
 	
 	trigger_disarmYou = "你受到了缴械效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_disarmOther = "(.+)受到了缴械效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_disarmOther = "^(.+)受到了缴械效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_disarmFade = "缴械效果从(.+)身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_disarm = " 被缴械",
 	
 	trigger_blindYou = "你受到了致盲效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_blindOther = "(.+)受到了致盲效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_blindOther = "^(.+)受到了致盲效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_blindFade = "致盲效果从(.+)身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_blind = " 被致盲",
 	
 	trigger_gougeYou = "你受到了凿击效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_gougeOther = "(.+)受到了凿击效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_gougeOther = "^(.+)受到了凿击效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_gougeFade = "凿击效果从(.+)身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_gouge = " 被凿击",
 	
 	trigger_mortalCleaveYou = "你受到了致死顺劈效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_mortalCleaveOther = "(.+)受到了致死顺劈效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_mortalCleaveOther = "^(.+)受到了致死顺劈效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_mortalCleaveFade = "致死顺劈效果从(.+)身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_mortalCleave = " 致死顺劈",
 	
 	--to be confirmed
-	trigger_bloodlustGain = "(.+)获得了嗜血的效果。", --guessing CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+	trigger_bloodlustGain = "^(.+)获得了嗜血的效果。", --guessing CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	trigger_bloodlustFade = "嗜血效果从(.+)身上消失了。", --guessing CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_bloodlust = " 嗜血",
     msg_bloodlust = " 嗜血 - 驱散！",
 	
+	trigger_sweepingStrikes = "获得了横扫攻击",
+    bar_sweepingStrikes = "札斯：横扫攻击",
+	
 		--unuseable due to %s
-	--trigger_mobDies = "(.+) dies.", --CHAT_MSG_MONSTER_EMOTE --High Priest Thekal // Zealot Zath // Zealot Lor'Khan
+	--trigger_mobDies = "^(.+) dies.", --CHAT_MSG_MONSTER_EMOTE --High Priest Thekal // Zealot Zath // Zealot Lor'Khan
     bar_rezTimer = "复活",
 	
 	trigger_resurrection = "被附近的盟友复活了!", --CHAT_MSG_MONSTER_EMOTE --High Priest Thekal // Zealot Zath // Zealot Lor'Khan
@@ -306,6 +324,7 @@ L:RegisterTranslations("zhCN", function() return {
 -- raid mark of the monster in the bars and messages (Plugins/MobMarks.lua)
 module.markedMobs = { "High Priest Thekal", "Zealot Zath", "Zealot Lor'Khan" }
 module:MobText(L["bar_heal"], "Zealot Lor'Khan")
+module:MobText(L["bar_sweepingStrikes"], "Zealot Zath")
 
 local timer = {
 	heal = 4,
@@ -315,6 +334,10 @@ local timer = {
 	gouge = 4,
 	mortalCleave = 5,
 	bloodlust = 30,
+	-- Zath's Sweeping Strikes (18765), 14 fights in the ZG Chronicle logs: 13.0 s after the pull, then
+	-- 22.5-25.5 s apart (22-26 in the server's script)
+	sweepingStrikesFirst = 13,
+	sweepingStrikes = {22,26},
 	rezTimer = 10, --guessing
 	
 	phase2 = 15, --15sec from thekal's death, not from all 3 dead
@@ -333,6 +356,7 @@ local icon = {
 	gouge = "ability_gouge",
 	mortalCleave = "Ability_Warrior_SavageBlow",
 	bloodlust = "Spell_Nature_BloodLust",
+	sweepingStrikes = "Ability_Rogue_SliceDice",
 	hpBar = "spell_holy_prayerofspirit",
 	rezTimer = "spell_holy_resurrection",
 	
@@ -351,6 +375,7 @@ local color = {
 	gouge = "Red",
 	mortalCleave = "Orange",
 	bloodlust = "Cyan",
+	sweepingStrikes = "Orange",
 	hpBar = "Magenta",
 	rezTimer = "White",
 	
@@ -382,6 +407,8 @@ local syncName = {
 	bloodlust = "ThekalBloodlustStart"..module.revision,
 	bloodlustFade = "ThekalBloodlustStop"..module.revision,
 	
+	sweepingStrikes = "ThekalSweepingStrikes"..module.revision,
+	
 	
 	
 	phase1End = "ThekalPhase1End"..module.revision,
@@ -402,14 +429,10 @@ local zathDead = nil
 local lorkhanDead = nil
 local thekalDead = nil
 
-local zathHp = 100
-local lorkhanHp = 100
-local thekalHp = 100
-
 local phase = "phase1"
+-- the bosses with a health bar in phase 1
+local hpBars = { ["Zealot Zath"] = true, ["Zealot Lor'Khan"] = true, ["High Priest Thekal"] = true }
 local thekalDeadTime = 0
-
-local doCheckForBossDeath = false
 
 local castingHeal = nil
 
@@ -444,7 +467,10 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_silenceFade, trigger_disarmFade, trigger_blindFade, trigger_gougeFade, trigger_mortalCleaveFade
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_silenceFade, trigger_disarmFade, trigger_blindFade, trigger_gougeFade, trigger_mortalCleaveFade, trigger_bloodlustFade
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_bloodlustGain, trigger_enrage
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_bloodlustGain, trigger_enrage, trigger_sweepingStrikes
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --Sweeping Strikes, in any language
+	end
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_forcePunch, trigger_charge
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_forcePunch, trigger_charge
@@ -471,6 +497,7 @@ function module:OnEnable()
 	
 	self:ThrottleSync(3, syncName.bloodlust)
 	self:ThrottleSync(3, syncName.bloodlustFade)
+	self:ThrottleSync(5, syncName.sweepingStrikes)
 	
 	
 	self:ThrottleSync(10, syncName.phase1End)
@@ -488,8 +515,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
-
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH") --addDead
 end
 
@@ -498,14 +523,8 @@ function module:OnEngage()
 	lorkhanDead = nil
 	thekalDead = nil
 	
-	zathHp = 100
-	lorkhanHp = 100
-	thekalHp = 100
-	
 	phase = "phase1"
 	thekalDeadTime = 0
-	
-	doCheckForBossDeath = false
 	
 	castingHeal = nil
 	
@@ -522,13 +541,15 @@ function module:OnEngage()
 		self:TriggerEvent("BigWigs_SetHPBar", self, "High Priest Thekal", 0)
 	end
 	
-	self:ScheduleRepeatingEvent("ThekalCheckHp", self.CheckHp, 0.5, self)
+	if self.db.profile.sweepingstrikes then
+		self:Bar(L["bar_sweepingStrikes"], timer.sweepingStrikesFirst, icon.sweepingStrikes, true, color.sweepingStrikes)
+	end
+	
+	self:WatchCreature("bosses", { "Zealot Zath", "Zealot Lor'Khan", "High Priest Thekal" }, { health = "BossHealth" })
 end
 
 function module:OnDisengage()
 	self:CancelScheduledEvent("Thekal_PhaseChangeCheck")
-	
-	self:CancelScheduledEvent("ThekalCheckHp")
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
@@ -551,6 +572,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 		end
 		
 		self:RemoveBar("Zealot Zath"..L["bar_bloodlust"])
+		self:RemoveBar(L["bar_sweepingStrikes"])
 		self:TriggerEvent("BigWigs_StopHPBar", self, "Zealot Zath")
 	
 	
@@ -590,18 +612,15 @@ end
 function module:CHAT_MSG_MONSTER_EMOTE(msg)
 	--there is no way to know which mob was resurrected as the emote is "%s is resurrected by a nearby ally!"
 	--if we're in p1 and that happens, consider all alive and reset all bars
-		--the mobs that are still alive will have their bar refreshed on hit
+		--the mobs that are still alive have their own health put back right after
 	if string.find(msg, L["trigger_resurrection"]) and phase == "phase1" then
 		self:CancelScheduledEvent("Thekal_PhaseChangeCheck")
 		
 		if zathDead then zathDead = nil end
-		zathHp = 100
 		
 		if lorkhanDead then lorkhanDead = nil end
-		lorkhanHp = 100
 		
 		if thekalDead then thekalDead = nil end
-		thekalHp = 100
 		
 		if self.db.profile.hpbars then
 			self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Zath", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
@@ -610,6 +629,11 @@ function module:CHAT_MSG_MONSTER_EMOTE(msg)
 			self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Lor'Khan", 0)
 			self:TriggerEvent("BigWigs_StartHPBar", self, "High Priest Thekal", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
 			self:TriggerEvent("BigWigs_SetHPBar", self, "High Priest Thekal", 0)
+			-- those who were alive: their own health, without waiting for it to change
+			for name in pairs(hpBars) do
+				local boss = self:WatchedCreature("bosses", name)
+				if boss then self:BossHealth(boss) end
+			end
 		end
 	end
 end
@@ -634,48 +658,9 @@ function module:PhaseChangeCheck()
 	end
 end
 
-function module:CheckHp()
-	local zathHealth
-	local lorkhanHealth
-	local thekalHealth
-	
-	if BigWigs:IsMob(UnitName("PlayerTarget"), "Zealot Zath") then
-		zathHealth = math.ceil((UnitHealth("PlayerTarget") / UnitHealthMax("PlayerTarget")) * 100)
-	elseif BigWigs:IsMob(UnitName("PlayerTarget"), "Zealot Lor'Khan") then
-		lorkhanHealth = math.ceil((UnitHealth("PlayerTarget") / UnitHealthMax("PlayerTarget")) * 100)
-	elseif BigWigs:IsMob(UnitName("PlayerTarget"), "High Priest Thekal") then
-		thekalHealth = math.ceil((UnitHealth("PlayerTarget") / UnitHealthMax("PlayerTarget")) * 100)
-	end
-	
-	for i=1,GetNumRaidMembers() do
-		if BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Zealot Zath") then
-			zathHealth = math.ceil((UnitHealth("Raid"..i.."Target") / UnitHealthMax("Raid"..i.."Target")) * 100)
-		elseif BigWigs:IsMob(UnitName("Raid"..i.."Target"), "Zealot Lor'Khan") then
-			lorkhanHealth = math.ceil((UnitHealth("Raid"..i.."Target") / UnitHealthMax("Raid"..i.."Target")) * 100)
-		elseif BigWigs:IsMob(UnitName("Raid"..i.."Target"), "High Priest Thekal") then
-			thekalHealth = math.ceil((UnitHealth("Raid"..i.."Target") / UnitHealthMax("Raid"..i.."Target")) * 100)
-		end
-		if zathHealth and lorkhanHealth and thekalHealth then break end
-	end
-	
-	if zathHealth then
-		self.zathHP = zathHealth
-		self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Zath", 100-self.zathHP)
-	end
-	if lorkhanHealth then
-		self.lorkhanHP = lorkhanHealth
-		self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Lor'Khan", 100-self.lorkhanHP)
-	end
-	if thekalHealth then
-		self.thekalHP = thekalHealth
-		self:TriggerEvent("BigWigs_SetHPBar", self, "High Priest Thekal", 100-self.thekalHP)
-	end
-end
-
-function module:CheckForBossDeath(msg)
-	if doCheckForBossDeath then
-		BigWigs:CheckForBossDeath(msg, self)
-	end
+function module:BossHealth(boss)
+	local health = math.ceil(boss.percent)
+	self:TriggerEvent("BigWigs_SetHPBar", self, boss.name, 100-health)
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg)
@@ -684,6 +669,12 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	
 	elseif msg == L["trigger_bossDead"] then
 		self:SendBossDeathSync()
+	end
+end
+
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell == 18765 and action == "CAST" then
+		self:Sync(syncName.sweepingStrikes)
 	end
 end
 
@@ -790,6 +781,9 @@ function module:Event(msg)
 		end
 		
 		
+	elseif string.find(msg, L["trigger_sweepingStrikes"], 1, true) and BigWigs:StartsWithMob(msg, "Zealot Zath") then
+		self:Sync(syncName.sweepingStrikes)
+		
 	elseif string.find(msg, L["trigger_forcePunch"]) then
 		self:Sync(syncName.forcePunch)
 		
@@ -837,6 +831,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Bloodlust(rest)
 	elseif sync == syncName.bloodlustFade and rest and self.db.profile.bloodlust then
 		self:BloodlustFade(rest)
+		
+	elseif sync == syncName.sweepingStrikes and self.db.profile.sweepingstrikes then
+		self:SweepingStrikes()
 		
 		
 	elseif sync == syncName.phase1End then
@@ -942,13 +939,18 @@ function module:BloodlustFade(rest)
 end
 
 
+function module:SweepingStrikes()
+	if zathDead or phase ~= "phase1" then return end
+	self:IntervalBar(L["bar_sweepingStrikes"], timer.sweepingStrikes[1], timer.sweepingStrikes[2], icon.sweepingStrikes, true, color.sweepingStrikes)
+end
+
 function module:Phase1End()
 	phase = "phase2"
 	addDead = 0
 	
 	self:CancelScheduledEvent("Thekal_PhaseChangeCheck")
 	
-	self:CancelScheduledEvent("ThekalCheckHp")
+	self:CancelWatchCreature("bosses")
 	self:TriggerEvent("BigWigs_StopHPBar", self, "Zealot Zath")
 	self:TriggerEvent("BigWigs_StopHPBar", self, "Zealot Lor'Khan")
 	self:TriggerEvent("BigWigs_StopHPBar", self, "High Priest Thekal")
@@ -956,6 +958,7 @@ function module:Phase1End()
 	self:RemoveBar(L["bar_heal"])
 	self:RemoveBar(L["bar_rezTimer"])
 	self:RemoveBar("Zealot Zath"..L["bar_bloodlust"])
+	self:RemoveBar(L["bar_sweepingStrikes"])
 	self:RemoveBar("Zealot Lor'Khan"..L["bar_bloodlust"])
 	self:RemoveBar("High Priest Thekal"..L["bar_bloodlust"])
 	
@@ -971,7 +974,7 @@ function module:Phase2()
 	
 	self:CancelScheduledEvent("Thekal_PhaseChangeCheck")
 	
-	self:CancelScheduledEvent("ThekalCheckHp")
+	self:CancelWatchCreature("bosses")
 	self:TriggerEvent("BigWigs_StopHPBar", self, "Zealot Zath")
 	self:TriggerEvent("BigWigs_StopHPBar", self, "Zealot Lor'Khan")
 	self:TriggerEvent("BigWigs_StopHPBar", self, "High Priest Thekal")
@@ -979,12 +982,11 @@ function module:Phase2()
 	self:RemoveBar(L["bar_heal"])
 	self:RemoveBar(L["bar_rezTimer"])
 	self:RemoveBar("Zealot Zath"..L["bar_bloodlust"])
+	self:RemoveBar(L["bar_sweepingStrikes"])
 	self:RemoveBar("Zealot Lor'Khan"..L["bar_bloodlust"])
 	self:RemoveBar("High Priest Thekal"..L["bar_bloodlust"])
 	
 	self:RemoveBar(L["bar_phase2"])
-	
-	doCheckForBossDeath = true
 	
 	if self.db.profile.punch then
 		self:Bar(L["bar_forcePunch"], timer.forcePunchFirst, icon.forcePunch, true, color.forcePunch)

@@ -115,7 +115,7 @@ function CandyBar:Register(name, time, text, icon, c1, c2, c3, c4, c5, c6, c7, c
 	t.running = nil
 	t.endtime = 0
 	t.reversed = nil
-	t.cbLastText, t.cbLastTenths = nil, nil -- (OctoWoW) timer text cache, see Update
+	t.cbLastText, t.cbLastTenths, t.cbLastX = nil, nil, nil -- (OctoWoW) what is drawn, see Update
 	CandyBar.var.handlers[name] = t
 	CandyBar.var.handlers[name].frame = CandyBar:AcquireBarFrame(name)
 	CandyBar:SetIconText(name, "") -- clear out old icon text
@@ -971,6 +971,7 @@ function CandyBar:SetReversed(name, reversed)
 	end
 
 	CandyBar.var.handlers[name].reversed = reversed
+	CandyBar.var.handlers[name].cbLastX = nil -- (OctoWoW) drawn again, see Update
 	return true
 end
 
@@ -1275,27 +1276,23 @@ end
 -- Internal Method
 -- Update a bar on screen
 function CandyBar:Update(name)
-	if not CandyBar.var.handlers[name] then
+	local c = CandyBar.var.handlers[name]
+	if not c then
 		return
 	end
 
-	local t = CandyBar.var.handlers[name].time - CandyBar.var.handlers[name].elapsed
+	local t = c.time - c.elapsed
+	local reversed = c.reversed
 
-	local timetext
-
-	local reversed = CandyBar.var.handlers[name].reversed
-
-	if CandyBar.var.handlers[name].timeformat then
-		local c = CandyBar.var.handlers[name]
-		timetext = CandyBar.var.handlers[name].timeformat(t, c.timeformat1, c.timeformat2, c.timeformat3, c.timeformat4, c.timeformat5, c.timeformat6, c.timeformat7, c.timeformat8, c.timeformat9, c.timeformat10)
+	if c.timeformat then
 		c.cbLastText = nil
-		c.frame.timertext:SetText(timetext)
+		c.cbLastX = nil
+		c.frame.timertext:SetText(c.timeformat(t, c.timeformat1, c.timeformat2, c.timeformat3, c.timeformat4, c.timeformat5, c.timeformat6, c.timeformat7, c.timeformat8, c.timeformat9, c.timeformat10))
 	else
 		-- (OctoWoW) Update runs every frame for every bar, but the default text
 		-- shows at most tenths: it is only rebuilt and set when the tenth changes.
 		-- The last text is kept, so formatting a value already shown reuses its
 		-- string instead of making a new one.
-		local c = CandyBar.var.handlers[name]
 		local tenths = floor(t * 10)
 		if c.cbLastTenths ~= tenths or not c.cbLastText then
 			c.cbLastTenths = tenths
@@ -1303,6 +1300,7 @@ function CandyBar:Update(name)
 			local m = t - (h * 3600)
 			m = floor(m / 60)
 			local s = t - ((h * 3600) + (m * 60))
+			local timetext
 			if h > 0 then
 				timetext = string.format("%d:%02d", h, m)
 			elseif m > 0 then
@@ -1319,15 +1317,20 @@ function CandyBar:Update(name)
 		end
 	end
 
-	local perc = t / CandyBar.var.handlers[name].time
+	local perc = t / c.time
+	local sp = (c.width or CandyBar.var.defaults.width) * perc
 
-	CandyBar.var.handlers[name].frame.statusbar:SetValue(reversed and 1 - perc or perc)
+	-- (OctoWoW) a bar that moved by less than a quarter of a point (half a pixel or so)
+	-- since it was last drawn is not drawn again: most frames, for a long bar.
+	-- cbLastX is cleared by what draws the bar otherwise (AcquireBarFrame, SetReversed).
+	local last = c.cbLastX
+	if last and not c.gradient and sp - last < .25 and last - sp < .25 then
+		return
+	end
+	c.cbLastX = sp
 
-	local width = CandyBar.var.handlers[name].width or CandyBar.var.defaults.width
-
-	local sp = width * perc
-	sp = reversed and -sp or sp
-	CandyBar.var.handlers[name].frame.spark:SetPoint("CENTER", CandyBar.var.handlers[name].frame.statusbar, reversed and "RIGHT" or "LEFT", sp, 0)
+	c.frame.statusbar:SetValue(reversed and 1 - perc or perc)
+	c.frame.spark:SetPoint("CENTER", c.frame.statusbar, reversed and "RIGHT" or "LEFT", reversed and -sp or sp, 0)
 
 	if CandyBar.var.handlers[name].gradient then
 		local p = CandyBar.var.handlers[name].elapsed / CandyBar.var.handlers[name].time
@@ -1505,6 +1508,9 @@ function CandyBar:AcquireBarFrame(name)
 	f.statusbar:SetStatusBarColor(color[1], color[2], color[3], color[4])
 	f.statusbar:SetMinMaxValues(0, 1)
 	f.statusbar:SetValue(1)
+	-- (OctoWoW) the bar and its time are drawn again, see Update
+	CandyBar.var.handlers[name].cbLastX = nil
+	CandyBar.var.handlers[name].cbLastText = nil
 
 	if not f.spark then
 		f.spark = f.statusbar:CreateTexture(nil, "OVERLAY")

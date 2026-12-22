@@ -62,10 +62,6 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", "Event")--trigger_portal
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 end
 

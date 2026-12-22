@@ -46,7 +46,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_slimeSprayCD = "Slime Spray CD",
 	
 	trigger_injectYou = "You are afflicted by Mutating Injection.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_injectOther = "(.+) is afflicted by Mutating Injection.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_injectOther = "^(.+) is afflicted by Mutating Injection.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_injectFade = "Mutating Injection fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_injected = " Injected",
 	msg_inject = " Injected",
@@ -100,7 +100,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_slimeSprayCD = "软泥喷射冷却",
 	
 	trigger_injectYou = "你受到了变异注射效果的影响。",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_injectOther = "(.+)受到了变异注射效果的影响。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_injectOther = "^(.+)受到了变异注射效果的影响。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_injectFade = "变异注射效果从(.+)身上消失了。",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_injected = " 注射",
     msg_inject = " 注射",
@@ -172,10 +172,6 @@ function module:OnEnable()
 	self:ThrottleSync(0.1, syncName.injectFade)
 	self:ThrottleSync(5, syncName.cloud)
 	self:ThrottleSync(10, syncName.lowHp)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

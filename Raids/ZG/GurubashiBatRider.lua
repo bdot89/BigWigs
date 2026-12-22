@@ -59,10 +59,6 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE", "Emote")
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 end
 

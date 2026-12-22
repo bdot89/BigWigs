@@ -114,10 +114,6 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.rainOfFire)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	if self.db.profile.flamewave then
 		self:IntervalBar(L["bar_flamewaveCd"], timer.flamewaveFirstCd[1], timer.flamewaveFirstCd[2], icon.flamewave, true, color.flamewaveCd)

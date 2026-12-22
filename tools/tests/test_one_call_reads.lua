@@ -14,6 +14,8 @@ local PET = "0xF13000ABCD000001"
 
 local function guidOf(unit)
 	if type(unit) ~= "string" then return nil end
+	local _, _, mob = string.find(unit, "^(0x%x+)target$")
+	if mob then return superwow and world[mob] and world[mob].target or nil end
 	if string.sub(unit, 1, 2) == "0x" then return superwow and unit or nil end
 	local u = string.lower(unit)
 	if u == "player" then return ME end
@@ -306,11 +308,10 @@ end)
 
 wow.test("marks: the marks on the mobs' targets (StartTargetMarks)", function()
 	local m = BigWigs:GetModule("Ebonroc")
-	local areas = BigWigsAreas.FindNearbyCreatures
-	BigWigsAreas.FindNearbyCreatures = function() return { "0xF13000ABCD0000F1" } end
 	local function put()
 		mob("0xF13000ABCD0000F1")
-		DP_UnitTarget = function() return raid[2] end
+		world["0xF13000ABCD0000F1"].target = raid[2]
+		target[2] = "0xF13000ABCD0000F1" -- found through raid2's target
 		sent = {}
 		m:StartTargetMarks("t", "Mob", { 6, 5, 4 }, 0.3)
 		local s = sent[1]
@@ -325,7 +326,6 @@ wow.test("marks: the marks on the mobs' targets (StartTargetMarks)", function()
 	wow.eq(put(), 6)        -- as before: not seen
 	target[1] = PET
 	wow.eq(put(), 5)        -- as before: seen through raid1's target
-	BigWigsAreas.FindNearbyCreatures = areas
 end)
 
 wow.test("marks: put and given back as before", function()
@@ -511,14 +511,11 @@ wow.test("a mark taken from a mob goes back to it while it lives, with the new D
 end)
 
 wow.test("marks on the mobs' targets: the least important is taken, and given back", function()
-	local ebonroc, areas, spark = BigWigs:GetModule("Ebonroc"), BigWigsAreas.FindNearbyCreatures, "0xF13000ABCD0000F1"
-	local creatureTargets = BigWigsAreas.CreatureTargets
-	BigWigsAreas.CreatureTargets = nil
+	local ebonroc, spark = BigWigs:GetModule("Ebonroc"), "0xF13000ABCD0000F1"
 	eachMode(function(what, dll, mode)
 		if mode[2] == false then return end -- (a mob's target is a GUID: only a unit with SuperWoW)
-		BigWigsAreas.FindNearbyCreatures = function() return { spark } end
-		mob(spark, { name = "Spark" })
-		DP_UnitTarget = function() return guid("P1") end
+		mob(spark, { name = "Spark", target = guid("P1") })
+		target[1] = spark -- found through raid1's target
 		ebonroc:StartTargetMarks("t", "Spark", { 6, 5, 4, 3, 2 }, 0.3); flush()
 		wow.eq(markOf("P1"), 2, what)
 		wow.eq(curse("P2"), 1, what); flush()
@@ -529,7 +526,6 @@ wow.test("marks on the mobs' targets: the least important is taken, and given ba
 		ebonroc:StopTargetMarks("t"); flush()
 		wow.eq(wow_marks[5], dll and mobGuid(5) or nil, what)
 	end)
-	BigWigsAreas.FindNearbyCreatures, BigWigsAreas.CreatureTargets = areas, creatureTargets
 end)
 
 wow.test("Alchemist's Fire: Skull and Cross never, the mark follows the fire and goes back", function()

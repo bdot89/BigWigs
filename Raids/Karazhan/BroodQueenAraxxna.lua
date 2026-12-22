@@ -32,7 +32,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_volley = "Brood Venom Volley",
 	
 	trigger_leechingBiteYou = "You are afflicted by Leeching Bite.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_leechingBiteOther = "(.+) is afflicted by Leeching Bite.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_leechingBiteOther = "^(.+) is afflicted by Leeching Bite.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_leechingBiteFade = "Leeching Bite fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	bar_leechingBite = " Leeching Bite",
 
@@ -68,7 +68,7 @@ L:RegisterTranslations("zhCN", function() return {
 	bar_volley = "巢毒齐射",
 	
 	trigger_leechingBiteYou = "You are afflicted by Leeching Bite.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_leechingBiteOther = "(.+) is afflicted by Leeching Bite.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_leechingBiteOther = "^(.+) is afflicted by Leeching Bite.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_leechingBiteFade = "Leeching Bite fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	bar_leechingBite = " 水蛭叮咬",
 
@@ -137,10 +137,6 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.leechingBite)
 	self:ThrottleSync(0, syncName.leechingBiteFade)
 	self:ThrottleSync(5, syncName.eggSpawn)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()
@@ -221,7 +217,9 @@ function module:EggSpawn()
 			end
 			
 			TargetByName(BigWigs:MobName("Skitterweb Egg"),true)
-			SetRaidTarget("target",8)
+			if BigWigs:IsMob(UnitName("target"), "Skitterweb Egg") then
+				SetRaidTarget("target",8)
+			end
 			TargetLastTarget()
 			if bwPlayerIsAttacking then
 				AttackTarget()

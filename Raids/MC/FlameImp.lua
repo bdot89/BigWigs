@@ -39,13 +39,11 @@ local syncName = {
 local packDeadCount = 0
 
 function module:OnEnable()
-	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	
 	self:ThrottleSync(30, syncName.dead)
 end
 
 function module:OnSetup()
-	self.started = nil
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 end
 
@@ -63,9 +61,6 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	if (BigWigs:IsMobDeath(msg, "Flame Imp")) then
 		self:Sync(syncName.dead)
 	end
-end
-
-function module:Event(msg)
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)

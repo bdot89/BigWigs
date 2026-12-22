@@ -26,7 +26,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_trap = " Sand Trap",
 	
 	trigger_woundYou = "You are afflicted by Mortal Wound %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_woundOther = "(.+) is afflicted by Mortal Wound %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_woundOther = "^(.+) is afflicted by Mortal Wound %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_woundYouOne = "^You are afflicted by Mortal Wound%.$",--the first one has no number
 	trigger_woundOtherOne = "^(.+) is afflicted by Mortal Wound%.$",
 	bar_wound = " Wounds",
@@ -59,7 +59,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_trap = " 沙尘陷阱",
     
     trigger_woundYou = "你受到了重伤效果的影响%（(.+)%）。",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_woundOther = "(.+)受到了重伤效果的影响%（(.+)%）。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+    trigger_woundOther = "^(.+)受到了重伤效果的影响%（(.+)%）。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_woundYouOne = "^你受到了重伤效果的影响。$",--the first one has no number
 	trigger_woundOtherOne = "^(.+)受到了重伤效果的影响。$",
     bar_wound = " 重伤",
@@ -98,12 +98,8 @@ function module:OnEnable()
 	
 	
 	self:ThrottleSync(2, syncName.wound)
-	self:ThrottleSync(0, syncName.trap)
+	self:ThrottleSync(1, syncName.trap) -- (per player)
 	self:ThrottleSync(10, syncName.enrage)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

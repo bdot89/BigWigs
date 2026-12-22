@@ -329,6 +329,7 @@ BigWigsBars.consoleOptions = {
 					end,
 					set = function(v)
 						BigWigsBars.db.profile.emphasizeGrowup = v
+						if not BigWigsBars.frames.emphasizeAnchor then BigWigsBars:SetupFrames(true) end
 						BigWigsBars:SetCandyBarGroupPoint(BigWigsBars.frames.emphasizeAnchor.candyBarGroupId, v and "BOTTOM" or "TOP", BigWigsBars.frames.emphasizeAnchor, v and "TOP" or "BOTTOM", 0, 0)
 						BigWigsBars:SetCandyBarGroupGrowth(BigWigsBars.frames.emphasizeAnchor.candyBarGroupId, v)
 					end,
@@ -422,11 +423,6 @@ function BigWigsBars:OnEnable()
 	self:RegisterEvent("BigWigs_SetHPBar")
 	self:RegisterEvent("BigWigs_StartIntervalBar")
 	self:RegisterEvent("BigWigs_StartMonitorBar")
-	if not self:IsEventRegistered("Surface_Registered") then
-		self:RegisterEvent("Surface_Registered", function()
-			self.consoleOptions.args[L["Texture"]].validate = surface:List()
-		end)
-	end
 
 	if self.frames.emphasizeAnchor then
 		self.frames.emphasizeAnchor.flashTimers = new()
@@ -550,6 +546,10 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 	if not self.frames.anchor then
 		self:SetupFrames()
 	end
+	-- (the option may have been turned on during play)
+	if self.db.profile.emphasize and not self.frames.emphasizeAnchor then
+		self:SetupFrames(true)
+	end
 
 	if self.frames.emphasizeAnchor then
 		if not self.frames.emphasizeAnchor.moduleBars[module] then
@@ -601,9 +601,6 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 			-- right away.
 			if self.db.profile.emphasizeMove then
 				groupId = self.frames.emphasizeAnchor.candyBarGroupId
-				if not self.frames.emphasizeAnchor then
-					self:SetupFrames(true)
-				end
 				scale = self.db.profile.emphasizeScale or 1
 			end
 			if self.db.profile.emphasizeFlash then
@@ -950,7 +947,7 @@ function BigWigsBars:BigWigs_StartIntervalBar(module, text, intervalMin, interva
 	end
 end
 
-local monitorBarCache = {-- [i] = {id, GUID, type, barText, insertMark}
+local monitorBarCache = {-- [i] = {id, GUID, type, barText}
 }
 function BigWigsBars:BigWigs_StartMonitorBar(module, barName, icon, guid, type, displayText, insertMark, emphazise, otherc, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 	if (not barName) or (not guid) then
@@ -988,13 +985,12 @@ function BigWigsBars:BigWigs_StartMonitorBar(module, barName, icon, guid, type, 
 			monitorBarCache[i][2] = guid
 			monitorBarCache[i][3] = type
 			monitorBarCache[i][4] = displayText
-			monitorBarCache[i][5] = insertMark
 			-- vary endtime to guarantee stable sorting of bars created at the same time
 			candybar.var.handlers[id].endtime = candybar.var.handlers[id].endtime - 1 + i/10
 		end
 	end
 	if not barExists then
-		table.insert(monitorBarCache, { id, guid, type, displayText, insertMark })
+		table.insert(monitorBarCache, { id, guid, type, displayText })
 		candybar.var.handlers[id].endtime = candybar.var.handlers[id].endtime - 1 + table.getn(monitorBarCache)/10
 	end
 
@@ -1033,9 +1029,6 @@ function BigWigsBars:UpdateAllMonitorBars()
 
 		-- piece together new bar text
 		local assembledText = monitorBarCache[i][4]
-		if monitorBarCache[i][5] == true and UnitExists(monitorBarCache[i][2]) then
-			assembledText = assembledText.." "..BigWigs:RaidTargetLookup(GetRaidTargetIndex(monitorBarCache[i][2]), true)
-		end
 		if UnitExists(monitorBarCache[i][2]) and not UnitIsDead(monitorBarCache[i][2]) then
 			assembledText = assembledText.." - "..currentValueString
 		else

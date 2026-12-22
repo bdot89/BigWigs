@@ -3,6 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Living Monstrosity", "Naxxramas")
 
 module.revision = 30067
 module.enabletrigger = module.translatedName
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.toggleoptions = {"lightningtotem", "autotarget"}
 module.trashMod = true
 module.defaultDB = {
@@ -51,10 +52,16 @@ L:RegisterTranslations("zhCN", function() return {
 local icon = {
 	lightningTotem = "Spell_Nature_Lightning"
 }
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	totem = { spell = 28294, show = "TotemUp", option = "lightningtotem", window = 0.5 },
+}
+
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", "Event")--totem up
 	-- totem deaths arrive via OnEnemyDeath: Core's SetupModule re-registers
 	-- CHAT_MSG_COMBAT_HOSTILE_DEATH after OnEnable, replacing a handler set here
+	self:MobCasts(casts, "Living Monstrosity")
 end
 
 function module:OnEnemyDeath(msg)
@@ -70,12 +77,16 @@ end
 function module:OnDisengage()
 end
 
+function module:TotemUp(guid, n, fresh)
+	if fresh then
+		self:Message(self:MobLine(L["msg_totemUp"], guid), "Urgent", false, nil, false)
+		self:WarningSign(icon.lightningTotem, 0.7)
+	end
+end
+
 function module:Event(msg)
 	if msg == L["trigger_totemUp"] then
-		if self.db.profile.lightningtotem then
-			self:Message(L["msg_totemUp"], "Urgent", false, nil, false)
-			self:WarningSign(icon.lightningTotem, 0.7)
-		end
+		self:MobSync(casts.totem)
 		if self.db.profile.autotarget then
 			if UnitClass("Player") == "Rogue" then
 				TargetByName(BigWigs:MobName("Lightning Totem"),true)

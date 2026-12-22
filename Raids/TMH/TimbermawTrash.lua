@@ -82,10 +82,10 @@ L:RegisterTranslations("enUS", function()
 		trigger_pathfinder_illumination = "Withermaw Pathfinder .+ Cauterizing Illumination",
 		msg_pathfinder_illumination = "Fire Aura around Pathfinder!",
 
-		trigger_shaman_blessing = "(.+) gains Withermaw Blessing",
+		trigger_shaman_blessing = "^(.+) gains Withermaw Blessing",
 		msg_shaman_blessing = "%s immune to physical - Purge!",
 
-		trigger_defiler_defiling = "(.+) ...? afflicted by Withered Defiling",
+		trigger_defiler_defiling = "^(.+) ...? afflicted by Withered Defiling",
 		msg_defiler_defiling = "Get out of the raid! - Withered Defiling",
 		msg_defiler_defilingOther = "Withered Defiling on %s",
 		bar_defiler_defiling = "Withered Defiling",
@@ -99,7 +99,7 @@ L:RegisterTranslations("enUS", function()
 		trigger_ursa_roar = "Withermaw Ursa begins to perform Roar of the Ursa.",
 		bar_ursa_roar = "Ursa Fear",
 
-		trigger_corruption_boils = "(.+) ...? afflicted by Black Boils",
+		trigger_corruption_boils = "^(.+) ...? afflicted by Black Boils",
 		msg_corruption_boils = "Black Boils on %s - cleanse them!",
 		trigger_corruption_euyonaliaCast = "Corruption of Loktanag begins to cast Euyonalia.",
 		bar_corruption_euyonaliaCast = "AoE Disease",
@@ -109,7 +109,7 @@ L:RegisterTranslations("enUS", function()
 		trigger_son_rage = "Son of Ursol gains Ancient Rage",
 		msg_son_rage = "Bear Enrage - Tranq Shot!",
 
-		trigger_trickster_siphon = "(.+) ...? afflicted by Foulheart Siphon.",
+		trigger_trickster_siphon = "^(.+) ...? afflicted by Foulheart Siphon.",
 		msg_trickster_siphon = "Drain on %s - dispel them!",
 	}
 end)
@@ -140,6 +140,16 @@ local syncName = {
 	ursa_roar = "THUrsaRoar" .. module.revision,
 }
 
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	pathfinder_illumination = { spell = 52773, mob = "Withermaw Pathfinder", show = "PathfinderIllumination", option = "pathfinder_illumination", window = 1 },
+	ursa_command = { spell = 52767, mob = "Withermaw Ursa", show = "UrsaCommand", option = "ursa_command", window = 1 },
+	son_rage = { spell = 52761, mob = "Son of Ursol", show = "SonRage", option = "son_rage", window = 1 },
+	shaman_blessing = { spell = 52789, mob = "Withermaw Shaman", on = "target", show = "ShamanBlessing", option = "shaman_blessing", window = 1 },
+	corruption_euyonalia = { spell = 52794, mob = "Corruption of Loktanag", action = "START", show = "EuyonaliaCast", option = "corruption_euyonalia", seconds = timer.corruption_euyonaliaCast, window = 1 },
+	ursa_roar = { spell = 52768, mob = "Withermaw Ursa", action = "START", show = "UrsaRoar", option = "ursa_roar", seconds = timer.ursa_roar, window = 1 },
+}
+
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "AfflictionEvent")
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "AfflictionEvent")
@@ -160,6 +170,7 @@ function module:OnEnable()
 	self:ThrottleSync(1, syncName.shaman_blessing)
 	self:ThrottleSync(1, syncName.corruption_euyonaliaCast)
 	self:ThrottleSync(1, syncName.ursa_roar)
+	self:MobCasts(casts)
 end
 
 function module:OnSetup()
@@ -267,27 +278,48 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		return
 	end
 
-	if self.db.profile.pathfinder_illumination and sync == syncName.pathfinder_illumination then
-		self:Message(L["msg_pathfinder_illumination"], "Urgent")
-		return
-	elseif self.db.profile.ursa_command and sync == syncName.ursa_command then
-		self:Message(L["msg_ursa_command"], "Attention")
-		return
-	elseif self.db.profile.son_rage and sync == syncName.son_rage then
-		self:Message(L["msg_son_rage"], "Urgent")
-		return
-	elseif self.db.profile.shaman_blessing and sync == syncName.shaman_blessing and rest then
-		self:Message(string.format(L["msg_shaman_blessing"],rest), "Attention", nil, "Alert")
-		return
-	elseif self.db.profile.corruption_euyonalia and sync == syncName.corruption_euyonaliaCast then
-		self:Bar(L["bar_corruption_euyonaliaCast"], timer.corruption_euyonaliaCast, icon.euyonalia, true, "Yellow")
-		self:Sound("Beware")
-		return
-	elseif self.db.profile.ursa_roar and sync == syncName.ursa_roar then
-		self:Bar(L["bar_ursa_roar"], timer.ursa_roar, icon.ursa_roar, true, "Cyan")
-		self:Sound("Alarm")
-		return
+	if sync == syncName.pathfinder_illumination then
+		self:MobSync(casts.pathfinder_illumination)
+	elseif sync == syncName.ursa_command then
+		self:MobSync(casts.ursa_command)
+	elseif sync == syncName.son_rage then
+		self:MobSync(casts.son_rage)
+	elseif sync == syncName.shaman_blessing and rest then
+		self:MobSync(casts.shaman_blessing, rest)
+	elseif sync == syncName.corruption_euyonaliaCast then
+		self:MobSync(casts.corruption_euyonalia)
+	elseif sync == syncName.ursa_roar then
+		self:MobSync(casts.ursa_roar)
 	end
+end
+
+function module:PathfinderIllumination(guid, n, fresh)
+	if fresh then self:Message(self:MobLine(L["msg_pathfinder_illumination"], guid), "Urgent") end
+end
+
+function module:UrsaCommand(guid, n, fresh)
+	if fresh then self:Message(self:MobLine(L["msg_ursa_command"], guid), "Attention") end
+end
+
+function module:SonRage(guid, n, fresh)
+	if fresh then self:Message(self:MobLine(L["msg_son_rage"], guid), "Urgent") end
+end
+
+-- guid: the one that gets it
+function module:ShamanBlessing(guid, n, fresh, name)
+	if not fresh then return end
+	local text = string.format(L["msg_shaman_blessing"], guid and UnitName(guid) or name)
+	self:Message(self:MobLine(text, guid), "Attention", nil, "Alert")
+end
+
+function module:EuyonaliaCast(guid, n, fresh)
+	self:Bar(self:MobLine(L["bar_corruption_euyonaliaCast"], guid, n), timer.corruption_euyonaliaCast, icon.euyonalia, true, "Yellow")
+	if fresh then self:Sound("Beware") end
+end
+
+function module:UrsaRoar(guid, n, fresh)
+	self:Bar(self:MobLine(L["bar_ursa_roar"], guid, n), timer.ursa_roar, icon.ursa_roar, true, "Cyan")
+	if fresh then self:Sound("Alarm") end
 end
 
 function module:PoisonCloud()

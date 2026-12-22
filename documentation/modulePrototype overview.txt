@@ -44,9 +44,6 @@ void BigWigs.modulePrototype:Disable()
 string BigWigs.modulePrototype:GetEngageSync()
 void BigWigs.modulePrototype:SendEngageSync()
 
-string BigWigs.modulePrototype:GetWipeSync()
-void BigWigs.modulePrototype:SendWipeSync()
-
 string BigWigs.modulePrototype:GetBossDeathSync()
 void BigWigs.modulePrototype:SendBossDeathSync()
 

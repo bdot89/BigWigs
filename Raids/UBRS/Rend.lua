@@ -50,7 +50,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_flamebreathCast = "Flamebreath",
 	
 	trigger_freezeYou = "You are afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_freezeOther = "(.+) is afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_freezeOther = "^(.+) is afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_freezeHitYou = "Gyth's Freeze hits you",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE (OctoWoW logs show Freeze damage but no aura)
 	trigger_freezeCritYou = "Gyth's Freeze crits you",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
 	msg_freeze = "Dispel freeze!",
@@ -130,7 +130,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_flamebreathCast = "烈焰吐息",
 	
 	trigger_freezeYou = "You are afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_freezeOther = "(.+) is afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_freezeOther = "^(.+) is afflicted by Freeze.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     msg_freeze = "驱散冰冻！",
 	
 	trigger_dismount = "Gyth casts Summon Rend Blackhand.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF
@@ -231,6 +231,13 @@ function module:OnEnable()
 	self:ThrottleSync(2, syncName.allDead)
 	
 	self:ThrottleSync(2, syncName.waves)
+	-- the raid mark of the one each text is about (Plugins/MobMarks.lua)
+	for _, key in ipairs({ "bar_flamebreathCd", "bar_flamebreathCast", "msg_freeze", "bar_beforeWaveBoss" }) do
+		self:MobText(L[key], "Gyth")
+	end
+	for _, key in ipairs({ "bar_whirlwindCd", "bar_whirlwindCast", "msg_enrage", "msg_dismount" }) do
+		self:MobText(L[key], "Warchief Rend Blackhand")
+	end
 end
 
 function module:OnSetup()
@@ -342,7 +349,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.allDead then
 		self:AllDead()
 		
-	elseif sync == syncName.waves and self.db.profile.waves then
+	elseif sync == syncName.waves then
 		self:Waves()
 	end
 end
@@ -377,7 +384,9 @@ function module:Dismount()
 			end
 			
 			TargetByName(BigWigs:MobName("Warchief Rend Blackhand"),true)
-			SetRaidTarget("target",6)
+			if BigWigs:IsMob(UnitName("target"), "Warchief Rend Blackhand") then
+				SetRaidTarget("target",6)
+			end
 			TargetLastTarget()
 			if bwPlayerIsAttacking == true then
 				AttackTarget()
@@ -442,6 +451,10 @@ function module:Waves()
 		self:RemoveBar(L["bar_waves"..i])
 	end
 	self:CancelScheduledEvent("RendNextWave")
-	self:Bar(L["bar_beforeWaveBoss"], timer.beforeWaveBoss, icon.waves, true, color.waves)
-	self:DelayedBar(timer.beforeWaveBoss, L["bar_flamebreathCd"], timer.firstFlamebreath, icon.flamebreath, true, color.flameBreathCd)
+	if self.db.profile.waves then
+		self:Bar(L["bar_beforeWaveBoss"], timer.beforeWaveBoss, icon.waves, true, color.waves)
+	end
+	if self.db.profile.flamebreath then
+		self:DelayedBar(timer.beforeWaveBoss, L["bar_flamebreathCd"], timer.firstFlamebreath, icon.flamebreath, true, color.flameBreathCd)
+	end
 end

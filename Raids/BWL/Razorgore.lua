@@ -67,14 +67,14 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_engage = "Intruders have breached the hatchery!", --CHAT_MSG_MONSTER_YELL
 	
 	trigger_polyYou = "You are afflicted by Greater Polymorph.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_polyOther = "(.+) is afflicted by Greater Polymorph.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_polyOther = "^(.+) is afflicted by Greater Polymorph.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_polyFade = "Greater Polymorph fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY //CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_poly = " Polymorph",
 	msg_poly = " Polymorphed - Dispel!",
 	
 	trigger_mcYou =  "You are afflicted by Dominate Mind", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE -- spell 14515, by Grethok (12 s into the fight, if he lives that long)
-	trigger_mcOther2 = "(.+) %(.+%) is afflicted by Dominate Mind", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE -- spell 14515
-	trigger_mcOther = "(.+) is afflicted by Dominate Mind", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE -- spell 14515
+	trigger_mcOther2 = "^(.+) %(.+%) is afflicted by Dominate Mind", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE -- spell 14515
+	trigger_mcOther = "^(.+) is afflicted by Dominate Mind", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE -- spell 14515
 	trigger_mcFade = "Dominate Mind fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY //CHAT_MSG_SPELL_AURA_GONE_OTHER -- spell 14515
 	bar_mc = " MC",
 	msg_mc = " MC - Dispel!",
@@ -102,7 +102,7 @@ L:RegisterTranslations("enUS", function() return {
 	msg_eggCounter = "/"..eggsTotal.." Eggs Destroyed",
 	
 	trigger_mindExhaustionYou = "You are afflicted by Mind Exhaustion.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_mindExhaustionOther = "(.+) is afflicted by Mind Exhaustion.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_mindExhaustionOther = "^(.+) is afflicted by Mind Exhaustion.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_mindExhaustionFade = "Mind Exhaustion fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY //CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_mindExhaustion = " Mind Exhaustion",
 	
@@ -124,7 +124,7 @@ L:RegisterTranslations("enUS", function() return {
 	msg_volley = "Fireball Volley - Hide!",
 	
 	trigger_conflagrationYou = "You are afflicted by Conflagration.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_conflagrationOther = "(.+) is afflicted by Conflagration.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_conflagrationOther = "^(.+) is afflicted by Conflagration.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_conflagrationFade = "Conflagration fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY //CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_conflagrationCd = "Conflagration CD",
 	bar_conflagrationDur = " Conflagration",
@@ -257,7 +257,6 @@ local pullAt = -100 -- GetTime() of the engage yell
 local castEventEggs = nil -- true once a SuperWoW cast event has been seen
 local castEggs = 0 -- Destroy Egg casts this client saw itself (SuperWoW)
 local orbController = nil
-local addDead = 0
 local exhaustedMinds = {}
 local lastConflagTime = nil -- GetTime() of his last Conflagration
 local stompFromConflag = nil -- phase 3's first War Stomp bar already set from a Conflagration
@@ -318,8 +317,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
-	
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 end
 
@@ -334,7 +331,6 @@ function module:OnEngage()
 	eggsBase = (GetTime() - pullAt) < 10
 	eggsSure = eggsBase
 	dbg.eggLog = {}
-	addDead = 0
 	exhaustedMinds = {}
 	lastConflagTime = nil
 	stompFromConflag = nil
@@ -356,18 +352,6 @@ end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
-
-	if (BigWigs:IsMobDeath(msg, "Grethok the Controller")) then
-		addDead = addDead + 1
-		if addDead == 3 then
-			--self:Sync(syncName.phase2)
-		end
-	elseif (BigWigs:IsMobDeath(msg, "Blackwing Guardsman")) then
-		addDead = addDead + 1
-		if addDead == 3 then
-			--self:Sync(syncName.phase2)
-		end
-	end
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg)
@@ -579,7 +563,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 --Phase 2
 	elseif sync == syncName.orb and rest and self.db.profile.orb then
 		self:Orb(rest)
-	elseif sync == syncName.orbFade and rest and self.db.profile.orb then
+	-- (told with the option off too: OrbControlCheck waits for it to look for the next controller)
+	elseif sync == syncName.orbFade and rest then
 		self:OrbFade(rest)
 		
 	elseif sync == syncName.mindExhaustion and rest and self.db.profile.mindexhaustion then
@@ -688,9 +673,10 @@ function module:Orb(rest)
 end
 function module:OrbFade(rest)
 	orbController = nil
+	if not self.db.profile.orb then return end
 	self:RemoveBar(rest..L["bar_orb"])
 	
-	if phase == "phase 1" or phase == "phase 2" then
+	if phase == "phase 1" then
 		self:Message(L["msg_orbFade"], "Urgent", false, nil, false)
 		self:WarningSign(icon.orb, 1)
 		self:Sound("Beware")

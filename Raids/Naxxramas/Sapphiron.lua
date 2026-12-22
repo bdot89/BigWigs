@@ -59,7 +59,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_lifeDrain = "Life Drain",
 	
 	trigger_iceboltYou = "You are afflicted by Icebolt.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_iceboltOther = "(.+) is afflicted by Icebolt.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_iceboltOther = "^(.+) is afflicted by Icebolt.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	msg_iceBlock = "Ice Block on ",
 	
 		--unused
@@ -151,7 +151,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_lifeDrain = "生命吸取",
 	
 	trigger_iceboltYou = "你受到了寒冰箭效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_iceboltOther = "(.+)受到了寒冰箭效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_iceboltOther = "^(.+)受到了寒冰箭效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     msg_iceBlock = "冰冻术在 ",
 	
 		--unused
@@ -239,7 +239,6 @@ local syncName = {
 
 --local lastLifeDrainTime = nil
 --local airPhaseTime = nil
-local remainingLifeDrainTimer = nil
 
 local lowHp = nil
 local phase = "ground"
@@ -264,9 +263,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_lifeDrainResist
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_frostBreath, trigger_lifeDrainResist
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_iceboltFade, trigger_blizzardYouFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_iceboltFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_iceboltFade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_blizzardYouFade
 	
 	self:RegisterEvent("CHAT_MSG_COMBAT_SELF_MISSES", "Event") --trigger_parryYou
 	
@@ -285,14 +282,9 @@ function module:OnEnable()
 	self:ThrottleSync(10, syncName.enrage)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	--lastLifeDrainTime = GetTime()
 	--airPhaseTime = GetTime()
-	remainingLifeDrainTimer = 60
 	
 	lowHp = nil
 	phase = "ground"
@@ -338,7 +330,6 @@ end
 function module:ResetModule()
 	--lastLifeDrainTime = GetTime()
 	--airPhaseTime = GetTime()
-	remainingLifeDrainTimer = 60
 	
 	lowHp = nil
 	phase = "ground"
@@ -555,7 +546,6 @@ function module:GroundPhase()
 	self:CancelDelayedSync(syncName.groundPhase)
 	
 	if self.db.profile.lifedrain then
-		--remainingLifeDrainTimer = timer.lifeDrain - (airPhaseTime - lastLifeDrainTime)
 		self:Bar(L["bar_lifeDrain"], 6, icon.lifeDrain, true, color.lifeDrain)
 	end
 	

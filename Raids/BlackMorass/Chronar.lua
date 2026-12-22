@@ -31,7 +31,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_reflect = "Spell Reflect",
 	msg_reflect = "Chronar is reflecting Spells!",
 	
-	trigger_msOther = "(.+) is afflicted by Mortal Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_msOther = "^(.+) is afflicted by Mortal Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_msYou = "You are afflicted by Mortal Strike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_msFade = "Mortal Strike fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_ms = " Mortal Strike",
@@ -65,7 +65,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_reflect = "法术反射",
     msg_reflect = "克罗纳尔正在反射法术！",
     
-    trigger_msOther = "(.+) is afflicted by Mortal Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+    trigger_msOther = "^(.+) is afflicted by Mortal Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     trigger_msYou = "You are afflicted by Mortal Strike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     trigger_msFade = "Mortal Strike fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_ms = "致死打击",
@@ -115,10 +115,6 @@ function module:OnEnable()
 	self:ThrottleSync(1, syncName.ms)
 	self:ThrottleSync(1, syncName.msFade)
 	self:ThrottleSync(5, syncName.enrage)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

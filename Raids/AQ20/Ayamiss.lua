@@ -4,7 +4,7 @@ local p2 -- phase flag: OnEngage's 'local p2' shadowed it, so it was never reset
 
 module.revision = 30069
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"bigicon", "sacrifice", "bosskill"}
+module.toggleoptions = {"bigicon", "sacrifice", "enrage", "bosskill"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Ayamiss",
@@ -16,6 +16,10 @@ L:RegisterTranslations("enUS", function() return {
 	bigicon_cmd = "bigicons",
 	bigicon_name = "Kill the larva icon alert",
 	bigicon_desc = "Shows a big icon when a larva spawns",
+	
+	enrage_cmd = "enrage",
+	enrage_name = "Enrage Alert",
+	enrage_desc = "Warn when Ayamiss enrages (20% health)",
 	
 	
 	sacrificeother_trigger = "(.*) is afflicted by Paralyze.",
@@ -31,6 +35,9 @@ L:RegisterTranslations("enUS", function() return {
 	msg_sacrifice = " Sacrificed, Kill the larva!",
 	
 	p2_msg = "Phase 2",
+
+	enrage_trigger = " gains Enrage.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS, after her name
+	msg_enrage = "Ayamiss is enraged!",
 
 	larvaname = "Hive'Zara Larva",	
 } end )
@@ -49,6 +56,10 @@ L:RegisterTranslations("zhCN", function() return {
 	bigicon_name = "击杀幼虫时显示图标警报",
 	bigicon_desc = "当幼虫产生时显示大图标警告",
 	
+	enrage_cmd = "enrage",
+	enrage_name = "狂怒警报",
+	enrage_desc = "阿亚米斯狂怒时进行警告（20%生命值）",
+	
 	
 	sacrificeother_trigger = "(.*)受到了麻痹效果的影响。",
 	sacrificeyou_trigger = "你受到了麻痹效果的影响。",
@@ -60,6 +71,9 @@ L:RegisterTranslations("zhCN", function() return {
 	msg_sacrifice = " 牺牲，击杀幼虫!",
 	
 	p2_msg = "第二阶段",
+
+	enrage_trigger = "获得了狂怒的效果",
+	msg_enrage = "阿亚米斯狂怒了！",
 
 	larvaname = "札拉幼虫",	
 } end )
@@ -76,6 +90,7 @@ local syncName = {
 	sacrifice = "AyamissSacrifice"..module.revision,
 	p2 = "AyamissP2"..module.revision,
 	larvaend = "AyamissLarvaEnd"..module.revision,
+	enrage = "AyamissEnrage"..module.revision,
 }
 
 function module:OnEnable()
@@ -87,10 +102,15 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")
 	self:RegisterEvent("UNIT_HEALTH")
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") -- Enrage
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") -- Enrage, in any language
+	end
 	
 	self:ThrottleSync(5, syncName.sacrifice)
 	self:ThrottleSync(5, syncName.p2)
 	self:ThrottleSync(3, syncName.larvaend)
+	self:ThrottleSync(30, syncName.enrage)
 end
 
 function module:OnSetup()
@@ -125,6 +145,13 @@ function module:UNIT_HEALTH(arg1)
 	end
 end
 
+-- Enrage (8269) is cast by many monsters: only Ayamiss's counts
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell == 8269 and action == "CAST" and BigWigs:IsMob(UnitName(caster), module.translatedName) then
+		self:Sync(syncName.enrage)
+	end
+end
+
 function module:Event(msg)
 	local _,_,sacrificeother = string.find(msg, L["sacrificeother_trigger"])
 	if string.find(msg, L["sacrificeyou_trigger"]) then
@@ -135,6 +162,9 @@ function module:Event(msg)
 	if string.find(msg, L["sacrificeend_trigger"]) then
 		self:Sync(syncName.larvaend)
 	end
+	if string.find(msg, L["enrage_trigger"], 1, true) and BigWigs:StartsWithMob(msg, module.translatedName) then
+		self:Sync(syncName.enrage)
+	end
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
@@ -144,6 +174,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Phase2()
 	elseif sync == syncName.larvaend and self.db.profile.sacrifice then
 		self:LarvaEnd()
+	elseif sync == syncName.enrage and self.db.profile.enrage then
+		self:Message(L["msg_enrage"], "Attention")
 	end
 end
 

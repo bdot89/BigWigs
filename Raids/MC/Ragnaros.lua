@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Ragnaros", "Molten Core")
 
 module.revision = 30082
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"emerge", "submergehp", "wrathofragnaros", "lava", "adds", "melt", "elementalfire", "drawareas", "proximity", -1, "tankalert", "tankwrathhit", "tankwrathresist", "tankmark", "bosskill"}
+module.toggleoptions = {"emerge", "submergehp", "wrathofragnaros", "magmablast", "lava", "adds", "melt", "elementalfire", "drawareas", "proximity", -1, "tankalert", "tankwrathhit", "tankwrathresist", "tankmark", "bosskill"}
 module.wipemobs = {"Son of Flame"}
 module.defaultDB = {
 	adds = false,
@@ -27,6 +27,10 @@ L:RegisterTranslations("enUS", function() return {
 	wrathofragnaros_cmd = "wrathofragnaros",
 	wrathofragnaros_name = "Wrath of Ragnaros (Knockback) Alert",
 	wrathofragnaros_desc = "Warn for Wrath of Ragnaros Knockback",
+
+	magmablast_cmd = "magmablast",
+	magmablast_name = "Magma Blast Alert",
+	magmablast_desc = "Warn when nobody is in Ragnaros' melee range: he then throws a Magma Blast at a random player every 2.5 seconds",
 	
 	lava_cmd = "lava",
 	lava_name = "Touching Lava Alert",
@@ -104,6 +108,11 @@ L:RegisterTranslations("enUS", function() return {
 	msg_knockbackSoon = "Knockback Soon - Melee Out!",
 	msg_knockback = "Knockback - Melee In!",
 	
+		--nobody in his melee range: yelled once each time it happens, with the first Magma Blast
+	trigger_magmaBlast = "MY PATIENCE IS DWINDLING! COME GNATS TO YOUR DEATH!", --CHAT_MSG_MONSTER_YELL
+	msg_magmaBlast = "Nobody in melee - Magma Blasts! Tank, get in!",
+	warn_magmaBlast = "GET IN",
+
 	trigger_lavaYou = "You lose (.+) health for swimming in lava.", --CHAT_MSG_COMBAT_SELF_HITS
 	msg_lavaYou = "You're standing in lava!",
 
@@ -113,7 +122,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_melt = "Melt Damage: ",
 
 	trigger_elementalFireYou = "You are afflicted by Elemental Fire.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_elementalFireOther = "(.+) is afflicted by Elemental Fire.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE //CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_elementalFireOther = "^(.+) is afflicted by Elemental Fire.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE //CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_elementalFireFade = "Elemental Fire fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_elementalFire = "%s - Elemental Fire",
 
@@ -154,6 +163,10 @@ local timer = {
 	knockbackCd = 22,
 	knockbackSoon = 5, -- 22 + 5 = 27s (calibrated to recurring 25.1s-28.3s intervals)
 
+	-- Magma Blasts come 2.5 s apart (Chronicle log of 2026-12-12) while nobody is in melee:
+	-- one seen this long after the last starts a new alert
+	magmaBlastGap = 10,
+
 	elementalFire = 8,
 }
 local icon = {
@@ -163,6 +176,8 @@ local icon = {
 	stack = "spell_fire_lavaspawn",
 
 	knockback = "ability_smash",
+
+	magmaBlast = "Spell_Fire_FlameShock",
 
 	lava = "spell_fire_fire",
 
@@ -192,6 +207,8 @@ local syncName = {
 	emergeGo = "RagnarosRiseGo"..module.revision, -- nampower saw his emerge cast end
 
 	knockback = "RagnarosKnockback"..module.revision,
+
+	magmaBlast = "RagnarosMagmaBlast"..module.revision,
 
 	addDead = "RagnarosSonDead"..module.revision,
 
@@ -235,11 +252,13 @@ local submergeSeen = nil -- he submerged this pull (once, at 50%)
 local emergeSeenAt = 0
 local emergeHow = 0 -- how exact the emerge time used for the bars was: 1 target check, 2 cast start, 3 cast end
 
+local lastMagmaBlast = 0 -- last yell or Magma Blast seen
 local knownTank = nil
 
 -- nampower SPELL_GO casts by Ragnaros (creature entry 11502 = 0x2CEE in his GUID)
 local WRATH_SPELL = 20566
 local EMERGE_SPELL = 20568
+local MAGMA_BLAST_SPELL = 20565
 
 function module:OnRegister()
 	self:RegisterEvent("MINIMAP_ZONE_CHANGED")
@@ -278,21 +297,19 @@ function module:OnEnable()
 	self:ThrottleSync(5, "RagnarosKnockback30078")
 	self:ThrottleSync(5, "RagnarosKnockback30079")
 	self:ThrottleSync(5, "RagnarosKnockback30081")
-	self:ThrottleSync(5, "RagnarosKnockback30082")
+	self:ThrottleSync(2, syncName.magmaBlast)
 
 	self:ThrottleSync(5, syncName.submerge)
 	self:ThrottleSync(5, "RagnarosSubmerge")
 	self:ThrottleSync(5, "RagnarosSubmerge30078")
 	self:ThrottleSync(5, "RagnarosSubmerge30079")
 	self:ThrottleSync(5, "RagnarosSubmerge30081")
-	self:ThrottleSync(5, "RagnarosSubmerge30082")
 
 	self:ThrottleSync(5, syncName.emerge)
 	self:ThrottleSync(5, "RagnarosEmerge")
 	self:ThrottleSync(5, "RagnarosEmerge30078")
 	self:ThrottleSync(5, "RagnarosEmerge30079")
 	self:ThrottleSync(5, "RagnarosEmerge30081")
-	self:ThrottleSync(5, "RagnarosEmerge30082")
 	self:ThrottleSync(5, syncName.emergeCast)
 	self:ThrottleSync(5, syncName.emergeGo)
 	self:ThrottleSync(30, syncName.submergeSoon)
@@ -312,8 +329,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
-	
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 end
 
@@ -342,6 +357,7 @@ function module:OnEngage()
 	pullTime = 0
 
 	submergeSoon = nil
+	lastMagmaBlast = 0
 	submergeSeen = nil
 	emergeSeenAt = 0
 	emergeHow = 0
@@ -378,10 +394,12 @@ function module:WatchSpellGo(on)
 end
 
 function module:SpellGo(itemId, spellId, casterGuid)
-	if spellId ~= WRATH_SPELL and spellId ~= EMERGE_SPELL then return end
+	if spellId ~= WRATH_SPELL and spellId ~= EMERGE_SPELL and spellId ~= MAGMA_BLAST_SPELL then return end
 	if type(casterGuid) ~= "string" or not string.find(string.upper(casterGuid), "^0XF130002CEE") then return end
 	if spellId == WRATH_SPELL then
 		self:Sync(syncName.knockback)
+	elseif spellId == MAGMA_BLAST_SPELL then
+		self:Sync(syncName.magmaBlast)
 	else
 		self:Sync(syncName.emergeGo)
 	end
@@ -426,6 +444,9 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	
 	elseif msg == L["trigger_knockback"] then
 		self:Sync(syncName.knockback)
+	
+	elseif msg == L["trigger_magmaBlast"] then
+		self:Sync(syncName.magmaBlast)
 	
 	elseif msg == L["trigger_submerge"] or msg == L["trigger_submerge2"] then
 		self:Sync(syncName.submerge)
@@ -652,6 +673,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.knockback or isSync(sync, "RagnarosKnockback") then
 		self:Knockback()
 
+	elseif sync == syncName.magmaBlast then
+		self:MagmaBlast()
+
 	elseif sync == syncName.submergeSoon then
 		self:SubmergeSoon()
 	elseif sync == syncName.submerge or isSync(sync, "RagnarosSubmerge") then
@@ -723,6 +747,21 @@ function module:SubmergeSoon()
 	if self.db.profile.submergehp or self.db.profile.emerge then
 		self:Message(L["msg_submergeHpSoon"], "Urgent", false, nil, false)
 		self:Sound("Alarm")
+	end
+end
+
+-- His yell comes back each time the melee range empties; the casts (nampower) tell it too, on a
+-- client in any language, and keep an alert already given from coming again.
+function module:MagmaBlast()
+	local now = GetTime()
+	local known = lastMagmaBlast > 0 and now - lastMagmaBlast < timer.magmaBlastGap
+	lastMagmaBlast = now
+	if known or not self.db.profile.magmablast then return end
+
+	self:Message(L["msg_magmaBlast"], "Urgent", false, nil, false)
+	self:Sound("Alarm")
+	if UnitClass("Player") == "Warrior" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Druid" then
+		self:WarningSign(icon.magmaBlast, 2, true, L["warn_magmaBlast"])
 	end
 end
 
@@ -885,7 +924,7 @@ function module:OnFriendlyDeath(msg)
 		return
 	end
 
-	local _, _, player = string.find(msg, "(.+) die")
+	local _, _, player = string.find(msg, "^(.+) die")
 	if player then
 		if player == "You" then player = UnitName("player") end
 

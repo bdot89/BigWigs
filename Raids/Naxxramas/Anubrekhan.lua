@@ -154,6 +154,12 @@ module:RegisterYellEngage(L["trigger_engage1"])
 module:RegisterYellEngage(L["trigger_engage2"])
 module:RegisterYellEngage(L["trigger_engage3"])
 
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	enrage = { spell = 28747, show = "Enrage", option = "enrage", window = 2 },
+	web = { spell = 28991, show = "Web", option = "web", seconds = timer.webCd, window = 8 },
+}
+
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	
@@ -179,10 +185,7 @@ function module:OnEnable()
 	self:ThrottleSync(10, syncName.impale)
 	self:ThrottleSync(2, syncName.enrage)
 	self:ThrottleSync(8, syncName.web)
-end
-
-function module:OnSetup()
-	self.started = nil
+	self:MobCasts(casts, "Crypt Guard")
 end
 
 function module:OnEngage()
@@ -238,11 +241,11 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.impale and self.db.profile.impale then
 		self:Impale()
 	
-	elseif sync == syncName.enrage and self.db.profile.enrage then
-		self:Enrage()
+	elseif sync == syncName.enrage then
+		self:MobSync(casts.enrage)
 		
-	elseif sync == syncName.web and self.db.profile.web then
-		self:Web()
+	elseif sync == syncName.web then
+		self:MobSync(casts.web)
 	end
 end
 
@@ -289,15 +292,18 @@ function module:Impale()
 	self:IntervalBar(L["bar_impale"], timer.impale[1], timer.impale[2], icon.impale, true, color.impale)
 end
 
-function module:Enrage()
-	self:Message(L["msg_enrage"], "Important", false, nil, false)
+function module:Enrage(guid, n, fresh)
+	if not fresh then return end
+	self:Message(self:MobLine(L["msg_enrage"], guid), "Important", false, nil, false)
 	self:Sound("Alarm")
 	if BigWigs:IsMob(UnitName("Target"), "Crypt Guard") then
 		self:WarningSign(icon.enrage, 0.7)
 	end
 end
 
-function module:Web()
-	self:Bar(L["bar_webDur"], timer.webDur, icon.web, true, color.webDur)
-	self:Bar(L["bar_webCd"], timer.webCd, icon.web, true, color.webCd)
+function module:Web(guid, n, fresh)
+	if fresh then
+		self:Bar(L["bar_webDur"], timer.webDur, icon.web, true, color.webDur)
+	end
+	self:Bar(self:MobLine(L["bar_webCd"], guid, n), timer.webCd, icon.web, true, color.webCd)
 end

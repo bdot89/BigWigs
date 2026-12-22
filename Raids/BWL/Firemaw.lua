@@ -148,9 +148,7 @@ function module:OnEnable()
 	self:ThrottleSync(1.5, syncName.sfexplosion)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
+local JET_NAME = "Shadowflame Jet"
 
 function module:OnEngage()
 	-- DucielPerf 0.9.59+: the world markers on the floor zones show through walls
@@ -158,7 +156,9 @@ function module:OnEngage()
 	if type(SetWorldMarkersOnTop) == "function" then pcall(SetWorldMarkersOnTop, true) end
 	if self.db.profile.jetmarkers then
 		self:ResetJetMarkers()
-		self:ScheduleRepeatingEvent("FiremawJetMarkers", self.UpdateJetMarkers, 0.5, self)
+		if type(DP_UnitWorldPosition) == "function" then
+			self:OnCreatureAppear("jets", JET_NAME, "JetAppears", nil, "JetGone")
+		end
 	end
 	zoneWarned = false
 
@@ -377,8 +377,7 @@ end
 -- World Markers on the Shadowflame Jets (floor zones). BWL logs: the jets never
 -- move, live ~8 s (5 pulses) and come 1 or 3 at a time every ~16 s, so the 5
 -- markers are enough. Each new jet gets a free marker at its position; the marker
--- is cleared when the jet is no longer listed (DucielPerf's mob list).
-local JET_NAME = "Shadowflame Jet"
+-- is cleared when the jet is gone.
 local jetMarker = {}     -- jet guid -> marker index
 local jetIndexUsed = {}  -- marker index -> jet guid
 
@@ -386,31 +385,24 @@ function module:ResetJetMarkers()
 	jetMarker, jetIndexUsed = {}, {}
 end
 
-function module:UpdateJetMarkers()
-	if not self:CanPlaceWorldMarkers() then return end
-	if not (BigWigsAreas and BigWigsAreas.FindNearbyCreatures) or type(DP_UnitWorldPosition) ~= "function" then return end
-	local found = {}
-	for _, guid in ipairs(BigWigsAreas:FindNearbyCreatures(JET_NAME, 100)) do
-		found[guid] = true
-		if not jetMarker[guid] then
-			local index = nil
-			for i = 1, 5 do
-				if not jetIndexUsed[i] then index = i break end
+function module:JetAppears(jet)
+	if not jet or jetMarker[jet] or not self:CanPlaceWorldMarkers() then return end
+	for index = 1, 5 do
+		if not jetIndexUsed[index] then
+			local ok, x, y, z = pcall(DP_UnitWorldPosition, jet)
+			if ok and x and y and z and self:WorldMarker(index, x, y, z) then
+				jetMarker[jet] = index
+				jetIndexUsed[index] = jet
 			end
-			if index then
-				local ok, x, y, z = pcall(DP_UnitWorldPosition, guid)
-				if ok and x and y and z and self:WorldMarker(index, x, y, z) then
-					jetMarker[guid] = index
-					jetIndexUsed[index] = guid
-				end
-			end
+			return
 		end
 	end
-	for guid, index in pairs(jetMarker) do
-		if not found[guid] then
-			self:ClearWorldMarker(index)
-			jetMarker[guid] = nil
-			jetIndexUsed[index] = nil
-		end
-	end
+end
+
+function module:JetGone(jet)
+	local index = jet and jetMarker[jet]
+	if not index then return end
+	self:ClearWorldMarker(index)
+	jetMarker[jet] = nil
+	jetIndexUsed[index] = nil
 end

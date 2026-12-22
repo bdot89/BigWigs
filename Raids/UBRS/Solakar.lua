@@ -101,6 +101,8 @@ local color = {
 	warstomp = "Black",
 }
 
+local engagedAt = 0
+
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--debug
 
@@ -119,6 +121,7 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	engagedAt = GetTime()
 	if not self.db.profile.waves then
 		return
 	end
@@ -138,6 +141,8 @@ end
 function module:OnDisengage()
 end
 
+-- Not at the end of the combat: the raid may be out of combat between two waves, which come on
+-- their own. The yell that starts the event tells the next try (CHAT_MSG_MONSTER_YELL).
 function module:CheckForWipe()
 end
 
@@ -154,6 +159,10 @@ end
 
 function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 	if string.find(msg, L["trigger_engage"]) then
+		-- still engaged from the last try
+		if self.engaged and GetTime() - engagedAt > 5 then
+			self:TriggerEvent("BigWigs_RebootModule", self:ToString())
+		end
 		module:SendEngageSync()
 		
 	elseif msg == L["trigger_bossSpawn"] then

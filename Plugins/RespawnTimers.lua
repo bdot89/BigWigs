@@ -35,18 +35,8 @@ L:RegisterTranslations("enUS", function() return {
 	["Respawn: %s %d"] = true,
 
 	-- Molten Core Triggers
-	["Ancient Core Hound"] = true,
-	["Lava Annihilator"] = true,
-	["Lava Surger"] = true,
-	["Firelord"] = true,
-	["Firewalker"] = true, -- Lava Pack
 	["%s collapses and begins to smolder."] = true, -- Hound Pack, emote.
 	-- Molten Core Messages
-	["Corehound"] = true,
-	["Annihilator"] = true,
-	["Surger"] = true,
-	-- Firelord == Firelord.
-	["Lavapack"] = true,
 	["Houndpack"] = true,
 
 	-- AQ Triggers
@@ -81,18 +71,8 @@ L:RegisterTranslations("esES", function() return {
 	["Respawn: %s %d"] = "Respawn: %s %d",
 
 	-- Molten Core Triggers
-	["Ancient Core Hound"] = "Can del Núcleo anciano",
-	["Lava Annihilator"] = "Aniquilador de lava",
-	["Lava Surger"] = "Marea de lava",
-	["Firelord"] = "Señor del Fuego",
-	["Firewalker"] = "Caminafuego", -- Lava Pack
 	["%s collapses and begins to smolder."] = "%s colapsa y comienza a arder", -- Hound Pack, emote.
 	-- Molten Core Messages
-	["Corehound"] = "Can del Núcleo",
-	["Annihilator"] = "Aniquilador",
-	["Surger"] = "Marea",
-	-- Firelord == Firelord.
-	["Lavapack"] = "Lavapack",
 	["Houndpack"] = "Pack de Sabueso",
 
 	-- AQ Triggers
@@ -127,18 +107,8 @@ L:RegisterTranslations("deDE", function() return {
 	["Respawn: %s %d"] = "Respawn: %s %d",
 
 	-- Molten Core Triggers
-	["Ancient Core Hound"] = "Uralter Kernhund",
-	["Lava Annihilator"] = "Lavavernichter",
-	["Lava Surger"] = "Lavawoger",
-	["Firelord"] = "Feuerlord",
-	["Firewalker"] = "Feuergänger", -- Lava Pack
 	["%s collapses and begins to smolder."] = "%s bricht zusammen und beginnt zu glimmen.", -- Hound Pack, emote.
 	-- Molten Core Messages
-	["Corehound"] =  "Kernhund",
-	["Annihilator"] = "Vernichter",
-	["Surger"] = "Woger",
-	-- Firelord == Firelord.
-	["Lavapack"] = "Lavapack",
 	["Houndpack"] = "Kernhundpack",
 
 	-- AQ Triggers
@@ -161,12 +131,6 @@ L:RegisterTranslations("deDE", function() return {
 -- that is attached to it is: 1. respawn time in seconds, 2. the bar text and
 -- message text for the respawn timer, 3. optional icon path for this timer.
 local deathTable = {
-	-- MC
-	-- [L["Ancient Core Hound"]] = {1080, L["Corehound"], nil},
-	-- [L["Lava Annihilator"]]   = {7200, L["Annihilator"], nil},
-	-- [L["Lava Surger"]]        = {1620, L["Surger"], nil},
-	-- [L["Firelord"]]           = {7200, L["Firelord"], nil},
-	-- [L["Firewalker"]]         = {7200, L["Lavapack"], nil},
 	-- AQ
 	[L["Obsidian Eradicator"]] = {1800, L["Eradicator"], nil},
 	[L["Anubisath Sentinel"]]  = {1800, L["Sentinel"], nil},

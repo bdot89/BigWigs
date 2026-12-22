@@ -324,12 +324,16 @@ function module:OnEngage()
 		self:DelayedMessage(timer.softEnrage - 10, string.format(L["doomtimerwarn"], 10), "Urgent")
 		self:DelayedMessage(timer.softEnrage - 5, string.format(L["doomtimerwarn"], 5), "Important")
 		self:DelayedMessage(timer.softEnrage, L["doomtimerwarnnow"], "Important")
-		self:Bar("Corrupted Mind", 5, "spell_shadow_curseoftounges", true, "Black")
 
 		self:Bar(string.format(L["doombar"], numDoom + 1), timer.doom, icon.doom, true, "Red")
 		self:DelayedMessage(timer.doom - 5, string.format(L["doomwarn5sec"], numDoom + 1), "Urgent")
 	end
-	self:Bar(L["cursebar"], timer.firstCurse, icon.curse, true, "Blue")
+	if self.db.profile.corruptedmind then
+		self:Bar("Corrupted Mind", 5, "spell_shadow_curseoftounges", true, "Black")
+	end
+	if self.db.profile.curse then
+		self:Bar(L["cursebar"], timer.firstCurse, icon.curse, true, "Blue")
+	end
 
 	self:Spore()
 	self:ScheduleRepeatingEvent("bwloathebspore", self.Spore, timer.spore, self)

@@ -27,6 +27,12 @@ module.markedMobs = { "Boss A", "Boss B" }            -- their mark goes before 
 module:MobText(text, who, seconds)                    -- the bar or message `text` is about `who`: a name, or a GUID for monsters of the same name (then forgotten after `seconds`, or at the end of the fight)
 module:MobCast(caster, seconds, barText, messageText) -- on UNIT_CASTEVENT START, one of several monsters of the same name; no mark while two of them cast
 module:MobCastOver(caster, barText)                   -- on CAST and FAIL
+module:MobCasts(casts, mob)                           -- monsters of the same name told apart by their casts, each with its own bars: casts = { fear = { spell = 26070, action = "START", show = "Fear", option = "fear", seconds = 20, window = 3 } } (Core.lua)
+module:MobSync(casts.fear, rest)                      -- on the sync of such a cast: shown without a mark, unless the event of the monster was seen. Both call module:Fear(guid, n, fresh, rest)
+text = module:MobLine(text, guid, n)                  -- the text of the bar or message of that monster ("Fear CD", "Fear CD 2")
+guid = BigWigs:OnlyMob(name, test)                    -- the only living monster of this name around for which test(guid) is true; nil when there is no telling
+guid = BigWigs:OnlyMobWithAura(name, spellId)
+true/false/nil = BigWigs:HasAura(guid, spellId)       -- nil: its auras can't be read (nampower)
 module:MobCastMessage(text, color, noRaidSay, sound, broadcastOnly) -- the message of such a cast: 0.05 s later with SuperWoW, as the chat line comes before UNIT_CASTEVENT
 
 module:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
@@ -106,7 +112,7 @@ BigWigs:GetTargetByName(name, depth) -- returns "targetName" of named unit
 BigWigs:GetGUIDByName(name, depth, ignoredGUIDs) -- ignoredGUIDs must be a table
 BigWigs:OffsetGUID(input, offset) -- adds offset (signed integer) to GUID string
 
-BigWigs:RaidTargetLookup(input, colorize) -- For string input (eg "star", "Circle", "none") returns raid target index for use with SetRaidTarget(unit, index). For integer input (eg 1, 8, nil) returns raid target name to translate the output of GetRaidTargetIndex(unit); if colorize arg is provided, the name will be returned as a colorized string.
+BigWigs:RaidTargetLookup(input) -- input: name of a raid target (eg "star", "Circle", "none"), returns its index for use with SetRaidTarget(unit, index)
 
 BigWigs:FormatLargeNumber(integer) -- returns the 4 most significant digits as a string (eg "42", "3172", "80.93k", "143.2k", "2168k", "45.82m")
 

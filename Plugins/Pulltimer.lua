@@ -103,7 +103,10 @@ BigWigsPulltimer.consoleOptions = {
 			desc = L["Enable pulltimer."],
 			order = 1,
 			get = function() return BigWigsPulltimer.db.profile.enable end,
-			set = function(v) BigWigsPulltimer.db.profile.enable = v end,
+			set = function(v)
+				BigWigsPulltimer.db.profile.enable = v
+				if not v then BigWigsPulltimer:BigWigs_StopPulltimer() end
+			end,
 		},
 	},
 }
@@ -171,6 +174,8 @@ end
 -----------------------------------------------------------------------
 
 function BigWigsPulltimer:BigWigs_RecvSync(sync, rest, nick)
+	-- off: nothing shown, but a leader's /pull still reaches the raid
+	if not self.db.profile.enable then return end
 	if sync == syncName.pulltimer then
 		self:BigWigs_Pulltimer(rest, nick)
 	end

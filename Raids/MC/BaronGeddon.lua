@@ -42,7 +42,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 	trigger_bombYou = "You are afflicted by Living Bomb.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_bombOther = "(.+) is afflicted by Living Bomb.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_bombOther = "^(.+) is afflicted by Living Bomb.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_bombFade = "Living Bomb fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_bomb = " Bomb!",
 	bar_bombCd = "Next Living Bomb",
@@ -155,10 +155,6 @@ function module:OnEnable()
 	self:ThrottleSync(4, syncName.ignite)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	if self.db.profile.inferno then
 		self:Bar(L["bar_infernoCd"], timer.infernoFirstCd, icon.inferno, true, color.infernoCd)
@@ -241,34 +237,6 @@ function module:UNIT_CASTEVENT(caster, target, action, spell)
 	if name then self:BombIcon(name, target, "cast") end
 end
 
-function module:BigWigs_RecvSync(sync, rest, nick)
-	-- the world icon has its own option
-	if sync == syncName.bomb and rest then
-		self:BombIcon(rest, rest, "sync")
-	elseif sync == syncName.bombFade and rest then
-		self:RemoveWorldIcon("bomb" .. rest)
-	end
-
-	if sync == syncName.bomb and rest and self.db.profile.bomb then
-		self:Bomb(rest)
-	elseif sync == syncName.bombFade and rest then -- also with the options turned off meanwhile
-		self:BombFade(rest)
-	
-	elseif sync == syncName.inferno then
-		self:AuraIcon(infernoIcon, module.translatedName) -- (its own option; no time: maybe late)
-		if self.db.profile.inferno then self:Inferno() end
-	elseif sync == syncName.infernoFade and self.db.profile.inferno then
-		self:InfernoFade()
-	
-	elseif sync == syncName.armageddon and self.db.profile.armageddon then
-		self:Armageddon()
-	
-	elseif sync == syncName.ignite and self.db.profile.ignite then
-		self:Ignite()
-	end
-end
-
-
 -- Spell.dbc: Explosion (20476) radius 18 yd; Inferno damage (19698) radius 20 yd
 local area = {
 	-- aura: kept on the bomb until it goes off, also when Geddon dies first
@@ -277,6 +245,40 @@ local area = {
 	-- the same range, faded, from "Inferno Soon" until it starts, to get out in time
 	infernoSoon = { shape = "circle", radius = 20, r = 1, g = 0.45, b = 0, fill = 0.06, edge = 0.4 },
 }
+
+function module:BigWigs_RecvSync(sync, rest, nick)
+	-- the world icon, the circles (drawareas) and the raid mark have their own options
+	if sync == syncName.bomb and rest then
+		self:BombIcon(rest, rest, "sync")
+	elseif sync == syncName.bombFade and rest then
+		self:RemoveWorldIcon("bomb" .. rest)
+	end
+
+	if sync == syncName.bomb and rest then
+		self:DrawArea("bomb" .. rest, rest, area.bomb, timer.bomb + 1)
+		self:BombMark(rest)
+		if self.db.profile.bomb then self:Bomb(rest) end
+	elseif sync == syncName.bombFade and rest then -- also with the options turned off meanwhile
+		self:BombFade(rest)
+	
+	elseif sync == syncName.inferno then
+		self:AuraIcon(infernoIcon, module.translatedName) -- (its own option; no time: maybe late)
+		self:CancelScheduledEvent("GeddonInfernoSoonArea")
+		self:RemoveArea("infernoSoon")
+		self:DrawArea("inferno", module.translatedName, area.inferno, timer.infernoChannel + 1)
+		if self.db.profile.inferno then self:Inferno() end
+	elseif sync == syncName.infernoFade then
+		self:RemoveArea("inferno")
+		self:ScheduleInfernoSoonArea(timer.infernoCd, timer.infernoSoon)
+		if self.db.profile.inferno then self:InfernoFade() end
+	
+	elseif sync == syncName.armageddon and self.db.profile.armageddon then
+		self:Armageddon()
+	
+	elseif sync == syncName.ignite and self.db.profile.ignite then
+		self:Ignite()
+	end
+end
 
 -- after `delay` s, the faded Inferno range for the "soon" window (+2 s margin;
 -- removed when Inferno starts)
@@ -288,10 +290,7 @@ function module:ScheduleInfernoSoonArea(delay, window)
 end
 
 function module:Bomb(rest)
-	self:DrawArea("bomb" .. rest, rest, area.bomb, timer.bomb + 1)
-	if self.db.profile.bomb then
-		self:IntervalBar(L["bar_bombCd"], timer.bombCd[1], timer.bombCd[2], icon.bomb, true, color.bombCd)
-	end
+	self:IntervalBar(L["bar_bombCd"], timer.bombCd[1], timer.bombCd[2], icon.bomb, true, color.bombCd)
 	self:Bar(rest..L["bar_bomb"], timer.bomb, icon.bomb, true, color.bomb)
 	self:Message(rest..L["msg_bomb"], "Urgent", false, nil, false)
 	
@@ -303,7 +302,9 @@ function module:Bomb(rest)
 	-- its bar and the sign on you last as long as it does, also when Geddon dies first
 	self:PlayerDebuff("bomb" .. rest, rest, { aura = "Living Bomb", check = bombAura,
 		bar = rest..L["bar_bomb"], sign = rest == UnitName("Player") and icon.bomb or nil }, timer.bomb)
-	
+end
+
+function module:BombMark(rest)
 	if self.db.profile.icon and self:SetRaidTargetForPlayer(rest, 8) then
 		-- in case the fade is missed
 		self:ScheduleEvent("GeddonBombMark" .. rest, self.BombMarkFade, timer.bomb + 1, self, rest)
@@ -332,18 +333,13 @@ function module:Inferno()
 	self:RemoveBar(L["bar_infernoSoon"])
 	
 	self:Bar(L["bar_infernoChannel"], timer.infernoChannel, icon.inferno, true, color.infernoChannel)
-	self:CancelScheduledEvent("GeddonInfernoSoonArea")
-	self:RemoveArea("infernoSoon")
-	self:DrawArea("inferno", module.translatedName, area.inferno, timer.infernoChannel + 1)
 end
 
 function module:InfernoFade()
-	self:RemoveArea("inferno")
 	self:RemoveBar(L["bar_infernoChannel"])
 
 	self:Bar(L["bar_infernoCd"], timer.infernoCd, icon.inferno, true, color.infernoCd)
 	self:DelayedBar(timer.infernoCd, L["bar_infernoSoon"], timer.infernoSoon, icon.inferno, true, color.infernoSoon)
-	self:ScheduleInfernoSoonArea(timer.infernoCd, timer.infernoSoon)
 end
 
 function module:InfernoYou()

@@ -207,7 +207,9 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 		
 	elseif msg == L["trigger_inRoom"] then
 		self:Sync(syncName.inRoom)
-		self:Bar(L["teleporttext"], timer.sideteleport, icon.inroom)
+		if self.db.profile.room then
+			self:Bar(L["teleporttext"], timer.sideteleport, icon.inroom)
+		end
 	elseif string.find(msg, L["trigger_bossDead"]) then
 		self:SendBossDeathSync()
 	end

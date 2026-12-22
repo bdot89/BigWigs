@@ -200,9 +200,12 @@ function MageToolEventsV2:OnSpellDamage(targetGuidStr, casterGuidStr, spellId, a
 		parent:StopBar("ThreatBar" .. targetGuid)
 	end
 
-	parent:Debug(string.format("SPELL_DAMAGE_OTHER: spell=%d (%s), casterGuid=%s, targetGuid=%s, amount=%d, crit=%s",
-			spellId, IGNITE_SPELL_IDS[spellId] or IGNITE_DEBUFF_IDS[spellId] or "unknown",
-			tostring(casterGuid), targetGuid, amount, tostring(isCrit)))
+	-- (every fire spell of the raid: the text is made only for who reads it)
+	if parent.db.profile.debug or parent.db.profile.fileDebug then
+		parent:Debug(string.format("SPELL_DAMAGE_OTHER: spell=%d (%s), casterGuid=%s, targetGuid=%s, amount=%d, crit=%s",
+				spellId, IGNITE_SPELL_IDS[spellId] or IGNITE_DEBUFF_IDS[spellId] or "unknown",
+				tostring(casterGuid), targetGuid, amount, tostring(isCrit)))
+	end
 
 	-- Handle ignite damage ticks
 	if IGNITE_DEBUFF_IDS[spellId] then

@@ -126,11 +126,7 @@ for _, name in ipairs(MODULES) do
 		wow.advance(12)
 		wow.eq(deaths, 0, "death syncs"); wow.eq(victories, 0, "victories")
 		wow.ok(state(name), "active, ready for the next pull")
-		if name == "The Prophet Skeram" then
-			wow.ok(m.engaged, "he has no wipe check (CheckForWipe is empty), as before")
-		else
-			wow.ok(not m.engaged, "reset")
-		end
+		wow.ok(not m.engaged, "reset")
 	end)
 
 	wow.test(name .. ": a reset cancels the pending check", function()

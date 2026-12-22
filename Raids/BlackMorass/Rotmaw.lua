@@ -22,12 +22,12 @@ L:RegisterTranslations("enUS", function() return {
 
 		
 	trigger_contagionOfRotYou = "You are afflicted by Contagion of Rot.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_contagionOfRotOther = "(.+) is afflicted by Contagion of Rot.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_contagionOfRotOther = "^(.+) is afflicted by Contagion of Rot.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_contagionOfRotFade = "Contagion of Rot fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_contagionOfRot = " Contagion",
 	
 	trigger_consumeYou = "You are afflicted by Consume.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_consumeOther = "(.+) is afflicted by Consume.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_consumeOther = "^(.+) is afflicted by Consume.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_consumeFade = "Consume fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_consume = " Consumed",
 } end )
@@ -48,12 +48,12 @@ L:RegisterTranslations("zhCN", function() return {
 
         
     trigger_contagionOfRotYou = "You are afflicted by Contagion of Rot.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_contagionOfRotOther = "(.+) is afflicted by Contagion of Rot.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+    trigger_contagionOfRotOther = "^(.+) is afflicted by Contagion of Rot.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     trigger_contagionOfRotFade = "Contagion of Rot fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_contagionOfRot = "腐败之源",
     
     trigger_consumeYou = "You are afflicted by Consume.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_consumeOther = "(.+) is afflicted by Consume.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+    trigger_consumeOther = "^(.+) is afflicted by Consume.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     trigger_consumeFade = "Consume fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_consume = "被吞噬",
 } end )
@@ -92,10 +92,6 @@ function module:OnEnable()
 	self:ThrottleSync(3, syncName.contagionOfRotFade)
 	self:ThrottleSync(3, syncName.consume)
 	self:ThrottleSync(3, syncName.consumeFade)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

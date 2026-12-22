@@ -22,7 +22,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_roarCast = "Karrsh the Sentinel casts Furious Roar",
 
 	trigger_seedYou = "You are afflicted by Seed of Corruption",
-	trigger_seedOther = "(.+) is afflicted by Seed of Corruption",
+	trigger_seedOther = "^(.+) is afflicted by Seed of Corruption",
 	trigger_seedFadeYou = "Seed of Corruption fades from you",
 	trigger_seedFadeOther = "Seed of Corruption fades from (.+)%.",
 
@@ -62,10 +62,9 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.spearGain)
 	self:ThrottleSync(5, syncName.spearFade)
 	self:ThrottleSync(5, syncName.roar)
-	-- per-target payloads; dedupe is handled by self.seedTargets so any
-	-- throttle here would drop syncs for different players sharing the key
-	self:ThrottleSync(0, syncName.seedGain)
-	self:ThrottleSync(0, syncName.seedFade)
+	-- (per player: the key of the filter holds the whole sync)
+	self:ThrottleSync(1, syncName.seedGain)
+	self:ThrottleSync(1, syncName.seedFade)
 end
 
 function module:OnSetup()
@@ -123,6 +122,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:StartRoarBar()
 	elseif sync == syncName.spearFade then
 		self:RemoveBar(L["bar_roar"])
+		self:CancelDelayedMessage(L["msg_roarSoon"])
 	elseif sync == syncName.seedGain and rest and self.db.profile.seed then
 		self:SeedGain(rest)
 	elseif sync == syncName.seedFade and rest and self.db.profile.seed then

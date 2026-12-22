@@ -24,8 +24,18 @@ end
 local function T(name) return AceLibrary("AceLocale-2.2"):new("BigWigs" .. name) end
 
 wow.test("Ezzel: another GUID than the one of the logs", function()
+	-- the boss as units: his GUID, and what someone targets
 	local found, health = {}, {}
 	local find, percent = BigWigsAreas.FindNearbyCreatures, BigWigs.GetHealthPercent
+	local real = { UnitName = UnitName, UnitExists = UnitExists, UnitHealth = UnitHealth, UnitHealthMax = UnitHealthMax,
+		UnitGUID = UnitGUID, UnitIsDead = UnitIsDead }
+	local function guidOf(u) if u == "target" then return found[1] end return health[u] and u end
+	UnitGUID = nil
+	UnitName = function(u) return guidOf(u) and "Ezzel Darkbrewer" or real.UnitName(u) end
+	UnitExists = function(u) if guidOf(u) then return 1, guidOf(u) end return real.UnitExists(u) end
+	UnitHealth = function(u) return health[guidOf(u) or ""] or 0 end
+	UnitHealthMax = function() return 100 end
+	UnitIsDead = function() return nil end
 	BigWigsAreas.FindNearbyCreatures = function(self, name) return name == "Ezzel Darkbrewer" and found or {} end
 	BigWigs.GetHealthPercent = function(self, guid) return health[guid] end
 	local m = start("Ezzel Darkbrewer")
@@ -45,14 +55,8 @@ wow.test("Ezzel: another GUID than the one of the logs", function()
 	wow.advance(1)
 	wow.eq(said("Message", preCharge), 1)
 	BigWigs:DisableModule("Ezzel Darkbrewer")
-	-- nothing to find him with: the GUID of the logs
-	m = start("Ezzel Darkbrewer")
-	found, health = {}, { ["0xF13000FE7C279933"] = 79 }
-	m:Engage()
-	wow.advance(1)
-	wow.eq(said("Message", preCharge), 1)
-	BigWigs:DisableModule("Ezzel Darkbrewer")
 	BigWigsAreas.FindNearbyCreatures, BigWigs.GetHealthPercent = find, percent
+	for k, f in pairs(real) do setglobal(k, f) end
 end)
 
 wow.test("Howlfang: the yell at 50% is not the Bloodfrenzy", function()

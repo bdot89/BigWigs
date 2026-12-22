@@ -13,9 +13,9 @@ L:RegisterTranslations("enUS", function()
 		cmd = "Arathi",
 		one_min_countdown_timer = "The Battle for Arathi Basin begins in 1 minute",
 		thirty_sec_countdown_timer = "The Battle for Arathi Basin begins in 30 seconds",
-		defended = "(.+) has defended the (.+)",
-		assaulted = "(.+) has assaulted the (.+)",
-		claimed = "(.+) claims the (.+)! If left unchallenged, the (.+) will control it in 1 minute!",
+		defended = "^(.+) has defended the (.+)",
+		assaulted = "^(.+) has assaulted the (.+)",
+		claimed = "^(.+) claims the (.+)! If left unchallenged, the (.+) will control it in 1 minute!",
 		bar_gameStart = "Game Start",
 	}
 end)
@@ -104,14 +104,6 @@ end
 
 local function bw_ucFirst(a)
 	return string.upper(string.sub(a, 1, 1)) .. string.lower(string.sub(a, 2, string.len(a)))
-end
-
-local function fixBase(f)
-	if f == 'lumber mill' then
-		return 'Lumber Mill'
-	end
-
-	return bw_ucFirst(f)
 end
 
 function module:BgEvent(msg)

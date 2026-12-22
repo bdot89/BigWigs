@@ -19,7 +19,7 @@ L:RegisterTranslations("enUS", function() return {
 	emeraldsupression_desc = "Warn for Emerald Supression",
 	
 	trigger_emeraldSupressionYou = "You are afflicted by Emerald Supression.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_emeraldSupressionOther = "(.+) is afflicted by Emerald Supression.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_emeraldSupressionOther = "^(.+) is afflicted by Emerald Supression.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_emeraldSupressionFade = "Emerald Supression fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY
 	
 	bar_emeraldSupression = " Supression",
@@ -41,7 +41,7 @@ L:RegisterTranslations("zhCN", function() return {
     emeraldsupression_desc = "翡翠镇压出现时进行警告",
     
     trigger_emeraldSupressionYou = "你受到了翡翠镇压效果的影响。",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_emeraldSupressionOther = "(.+)受到了翡翠镇压效果的影响。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+    trigger_emeraldSupressionOther = "^(.+)受到了翡翠镇压效果的影响。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
     trigger_emeraldSupressionFade = "翡翠镇压效果从(.+)身上消失了。",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY
     
     bar_emeraldSupression = " 被镇压（驱散魔法）！！",
@@ -73,10 +73,6 @@ function module:OnEnable()
 	
 	self:ThrottleSync(0, syncName.emeraldSupressionOn)
 	self:ThrottleSync(0, syncName.emeraldSupressionOff)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

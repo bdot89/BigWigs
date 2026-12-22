@@ -16,14 +16,15 @@ local TRANSMUTE = "Ezzel Darkbrewer begins to cast Transmute to Gold."
 
 local boss = {} -- visible, health, debuffs, buffs
 local raidDead = false
-local function isBoss(u) return u == GUID and boss.visible end
+local function isBoss(u) return (u == GUID or u == "raid1target") and boss.visible end
 local function player(u)
 	if type(u) ~= "string" then return nil end
 	u = string.lower(u)
 	return u == "player" and "Tester" or (string.find(u, "^raid[1-5]$") and "Raider" .. string.sub(u, 5)) or nil
 end
 UnitName = function(u) return isBoss(u) and "Ezzel Darkbrewer" or player(u) end
-UnitExists = function(u) if UnitName(u) then return 1 end end
+UnitExists = function(u) if UnitName(u) then return 1, isBoss(u) and GUID or nil end end
+UnitGUID = nil -- (no events: his health is looked at every 0.5 s)
 UnitAffectingCombat = function(u) if UnitName(u) then return 1 end end
 UnitIsDead = function(u) if isBoss(u) and boss.health <= 0 then return 1 end end
 UnitIsDeadOrGhost = function(u) if player(u) and raidDead then return 1 end end
@@ -66,16 +67,16 @@ local function always(want, t, what)
 	end
 end
 
-local function pull(health, debuffs)
+local function pull(health, debuffs, buffs)
 	if BigWigs:IsModuleActive(m) then BigWigs:DisableModule("Ezzel Darkbrewer") end
 	wow.advance(30) -- (past the sync throttles of the test before)
-	boss = { visible = true, health = health or 100, debuffs = debuffs or {}, buffs = {} }
+	boss = { visible = true, health = health or 100, debuffs = debuffs or {}, buffs = buffs or {} }
 	raidDead = false
 	for _, option in ipairs({ "tongues", "transmute", "precharge", "acid", "charge" }) do m.db.profile[option] = true end
 	BigWigs:EnableModule("Ezzel Darkbrewer")
-	m:Engage()
-	wow.ok(m.engaged, "engaged")
 	alerts, soon = 0, 0
+	m:Engage() -- (his health is read at once)
+	wow.ok(m.engaged, "engaged")
 end
 
 wow.test("missing: nothing above 15%, then the icon stays, one sound", function()
@@ -106,8 +107,7 @@ wow.test("rank 1 counts", function()
 end)
 
 wow.test("pushed among the buffs by a full debuff list: counts", function()
-	pull(14)
-	boss.buffs = { 12345, RANK2 }
+	pull(14, nil, { 12345, RANK2 })
 	always(false, 3, "in the buffs")
 	wow.eq(alerts, 0, "sounds")
 end)
@@ -213,8 +213,9 @@ wow.test("module turned off: the icon goes", function()
 end)
 
 wow.test("the option commands it all, in the middle of the fight too", function()
-	pull(14)
+	pull(20)
 	m.db.profile.tongues = false
+	boss.health = 14
 	always(false, 3, "option off")
 	wow.eq(alerts, 0, "sounds, option off")
 	m.db.profile.tongues = true

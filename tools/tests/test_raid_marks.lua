@@ -28,6 +28,7 @@ UnitName = function(unit)
 	if string.find(u, "^raid%d+target") then return nil end
 	return realUnitName(unit)
 end
+UnitExists = function(unit) if UnitName(unit) then return 1 end end
 GetNumRaidMembers = function() return table.getn(roster) end
 IsRaidLeader = function() return leader end
 IsRaidOfficer = function() return officer end
@@ -387,24 +388,26 @@ end)
 
 wow.test("#131 Twins and Ouro: the target mark follows, the previous target gets theirs back", function()
 	setup({ Alice = 2, Bob = 3 })
+	-- (no events here: reading what is watched tells the change)
+	local function look(m) for _, id in ipairs({ "emperors", "boss" }) do m:WatchedCreature(id) end end
 	local t = mod("The Twin Emperors")
-	t:OnEngage()
 	target, targettarget = AceLibrary("Babble-Boss-2.2")["Emperor Vek'nilash"], "Alice"
-	t:VeknilashTarget(); flush(); wow.eq(mark("Alice"), 8)
+	t:OnEngage(); flush(); wow.eq(mark("Alice"), 8)
 	local n = nsent()
-	t:VeknilashTarget(); wow.eq(nsent(), n, "no resend while the target stays")
+	look(t); wow.eq(nsent(), n, "no resend while the target stays")
 	targettarget = "Bob"
-	t:VeknilashTarget(); flush()
+	look(t); flush()
 	wow.eq(mark("Bob"), 8); wow.eq(mark("Alice"), 2)
 	t:RestoreAllRaidTargets(); flush(); wow.eq(mark("Bob"), 3)
 	setup({ Carol = 5 })
 	local o = mod("Ouro")
-	o:OnEngage()
 	target, targettarget = o.translatedName, "Carol"
-	o:OuroTarget(); flush(); wow.eq(mark("Carol"), 8)
+	o:OnEngage(); flush(); wow.eq(mark("Carol"), 8)
 	targettarget = "Dave"
-	o:OuroTarget(); flush(); wow.eq(mark("Carol"), 5); wow.eq(mark("Dave"), 8)
+	look(o); flush(); wow.eq(mark("Carol"), 5); wow.eq(mark("Dave"), 8)
 	target, targettarget = nil, nil
+	t:OnDisengage(); o:OnDisengage()
+	BigWigsCreatureWatch:StopOwner(t); BigWigsCreatureWatch:StopOwner(o)
 end)
 
 wow.test("#131 Defenders: the Plague Skull goes back on fade or after its duration", function()

@@ -46,19 +46,22 @@ L:RegisterTranslations("enUS", function()
 		markdampenedplayers_desc = "Mark players affected by Arcane Dampening if there are unused raid icons (requires assistant or leader)",
 
 		trigger_arcaneOverloadYou = "You are afflicted by Arcane Overload",
-		trigger_arcaneOverloadOther = "(.+) is afflicted by Arcane Overload",
+		trigger_arcaneOverloadOther = "^(.+) is afflicted by Arcane Overload",
 		msg_arcaneOverloadYou = "BOMB ON YOU - DPS HARD THEN RUN AWAY!",
 		msg_arcaneOverloadOther = "BOMB on %s!",
 		bar_arcaneOverload = "Next Bomb",
 		bar_arcaneOverloadExplosion = "BOMB ON YOU Explosion",
 
-		trigger_arcanePrison = "(.+) is afflicted by Arcane Prison",
+		trigger_arcanePrison = "^(.+) is afflicted by Arcane Prison",
+		trigger_arcanePrisonYou = "You are afflicted by Arcane Prison",
 		msg_arcanePrison = "Arcane Prison on %s!",
 
-		trigger_manaboundStrike = "(.+) is afflicted by Manabound Strikes %((%d+)%)",
+		trigger_manaboundStrike = "^(.+) is afflicted by Manabound Strikes %((%d+)%)",
+		trigger_manaboundStrikeYou = "You are afflicted by Manabound Strikes %((%d+)%)",
 		trigger_manaboundFade = "Manabound Strikes fades from (.+)%.",
 
-		trigger_arcaneDampening = "(.+) is afflicted by Arcane Dampening",
+		trigger_arcaneDampening = "^(.+) is afflicted by Arcane Dampening",
+		trigger_arcaneDampeningYou = "You are afflicted by Arcane Dampening",
 		trigger_arcaneDampeningFade = "Arcane Dampening fades from (.+)%.",
 
 		bar_manaboundExpire = "Manabound stacks expire",
@@ -121,10 +124,6 @@ function module:OnEnable()
 	end
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	arcaneOverloadCount = 1
 	manaboundStrikesPlayers = {}
@@ -159,18 +158,28 @@ function module:AfflictionEvent(msg)
 
 	-- Arcane Prison
 	local _, _, player = string.find(msg, L["trigger_arcanePrison"])
+	if string.find(msg, L["trigger_arcanePrisonYou"]) then
+		player = UnitName("player")
+	end
 	if player then
 		self:Sync(syncName.arcanePrison .. " " .. player)
 	end
 
 	-- Manabound Strikes
 	local _, _, player, count = string.find(msg, L["trigger_manaboundStrike"])
+	if not player then
+		_, _, count = string.find(msg, L["trigger_manaboundStrikeYou"])
+		player = count and UnitName("player")
+	end
 	if player and count then
 		self:Sync(syncName.manaboundStrike .. " " .. player .. " " .. count)
 	end
 
 	-- Arcane Dampening
 	local _, _, player = string.find(msg, L["trigger_arcaneDampening"])
+	if string.find(msg, L["trigger_arcaneDampeningYou"]) then
+		player = UnitName("player")
+	end
 	if player then
 		self:Sync(syncName.arcaneDampening .. " " .. player)
 	end
@@ -319,7 +328,7 @@ end
 
 function module:OnFriendlyDeath(msg)
 	-- Remove raid marker when a player dies
-	local _, _, player = string.find(msg, "(.+) dies")
+	local _, _, player = string.find(msg, "^(.+) dies")
 	if player then
 		self:RemoveDampenedPlayerMark(player)
 	end

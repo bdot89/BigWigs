@@ -53,7 +53,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_raidSilence = "afflicted by Silence.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	bar_raidSilence = "Raid member Silenced",
 	
-	trigger_mcGain = "(.+) gains Mind Control.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS // CHAT_MSG_SPELL_PERIODIC_PARTY_BUFFS
+	trigger_mcGain = "^(.+) gains Mind Control.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS // CHAT_MSG_SPELL_PERIODIC_PARTY_BUFFS
 	trigger_mcGainYou = "You gain Mind Control.",--CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS
 	--trigger_mcGain = "Naxxramas Worshipper is afflicted by Mind Control",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	mc_bar = " MC",
@@ -79,7 +79,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	bar_enrageCD = "Enrage CD",
 	
-	trigger_dispel = "(.+) casts Dispel Magic on Naxxramas Worshipper.",--CHAT_MSG_SPELL_FRIENDLYPLAYER_BUFF
+	trigger_dispel = "^(.+) casts Dispel Magic on Naxxramas Worshipper.",--CHAT_MSG_SPELL_FRIENDLYPLAYER_BUFF
 	msg_dispelCast = " Dispelled a Worshipper! Don't Dispel MC!",
 } end )
 
@@ -132,7 +132,7 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_raidSilence = "受到了沉默效果的影响。",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
     bar_raidSilence = "团队成员沉默",
     
-    trigger_mcGain = "(.+)受到了精神控制效果的影响。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS // CHAT_MSG_SPELL_PERIODIC_PARTY_BUFFS
+    trigger_mcGain = "^(.+)受到了精神控制效果的影响。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS // CHAT_MSG_SPELL_PERIODIC_PARTY_BUFFS
     trigger_mcGainYou = "你获得了精神控制的效果。",--CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS
     --trigger_mcGain = "Naxxramas Worshipper is afflicted by Mind Control",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     mc_bar = "精神控制",
@@ -158,7 +158,7 @@ L:RegisterTranslations("zhCN", function() return {
     
     bar_enrageCD = "激怒冷却",
     
-    trigger_dispel = "(.+) casts Dispel Magic on Naxxramas Worshipper.",--CHAT_MSG_SPELL_FRIENDLYPLAYER_BUFF
+    trigger_dispel = "^(.+) casts Dispel Magic on Naxxramas Worshipper.",--CHAT_MSG_SPELL_FRIENDLYPLAYER_BUFF
     msg_dispelCast = "驱散了一个信徒！请勿驱散心灵控制！",
 } end )
 -- From the server script (boss_faerlina.cpp): Enrage every 60 s; Widow's Embrace removes it and puts
@@ -227,7 +227,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
 	self:RegisterEvent("CHAT_MSG_COMBAT_FRIENDLY_DEATH")--trigger_worshipperDies
 end
 
@@ -306,11 +305,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	end
 end
 
-
-function module:Rain()
-	self:WarningSign(icon.rain, 10)
-	self:Sound("Info")
-end
 
 
 function module:Poison()

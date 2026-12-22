@@ -839,36 +839,6 @@ end
 -- One creature may be under several names (see above).
 BigWigsAreas.NearbyCreatures = creatureSnapshot
 
--- The living creatures of a name within 100 yards and their targets, in one DLL call:
--- list of GUIDs, GUID -> GUID of its target (false: none). Both tables are used again by
--- the next call for that name. nil when the DLL does not give targets (1.2 and older):
--- ask DP_UnitTarget for each.
-local targetScans = {} -- name -> { filter, list, targets }
-local targetScanOut = {}
-function BigWigsAreas:CreatureTargets(name)
-	if not name or not scanHasNumbers() then return nil end
-	local s = targetScans[name]
-	if not s then
-		s = { filter = {}, list = {}, targets = {} }
-		for _, shown in ipairs(BigWigs:MobNames(name)) do s.filter[shown] = true end
-		for _, entry in ipairs(BigWigs:GetCreatureIds(name) or {}) do s.filter[entry] = true end
-		targetScans[name] = s
-	end
-	local ok, n = pcall(DP_ScanCreatures, targetScanOut, 100, s.filter)
-	if not ok or type(n) ~= "number" then return nil end
-	for i = table.getn(s.list), 1, -1 do s.list[i] = nil end
-	table.setn(s.list, 0)
-	for g in pairs(s.targets) do s.targets[g] = nil end
-	for i = 1, n do
-		local c = targetScanOut[i]
-		if c and c.guid and not c.dead then
-			table.insert(s.list, c.guid)
-			s.targets[c.guid] = c.target or false
-		end
-	end
-	return s.list, s.targets
-end
-
 -- Is this GUID one of these creatures (English name -> true)? By name, else by number.
 local function isOneOf(guid, names)
 	local ok, name = pcall(UnitName, guid)
@@ -1849,10 +1819,12 @@ local function checkPulls(refresh)
 			end
 			for _, guid in ipairs(pullMobs[name]) do
 				local ok, inCombat = pcall(UnitAffectingCombat, guid)
-				if ok and not pulledMobs[guid] and not friendlyMob(guid) then
+				-- (only a change is looked at closer: idle for the first time, or idle until now)
+				local idle = idleMobs[guid] and true or false
+				if ok and not pulledMobs[guid] and idle == (inCombat and true or false) and not friendlyMob(guid) then
 					if not inCombat then
 						idleMobs[guid] = true
-					elseif idleMobs[guid] then
+					else
 						idleMobs[guid] = nil
 						pulledMobs[guid] = entries
 						for _, e in ipairs(entries) do scheduleFirst(guid, e) end
@@ -2072,6 +2044,7 @@ local breath = {
 	fire = false,             -- is the breath's Heated Ground there (last scan)?
 	burning = false,          -- was it there at the last updateBreath?
 	spot = nil, swap = 0, spotAt = nil, -- the last spot she was seen hovering at, and when
+	boss = nil,               -- her GUID, once found
 }
 
 local function clearBreath()
@@ -2140,7 +2113,9 @@ local function updateBreath()
 	local red = breath.burning or breath.castAt ~= nil
 	if red and breath.key and math.mod(breath.key, 2) == 1 then return end
 
-	local onyxia = resolveTarget("Onyxia")
+	-- (by her GUID once found: by name, the targets of the whole raid are read each time)
+	local onyxia = breath.boss and resolveTarget(breath.boss) or resolveTarget("Onyxia")
+	breath.boss = onyxia
 	local ok, x, y, z
 	if onyxia then ok, x, y, z = pcall(DP_UnitWorldPosition, onyxia) end
 	if ok and x and y and z and z >= FLYING_ABOVE then

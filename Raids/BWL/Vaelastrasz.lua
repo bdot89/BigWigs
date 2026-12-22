@@ -60,7 +60,7 @@ L:RegisterTranslations("enUS", function() return {
 	--burning adrenaline on mana user every 15sec, every 45s on the tank ALSO
 		-- -5% hp per second
 	trigger_adrenalineYou = "You are afflicted by Burning Adrenaline.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_adrenalineOther = "(.+) is afflicted by Burning Adrenaline.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_adrenalineOther = "^(.+) is afflicted by Burning Adrenaline.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_adrenalineFade = "Burning Adrenaline fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER --guessing
 	bar_adrenalineCd = "Burning Adrenaline CD",
 	bar_adrenalineDur = " Burning!",
@@ -70,14 +70,14 @@ L:RegisterTranslations("enUS", function() return {
 	adrenaline_spell = "Burning Adrenaline",
 	
 	trigger_dieYou = "You die.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
-	trigger_dieOther = "(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
+	trigger_dieOther = "^(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
 	
 	trigger_flameBreath = "Vaelastrasz the Corrupt begins to cast Flame Breath.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_flameBreathCd = "Flame Breath CD",
 	bar_flameBreathCast = "Casting Flame Breath!",
 	
 	trigger_flameBreathDotYou = "You are afflicted by Flame Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_flameBreathDotOther = "(.+) is afflicted by Flame Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_flameBreathDotOther = "^(.+) is afflicted by Flame Breath %((.+)%).", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_flameBreathDotFade = "Flame Breath fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_flameBreathDot = " Flame Breath DoT",
 	
@@ -230,8 +230,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
-	
 	self:RegisterEvent("CHAT_MSG_COMBAT_FRIENDLY_DEATH") --trigger_dieYou, trigger_dieOther
 end
 

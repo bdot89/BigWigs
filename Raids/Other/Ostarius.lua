@@ -113,22 +113,12 @@ L:RegisterTranslations("enUS", function()
 		trigger_engage = "Ostarius gains Defensive Storm.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 
 
-		--unused
-		--p1 only, from adds, blue beam, stunnable, may cause clutter if warning this + conflag
-		trigger_mortalityScan = "You are afflicted by Mortality Scan.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_mortalityScanFade = "Mortality Scan fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
-
-		--unused
-		--p2 only, from traps and pillars, better to stand in this than other ability, so may not want to warn about
-		trigger_frostBreath = "You are afflicted by Frost Breath.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_frostBreathFade = "Frost Breath fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
-
 		--p3 only, 30-28%, 20-18%, 10-8%
 		trigger_earthquake = "'s Earthquake", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 		msg_earthquakeSoon = "Earthquake soon! Melee out!",
 		msg_earthquakeDone = "Earthquake done! Melee in!",
 
-		trigger_stomp = "(.+) is afflicted by Stomp.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+		trigger_stomp = "^(.+) is afflicted by Stomp.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 		trigger_stompYou = "You are afflicted by Stomp.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		trigger_stompFade = "Stomp fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_stomp = " Stomped",
@@ -143,18 +133,6 @@ L:RegisterTranslations("enUS", function()
 
 		trigger_p3 = "Still you persist, servants of the old ones? Very well.", --CHAT_MSG_MONSTER_YELL
 		trigger_p4 = "NO! I will not fail again!", --CHAT_MSG_MONSTER_YELL
-
-		--[[
-		Frost Breath?
-		Mortality Scan, 11sec, channel, casted by Ostarius or not? Overlaps many. Kickable?
-
-		Stomp?
-		Harsh Winds?
-
-		Chain Lightning, interruptible? Happenned 3x, at 15sec interval
-		The yells?
-		Gate Construct, there is 8, do they spawn at the same time?
-		]]--
 	}
 end)
 
@@ -265,22 +243,12 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_engage = "Ostarius gains Defensive Storm.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	
 	
-	--unused
-		--p1 only, from adds, blue beam, stunnable, may cause clutter if warning this + conflag
-	trigger_mortalityScan = "You are afflicted by Mortality Scan.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_mortalityScanFade = "Mortality Scan fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
-	
-	--unused
-		--p2 only, from traps and pillars, better to stand in this than other ability, so may not want to warn about
-	trigger_frostBreath = "You are afflicted by Frost Breath.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_frostBreathFade = "Frost Breath fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
-
 	--p3 only, 30-28%, 20-18%, 10-8%
 	trigger_earthquake = "'s Earthquake", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     msg_earthquakeSoon = "地震即将来临！近战退后！",
     msg_earthquakeDone = "地震结束！近战输出！",
 	
-	trigger_stomp = "(.+) is afflicted by Stomp.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_stomp = "^(.+) is afflicted by Stomp.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_stompYou = "You are afflicted by Stomp.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_stompFade = "Stomp fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_stomp = " 被践踏",
@@ -295,18 +263,6 @@ L:RegisterTranslations("zhCN", function() return {
 		
 	trigger_p3 = "Still you persist, servants of the old ones? Very well.", --CHAT_MSG_MONSTER_YELL
 	trigger_p4 = "NO! I will not fail again!", --CHAT_MSG_MONSTER_YELL
-	
-	--[[
-	Frost Breath?
-	Mortality Scan, 11sec, channel, casted by Ostarius or not? Overlaps many. Kickable?
-	
-	Stomp?
-	Harsh Winds?
-	
-	Chain Lightning, interruptible? Happenned 3x, at 15sec interval
-	The yells?
-	Gate Construct, there is 8, do they spawn at the same time?
-	]]--
 } end )
 local timer = {
 	active33 = 33,
@@ -322,12 +278,6 @@ local timer = {
 	chainLightning = 15,
 
 	stomp = 12,
-
-	--unused atm
-	frostBreath = 99,
-	earthquake = 99,
-	harshWinds = 99,
-	mortalityScan = 11,
 }
 local icon = {
 	activeX = "inv_misc_pocketwatch_01",
@@ -340,14 +290,9 @@ local icon = {
 
 	traps = "spell_shadow_grimward",
 	earthquake = "spell_nature_earthquake",
-	mortalityScan = "ability_thunderbolt",
 
 	chainLightning = "spell_nature_chainlightning",
 	stomp = "ability_warstomp",
-
-	--unused atm
-	frostBreath = "spell_frost_frostnova",
-	harshWinds = "spell_nature_earthbind",
 }
 local color = {
 	activeX = "White",
@@ -356,12 +301,6 @@ local color = {
 	conflag = "Red",
 	chainLightning = "Blue",
 	stomp = "Yellow",
-
-	--unused atm
-	frostBreath = "Blue",
-	earthquake = "Cyan",
-	harshWinds = "Green",
-	mortalityScan = "Black",
 }
 local syncName = {
 	active33 = "OstariusActive33" .. module.revision,
@@ -416,13 +355,13 @@ function module:OnEnable()
 
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_engage
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_conflagYou, trigger_blizzardYou, trigger_rainOfFireYou, trigger_sonicBurstYou, trigger_mortalityScan, trigger_frostBreath, trigger_stomp
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_conflagYou, trigger_blizzardYou, trigger_rainOfFireYou, trigger_sonicBurstYou, trigger_stomp
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_stomp
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event") --trigger_stomp
 
 	self:RegisterEvent("CHAT_MSG_SPELL_SELF_DAMAGE", "Event") --trigger_conflagHitYou
 
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_conflagYouFade, trigger_blizzardYouFade, trigger_rainOfFireYouFade, trigger_mortalityScanFade, trigger_frostBreathFade, trigger_stompFade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_conflagYouFade, trigger_blizzardYouFade, trigger_rainOfFireYouFade, trigger_stompFade
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_stompFade
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_stompFade
 
@@ -457,10 +396,6 @@ function module:OnEnable()
 
 	self:ThrottleSync(10, syncName.blizzardPhase)
 	self:ThrottleSync(10, syncName.rainOfFirePhase)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

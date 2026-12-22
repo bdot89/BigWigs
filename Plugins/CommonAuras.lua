@@ -77,9 +77,6 @@ L:RegisterTranslations("enUS", function()
 		["Soulwell"] = true,
 		["Portal"] = true,
 		["Shutdown"] = true,
-		["broadcast"] = true,
-		["Broadcast"] = true,
-		["Toggle broadcasting the messages to the raidwarning channel."] = true,
 
 		["AutoFocus"] = true,
 		["AutoFocusDesc"] = "Automatically sets focus target to skull marks",
@@ -138,7 +135,6 @@ BigWigsCommonAuras.defaultDB = {
 	lip = true,
 	bop = true,
 	powerinfusion = true,
-	broadcast = false,
 	aq40artifact = true,
 	aq40insignia = true,
 	autofocus = false
@@ -171,17 +167,6 @@ BigWigsCommonAuras.consoleOptions = {
 			end,
 			set = function(v)
 				BigWigsCommonAuras.db.profile.aq40artifact = v
-			end,
-		},
-		["broadcast"] = {
-			type = "toggle",
-			name = L["Broadcast"],
-			desc = L["Toggle broadcasting the messages to the raidwarning channel."],
-			get = function()
-				return BigWigsCommonAuras.db.profile.broadcast
-			end,
-			set = function(v)
-				BigWigsCommonAuras.db.profile.broadcast = v
 			end,
 		},
 		["autofocus"] = {
@@ -885,7 +870,7 @@ function BigWigsCommonAuras:BigWigs_RecvSync(sync, rest, nick)
 			self:TriggerEvent("BigWigs_ShowWarningSign", icon.orange, 5, nil, nil, self)
 		end
 
-	elseif self.db.profile.orange and sync == "BWCAWL" then
+	elseif self.db.profile.soulwell and sync == "BWCAWL" then
 		self:TriggerEvent("BigWigs_Message", L["msg_soulwell"], "Positive", false, nil, false)
 		self:TriggerEvent("BigWigs_StartBar", self, L["bar_soulwell"], timer.soulwell, icon.soulwell, true, color.soulwell)
 		self:TriggerEvent("BigWigs_Sound", "Info")

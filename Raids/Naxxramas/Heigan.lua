@@ -302,7 +302,7 @@ function module:Eruption()
 	end
 
 	local registered, time, elapsed = self:BarStatus(L["bar_fighting"])
-	if registered and timer and elapsed then
+	if registered and elapsed then
 		local remaining = time - elapsed
 		if timer.eruption + 1 < remaining then
 			if self.db.profile.eruption then

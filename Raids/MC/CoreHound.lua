@@ -64,16 +64,11 @@ local syncName = {
 }
 
 function module:OnEnable()
-	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE")
 	
 	self:ThrottleSync(10, syncName.dead)
 	self:ThrottleSync(0.5, syncName.despawn)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()
@@ -90,9 +85,6 @@ function module:CHAT_MSG_MONSTER_EMOTE(msg)
 		self:Sync(syncName.dead)
 		self:Sync(syncName.despawn)
 	end
-end
-
-function module:Event(msg)
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)

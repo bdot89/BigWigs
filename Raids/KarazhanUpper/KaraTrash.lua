@@ -67,16 +67,16 @@ L:RegisterTranslations("enUS", function()
 		self_destruct_name = "Self Destruction Protocol Alert",
 		self_destruct_desc = "Warn when Self Destruction Protocol is casting.",
 
-		trigger_mana_buildup = "(.+) ...? afflicted by Mana Buildup",
-		trigger_unstable_mana = "(.+) ...? afflicted by Unstable Mana",
-		trigger_overflowing_arcana = "(.+) ...? afflicted by Overflowing Arcana(.+)",
+		trigger_mana_buildup = "^(.+) ...? afflicted by Mana Buildup",
+		trigger_unstable_mana = "^(.+) ...? afflicted by Unstable Mana",
+		trigger_overflowing_arcana = "^(.+) ...? afflicted by Overflowing Arcana(.+)",
 		trigger_self_destruct = "Crumbling Protector begins to cast Self Destruction Protocol",
 
 		trigger_remove_mana_buildup = "Your Mana Buildup is removed",
 
 		bar_astral_insight = "Astral Insight (stop casting!)",
 		msg_astral_insight = "Stop casting!",
-		trigger_astral_insight = "(.+) ...? afflicted by Astral Insight",
+		trigger_astral_insight = "^(.+) ...? afflicted by Astral Insight",
 
 		-- todo, add this, add tracking for maguses
 		-- 4/20 23:07:11.741  Lingering Magus casts Enveloped Flames(58004) on Misandria.
@@ -140,8 +140,12 @@ local syncName = {
 	drake_engage = "DrakeEngage" .. module.revision,
 }
 
-local maguses = {}
 local tracked_guids = {}
+
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	self_destruct = { spell = 57652, action = "START", show = "SelfDestruct", option = "self_destruct", seconds = timer.self_destruct, window = 1 },
+}
 
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
@@ -163,6 +167,7 @@ function module:OnEnable()
 	self:ThrottleSync(1, syncName.overflowing_arcana)
 	self:ThrottleSync(1, syncName.self_destruct)
 	self:ThrottleSync(10, syncName.drake_engage)
+	self:MobCasts(casts, "Crumbling Protector")
 end
 
 -- todo: replace this with a proper top level flags detection feature for pull detection
@@ -171,6 +176,8 @@ function module:UNIT_FLAGS(unit)
 	if not tracked_guids[unit] and string.find(unit, guid_patterns.manascale_drake) then
 		tracked_guids[unit] = true
 		self:Sync(syncName.drake_engage)
+		-- one pair of bars for the drakes of a pull: its mark only if a single one was pulled
+		self:MobCast(unit, timer.frigid_mana_breath[2], L.bar_frigid_mana_breath, L.bar_draconic_thrash)
 	end
 end
 
@@ -213,12 +220,15 @@ function module:OnDisengage()
 end
 
 function module:UNIT_CASTEVENT(caster, target, action, spell_id, cast_time)
-	if caster and spell_id == 57659 then
-		-- 5/2 20:47:37.998  Astrov casts Arcana Explode(57659) on Astrov.
-	end
 	if caster and spell_id == 57652 and action == "START" then
 		self:Sync(syncName.self_destruct)
 	end
+	self:MobCastEvent(caster, target, action, spell_id)
+end
+
+function module:SelfDestruct(guid, n, fresh)
+	if fresh then self:Sound("RunAway") end
+	self:Bar(self:MobLine(L.bar_self_destruct, guid, n), timer.self_destruct, icon.self_destruct)
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
@@ -320,10 +330,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 			end
 		end
 	elseif sync == syncName.self_destruct then
-		if self.db.profile.self_destruct then
-			self:Sound("RunAway")
-			self:Bar(L.bar_self_destruct, timer.self_destruct, icon.self_destruct)
-		end
+		self:MobSync(casts.self_destruct)
 	elseif sync == syncName.drake_engage then
 		if self.db.profile.frigid_mana_breath then
 			self:IntervalBar(L.bar_frigid_mana_breath, timer.frigid_mana_breath[1], timer.frigid_mana_breath[2], icon.frigid_mana_breath)

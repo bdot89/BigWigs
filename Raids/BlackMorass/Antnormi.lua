@@ -129,10 +129,6 @@ function module:OnEnable()
 	self:ThrottleSync(3, syncName.enrage)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	if self.db.profile.fear then
 		self:Bar(L["bar_fearCd"], timer.firstFearCd, icon.fear, true, color.fearCd)

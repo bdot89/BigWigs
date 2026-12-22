@@ -54,13 +54,13 @@ L:RegisterTranslations("enUS", function() return {
 	msg_frenzy = "Frenzy - Tranq now!",
 	
 	trigger_mcYou = "You are afflicted by Overbearing Rage", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_mcOther1 = "(.+) is afflicted by Overbearing Rage", --CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
-	trigger_mcOther2 = "(.+) %(Flamegor%) is afflicted by Overbearing Rage", --CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_mcOther1 = "^(.+) is afflicted by Overbearing Rage", --CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_mcOther2 = "^(.+) %(Flamegor%) is afflicted by Overbearing Rage", --CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 	trigger_mcFade = "Overbearing Rage fades from (.+)%.", --CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_mc = "%s Rage",
 	msg_mc = "%s raging out! - bring to 25%% or kill boss",
 	
-	trigger_death = "(.+) dies%."
+	trigger_death = "^(.+) dies%."
 } end)
 
 local timer = {
@@ -137,10 +137,6 @@ function module:OnEnable()
 	self:ThrottleSync(1, syncName.frenzyFade)
 	self:ThrottleSync(3, syncName.mc)
 	self:ThrottleSync(1, syncName.mcFade)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

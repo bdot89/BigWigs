@@ -535,7 +535,10 @@ function BigWigs:ToggleModuleActive(module, state, automatic)
 		elseif automatic and self:IsActive() then
 			hearWaitingEvents(module)
 		end
-		if not active and BigWigsCreatureAppear then BigWigsCreatureAppear:StopOwner(module) end
+		if not active then
+			if BigWigsCreatureAppear then BigWigsCreatureAppear:StopOwner(module) end
+			if BigWigsCreatureWatch then BigWigsCreatureWatch:StopOwner(module) end
+		end
 	end
 	return active
 end
@@ -654,15 +657,14 @@ function BigWigs:OptimizeHealerProfile()
 		wsp.posy = 560
 	end
 
-	-- 7. Disable noisy non-healer plugins
+	-- 7. Disable noisy non-healer plugins (not Target Monitor: it starts the boss modules, when
+	-- the boss is targeted). They are back after a /reload.
 	local noiseModules = {
 		"MageTools",
 		"Tranq",
 		"Zombie Food",
-		"Target Monitor",
 		"Threat",
 		"Resist Check",
-		"RaidOfficer",
 		"Combat Announcement",
 	}
 	for _, modName in ipairs(noiseModules) do
@@ -820,6 +822,7 @@ function BigWigs.modulePrototype:Disengage()
 
 		self:CancelAllScheduledEvents()
 		if BigWigsCreatureAppear then BigWigsCreatureAppear:StopOwner(self) end
+		if BigWigsCreatureWatch then BigWigsCreatureWatch:StopOwner(self) end
 
 		-- marks following mobs' targets (StartTargetMarks) come off the players
 		if self.targetMarks then
@@ -871,6 +874,9 @@ function BigWigs.modulePrototype:Disengage()
 		for text, who in pairs(self.mobTexts or {}) do
 			if string.sub(who, 1, 2) == "0x" then self.mobTexts[text] = nil end
 		end
+		for _, cast in pairs(self.mobCastSpells or {}) do
+			cast.slots, cast.seen, cast.told = nil, nil, nil
+		end
 
 		self:OnDisengage()
 	end
@@ -907,9 +913,6 @@ function BigWigs.modulePrototype:SendEngageSync()
 	end
 end
 
-function BigWigs.modulePrototype:GetWipeSync()
-	return "BossWipe"
-end
 function BigWigs.modulePrototype:GetBossDeathSync()
 	return "BossDeath"
 end
@@ -1343,6 +1346,16 @@ function BigWigs.modulePrototype:PassRaidTarget(from, to)
 	return done
 end
 
+-- The player a watched creature targets (WatchCreature) wears `mark`; the one before, `marked`,
+-- gets theirs back. Returns the player now marked, or nil.
+-- e.g. ouroMarked = self:MarkCreatureTarget(creature, 8, ouroMarked)
+function BigWigs.modulePrototype:MarkCreatureTarget(creature, mark, marked)
+	local name = creature.targetName
+	if not name or name == marked then return marked end
+	if marked then self:RestorePreviousRaidTargetForPlayer(marked) end
+	return self:SetRaidTargetForPlayer(name, mark) and name or nil
+end
+
 -- gives back every mark this module still has on players
 function BigWigs.modulePrototype:RestoreAllRaidTargets()
 	BigWigs:RestoreAllRaidMarks(self.storedPlayerMarks)
@@ -1688,21 +1701,11 @@ function BigWigs.modulePrototype:Test()
 end
 
 if SUPERWOW_STRING or SetAutoloot then
-	local testGuids = {
-		["0xF13000F1F3276A33"] = "Keeper Gnarlmoon",
-	}
-
 	function BigWigs.modulePrototype:RegisterUnitCastEvent()
 		if not self:IsEventRegistered("UNIT_CASTEVENT") then
 			self:RegisterEvent("UNIT_CASTEVENT", function(casterGuid, targetGuid, eventType, spellId, castTime)
 				if self.castEventUnits then
 					local unitName = UnitName(casterGuid)
-
-					if not unitName or unitName == "Unknown" then
-						if testGuids[casterGuid] then
-							unitName = testGuids[casterGuid]
-						end
-					end
 
 					-- registered under its English name, met under the client's
 					if unitName and not self.castEventUnits[unitName] then
@@ -1991,6 +1994,131 @@ function BigWigs.modulePrototype:MobCastMessage(text, priority, noRaidSay, sound
 	end
 end
 
+-- Several monsters of the same name, told apart by their casts (UNIT_CASTEVENT, SuperWoW): each has
+-- its own bars, with its mark.
+--   local casts = {
+--     fear = { spell = 26070, action = "START", show = "Fear", option = "fear", seconds = 20, window = 3 },
+--   }
+--   OnEnable: self:MobCasts(casts, "Anubisath Warder")
+--   on the sync, that the lines of the chat send as ever: self:MobSync(casts.fear)
+--   function module:Fear(guid, n, fresh)
+--     self:Bar(self:MobLine(L["bar_fear"], guid, n), ...)
+--     if fresh then self:Message(self:MobLine(L["msg_fear"], guid), ...) end
+--   end
+-- spell: an id or a list of ids. action: "CAST" if not given ("CHANNEL" for a channeled spell). show: the method that shows it. option:
+-- its key in db.profile. seconds: how long the bars of a cast last. window (3 s): the throttle of the
+-- sync; `fresh` is true once in that time, for what is told once however many monsters do it. mob:
+-- for a module about several names. on = "target": it is about the target of the cast.
+-- guid is nil when nothing here tells which monster it is (a sync only): plain text, no mark.
+-- n: 1, or 2, 3... for the monsters whose bars run beside those of the first one.
+function BigWigs.modulePrototype:MobCasts(casts, mob)
+	self.mobCastSpells = {}
+	for key, cast in pairs(casts) do
+		cast.key = key
+		cast.mob = cast.mob or mob
+		if type(cast.spell) == "table" then
+			for _, id in ipairs(cast.spell) do self.mobCastSpells[id] = cast end
+		elseif cast.spell then
+			self.mobCastSpells[cast.spell] = cast
+		end
+	end
+	if SUPERWOW_VERSION and not self.UNIT_CASTEVENT then
+		self:RegisterEvent("UNIT_CASTEVENT", "MobCastEvent")
+	end
+end
+-- (every cast and every swing around comes here)
+function BigWigs.modulePrototype:MobCastEvent(caster, target, action, spell)
+	local cast = self.mobCastSpells[spell]
+	if not cast or action ~= (cast.action or "CAST") then return end
+	if type(caster) ~= "string" or not BigWigs:IsMob(UnitName(caster), cast.mob) then return end
+	if cast.on == "target" then
+		if type(target) ~= "string" or not UnitExists(target) or UnitIsPlayer(target) then return end
+		caster = target
+	end
+	self:MobHappens(cast, caster)
+end
+
+-- the monsters whose bars of this cast are running: cast.slots[n] = { guid, ends }
+local function mobSlot(cast, guid, now)
+	cast.slots = cast.slots or {}
+	local slots = cast.slots
+	local ends = now + (cast.seconds or 0)
+	for n, slot in pairs(slots) do
+		if slot.guid == guid and slot.ends > now then
+			slot.ends = ends
+			return n
+		end
+	end
+	local n = 1
+	while slots[n] and slots[n].ends > now and not UnitIsDead(slots[n].guid) do n = n + 1 end
+	slots[n] = { guid = guid, ends = ends }
+	return n
+end
+local function mobSyncId(module, cast)
+	return delayPrefix .. "MobSync" .. module:ToString() .. cast.key
+end
+
+function BigWigs.modulePrototype:MobHappens(cast, guid)
+	if cast.option and not self.db.profile[cast.option] then return end
+	local now = GetTime()
+	local fresh = not cast.told or now - cast.told >= (cast.window or 3)
+	if fresh then cast.told = now end
+	cast.seen = now
+	self:CancelScheduledEvent(mobSyncId(self, cast))
+	self[cast.show](self, guid, mobSlot(cast, guid, now), fresh)
+end
+
+-- The sync of such a cast. The line of the chat that sends it comes just before the event that tells
+-- the monster, in the same frame: it waits a little, and is not shown again if the event was seen.
+function BigWigs.modulePrototype:MobSync(cast, rest)
+	if cast.option and not self.db.profile[cast.option] then return end
+	if not SUPERWOW_VERSION then return self[cast.show](self, nil, 1, true, rest) end
+	if cast.seen and GetTime() - cast.seen < (cast.window or 3) then return end
+	self:ScheduleEvent(mobSyncId(self, cast), self.MobSyncShow, 0.1, self, cast, rest)
+end
+function BigWigs.modulePrototype:MobSyncShow(cast, rest)
+	cast.told = GetTime()
+	if cast.slots then cast.slots[1] = nil end
+	self[cast.show](self, nil, 1, true, rest)
+end
+
+-- the text of a bar or message of the monster `guid` (nil: not known, no mark), the nth
+function BigWigs.modulePrototype:MobLine(text, guid, n)
+	if n and n > 1 then text = text .. " " .. n end
+	self:MobText(text, guid)
+	return text
+end
+
+-- does this monster have the aura? nil: its auras can't be read
+function BigWigs:HasAura(guid, spell)
+	if type(GetUnitField) == "function" then
+		local ok, auras = pcall(GetUnitField, guid, "aura")
+		if ok and type(auras) == "table" then
+			for _, id in pairs(auras) do
+				if id == spell then return true end
+			end
+			return false
+		end
+	end
+	return nil
+end
+
+-- The only living monster of this name around for which test(guid) is true: its GUID. nil when
+-- several are, none is, one can't be told (test: nil), or all those around can't be listed.
+function BigWigs:OnlyMob(name, test)
+	if not SUPERWOW_VERSION or not BigWigsAreas then return nil end
+	local only
+	for _, guid in ipairs(BigWigsAreas:FindNearbyCreatures(name, 100)) do
+		local answer = test(guid)
+		if answer == nil or (answer and only) then return nil end
+		if answer then only = guid end
+	end
+	return only
+end
+function BigWigs:OnlyMobWithAura(name, spell)
+	return self:OnlyMob(name, function(guid) return self:HasAura(guid, spell) end)
+end
+
 function BigWigs.modulePrototype:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
 	self:TriggerEvent("BigWigs_StartBar", self, text, time, "Interface\\Icons\\" .. icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
 end
@@ -2144,34 +2272,17 @@ function BigWigs.modulePrototype:TrackMobAreas(key, name, spec, belowHp)
 	BigWigsAreas:TrackMobs(self, key, name, spec, belowHp)
 end
 
--- Target marks: every `interval` s (default 0.3), each living mob named `mobName`
--- around (DucielPerf's mob list, else raid members' targets) gets one raid mark of
--- `marks` that is put on the player it targets, and moves when its target changes
--- (a mark is on one unit at a time). Marks on raid members or their targets are not
--- taken while one of `marks` is free, nor on any living mob around with DP_GetRaidTargets;
--- then the least important is (see PickRaidMark), and goes back to who wore it at the end.
--- A mob gone takes its mark off its last target. Raid leader or assist only.
+-- Target marks: each living mob named `mobName` in sight gets one raid mark of `marks` that is
+-- put on the player it targets, and moves when its target changes (a mark is on one unit at a
+-- time). Followed by WatchCreature: at once with ClassicAPI, else every `interval` s (0.3).
+-- Marks on raid members or their targets are not taken while one of `marks` is free, nor on any
+-- living mob around with DP_GetRaidTargets; then the least important is (see PickRaidMark), and
+-- goes back to who wore it at the end - or none is with `onlyFree`.
+-- A mob dead or gone takes its mark off its last target. Raid leader or assist only.
 -- StopTargetMarks(key) (also at the end of the fight) clears them.
 local function markIndexOf(unit)
 	local ok, mark = pcall(GetRaidTargetIndex, unit)
 	if ok then return mark end
-	return nil
-end
-
-local function mobTargetOf(mob)
-	if type(DP_UnitTarget) == "function" then
-		local ok, t = pcall(DP_UnitTarget, mob)
-		if ok and type(t) == "string" and t ~= "" and t ~= "0x0000000000000000" then return t end
-		if ok then return nil end
-	end
-	for i = 1, GetNumRaidMembers() do
-		local ok, exists, g = pcall(UnitExists, "raid" .. i .. "target")
-		if ok and exists and g == mob then
-			local ok2, exists2, t = pcall(UnitExists, "raid" .. i .. "targettarget")
-			if ok2 and exists2 then return t end
-			return nil
-		end
-	end
 	return nil
 end
 
@@ -2191,19 +2302,49 @@ local function releaseTargetMark(state, mob)
 	state.mark[mob] = nil
 end
 
-function BigWigs.modulePrototype:StartTargetMarks(key, mobName, marks, interval)
+local function putTargetMark(module, state, mob)
+	local guid, target = mob.guid, mob.target
+	if not guid or not target or string.sub(target, 1, 6) ~= "0x0000" or target == state.target[guid] then return end
+	local mark, from, inUse = state.mark[guid], nil, nil
+	if not mark then
+		mark, from, inUse = BigWigs:PickRaidMark(module, state.marks, {})
+		if inUse and state.onlyFree then mark = nil end
+		state.waiting[guid] = not mark and mob or nil -- (for the next mark set free)
+	end
+	if mark and pcall(SetRaidTarget, target, mark) then
+		if from then state.taken[mark] = from end
+		state.mark[guid] = mark
+		state.target[guid] = target
+	end
+end
+
+function BigWigs.modulePrototype:StartTargetMarks(key, mobName, marks, interval, onlyFree)
 	if not (IsRaidLeader() or IsRaidOfficer()) then return end
 	self.targetMarks = self.targetMarks or {}
 	self:StopTargetMarks(key)
-	local state = { name = mobName, marks = marks, mark = {}, target = {}, taken = {}, mobs = {}, scans = 0 }
+	local state = { marks = marks, onlyFree = onlyFree, mark = {}, target = {}, taken = {}, waiting = {} }
 	self.targetMarks[key] = state
-	self:ScheduleRepeatingEvent("BigWigsTargetMarks" .. key, self.UpdateTargetMarks, interval or 0.3, self, key)
-	self:UpdateTargetMarks(key)
+	local function retryWaiting(module)
+		for _, other in pairs(state.waiting) do putTargetMark(module, state, other) end
+	end
+	local function targetChanged(module, mob)
+		putTargetMark(module, state, mob)
+		retryWaiting(module)
+	end
+	local function over(module, mob)
+		if not mob.guid then return end
+		state.waiting[mob.guid] = nil
+		releaseTargetMark(state, mob.guid)
+		retryWaiting(module)
+	end
+	self:WatchCreature("targetMarks" .. key, mobName, {
+		target = targetChanged, died = over, gone = over, many = true, every = interval or 0.3,
+	})
 end
 
 function BigWigs.modulePrototype:StopTargetMarks(key)
 	local state = self.targetMarks and self.targetMarks[key]
-	self:CancelScheduledEvent("BigWigsTargetMarks" .. key)
+	self:CancelWatchCreature("targetMarks" .. key)
 	if not state then return end
 	if IsRaidLeader() or IsRaidOfficer() then
 		for mob in pairs(state.target) do releaseTargetMark(state, mob) end
@@ -2211,52 +2352,60 @@ function BigWigs.modulePrototype:StopTargetMarks(key)
 	self.targetMarks[key] = nil
 end
 
-function BigWigs.modulePrototype:UpdateTargetMarks(key)
-	local state = self.targetMarks and self.targetMarks[key]
-	if not state then return end
-	-- the mobs: DucielPerf's list about once a second, else raid members' targets
-	state.scans = state.scans + 1
-	if math.mod(state.scans, 3) == 1 then
-		local mobs = {}
-		if BigWigsAreas and BigWigsAreas.FindNearbyCreatures then
-			mobs = BigWigsAreas:FindNearbyCreatures(state.name, 100)
-		end
-		if table.getn(mobs) == 0 then
-			local seen = {}
-			for i = 1, GetNumRaidMembers() do
-				local unit = "raid" .. i .. "target"
-				local ok, exists, g = pcall(UnitExists, unit)
-				if ok and exists and g and not seen[g] and BigWigs:IsMob(UnitName(unit), state.name) and not UnitIsDead(unit) then
-					seen[g] = true
-					table.insert(mobs, g)
-				end
-			end
-		end
-		state.mobs = mobs
-		-- mobs gone: their mark leaves their last target
-		local alive = {}
-		for _, m in ipairs(mobs) do alive[m] = true end
-		for mob in pairs(state.target) do
-			if not alive[mob] then releaseTargetMark(state, mob) end
-		end
+-- Marks on mobs: each living creature of these names in sight gets the first free mark of
+-- `marks` as it appears (OnCreatureAppear). Free: on no raid member, on no other of these
+-- creatures and not one of BigWigs' own; a mark on another mob is taken. While some are there,
+-- one without a mark (none was free, or its own was taken) is looked at again every second.
+-- allowed(module): false while nothing is to be marked. Raid leader or assist only.
+-- CancelCreatureMarks(id) (also at the end of the fight): no more marks; those put stay.
+function BigWigs.modulePrototype:MarkCreatures(id, names, marks, allowed)
+	self.creatureMarks = self.creatureMarks or {}
+	local state = { marks = marks, allowed = allowed, mobs = {}, given = {} }
+	self.creatureMarks[id] = state
+	self:OnCreatureAppear("marks" .. id, names, function(module, guid)
+		if not guid then return end
+		state.mobs[guid] = true
+		module:PutCreatureMarks(id)
+		module:ScheduleRepeatingEvent("BigWigsCreatureMarks" .. id, module.PutCreatureMarks, 1, module, id)
+	end, nil, function(module, guid)
+		if not guid then return end
+		state.mobs[guid], state.given[guid] = nil, nil
+		if not next(state.mobs) then module:CancelScheduledEvent("BigWigsCreatureMarks" .. id) end
+	end)
+end
+
+function BigWigs.modulePrototype:CancelCreatureMarks(id)
+	self:CancelCreatureAppear("marks" .. id)
+	self:CancelScheduledEvent("BigWigsCreatureMarks" .. id)
+end
+
+function BigWigs.modulePrototype:PutCreatureMarks(id)
+	local state = self.creatureMarks[id]
+	if not (IsRaidLeader() or IsRaidOfficer()) or state.allowed and not state.allowed(self) then return end
+
+	local used, unmarked = {}, {}
+	local function use(mark) if mark then used[mark] = true end end
+	use(markIndexOf("player"))
+	for i = 1, GetNumRaidMembers() do use(markIndexOf("raid" .. i)) end
+	for i = 1, GetNumPartyMembers() do use(markIndexOf("party" .. i)) end
+	addOwnMarks(used, self)
+	for guid in pairs(state.mobs) do
+		local mark, given = markIndexOf(guid), state.given[guid]
+		-- (just put: the server's answer may be on its way)
+		if not mark and given and GetTime() - given.time < 2 then mark = given.mark end
+		use(mark)
+		if not mark then table.insert(unmarked, guid) end
 	end
 
-	-- their targets in one call (DucielPerf after 1.2), else one call per mob
-	local _, targets
-	if BigWigsAreas and BigWigsAreas.CreatureTargets then _, targets = BigWigsAreas:CreatureTargets(state.name) end
-	for _, mob in ipairs(state.mobs) do
-		local target
-		if targets then target = targets[mob] else target = mobTargetOf(mob) end
-		if type(target) == "string" and string.sub(target, 1, 6) == "0x0000" and target ~= state.target[mob] then
-			local mark, from = state.mark[mob], nil
-			if not mark then
-				mark, from = BigWigs:PickRaidMark(self, state.marks, {})
-			end
-			if mark and pcall(SetRaidTarget, target, mark) then
-				if from then state.taken[mark] = from end
-				state.mark[mob] = mark
-				state.target[mob] = target
-			end
+	for _, guid in ipairs(unmarked) do
+		local mark
+		for _, candidate in ipairs(state.marks) do
+			if not used[candidate] then mark = candidate break end
+		end
+		if not mark then return end
+		if pcall(SetRaidTarget, guid, mark) then
+			used[mark] = true
+			state.given[guid] = { mark = mark, time = GetTime() }
 		end
 	end
 end
@@ -2314,16 +2463,36 @@ end
 -- Creatures that appear (Plugins/CreatureAppear.lua): handler(module, guid, name) once for each
 -- living creature of these names in sight, those already there at once, then each one that
 -- comes (again if it went out of sight and came back), until CancelCreatureAppear, `seconds`
--- or the end of the fight. Works with or without the DLL (faster with DucielPerf after 1.2).
+-- or the end of the fight. gone(module, guid, name): one of them died or went out of sight.
+-- Works with or without the DLL (faster with DucielPerf after 1.2).
 -- e.g. self:OnCreatureAppear("eggs", { "Small Incendic Egg", "Large Incendic Egg" }, "EggAppears", 3)
-function BigWigs.modulePrototype:OnCreatureAppear(id, names, handler, seconds)
-	if BigWigsCreatureAppear then BigWigsCreatureAppear:Watch(self, id, names, handler, seconds) end
+function BigWigs.modulePrototype:OnCreatureAppear(id, names, handler, seconds, gone)
+	if BigWigsCreatureAppear then BigWigsCreatureAppear:Watch(self, id, names, handler, seconds, gone) end
 end
 function BigWigs.modulePrototype:CancelCreatureAppear(id)
 	if BigWigsCreatureAppear then BigWigsCreatureAppear:Cancel(self, id) end
 end
 function BigWigs.modulePrototype:IsWatchingCreatures(id)
 	return BigWigsCreatureAppear and BigWigsCreatureAppear:IsWatching(self, id) or false
+end
+
+-- Creatures followed by the client's events (Plugins/CreatureWatch.lua): their target, health
+-- percent, death and going out of sight are told as they change, until CancelWatchCreature or
+-- the end of the fight. Without ClassicAPI they are looked at every spec.every seconds (0.5).
+-- e.g. self:WatchCreature("boss", "Ouro", { target = "OuroTarget" }) -> module:OuroTarget(creature)
+--      with creature.targetName, .targetUnit, .percent, .guid, .name...
+function BigWigs.modulePrototype:WatchCreature(id, names, spec)
+	if BigWigsCreatureWatch then BigWigsCreatureWatch:Watch(self, id, names, spec) end
+end
+function BigWigs.modulePrototype:CancelWatchCreature(id)
+	if BigWigsCreatureWatch then BigWigsCreatureWatch:Cancel(self, id) end
+end
+function BigWigs.modulePrototype:IsWatchingCreature(id)
+	return BigWigsCreatureWatch and BigWigsCreatureWatch:IsWatching(self, id) or false
+end
+-- the first of them alive and in sight (of this name), read now, or nil
+function BigWigs.modulePrototype:WatchedCreature(id, name)
+	return BigWigsCreatureWatch and BigWigsCreatureWatch:Get(self, id, name) or nil
 end
 
 -- World icons (DucielPerf DLL 1.2, see Plugins/WorldIcons.lua for the specs): a spell icon
@@ -2420,7 +2589,6 @@ function BigWigs:OnInitialize()
 		rev = math.max(rev, module.revision)
 	end
 	self.version = (self.version or "2.0") .. " |cffff8888r" .. rev .. "|r"
-	--self:RegisterEvent("ADDON_LOADED")
 
 	self.loading = true
 	-- Activate ourselves, or at least try to. If we were disabled during a reloadUI, OnEnable isn't called,
@@ -2537,22 +2705,6 @@ end
 -------------------------------
 --      Module Handling      --
 -------------------------------
-
-function BigWigs:ADDON_LOADED(addon)
-	local gname = GetAddOnMetadata(addon, "X-BigWigsModule")
-	if not gname then
-		return
-	end
-
-	local g = getglobal(gname)
-	if not g or not g.name then
-		return
-	end
-
-	g.external = true
-
-	self:RegisterModule(g.name, g)
-end
 
 function BigWigs:ModuleDeclaration(bossName, zoneName)
 	local translatedName = BB:HasTranslation(bossName) and BB[bossName] or bossName
@@ -3130,7 +3282,7 @@ function BigWigs:OffsetGUID(input, offset)
 	return prefix .. string.format("%08X", highOutput) .. string.format("%08X", lowOutput)
 end
 
-function BigWigs:RaidTargetLookup(input, colorize)
+function BigWigs:RaidTargetLookup(input)
 	local raidTargets = {
 		[0] = "none",
 		[1] = "Star",
@@ -3143,27 +3295,12 @@ function BigWigs:RaidTargetLookup(input, colorize)
 		[8] = "Skull"
 	}
 
-	if type(input) == "number" then
-		local output = raidTargets[input]
-		if output then
-			if colorize then
-				return BigWigsColors:ColorizeString(L[output], output)
-			else
-				return L[output]
-			end
-		end
-	elseif type(input) == "string" then
+	if type(input) == "string" then
 		input = string.lower(input)
 		for i = 0, 8 do
 			if input == string.lower(raidTargets[i]) then
 				return i
 			end
-		end
-	elseif type(input) == "nil" then
-		if colorize then
-			return BigWigsColors:ColorizeString(L["unmarked"], "unmarked")
-		else
-			return L["unmarked"]
 		end
 	end
 end

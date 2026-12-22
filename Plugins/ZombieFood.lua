@@ -65,7 +65,7 @@ BigWigsZombieFood.consoleOptions = {
 			set = function(v)
 				BigWigsZombieFood.db.profile.on = v
 				if v then
-					BigWigsZombieFood:RegisterEvent("SpecialEvents_UnitDebuffGained")
+					BigWigsZombieFood:Listen()
 				else
 					BigWigsZombieFood:UnregisterEvent("SpecialEvents_UnitDebuffGained")
 				end
@@ -85,9 +85,15 @@ BigWigsZombieFood.external = true
 
 function BigWigsZombieFood:OnEnable()
 	if self.db.profile.on then
-		self:RegisterEvent("SpecialEvents_UnitDebuffGained")
+		self:Listen()
 	end
 	times = {}
+end
+
+-- the library reads the auras only while someone listens: tell it at once
+function BigWigsZombieFood:Listen()
+	self:RegisterEvent("SpecialEvents_UnitDebuffGained")
+	AceLibrary("SpecialEvents-Aura-2.0"):IsActive()
 end
 
 function BigWigsZombieFood:SpecialEvents_UnitDebuffGained(unitid, debuffName, applications, debuffType, texture)

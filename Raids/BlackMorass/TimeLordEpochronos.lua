@@ -52,12 +52,12 @@ L:RegisterTranslations("enUS", function()
 		trigger_dndDamage = "^You suffer .+Death & Decay", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 
 		trigger_devouringPlagueYou = "You are afflicted by Devouring Plague.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_devouringPlagueOther = "(.+) is afflicted by Devouring Plague.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+		trigger_devouringPlagueOther = "^(.+) is afflicted by Devouring Plague.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 		trigger_devouringPlagueFade = "Devouring Plague fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_devouringPlague = " Devouring Plague",
 
 		trigger_deathCoilYou = "You are afflicted by Death Coil.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_deathCoilOther = "(.+) is afflicted by Death Coil.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+		trigger_deathCoilOther = "^(.+) is afflicted by Death Coil.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 		trigger_deathCoilFade = "Death Coil fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_deathCoil = " Death Coil",
 
@@ -111,12 +111,12 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_dndDamage = "^You suffer .+Death & Decay",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     
     trigger_devouringPlagueYou = "You are afflicted by Devouring Plague.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_devouringPlagueOther = "(.+) is afflicted by Devouring Plague.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+    trigger_devouringPlagueOther = "^(.+) is afflicted by Devouring Plague.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     trigger_devouringPlagueFade = "Devouring Plague fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_devouringPlague = "噬灵瘟疫",
     
     trigger_deathCoilYou = "You are afflicted by Death Coil.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_deathCoilOther = "(.+) is afflicted by Death Coil.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+    trigger_deathCoilOther = "^(.+) is afflicted by Death Coil.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
     trigger_deathCoilFade = "Death Coil fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_deathCoil = "死亡缠绕",
     
@@ -185,10 +185,6 @@ function module:OnEnable()
 	self:ThrottleSync(3, syncName.devouringPlagueFade)
 	self:ThrottleSync(3, syncName.deathCoil)
 	self:ThrottleSync(3, syncName.deathCoilFade)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

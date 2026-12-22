@@ -25,7 +25,9 @@ local debuffTextureCache = {}
 -- Scanning every UNIT_AURA of a 40-man raid (with tooltip scans for the
 -- player) is expensive, and in BigWigs only the Naxxramas ZombieFood plugin
 -- consumes these events. While nobody listens, the cache is marked stale and
--- query methods rescan the requested unit on demand.
+-- query methods rescan the requested unit on demand. UNIT_AURA itself (about 100 per
+-- second in a raid) is then not received either: IsActive() takes it back at the next
+-- change of target or of the player's own auras, or when a listener calls it.
 local LISTENED_EVENTS = {
 	"SpecialEvents_UnitBuffGained", "SpecialEvents_UnitBuffLost",
 	"SpecialEvents_UnitDebuffGained", "SpecialEvents_UnitDebuffLost",
@@ -103,10 +105,20 @@ end
 --     Initialization     --
 ----------------------------
 
+local function unitEvents(self, on)
+	if on == (self:IsEventRegistered("UNIT_AURA") and true or false) then return end
+	if on then
+		self:RegisterEvent("UNIT_AURA", "OnUnitAura")
+		self:RegisterEvent("UNIT_AURASTATE", "OnUnitAura")
+	else
+		self:UnregisterEvent("UNIT_AURA")
+		self:UnregisterEvent("UNIT_AURASTATE")
+	end
+end
+
 local function registerevents(self)
 	self:RegisterEvent("PLAYER_LEAVING_WORLD")
-	self:RegisterEvent("UNIT_AURA", "OnUnitAura")
-	self:RegisterEvent("UNIT_AURASTATE", "OnUnitAura")
+	if hasListeners() then unitEvents(self, true) end
 	self:RegisterEvent("PLAYER_AURAS_CHANGED")
 	self:RegisterEvent("PLAYER_TARGET_CHANGED")
 	self:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -126,7 +138,7 @@ end
 function activate(self, oldLib, oldDeactivate)
 	if oldLib then
 		self.vars = oldLib.vars
-		if oldLib:IsEventRegistered("UNIT_AURA") then registerevents(self) end
+		if oldLib:IsEventRegistered("PLAYER_TARGET_CHANGED") then registerevents(self) end
 		if oldLib:IsEventRegistered("RosterLib_UnitChanged") then
 			if RL then RL:Disable() end
 			oldLib:UnregisterAllEvents()
@@ -140,7 +152,9 @@ end
 
 
 function lib:IsActive()
-	if hasListeners() then
+	local listened = hasListeners()
+	unitEvents(self, listened)
+	if listened then
 		if self.vars.stale then
 			self.vars.stale = nil
 			self:ScanAllAuras()

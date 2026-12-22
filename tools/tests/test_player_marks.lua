@@ -46,7 +46,7 @@ end
 local function mark(name) return marks[name] or 0 end
 
 local bosses = {
-	{ name = "Baron Geddon", mark = 8, on = "GeddonBomb", off = "GeddonBombStop", alert = "bomb", duration = 8 },
+	{ name = "Baron Geddon", mark = 8, on = "GeddonBomb", off = "GeddonBombStop", alert = "icon", duration = 8 },
 	{ name = "Lucifron", mark = 4, on = "LucifronMc", off = "LucifronMcFade", alert = "mc", duration = 15 },
 	{ name = "Vaelastrasz the Corrupt", mark = 8, on = "VaelAdrenalinePlayer", off = "VaelAdrenalinePlayerFade", alert = "adrenaline", duration = 20 },
 	{ name = "Nefarian", mark = 4, on = "NefarianMc", off = "NefarianMcFade", alert = "mc", duration = 15 },
@@ -363,7 +363,7 @@ wow.test("Nefarian: a totem is still marked directly, and keeps its mark at the 
 	SetRaidTarget = function(unit, n) table.insert(sent, unit .. "=" .. n) end
 	local m = engage(nefarian)
 	m:StartTotemMarks() -- clears the totems of the last call
-	m:MarkTotem("totemguid", "Corrupted Windfury Totem III")
+	m:MarkTotem("totemguid", "Corrupted Windfury Totem III", "totemguid")
 	finish(m)
 	SetRaidTarget = real
 	wow.eq(table.concat(sent, " "), "totemguid=6")

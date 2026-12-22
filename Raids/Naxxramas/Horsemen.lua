@@ -177,9 +177,7 @@ local syncName = {
 	healerthreerotate = "HorsemenHealerThreeRotate" .. module.revision,
 }
 
-local times = nil
 local globalMarks = 0
-local playerGroup = 0
 
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS")
@@ -225,8 +223,6 @@ function module:OnSetup()
 	self.deaths = 0
 
 	globalMarks = 0
-
-	times = {}
 end
 
 function module:OnEngage()
@@ -251,15 +247,6 @@ function module:OnEngage()
 		self:Bar(L["meteorbar"], timer.firstMeteor, icon.meteor, true, "Red")
 	end
 
-	for i = 0, GetNumRaidMembers() do
-		if GetRaidRosterInfo(i) then
-			local n, _, group = GetRaidRosterInfo(i);
-			if n == UnitName('player') then
-				playerGroup = group
-			end
-		end
-	end
-
 	if UnitName("target") or UnitName("targettarget") then
 		self:TargetChanged()
 	end
@@ -279,7 +266,8 @@ function module:OnEngage()
 	end
 
 	if self.db.profile.hpframe then
-		self:ScheduleRepeatingEvent("CheckHps", self.CheckHps, 1, self)
+		self:WatchCreature("bosses", { thane, mograine, zeliek, blaumeux }, { health = "HorsemanHealth", every = 1 })
+		self:UpdateBossStatusFrame()
 	end
 end
 
@@ -298,7 +286,7 @@ function module:OnDisengage()
 
 	self:RemoveProximity()
 
-	self:CancelScheduledEvent("CheckHps")
+	self:CancelScheduledEvent("HorsemenShieldWalls")
 
 	if self.bossStatusFrame then
 		self.bossStatusFrame:Hide()
@@ -458,57 +446,27 @@ function module:UpdateBossStatusFrame()
 	end
 end
 
-function module:CheckHps()
-	local thaneHp, mograineHp, zeliekHp, blaumeuxHp
+-- their health on the frame. One who died stays at 0, even if only the death line told it.
+function module:HorsemanHealth(boss)
+	if boss.name == thane then
+		self.thaneHp = self.thaneDied and 0 or math.ceil(boss.percent)
+	elseif boss.name == mograine then
+		self.mograineHp = self.mograineDied and 0 or math.ceil(boss.percent)
+	elseif boss.name == zeliek then
+		self.zeliekHp = self.zeliekDied and 0 or math.ceil(boss.percent)
+	else
+		self.blaumeuxHp = self.blaumeuxDied and 0 or math.ceil(boss.percent)
+	end
+	self:UpdateBossStatusFrame()
+end
 
-	-- check if dead
-	if self.thaneDied then
-		thaneHp = 0
+-- the seconds left of the shield walls, once a second while there is one
+function module:ShowShieldWalls()
+	local now, left = GetTime(), nil
+	for _, time in pairs(self.shieldWallTimers) do
+		if now < time + timer.shieldwall then left = true end
 	end
-	if self.mograineDied then
-		mograineHp = 0
-	end
-	if self.zeliekDied then
-		zeliekHp = 0
-	end
-	if self.blaumeuxDied then
-		blaumeuxHp = 0
-	end
-
-	for i = 1, GetNumRaidMembers() do
-		local targetString = "Raid" .. i .. "Target"
-		local targetName = UnitName(targetString)
-		if BigWigs:IsMob(targetName, thane) and not thaneHp then
-			thaneHp = math.ceil((UnitHealth(targetString) / UnitHealthMax(targetString)) * 100)
-		elseif BigWigs:IsMob(targetName, mograine) and not mograineHp then
-			mograineHp = math.ceil((UnitHealth(targetString) / UnitHealthMax(targetString)) * 100)
-		elseif BigWigs:IsMob(targetName, zeliek) and not zeliekHp then
-			zeliekHp = math.ceil((UnitHealth(targetString) / UnitHealthMax(targetString)) * 100)
-		elseif BigWigs:IsMob(targetName, blaumeux) and not blaumeuxHp then
-			blaumeuxHp = math.ceil((UnitHealth(targetString) / UnitHealthMax(targetString)) * 100)
-		end
-
-		if thaneHp and mograineHp and zeliekHp and blaumeuxHp then
-			break
-		end
-	end
-
-	if thaneHp then
-		self.thaneHp = thaneHp
-	end
-
-	if mograineHp then
-		self.mograineHp = mograineHp
-	end
-
-	if zeliekHp then
-		self.zeliekHp = zeliekHp
-	end
-
-	if blaumeuxHp then
-		self.blaumeuxHp = blaumeuxHp
-	end
-
+	if not left then self:CancelScheduledEvent("HorsemenShieldWalls") end
 	self:UpdateBossStatusFrame()
 end
 
@@ -603,6 +561,9 @@ function module:CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS(msg)
 	local _, _, mob = string.find(msg, L["shieldwalltrigger"])
 	if mob then
 		self.shieldWallTimers[mob] = GetTime()
+		if self.engaged and self.db.profile.hpframe then
+			self:ScheduleRepeatingEvent("HorsemenShieldWalls", self.ShowShieldWalls, 1, self)
+		end
 		self:Sync(syncName.shieldwall .. " " .. mob)
 	end
 end
@@ -627,22 +588,23 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	local blaumeuxDied = BigWigs:IsMobDeath(msg, blaumeux)
 
 	if thaneDied then
-		self.thaneDied = true
+		self.thaneDied, self.thaneHp = true, 0
 	end
 
 	if mograineDied then
-		self.mograineDied = true
+		self.mograineDied, self.mograineHp = true, 0
 	end
 
 	if zeliekDied then
-		self.zeliekDied = true
+		self.zeliekDied, self.zeliekHp = true, 0
 	end
 
 	if blaumeuxDied then
-		self.blaumeuxDied = true
+		self.blaumeuxDied, self.blaumeuxHp = true, 0
 	end
 
 	if thaneDied or mograineDied or zeliekDied or blaumeuxDied then
+		if self.engaged then self:UpdateBossStatusFrame() end
 		self.deaths = self.deaths + 1
 		if self.deaths == 4 then
 			self:SendBossDeathSync()

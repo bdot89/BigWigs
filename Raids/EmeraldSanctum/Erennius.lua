@@ -112,10 +112,6 @@ function module:OnEnable()
 	self:ThrottleSync(8, syncName.volley)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	if self.db.profile.howloferennius then
 		self:Bar(L["bar_howlOfErenniusCD"], timer.firstHowlOfErennius, icon.howlOfErennius, true, color.howlOfErennius)

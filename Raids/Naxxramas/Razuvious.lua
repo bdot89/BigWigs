@@ -163,34 +163,19 @@ end
 function module:OnEngage()
 	-- mcIcon is kept: a Mind Control taken before the pull fades after it
 	if self.db.profile.shout then
-		-- start checking for razuvious changing targets
-		self:ScheduleRepeatingEvent("bwrazuvioustargetcheck", self.CheckRazuviousTarget, 0.2, self)
+		-- his first target starts the shout timer
+		self:WatchCreature("boss", "Instructor Razuvious", { target = "RazuviousTarget", every = 0.2 })
 	end
 end
 
 function module:OnDisengage()
 end
 
-function module:CheckRazuviousTarget()
-	local razuviousTarget = nil
-
-	if BigWigs:IsMob(UnitName("target"), "Instructor Razuvious") then
-		razuviousTarget = UnitName("targettarget")
-	else
-		-- loop through raid to find someone targeting razuvious
-		for i = 1, GetNumRaidMembers() do
-			if BigWigs:IsMob(UnitName("raid" .. i .. "target"), "Instructor Razuvious") then
-				razuviousTarget = UnitName("raid" .. i .. "targettarget")
-				break
-			end
-		end
-	end
-
-	if razuviousTarget then
-		-- razuvious has a target, start shout timer
+function module:RazuviousTarget(razuvious)
+	if razuvious.targetName then
 		self:Bar(L["bar_shout"], timer.firstShout, icon.shout, true, color.shout)
 		self:DelayedWarningSign(timer.firstShout - 3, icon.shout, 0.7)
-		self:CancelScheduledEvent("bwrazuvioustargetcheck")
+		self:CancelWatchCreature("boss")
 	end
 end
 

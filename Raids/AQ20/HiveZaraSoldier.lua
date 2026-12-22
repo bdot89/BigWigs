@@ -56,6 +56,11 @@ local syncName = {
 	retaliationGain = "HiveZaraSoldierRetaliationGain"..module.revision,
 }
 
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	retaliation = { spell = 22857, show = "RetaliationGain", option = "retaliationgain", window = 2 },
+}
+
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	
@@ -63,10 +68,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event")--trigger_retaliationHitYou
 	
 	self:ThrottleSync(2, syncName.retaliationGain)
-end
-
-function module:OnSetup()
-	self.started = nil
+	self:MobCasts(casts, "Hive'Zara Soldier")
 end
 
 function module:OnEngage()
@@ -86,14 +88,16 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.retaliationGain and self.db.profile.retaliationgain then
-		self:RetaliationGain()
+	if sync == syncName.retaliationGain then
+		self:MobSync(casts.retaliation)
 	end
 end
 
 
-function module:RetaliationGain()
-	self:Message(L["msg_retaliationGain"], "Attention", false, nil, false)
+function module:RetaliationGain(guid, n, fresh)
+	if fresh then
+		self:Message(self:MobLine(L["msg_retaliationGain"], guid), "Attention", false, nil, false)
+	end
 end
 
 function module:HitYou()

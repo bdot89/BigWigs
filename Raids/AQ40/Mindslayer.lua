@@ -28,8 +28,8 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 	trigger_mcYou = "You are afflicted by Cause Insanity", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_mcOther2 = "(.+) %(.+%) is afflicted by Cause Insanity", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
-	trigger_mcOther = "(.+) is afflicted by Cause Insanity", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_mcOther2 = "^(.+) %(.+%) is afflicted by Cause Insanity", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_mcOther = "^(.+) is afflicted by Cause Insanity", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 	trigger_mcFade = "Cause Insanity fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_mc = " MC",
 	msg_mc = "MC on ",
@@ -64,7 +64,7 @@ L:RegisterTranslations("zhCN", function() return {
 
 
     trigger_mcYou = "你受到了导致疯狂效果的影响", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_mcOther = "(.+)受到了导致疯狂效果的影响", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+    trigger_mcOther = "^(.+)受到了导致疯狂效果的影响", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
     trigger_mcFade = "导致疯狂效果从(.+)身上消失", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_mc = " 精神控制",
     msg_mc = "精神控制在 ",
@@ -104,6 +104,12 @@ local syncName = {
 }
 
 local disorientSoonCheck = nil
+local lowMindslayer = nil -- GUID of the one just seen under 20%
+
+local function isLow(guid)
+	local health, max = UnitHealth(guid), UnitHealthMax(guid)
+	return health > 0 and health * 100 / max < 20
+end
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --debug
@@ -129,10 +135,6 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.disorientSoon)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	if self.core:IsModuleActive("Qiraji Brainwasher", "Ahn'Qiraj") then self.core:DisableModule("Qiraji Brainwasher", "Ahn'Qiraj") end
 	if self.core:IsModuleActive(BB["The Prophet Skeram"], "Ahn'Qiraj") then self.core:DisableModule(BB["The Prophet Skeram"], "Ahn'Qiraj") end
@@ -148,7 +150,10 @@ function module:UNIT_HEALTH(msg)
 	if BigWigs:IsMob(UnitName(msg), self.translatedName) and disorientSoonCheck == true then
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct < 20 then
+			local _, guid = UnitExists(msg)
+			lowMindslayer = guid -- (SuperWoW; the sync is received at once here)
 			self:Sync(syncName.disorientSoon)
+			lowMindslayer = nil
 		end
 	end
 end
@@ -236,7 +241,9 @@ end
 function module:DisorientSoon()
 	disorientSoonCheck = nil
 	
-	self:Message(L["msg_disorientSoon"], "Urgent", false, nil, false)
+	-- told by another player: only if a single one around is that low
+	local guid = lowMindslayer or BigWigs:OnlyMob("Qiraji Mindslayer", isLow)
+	self:Message(self:MobLine(L["msg_disorientSoon"], guid), "Urgent", false, nil, false)
 	self:ScheduleEvent("EnableDisorientSoonCheck", self.EnableDisorientSoonCheck, 5, self)
 end
 

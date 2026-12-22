@@ -58,14 +58,16 @@ local syncName = {
 	reaverstorm = "DarkRiderChampionReaverstorm"..module.revision,
 }
 
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	reaverstorm = { spell = 57066, action = "START", show = "Reaverstorm", option = "reaverstorm", seconds = timer.reaverstormCast + timer.reaverstormCd, window = 5 },
+}
+
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event")--trigger_reaverstorm
 	
 	self:ThrottleSync(5, syncName.reaverstorm)
-end
-
-function module:OnSetup()
-	self.started = nil
+	self:MobCasts(casts, "Dark Rider Champion")
 end
 
 function module:OnEngage()
@@ -82,14 +84,15 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.reaverstorm and self.db.profile.reaverstorm then
-		self:Reaverstorm()
+	if sync == syncName.reaverstorm then
+		self:MobSync(casts.reaverstorm)
 	end
 end
 
 
-function module:Reaverstorm()
-	self:RemoveBar(L["bar_reaverstormCd"])
-	self:Bar(L["bar_reaverstormCast"], timer.reaverstormCast, icon.reaverstorm, true, color.reaverstormCast)
-	self:DelayedBar(timer.reaverstormCast, L["bar_reaverstormCd"], timer.reaverstormCd, icon.reaverstorm, true, color.reaverstormCd)
+function module:Reaverstorm(guid, n)
+	local cast, cd = self:MobLine(L["bar_reaverstormCast"], guid, n), self:MobLine(L["bar_reaverstormCd"], guid, n)
+	self:RemoveBar(cd)
+	self:Bar(cast, timer.reaverstormCast, icon.reaverstorm, true, color.reaverstormCast)
+	self:DelayedBar(timer.reaverstormCast, cd, timer.reaverstormCd, icon.reaverstorm, true, color.reaverstormCd)
 end

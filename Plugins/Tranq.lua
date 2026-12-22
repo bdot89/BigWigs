@@ -182,7 +182,7 @@ end
 
 function BigWigsTranq:BigWigs_TranqFail(unitname)
 	if self.db.profile.bars then
-		self:SetCandyBarColor(string.format(L["Tranq - %s"], unitname), "Red")
+		self:SetCandyBarColor("BigWigsBar " .. string.format(L["Tranq - %s"], unitname), "Red")
 		self:TriggerEvent("BigWigs_Message", format(L["%s's Tranq failed!"], unitname), "Important", nil, "Alarm")
 	end
 end

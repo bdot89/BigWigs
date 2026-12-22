@@ -38,7 +38,6 @@ local syncName = {
 }
 
 local absorbPatternHit = "Peroth'arn for %d+%.?%s?.*%((%d+) absorbed%)"
-local absorbPatternSelf = "You %a+ Peroth'arn for %d+%.?%s?.*%((%d+) absorbed%)"
 local absorbPatternDot = "Peroth'arn suffers %d+%s?.*%((%d+) absorbed%)"
 
 local absorbEvents = {
@@ -128,9 +127,6 @@ end
 function module:AbsorbEvent(msg)
 	if not self.shieldActive then return end
 	local _, _, absorbed = string.find(msg, absorbPatternHit)
-	if not absorbed then
-		_, _, absorbed = string.find(msg, absorbPatternSelf)
-	end
 	if not absorbed then
 		_, _, absorbed = string.find(msg, absorbPatternDot)
 	end

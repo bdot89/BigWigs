@@ -3,6 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Ancient Core Hound", "Molten Core")
 
 module.revision = 30074
 module.enabletrigger = module.translatedName
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.toggleoptions = {"bars"}
 
 L:RegisterTranslations("enUS", function() return {
@@ -113,7 +114,7 @@ function module:OnEnable()
 
 
 	self:ThrottleSync(2, syncName.debuff)
-	self:ScheduleRepeatingEvent("CoreHoundPull", self.CheckHoundPulls, PULL_SCAN, self)
+	self:WatchHounds()
 end
 
 function module:OnSetup()
@@ -133,32 +134,34 @@ end
 
 function module:OnDisengage()
 	-- Disengage cancels every scheduled event: keep watching for hound pulls (trash)
-	self:ScheduleRepeatingEvent("CoreHoundPull", self.CheckHoundPulls, PULL_SCAN, self)
+	self:WatchHounds()
 end
 
 -- Each Ancient Core Hound casts one random ability (Ground Stomp, Ancient Dread,
 -- Cauterizing Flames, Withering Heat, Ancient Despair, Ancient Hysteria) a fixed
 -- time after it enters combat: MC logs (54 casts), 12-15 s for most (38), the
--- others a little later. Hounds are often pulled one by one, so every half second
--- the hounds around (DucielPerf) are checked and each one that just entered
+-- others a little later. Hounds are often pulled one by one, so in combat, every half
+-- second, those in sight (DucielPerf) are checked and each one that just entered
 -- combat gets its own bar, named after its raid mark when it has one.
 local MARK_NAMES = { "Star", "Circle", "Diamond", "Triangle", "Moon", "Square", "Cross", "Skull" }
 local houndPulledAt = {} -- hound guid -> GetTime() when seen entering combat
 local houndCount = 0
-local houndScans = 0
-local hounds = {}
+local hounds = {} -- the living ones in sight: guid -> true
+
+function module:WatchHounds()
+	if not perHoundBars() then return end
+	hounds = {}
+	self:OnCreatureAppear("hounds", module.translatedName, function(_, guid) hounds[guid] = true end, nil, function(_, guid) hounds[guid] = nil end)
+	self:ScheduleRepeatingEvent("CoreHoundPull", self.CheckHoundPulls, PULL_SCAN, self)
+end
 
 function module:CheckHoundPulls()
-	if not self.db.profile.bars or not perHoundBars() then return end
+	if not self.db.profile.bars then return end
 	if not UnitAffectingCombat("player") then
 		if next(houndPulledAt) then houndPulledAt = {} houndCount = 0 end
 		return
 	end
-	houndScans = houndScans + 1
-	if math.mod(houndScans, 2) == 1 then -- the list about once a second
-		hounds = BigWigsAreas:FindNearbyCreatures(module.translatedName, 100)
-	end
-	for _, guid in ipairs(hounds) do
+	for guid in pairs(hounds) do
 		local ok, inCombat = pcall(UnitAffectingCombat, guid)
 		if ok and inCombat and not houndPulledAt[guid] then
 			houndPulledAt[guid] = GetTime()

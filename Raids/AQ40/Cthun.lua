@@ -363,7 +363,6 @@ module.proximityYards = 11.11
 module.proximitySilent = false
 
 local doCheckForWipe = false
-local cthunStarted = nil
 local phase = "phase1"
 local eyeTarget = nil
 local lastEyeTarget = nil
@@ -386,8 +385,6 @@ function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
 
 	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE") --trigger_weakened
-
-	--self:RegisterEvent("UNIT_HEALTH") --stomach tentacles hp
 
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_cthun_eyeBeam, trigger_giantEye_eyeBeam
 
@@ -423,8 +420,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
-
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 end
 
@@ -434,7 +429,6 @@ function module:OnEngage()
 	end
 
 	doCheckForWipe = false
-	cthunStarted = nil
 	phase = "phase1"
 	eyeTarget = nil
 	lastEyeTarget = nil
@@ -482,7 +476,6 @@ function module:OnEngage()
 		self:Proximity()
 	end
 
-	self:ScheduleRepeatingEvent("CthunCheckTarget", self.CheckTarget, 0.5, self)
 end
 
 function module:OnDisengage()
@@ -494,8 +487,7 @@ function module:OnDisengage()
 	self:CancelScheduledEvent("CthunP1Claw")
 	self:CancelScheduledEvent("CthunDarkGlare")
 	self:CancelScheduledEvent("CThunDelayedEyeBeamCheck")
-	self:CancelScheduledEvent("CthunCheckTarget")
-	self:CancelScheduledEvent("CThunCheckTentacleHP")
+	self:CancelWatchCreature("stomach")
 end
 
 function module:MINIMAP_ZONE_CHANGED(msg)
@@ -509,7 +501,6 @@ end
 
 function module:ResetModule()
 	doCheckForWipe = false
-	cthunStarted = nil
 	phase = "phase1"
 	eyeTarget = nil
 
@@ -529,8 +520,7 @@ function module:ResetModule()
 	self:CancelScheduledEvent("CthunP1Claw")
 	self:CancelScheduledEvent("CthunDarkGlare")
 	self:CancelScheduledEvent("CThunDelayedEyeBeamCheck")
-	self:CancelScheduledEvent("CthunCheckTarget")
-	self:CancelScheduledEvent("CThunCheckTentacleHP")
+	self:CancelWatchCreature("stomach")
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
@@ -570,50 +560,9 @@ function module:CHAT_MSG_MONSTER_EMOTE(msg)
 	end
 end
 
---[[
-function module:UNIT_HEALTH(msg)
-	if BigWigs:IsMob(UnitName(msg), "Flesh Tentacle") then
-		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
-
-		if secondTentacleLowWarn == true and healthPct >= 20 then
-			secondTentacleLowWarn = nil
-			firstTentacleHP = 1
-			secondTentacleHP = 100
-			self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_firstTentacle"], 100 - firstTentacleHP)
-			self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 100 - secondTentacleHP)
-		end
-
-		if not firstStomachTentacleDead then
-			if healthPct < firstTentacleHP then
-				firstTentacleHP = healthPct
-				self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_firstTentacle"], 100 - firstTentacleHP)
-				self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 100 - secondTentacleHP)
-			elseif healthPct > firstTentacleHP and healthPct < secondTentacleHP then
-				secondTentacleHP = healthPct
-				self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_firstTentacle"], 100 - firstTentacleHP)
-				self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 100 - secondTentacleHP)
-			end
-		elseif firstStomachTentacleDead then
-			firstTentacleHP = 1
-			if healthPct < secondTentacleHP then
-				secondTentacleHP = healthPct
-				self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_firstTentacle"], 100 - firstTentacleHP)
-				self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 100 - secondTentacleHP)
-			end
-			if secondTentacleHP <= 20 and not secondTentacleLowWarn then
-				self:Message("Second Tentacle at "..secondTentacleHP.."% HP")
-				secondTentacleLowWarn = true
-			end
-		end
-	end
-end
-]]--
-
 function module:Event(msg)
 	if msg == L["trigger_cthun_eyeBeam"] then
-		if not cthunStarted then
-			module:SendEngageSync()
-		end
+		module:SendEngageSync()
 		self:Sync(syncName.eyeBeam)
 
 	elseif msg == L["trigger_smallEyeTentacles"] then
@@ -844,7 +793,7 @@ function module:Phase2()
 		self:TriggerEvent("BigWigs_StartHPBar", self, L["hpBar_secondTentacle"], 100, "Interface\\Icons\\" .. icon.stomachTentacle, true, color.stomachTentacle)
 		self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 0)
 
-		self:ScheduleRepeatingEvent("CThunCheckTentacleHP", self.CheckTentacleHP, 0.5, self)
+		self:WatchCreature("stomach", "Flesh Tentacle", { health = "TentacleHealth", many = true })
 	end
 
 	if self.db.profile.stomachplayers then
@@ -952,23 +901,18 @@ function module:FleshTentacleDead()
 		secondTentacleHP = 100
 		self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_firstTentacle"], 100 - firstTentacleHP)
 		self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 100 - secondTentacleHP)
+
+		-- the other one may be hurt already: its own health, without waiting for it to change
+		local other = self:WatchedCreature("stomach")
+		if other then self:TentacleHealth(other) end
 	end
 end
 
-function module:CheckTentacleHP()
-	local health
-	if BigWigs:IsMob(UnitName("Target"), "Flesh Tentacle") and not UnitIsDeadOrGhost("Target") then
-		health = math.floor(UnitHealth("Target") / UnitHealthMax("Target") * 100)
-	else
-		for i = 1, GetNumRaidMembers() do
-			if BigWigs:IsMob(UnitName("Raid" .. i .. "Target"), "Flesh Tentacle") and not UnitIsDeadOrGhost("Raid" .. i .. "Target") then
-				health = math.floor(UnitHealth("Raid" .. i .. "Target") / UnitHealthMax("Raid" .. i .. "Target") * 100)
-				break
-			end
-		end
-	end
+function module:TentacleHealth(tentacle)
+	if tentacle.dead then return end
+	local health = math.floor(tentacle.percent)
 
-	if secondTentacleLowWarn == true and health and health > 20 then
+	if secondTentacleLowWarn == true and health > 20 then
 		secondTentacleLowWarn = nil
 		firstTentacleHP = 1
 		secondTentacleHP = 100
@@ -977,18 +921,18 @@ function module:CheckTentacleHP()
 	end
 
 	if not firstStomachTentacleDead then
-		if health and health < firstTentacleHP then
+		if health < firstTentacleHP then
 			firstTentacleHP = health
 			self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_firstTentacle"], 100 - firstTentacleHP)
 			self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 100 - secondTentacleHP)
-		elseif health and health > firstTentacleHP and health < secondTentacleHP then
+		elseif health > firstTentacleHP and health < secondTentacleHP then
 			secondTentacleHP = health
 			self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_firstTentacle"], 100 - firstTentacleHP)
 			self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 100 - secondTentacleHP)
 		end
 	elseif firstStomachTentacleDead then
 		firstTentacleHP = 1
-		if health and health < secondTentacleHP then
+		if health < secondTentacleHP then
 			secondTentacleHP = health
 			self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_firstTentacle"], 100 - firstTentacleHP)
 			self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 100 - secondTentacleHP)

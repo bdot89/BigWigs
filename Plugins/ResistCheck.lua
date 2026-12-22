@@ -1,6 +1,5 @@
 assert(BigWigs, "BigWigs not found!")
 
-local BWL = nil
 local L = AceLibrary("AceLocale-2.2"):new("BigWigsResistCheck")
 local tablet = AceLibrary("Tablet-2.0")
 local dewdrop = AceLibrary("Dewdrop-2.0")
@@ -167,9 +166,6 @@ function BigWigsResistCheck:OnEnable()
  self.responseTable = {}
  self.missingResponsesList = {}
  self.currentResistanceType = 0
- self.responses = 0
-
- BWL = AceLibrary("AceLocale-2.2"):new("BigWigs")
 
  self:RegisterEvent("BigWigs_RecvSync")
  self:TriggerEvent("BigWigs_ThrottleSync", "BWRQ", 0)
@@ -385,7 +381,6 @@ function BigWigsResistCheck:QueryResistance(resistType)
  local _, totalResistance = UnitResistance("player", self.currentResistanceType)
  self.responseTable[UnitName("player")] = totalResistance
  self.missingResponsesList[UnitName("player")] = nil
- self.responses = 1
 
  -- Query the raid
  self:TriggerEvent("BigWigs_SendSync", "BWRQ " .. resistType)
@@ -444,7 +439,6 @@ function BigWigsResistCheck:BigWigs_RecvSync(sync, rest, nick)
   if queryNick == UnitName("player") then
    self.responseTable[nick] = resistance
    self.missingResponsesList[nick] = nil
-   self.responses = self.responses + 1
    self:UpdateTablet()
   end
  end

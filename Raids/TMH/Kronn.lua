@@ -37,7 +37,7 @@ L:RegisterTranslations("enUS", function() return {
 	dreamfever_desc = "Warn when someone is afflicted by Dream Fever and mark them",
 
 	trigger_feverYou = "You are afflicted by Dream Fever",
-	trigger_feverOther = "(.+) is afflicted by Dream Fever",
+	trigger_feverOther = "^(.+) is afflicted by Dream Fever",
 	trigger_feverFadeYou = "Dream Fever fades from you",
 	trigger_feverFadeOther = "Dream Fever fades from (.+)%.",
 
@@ -135,6 +135,7 @@ function module:OnEngage()
 		self:UpdateHpFrame()
 		self.hpFrame:Show()
 	end
+	self:WatchCreature("kronn", { realKronn, dreamKronn }, { health = "KronnHealth", every = 1 })
 	self:ScheduleRepeatingEvent("KronnHpPoll", self.PollHp, 1, self)
 end
 
@@ -177,38 +178,40 @@ function module:ZONE_CHANGED_NEW_AREA()
 	end
 end
 
+local function percentOf(kronn)
+	return kronn and kronn.percent and math.floor(kronn.percent)
+end
+
+function module:KronnHealth(kronn)
+	if kronn.name == realKronn then
+		if UnitIsEnemy("player", kronn.unit) then self.kronnHp = percentOf(kronn) end
+	else
+		self.dreamHp = percentOf(kronn)
+	end
+	self:UpdateHpFrame()
+end
+
+-- once a second: the health is told to the raiders who don't see them, and no event tells for sure
+-- that he is not hostile any more
 function module:PollHp()
-	local foundKronn, foundDream = false, false
-	for i = 1, GetNumRaidMembers() do
-		local unit = "raid"..i.."target"
-		local name = UnitName(unit)
-		if BigWigs:IsMob(name, realKronn) then
-			foundKronn = true
-			-- Archdruid Kronn never actually dies; the fight ends when he
-			-- becomes non-hostile.
-			if not UnitIsEnemy("player", unit) then
-				if self.engaged and not self.victorySent then
-					self.victorySent = true
-					self:SendBossDeathSync()
-				end
-			else
-				local h, m = UnitHealth(unit), UnitHealthMax(unit)
-				if h and m and m > 0 then
-					local pct = math.floor((h / m) * 100)
-					self.kronnHp = pct
-					self:Sync(syncName.kronnHp.." "..pct)
-				end
+	local kronn = self:WatchedCreature("kronn", realKronn)
+	if kronn then
+		-- Archdruid Kronn never actually dies; the fight ends when he
+		-- becomes non-hostile.
+		if not UnitIsEnemy("player", kronn.unit) then
+			if self.engaged and not self.victorySent then
+				self.victorySent = true
+				self:SendBossDeathSync()
 			end
-		elseif BigWigs:IsMob(name, dreamKronn) then
-			foundDream = true
-			local h, m = UnitHealth(unit), UnitHealthMax(unit)
-			if h and m and m > 0 then
-				local pct = math.floor((h / m) * 100)
-				self.dreamHp = pct
-				self:Sync(syncName.dreamHp.." "..pct)
-			end
+		else
+			self.kronnHp = percentOf(kronn)
+			self:Sync(syncName.kronnHp.." "..self.kronnHp)
 		end
-		if foundKronn and foundDream then break end
+	end
+	local dream = self:WatchedCreature("kronn", dreamKronn)
+	if dream then
+		self.dreamHp = percentOf(dream)
+		self:Sync(syncName.dreamHp.." "..self.dreamHp)
 	end
 end
 

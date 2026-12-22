@@ -192,10 +192,6 @@ function module:OnEnable()
 	self:ThrottleSync(10, syncName.berserk)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	berserkAnnounced = nil
 	ouroCurrentTarget = nil
@@ -219,13 +215,12 @@ function module:OnEngage()
 	self:ScheduleEvent("OuroSubmergeCheck", self.StartSubmergeCheck, 5, self)
 
 	if self.db.profile.targeticon then
-		self:ScheduleRepeatingEvent("OuroTargetCheck", self.OuroTarget, 0.5, self)
+		self:WatchCreature("boss", module.translatedName, { target = "OuroTarget" })
 	end
 end
 
 function module:OnDisengage()
 	self:CancelScheduledEvent("OuroSubmergeCheck")
-	self:CancelScheduledEvent("OuroTargetCheck")
 	self:CancelScheduledEvent("OuroBerserkPopcorn")
 end
 
@@ -270,22 +265,8 @@ end
 
 -- Ouro's target wears the Skull; the player it targeted before gets their own mark
 -- back (Core helpers, which leave a mark someone changed in the meantime)
-function module:OuroTarget()
-	if not BigWigs:IsMob(UnitName("Target"), module.translatedName) then
-		return
-	end
-	local name = UnitName("TargetTarget")
-	if not name or name == ouroMarked then
-		return
-	end
-	if ouroMarked then
-		self:RestorePreviousRaidTargetForPlayer(ouroMarked)
-	end
-	if self:SetRaidTargetForPlayer(name, 8) then
-		ouroMarked = name
-	else
-		ouroMarked = nil
-	end
+function module:OuroTarget(ouro)
+	ouroMarked = self:MarkCreatureTarget(ouro, 8, ouroMarked)
 end
 
 function module:UNIT_HEALTH(msg)

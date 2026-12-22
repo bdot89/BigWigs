@@ -46,7 +46,7 @@ L:RegisterTranslations("enUS", function()
 		drawareas_name = "Draw Danger Areas",
 		drawareas_desc = "Draw the Alchemist's Fire explosion range (6 yd) around each afflicted player. Needs the DucielPerf DLL; does nothing without it.",
 
-		trigger_fire = "(.+) ...? afflicted by Alchemist's Fire",
+		trigger_fire = "^(.+) ...? afflicted by Alchemist's Fire",
 		msg_fire = "Get out of the raid! - Alchemist's Fire",
 		msg_fireOther = "Alchemist's Fire on %s",
 		bar_fire = "Alchemist's Fire",

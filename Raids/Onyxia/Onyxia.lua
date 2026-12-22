@@ -7,7 +7,7 @@ local module, L = BigWigs:ModuleDeclaration("Onyxia", "Onyxia's Lair")
 
 module.revision = 20004 -- To be overridden by the module!
 module.enabletrigger = module.translatedName -- string or table {boss, add1, add2}
-module.toggleoptions = {"flamebreath", "deepbreath", "wingbuffet", "fireball", "phase", "onyfear", "drawareas", "bosskill"}
+module.toggleoptions = {"flamebreath", "deepbreath", "wingbuffet", "fireball", "whelps", "phase", "onyfear", "drawareas", "bosskill"}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Onyxia's Lair"],
 	AceLibrary("Babble-Zone-2.2")["Onyxia's Lair"],
@@ -32,6 +32,12 @@ local timer = {
 	flameBreathCast = 2,
 	fireball = 3,
 	fireballMarks = 5,
+	-- Whelps of phase 2 (raid recordings of 9 fights, Nov-Dec 2026), from her yell: 16 of them from
+	-- 16.2-17.9 s on, over 7 s; the next wave (6-8) 38.1-38.4 s after the first one began, then one
+	-- every 33-34 s
+	whelpsFirst = 17,
+	whelpsSecond = 38.2,
+	whelps = 33.1,
 }
 local icon = {
 	wingbuffet = "INV_Misc_MonsterScales_14",
@@ -39,6 +45,7 @@ local icon = {
 	deepbreath = "Spell_Fire_SelfDestruct",
 	deepbreath_sign = "Spell_Fire_Lavaspawn",
 	fireball = "Spell_Fire_FlameBolt",
+	whelps = "INV_Misc_Head_Dragon_Black",
 }
 local syncName = {
 	deepbreath = "OnyDeepBreath"..module.revision,
@@ -76,6 +83,10 @@ L:RegisterTranslations("enUS", function() return {
 	fireball_name = "Fireball",
 	fireball_desc = "Warn for Fireball and mark its target (needs leader or assistant).",
 
+	whelps_cmd = "whelps",
+	whelps_name = "Whelps",
+	whelps_desc = "Bar for the next wave of whelps in phase 2 (16 in the first, then 6 to 8).",
+
 	phase_cmd = "phase",
 	phase_name = "Phase",
 	phase_desc = "Warn for Phase Change.",
@@ -109,6 +120,8 @@ L:RegisterTranslations("enUS", function() return {
 	flamebreath_next = "Next Flame Breath",
 	wingbuffet_cast = "Wing Buffet",
 	fireball_cast = "Fireball on %s",
+	whelps_first = "Whelps (16)",
+	whelps_next = "Next Whelps",
 } end )
 
 L:RegisterTranslations("zhCN", function() return {
@@ -132,6 +145,10 @@ L:RegisterTranslations("zhCN", function() return {
     fireball_cmd = "fireball",
     fireball_name = "火球术警报",
     fireball_desc = "火球术出现时进行警告",
+
+    whelps_cmd = "whelps",
+    whelps_name = "雏龙警报",
+    whelps_desc = "第二阶段下一波雏龙的计时条（第一波16只，之后每波6到8只）",
 
     phase_cmd = "phase",
     phase_name = "阶段警报",
@@ -169,6 +186,8 @@ L:RegisterTranslations("zhCN", function() return {
     flamebreath_next = "下一次烈焰吐息",
     wingbuffet_cast = "龙翼打击",
 	fireball_cast = "火球目标 %s",
+	whelps_first = "雏龙（16只）",
+	whelps_next = "下一波雏龙",
 } end )
 
 L:RegisterTranslations("esES", function() return {
@@ -219,6 +238,8 @@ L:RegisterTranslations("esES", function() return {
 	flamebreath_cast = "Aliento de llamarada",
 	wingbuffet_cast = "Festín de alas",
 	fireball_cast = "Bola de Fuego a %s",
+	whelps_first = "Crías (16)",
+	whelps_next = "Próximas crías",
 } end )
 
 L:RegisterTranslations("deDE", function() return {
@@ -269,6 +290,8 @@ L:RegisterTranslations("deDE", function() return {
 	flamebreath_cast = "Flammenatem",
 	wingbuffet_cast = "Fl\195\188gelsto\195\159",
 	fireball_cast = "Feuerball on %s",
+	whelps_first = "Welpen (16)",
+	whelps_next = "Nächste Welpen",
 } end )
 
 local fireballTarget = nil
@@ -412,11 +435,27 @@ function module:Phase2()
 		if self.db.profile.phase then
 			self:Message(L["phase2text"], "Important", false, "Alarm")
 		end
+		self:WhelpsIn(L["whelps_first"], timer.whelpsFirst, timer.whelpsSecond)
 	end
+end
+
+-- the bar of a wave due in `delay` s; the one after it comes `after` s later
+function module:WhelpsIn(text, delay, after)
+	if self.db.profile.whelps then
+		self:Bar(text, delay, icon.whelps, true, "magenta")
+	end
+	self:ScheduleEvent("OnyxiaWhelps", self.WhelpsIn, delay, self, L["whelps_next"], after, timer.whelps)
+end
+
+function module:StopWhelps()
+	self:CancelScheduledEvent("OnyxiaWhelps")
+	self:RemoveBar(L["whelps_first"])
+	self:RemoveBar(L["whelps_next"])
 end
 
 function module:Phase3()
 	if phase < 3 then
+		self:StopWhelps()
 		self:KeepArea("tailSweep", module.translatedName, tailSweepArea) -- landed
 		if self.db.profile.phase then
 			self:Message(L["phase3text"], "Important", true, "Beware")
@@ -490,6 +529,7 @@ function module:FireballOn(name)
 end
 
 function module:Fear()
+	self:StopWhelps() -- she only roars on the ground: phase 3, even if its yell was missed
 	if self.db.profile.onyfear then
 		self:RemoveBar(L["fear_next"]) -- remove timer bar
 

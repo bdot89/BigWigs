@@ -126,10 +126,6 @@ local spellIds = {
 }
 
 function module:OnSetup()
-	self.started = nil
-	self.phase = nil
-	self.owlPhaseCount = 0
-
 	-- Used to monitor when owl phase will begin
 	self.lowHp = nil
 	self.midHp = nil
@@ -175,8 +171,6 @@ function module:OnEnable()
 end
 
 function module:OnEngage()
-	self.phase = 1
-	self.owlPhaseCount = 0
 
 	if self.owlStatusFrame then
 		self.owlStatusFrame:Hide()
@@ -203,15 +197,11 @@ function module:OnEngage()
 	end
 
 	if self.db.profile.owlphase then
-		self:ScheduleRepeatingEvent("CheckHps", self.CheckHps, 1, self)
+		self:WatchCreature("boss", module.translatedName, { health = "BossHealth", every = 1 })
 	end
 end
 
 function module:OnDisengage()
-	if self:IsEventScheduled("CheckHps") then
-		self:CancelScheduledEvent("CheckHps")
-	end
-
 	self.owlsExist = false
 	self:UpdateOwlStatusFrame()
 end
@@ -306,7 +296,6 @@ function module:OwlPhaseStart()
 	self.highBlueOwlHp = 100
 
 	if self.db.profile.owlphase then
-		self.owlPhaseCount = self.owlPhaseCount + 1
 		self:Message(L["msg_owlPhaseStart"], "Attention")
 		self:Sound("Alarm")
 
@@ -319,6 +308,7 @@ function module:OwlPhaseStart()
 		-- Cancel Lunar Shift bars during owl phase
 		self:RemoveBar(L["bar_lunarShiftCast"])
 		self:RemoveBar(L["bar_lunarShiftCD"])
+		self:CancelDelayedBar(L["bar_lunarShiftCD"])
 
 		-- Cancel Blood Boil bar during owl phase
 		self:RemoveBar(L["bar_bloodBoil"])
@@ -326,6 +316,9 @@ function module:OwlPhaseStart()
 		if self.db.profile.owlhpframe then
 			self.owlsExist = true
 			self:UpdateOwlStatusFrame()
+			if self.db.profile.owlphase then
+				self:ScheduleRepeatingEvent("CheckOwls", self.CheckOwls, 1, self)
+			end
 		end
 	end
 end
@@ -334,14 +327,23 @@ function module:OwlPhaseEnd()
 	if self.db.profile.owlphase then
 		self:Message(L["msg_owlPhaseEnd"], "Positive")
 		self:RemoveBar(L["bar_owlEnrage"])
+		self:CancelDelayedMessage(L["msg_owlEnrage"])
+		self:CancelDelayedMessage(L["msg_owlsEnraged"])
 
+		self:CancelScheduledEvent("CheckOwls")
 		self.owlsExist = false
 		self:UpdateOwlStatusFrame()
 	end
 end
 
-function module:CheckHps()
-	-- For tracking owl health
+function module:BossHealth(boss)
+	if boss.dead or boss.percent >= 100 then return end
+	self.gnarlHealth = boss.percent
+	self:CheckHps()
+end
+
+-- the owls, while they are there: through the raid's targets (their exact names are not known)
+function module:CheckOwls()
 	local lowestRedOwlHp = 100
 	local lowestBlueOwlHp = 100
 	local highestRedOwlHp = 0
@@ -351,19 +353,7 @@ function module:CheckHps()
 		local targetString = "raid" .. i .. "target"
 		local targetName = UnitName(targetString)
 
-		if BigWigs:IsMob(targetName, module.translatedName) then
-			-- Check Gnarlmoon's health
-			local tempH = UnitHealth(targetString)
-			if tempH > 0 then
-				local tempM = UnitHealthMax(targetString)
-				if tempM and tempM > 0 then
-					local health = tempH / tempM * 100
-					if health < 100 then
-						self.gnarlHealth = health
-					end
-				end
-			end
-		elseif self.owlsExist and targetName and string.find(targetName, "Owl") then
+		if self.owlsExist and targetName and string.find(targetName, "Owl") then
 			-- Calculate owl health percentage
 			local owlHealth = 100
 			local h = UnitHealth(targetString)
@@ -415,8 +405,10 @@ function module:CheckHps()
 	if self.owlsExist then
 		self:UpdateOwlStatusFrame()
 	end
+end
 
-	-- Handle Gnarlmoon's health thresholds for phase warnings
+-- Handle Gnarlmoon's health thresholds for phase warnings
+function module:CheckHps()
 	if self.gnarlHealth < 71 and self.midHp == nil then
 		self.midHp = true
 		self:Message(L["msg_midHp"], "Urgent", true, nil, false)
@@ -590,43 +582,6 @@ function module:SetOwlHpText(fontString, healthPercent)
 	fontString:SetTextColor(r, g, b)
 end
 
-function module:Test()
-	-- Test owl HP frame
-	self.owlsExist = true
-
-	-- Update HP values over time
-	self:ScheduleEvent("TestOwlsHP1", function()
-		module.lowRedOwlHp = 85
-		module.lowBlueOwlHp = 80
-		module.highRedOwlHp = 90
-		module.highBlueOwlHp = 75
-		module:UpdateOwlStatusFrame()
-	end, 3)
-
-	self:ScheduleEvent("TestOwlsHP2", function()
-		module.lowRedOwlHp = 50
-		module.lowBlueOwlHp = 45
-		module.highRedOwlHp = 55
-		module.highBlueOwlHp = 40
-		module:UpdateOwlStatusFrame()
-	end, 6)
-
-	self:ScheduleEvent("TestOwlsHP3", function()
-		module.lowRedOwlHp = 15
-		module.lowBlueOwlHp = 12
-		module.highRedOwlHp = 18
-		module.highBlueOwlHp = 9
-		module:UpdateOwlStatusFrame()
-	end, 9)
-
-	-- Hide frame when phase ends
-	self:ScheduleEvent("HideOwlFrame", function()
-		module.owlsExist = false
-		module:UpdateOwlStatusFrame()
-	end, 12)
-end
-
--- Update the Test function to include Blood Boil events:
 function module:Test()
 	-- Initialize module state
 	self:OnSetup()

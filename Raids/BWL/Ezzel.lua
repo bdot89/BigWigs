@@ -147,8 +147,7 @@ function module:OnEngage()
 	tonguesSign, tonguesSounded, tonguesOver, testHealth = nil, nil, nil, nil
 	guid.ezzel = loggedGuid
 	self:FindEzzel()
-	-- Start health monitoring
-	self:ScheduleRepeatingEvent("CheckBossHealth", self.CheckBossHealth, 0.5, self)
+	self:WatchCreature("boss", "Ezzel Darkbrewer", { health = "BossHealth" })
 end
 
 function module:OnDisengage()
@@ -256,6 +255,11 @@ function module:Charge(player)
 	end
 end
 
+function module:BossHealth(boss)
+	guid.ezzel = boss.guid or guid.ezzel
+	self:CheckBossHealth()
+end
+
 function module:CheckBossHealth(testValue)
 	testHealth = testValue or testHealth
 	local percent = BigWigs:GetHealthPercent(guid.ezzel)
@@ -265,6 +269,13 @@ function module:CheckBossHealth(testValue)
 	end
 	self:CheckTongues(percent)
 	if not percent then return end
+
+	-- his curse has no event: looked at every 0.5 s, only while it matters
+	if percent > tonguesHealth or tonguesOver then
+		self:CancelScheduledEvent("CheckBossHealth")
+	elseif not self:IsEventScheduled("CheckBossHealth") then
+		self:ScheduleRepeatingEvent("CheckBossHealth", self.CheckBossHealth, 0.5, self)
+	end
 
 	if percent < nextHealthThreshold then
 		if self.db.profile.precharge then
@@ -285,8 +296,8 @@ function module:HasTongues()
 	return false
 end
 
--- Every 0.5 s: the icon stays from 15% to Transmute while the curse is missing. percent is nil
--- when the boss can't be read (too far): no icon then, and no new sound when he is back.
+-- Every 0.5 s from 15%: the icon stays until Transmute while the curse is missing. percent is
+-- nil when the boss can't be read (too far): no icon then, and no new sound when he is back.
 function module:CheckTongues(percent)
 	if tonguesOver then return end
 	-- (a dead boss has no curse either)

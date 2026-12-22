@@ -60,16 +60,18 @@ local syncName = {
 	volley = "SanctumWyrmVolley"..module.revision,
 }
 
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	volley = { spell = 24099, show = "Volley", option = "volley", seconds = timer.volley, window = 1 },
+}
+
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event")--trigger_volley
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event")--trigger_volley
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event")--trigger_volley, trigger_volleyYou
 	
 	self:ThrottleSync(1, syncName.volley)
-end
-
-function module:OnSetup()
-	self.started = nil
+	self:MobCasts(casts, "Sanctum Wyrm")
 end
 
 function module:OnEngage()
@@ -99,17 +101,18 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.volley and self.db.profile.volley then
-		self:Volley()
+	if sync == syncName.volley then
+		self:MobSync(casts.volley)
 	end
 end
 
 
-function module:Volley()
-	self:RemoveBar(L["bar_volley"])
-	self:Bar(L["bar_volley"], timer.volley, icon.volley, true, color.volley)
+function module:Volley(guid, n, fresh)
+	local bar = self:MobLine(L["bar_volley"], guid, n)
+	self:RemoveBar(bar)
+	self:Bar(bar, timer.volley, icon.volley, true, color.volley)
 	
-	if UnitClass("Player") == "Shaman" then
+	if fresh and UnitClass("Player") == "Shaman" then
 		self:WarningSign(icon.volley, 0.7)
 	end
 end

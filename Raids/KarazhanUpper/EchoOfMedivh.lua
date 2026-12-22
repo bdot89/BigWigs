@@ -44,7 +44,7 @@ L:RegisterTranslations("enUS", function()
 		corruptionyell_desc = "Makes corrupted players say a warning in chat",
 
 		trigger_corruptionYou = "You are afflicted by Corruption of Medivh",
-		trigger_corruptionOther = "(.+) is afflicted by Corruption of Medivh",
+		trigger_corruptionOther = "^(.+) is afflicted by Corruption of Medivh",
 		trigger_corruptionFade = "Corruption of Medivh fades from you",
 		trigger_corruptionFadeOther = "Corruption of Medivh fades from (.+)%.",
 
@@ -81,7 +81,6 @@ local syncName = {
 }
 
 local doomStackCount = 0
-local playerMarks = {}
 
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "AfflictionEvent")
@@ -93,9 +92,7 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
 	doomStackCount = 0
-	playerMarks = {}
 end
 
 function module:OnEngage()
@@ -148,7 +145,7 @@ end
 
 function module:OnFriendlyDeath(msg)
 	-- Remove raid marker when a player dies
-	local _, _, player = string.find(msg, "(.+) dies")
+	local _, _, player = string.find(msg, "^(.+) dies")
 	if player then
 		self:CorruptionFade(player)
 	end

@@ -26,7 +26,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	
 		--MC, 1 person, 30sec duration, then 8sec CD
-	trigger_creatureOfNightmare = "(.+) is afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_creatureOfNightmare = "^(.+) is afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 	trigger_creatureOfNightmareYou = "You are afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_creatureOfNightmareFade = "Creature of Nightmare fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY //CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_creatureOfNightmareAfflic = " MC",
@@ -39,7 +39,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	bar_swellOfSouls = " AP Buff",
 	
-	subStringDead = "(.+) dies.",
+	subStringDead = "^(.+) dies.",
 } end )
 
 
@@ -62,7 +62,7 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	
 		--MC, 1 person, 30sec duration, then 8sec CD
-	trigger_creatureOfNightmare = "(.+) is afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_creatureOfNightmare = "^(.+) is afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 	trigger_creatureOfNightmareYou = "You are afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_creatureOfNightmareFade = "Creature of Nightmare fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY //CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_creatureOfNightmareAfflic = " 精神控制",
@@ -75,7 +75,7 @@ L:RegisterTranslations("zhCN", function() return {
 	
     bar_swellOfSouls = " 攻击力增益",
 	
-    subStringDead = "(.+) dies.",
+    subStringDead = "^(.+) dies.",
 } end )
 local timer = {
 	creatureOfNightmareAfflic = 30,
@@ -127,7 +127,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")--swellOfSouls counter
 	self:RegisterEvent("CHAT_MSG_COMBAT_FRIENDLY_DEATH")--swellOfSouls counter
 end

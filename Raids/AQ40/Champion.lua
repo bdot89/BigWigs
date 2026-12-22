@@ -53,6 +53,11 @@ local syncName = {
 	fear = "QirajiChampionFear"..module.revision,
 }
 
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	fear = { spell = 19134, show = "Fear", option = "fear", seconds = timer.fearCd[2], window = 15 },
+}
+
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")
@@ -66,10 +71,7 @@ function module:OnEnable()
 	
 	
 	self:ThrottleSync(15, syncName.fear)
-end
-
-function module:OnSetup()
-	self.started = nil
+	self:MobCasts(casts, "Qiraji Champion")
 end
 
 function module:OnEngage()
@@ -86,11 +88,11 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.fear and self.db.profile.fear then
-		self:Fear()
+	if sync == syncName.fear then
+		self:MobSync(casts.fear)
 	end
 end
 
-function module:Fear()
-	self:IntervalBar(L["bar_fear"], timer.fearCd[1], timer.fearCd[2], icon.fear, true, color.fear)
+function module:Fear(guid, n)
+	self:IntervalBar(self:MobLine(L["bar_fear"], guid, n), timer.fearCd[1], timer.fearCd[2], icon.fear, true, color.fear)
 end

@@ -131,7 +131,14 @@ BigWigsFarclip.consoleOptions = {
 				return BigWigsFarclip.db.profile.lowFarClip
 			end,
 			set = function(v)
-				BigWigsFarclip.db.profile.lowFarClip = v
+				local profile = BigWigsFarclip.db.profile
+				local lowered = tonumber(GetCVar("farclip")) == tonumber(profile.lowFarClip)
+						and (profile.naxx and isInNaxx() or profile.kara and isInKara())
+				profile.lowFarClip = v
+				-- in the raid: applied at once (Restore() only gives back a farclip of this value)
+				if lowered then
+					SetCVar("farclip", v)
+				end
 			end,
 		},
 	}

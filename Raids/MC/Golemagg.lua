@@ -105,10 +105,6 @@ function module:OnEnable()
 	self:ThrottleSync(30, syncName.ragers)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	enrageSoon = nil
 	ragersSoon = nil
@@ -127,112 +123,14 @@ end
 -- on one unit at a time, so it leaves the previous target by itself).
 local RAGER_NAME = "Core Rager"
 local ragerMarkOrder = { 6, 5, 4, 3 } -- Square, Moon, Triangle, Diamond
-local RAGER_SCAN = 0.3
-local ragerMark = {}    -- dog guid -> its mark
-local ragerTarget = {}  -- dog guid -> guid of the player marked for it
-local ragerDogs = {}    -- dog guids, refreshed every few scans
-local ragerScans = 0
-
-local function markOf(unit)
-	local ok, mark = pcall(GetRaidTargetIndex, unit)
-	if ok then return mark end
-	return nil
-end
-
-local function isPlayerGuid(guid)
-	return type(guid) == "string" and string.sub(guid, 1, 6) == "0x0000"
-end
-
--- the dog's target: DucielPerf reads any unit's target; else a raid member
--- targeting the dog gives it through raidNtargettarget
-local function ragerTargetOf(dog)
-	if type(DP_UnitTarget) == "function" then
-		local ok, t = pcall(DP_UnitTarget, dog)
-		if ok and type(t) == "string" and t ~= "" and t ~= "0x0000000000000000" then return t end
-		if ok then return nil end
-	end
-	for i = 1, GetNumRaidMembers() do
-		local ok, exists, g = pcall(UnitExists, "raid" .. i .. "target")
-		if ok and exists and g == dog then
-			local ok2, exists2, t = pcall(UnitExists, "raid" .. i .. "targettarget")
-			if ok2 and exists2 then return t end
-			return nil
-		end
-	end
-	return nil
-end
 
 function module:StartRagerMarks()
 	if not self.db.profile.ragermarks then return end
-	if not (IsRaidLeader() or IsRaidOfficer()) then return end
-	ragerMark, ragerTarget, ragerDogs, ragerScans = {}, {}, {}, 0
-	self:ScheduleRepeatingEvent("GolemaggRagerMarks", self.UpdateRagerMarks, RAGER_SCAN, self)
-	self:UpdateRagerMarks()
+	self:StartTargetMarks("ragers", RAGER_NAME, ragerMarkOrder, 0.3, true)
 end
 
 function module:StopRagerMarks()
-	self:CancelScheduledEvent("GolemaggRagerMarks")
-	if IsRaidLeader() or IsRaidOfficer() then
-		for dog, target in pairs(ragerTarget) do
-			if ragerMark[dog] and markOf(target) == ragerMark[dog] then pcall(SetRaidTarget, target, 0) end
-		end
-	end
-	ragerMark, ragerTarget, ragerDogs = {}, {}, {}
-end
-
-function module:UpdateRagerMarks()
-	-- the dogs: from DucielPerf every 3rd scan (about a second), else raid targets
-	ragerScans = ragerScans + 1
-	if math.mod(ragerScans, 3) == 1 then
-		ragerDogs = {}
-		if BigWigsAreas and BigWigsAreas.FindNearbyCreatures then
-			ragerDogs = BigWigsAreas:FindNearbyCreatures(RAGER_NAME, 100)
-		end
-		if table.getn(ragerDogs) == 0 then
-			local seen = {}
-			for i = 1, GetNumRaidMembers() do
-				local ok, exists, g = pcall(UnitExists, "raid" .. i .. "target")
-				if ok and exists and g and not seen[g] and BigWigs:IsMob(UnitName("raid" .. i .. "target"), RAGER_NAME)
-					and not UnitIsDead("raid" .. i .. "target") then
-					seen[g] = true
-					table.insert(ragerDogs, g)
-				end
-			end
-		end
-	end
-
-	-- their targets in one call (DucielPerf after 1.2), else one call per dog
-	local _, targets
-	if BigWigsAreas and BigWigsAreas.CreatureTargets then _, targets = BigWigsAreas:CreatureTargets(RAGER_NAME) end
-	for _, dog in ipairs(ragerDogs) do
-		local target
-		if targets then target = targets[dog] else target = ragerTargetOf(dog) end
-		if isPlayerGuid(target) and target ~= ragerTarget[dog] then
-			local mark = ragerMark[dog]
-			if not mark then
-				-- a mark free now: not on a raid member, Golemagg or a dog
-				local used = {}
-				for i = 1, GetNumRaidMembers() do
-					local m = markOf("raid" .. i)
-					if m then used[m] = true end
-					m = markOf("raid" .. i .. "target") -- Golemagg, the dogs...
-					if m then used[m] = true end
-				end
-				for _, other in pairs(ragerMark) do used[other] = true end
-				for _, d in ipairs(ragerDogs) do
-					local m = markOf(d)
-					if m then used[m] = true end
-				end
-				for _, candidate in ipairs(ragerMarkOrder) do
-					if not used[candidate] then mark = candidate break end
-				end
-			end
-			if mark and pcall(SetRaidTarget, target, mark) then
-				ragerMark[dog] = mark
-				ragerTarget[dog] = target
-			end
-		end
-	end
+	self:StopTargetMarks("ragers")
 end
 
 function module:UNIT_HEALTH(msg)

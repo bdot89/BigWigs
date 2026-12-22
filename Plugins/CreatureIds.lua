@@ -23,6 +23,7 @@ BigWigs.creatureIds = {
 	["Flamewaker Elite"] = { 11664 },
 	["Flamewaker Healer"] = { 11663 },
 	["Flamewaker Protector"] = { 12119 },
+	["Gehennas"] = { 12259 }, -- db only
 	["Large Incendic Egg"] = { 52147 }, -- logs only
 	["Lava Elemental"] = { 12076 },
 	["Lava Reaver"] = { 12100 },

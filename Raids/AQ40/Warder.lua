@@ -133,7 +133,15 @@ local syncName = {
 	dust = "WarderDust"..module.revision,
 }
 
-local firstAbilityFound = nil
+local firstAbilityFound = {} -- [GUID, or "" when it is not known]
+
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	fear = { spell = 26070, action = "START", show = "Fear", option = "fear", seconds = timer.fearCd[2] },
+	silence = { spell = 26069, action = "START", show = "Silence", option = "silence", seconds = timer.silenceCd[2] },
+	roots = { spell = 26071, action = "START", show = "Roots", option = "roots", seconds = timer.rootsCd[2] },
+	dust = { spell = 26072, action = "START", show = "Dust", option = "dust", seconds = timer.dustCd[2] },
+}
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --debug
@@ -144,13 +152,14 @@ function module:OnEnable()
 	self:ThrottleSync(3, syncName.silence)
 	self:ThrottleSync(3, syncName.roots)
 	self:ThrottleSync(3, syncName.dust)
+	self:MobCasts(casts, "Anubisath Warder")
 end
 
 function module:OnSetup()
 end
 
 function module:OnEngage()
-	 firstAbilityFound = nil
+	 firstAbilityFound = {}
 end
 
 function module:OnDisengage()
@@ -173,72 +182,82 @@ end
 
 
 function module:BigWigs_RecvSync( sync, rest, nick )
-	if sync == syncName.fear and self.db.profile.fear then
-		self:Fear()
-	elseif sync == syncName.silence and self.db.profile.silence then
-		self:Silence()
-	elseif sync == syncName.roots and self.db.profile.roots then
-		self:Roots()
-	elseif sync == syncName.dust and self.db.profile.dust then
-		self:Dust()
+	if sync == syncName.fear then
+		self:MobSync(casts.fear)
+	elseif sync == syncName.silence then
+		self:MobSync(casts.silence)
+	elseif sync == syncName.roots then
+		self:MobSync(casts.roots)
+	elseif sync == syncName.dust then
+		self:MobSync(casts.dust)
 	end
 end
 
 
-function module:Fear()
-	self:RemoveBar(L["bar_fearCd"])
+function module:Fear(guid, n)
+	local cast, cd = self:MobLine(L["bar_fearCast"], guid, n), self:MobLine(L["bar_fearCd"], guid, n)
+	self:RemoveBar(cd)
 	
-	self:Bar(L["bar_fearCast"], timer.fearCast, icon.fear, true, color.fear)
-	self:DelayedIntervalBar(timer.fearCast, L["bar_fearCd"], timer.fearCd[1] - timer.fearCast, timer.fearCd[2] - timer.fearCast, icon.fear, true, color.fear)
+	self:Bar(cast, timer.fearCast, icon.fear, true, color.fear)
+	self:DelayedIntervalBar(timer.fearCast, cd, timer.fearCd[1] - timer.fearCast, timer.fearCd[2] - timer.fearCast, icon.fear, true, color.fear)
 	
-	if firstAbilityFound == nil and self.db.profile.warnings then
-		self:AbilityWarn("Fear")
+	if self:IsFirstAbility(guid) and self.db.profile.warnings then
+		self:AbilityWarn("Fear", guid)
 	end
 end
 
-function module:Silence()
-	self:RemoveBar(L["bar_silenceCd"])
+function module:Silence(guid, n)
+	local cast, cd = self:MobLine(L["bar_silenceCast"], guid, n), self:MobLine(L["bar_silenceCd"], guid, n)
+	self:RemoveBar(cd)
 	
-	self:Bar(L["bar_silenceCast"], timer.silenceCast, icon.silence, true, color.silence)
-	self:DelayedIntervalBar(timer.silenceCast, L["bar_silenceCd"], timer.silenceCd[1] - timer.silenceCast, timer.silenceCd[2] - timer.silenceCast, icon.silence, true, color.silence)
+	self:Bar(cast, timer.silenceCast, icon.silence, true, color.silence)
+	self:DelayedIntervalBar(timer.silenceCast, cd, timer.silenceCd[1] - timer.silenceCast, timer.silenceCd[2] - timer.silenceCast, icon.silence, true, color.silence)
 	
-	if firstAbilityFound == nil and self.db.profile.warnings then
-		self:AbilityWarn("Silence")
+	if self:IsFirstAbility(guid) and self.db.profile.warnings then
+		self:AbilityWarn("Silence", guid)
 	end
 end
 
-function module:Roots()
-	self:RemoveBar(L["bar_rootsCd"])
+function module:Roots(guid, n)
+	local cast, cd = self:MobLine(L["bar_rootsCast"], guid, n), self:MobLine(L["bar_rootsCd"], guid, n)
+	self:RemoveBar(cd)
 	
-	self:Bar(L["bar_rootsCast"], timer.rootsCast, icon.roots, true, color.roots)
-	self:DelayedIntervalBar(timer.rootsCast, L["bar_rootsCd"], timer.rootsCd[1] - timer.rootsCast, timer.rootsCd[2] - timer.rootsCast, icon.roots, true, color.roots)
+	self:Bar(cast, timer.rootsCast, icon.roots, true, color.roots)
+	self:DelayedIntervalBar(timer.rootsCast, cd, timer.rootsCd[1] - timer.rootsCast, timer.rootsCd[2] - timer.rootsCast, icon.roots, true, color.roots)
 	
-	if firstAbilityFound == nil and self.db.profile.warnings then
-		self:AbilityWarn("Roots")
+	if self:IsFirstAbility(guid) and self.db.profile.warnings then
+		self:AbilityWarn("Roots", guid)
 	end
 end
 
-function module:Dust()
-	self:RemoveBar(L["bar_dustCd"])
+function module:Dust(guid, n)
+	local cast, cd = self:MobLine(L["bar_dustCast"], guid, n), self:MobLine(L["bar_dustCd"], guid, n)
+	self:RemoveBar(cd)
 	
-	self:Bar(L["bar_dustCast"], timer.dustCast, icon.dust, true, color.dust)
-	self:DelayedIntervalBar(timer.dustCast, L["bar_dustCd"], timer.dustCd[1] - timer.dustCast, timer.dustCd[2] - timer.dustCast, icon.dust, true, color.dust)
+	self:Bar(cast, timer.dustCast, icon.dust, true, color.dust)
+	self:DelayedIntervalBar(timer.dustCast, cd, timer.dustCd[1] - timer.dustCast, timer.dustCd[2] - timer.dustCast, icon.dust, true, color.dust)
 	
-	if firstAbilityFound == nil and self.db.profile.warnings then
-		self:AbilityWarn("Dust")
+	if self:IsFirstAbility(guid) and self.db.profile.warnings then
+		self:AbilityWarn("Dust", guid)
 	end
 end
 
 
-function module:AbilityWarn(ability)
-	firstAbilityFound = true
+-- (one whose monster is not known counts only as the very first)
+function module:IsFirstAbility(guid)
+	if guid then return not firstAbilityFound[guid] end
+	return next(firstAbilityFound) == nil
+end
+
+function module:AbilityWarn(ability, guid)
+	firstAbilityFound[guid or ""] = true
 	if ability == "Fear" then
-		self:Message(L["msg_foundFear"], "Important", false, nil, false)
+		self:Message(self:MobLine(L["msg_foundFear"], guid), "Important", false, nil, false)
 	elseif ability == "Silence" then
-		self:Message(L["msg_foundSilence"], "Important", false, nil, false)
+		self:Message(self:MobLine(L["msg_foundSilence"], guid), "Important", false, nil, false)
 	elseif ability == "Roots" then
-		self:Message(L["msg_foundRoots"], "Important", false, nil, false)
+		self:Message(self:MobLine(L["msg_foundRoots"], guid), "Important", false, nil, false)
 	elseif ability == "Dust" then
-		self:Message(L["msg_foundDust"], "Important", false, nil, false)
+		self:Message(self:MobLine(L["msg_foundDust"], guid), "Important", false, nil, false)
 	end
 end

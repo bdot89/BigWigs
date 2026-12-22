@@ -52,14 +52,14 @@ L:RegisterTranslations("enUS", function()
 		-- triggers
 		trigger_engage = "I foresaw your arrival", -- CHAT_MSG_MONSTER_YELL
 		trigger_shacklesDebuffYou = "You are afflicted by Shackles of the Legion",
-		trigger_shacklesDebuffOther = "(.+) is afflicted by Shackles of the Legion",
-		trigger_doomDebuff = "(.+) ...? afflicted by Doom of Outland",
+		trigger_shacklesDebuffOther = "^(.+) is afflicted by Shackles of the Legion",
+		trigger_doomDebuff = "^(.+) ...? afflicted by Doom of Outland",
 		trigger_doomDebuffFade = "Doom of Outland fades from (.+)%.",
 
 		trigger_shacklesFade = "Shackles of the Legion fades from (.+)%.",
 
 		trigger_shackleShatterYou = "Your Shackle Shatter .-its",
-		trigger_shackleShatterOther = "(.+)'s Shackle Shatter .-its",
+		trigger_shackleShatterOther = "^(.+)'s Shackle Shatter .-its",
 
 		-- messages & bars
 		bar_shacklesCast = "Casting Shackles",
@@ -106,10 +106,6 @@ module:RegisterYellEngage(L.trigger_engage)
 --------------------------------------------------------------------------------
 --  Module OnEnable
 --------------------------------------------------------------------------------
-
-function module:OnSetup()
-	self.started = nil
-end
 
 -- should sync enables
 function module:OnEnable()
@@ -197,28 +193,11 @@ function module:Event(msg)
 			return
 		end
 	end
-	if self.db.profile.shackleshatter then
-		if string.find(msg, L.trigger_shackleShatterYou) then
-			self:Sync(syncName.shackleShatter .. " " .. UnitName("player"))
-			return
-		end
-		local _, _, player = string.find(msg, L.trigger_shackleShatterOther)
-		if player then
-			self:Sync(syncName.shackleShatter .. " " .. player)
-			return
-		end
-	end
 	if self.db.profile.markdoom then
 		local _, _, player = string.find(msg, L.trigger_doomDebuff)
 		if player then
 			player = player == "You" and UnitName("player") or player
 			self:SetRaidTargetForPlayer(player, 4) -- tri
-			return
-		end
-		local _, _, player = string.find(msg, L.trigger_doomDebuffFade)
-		if player then
-			player = player == "you" and UnitName("player") or player
-			self:RestorePreviousRaidTargetForPlayer(player)
 		end
 	end
 end
@@ -227,6 +206,14 @@ end
 --  Debuff fades
 --------------------------------------------------------------------------------
 function module:DebuffFade(msg)
+	if self.db.profile.markdoom then
+		local _, _, player = string.find(msg, L.trigger_doomDebuffFade)
+		if player then
+			player = player == "you" and UnitName("player") or player
+			self:RestorePreviousRaidTargetForPlayer(player)
+			return
+		end
+	end
 	if not self.db.profile.shacklesdebuff then
 		return
 	end

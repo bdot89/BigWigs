@@ -122,7 +122,7 @@ end
 
 function module:Event(msg)
 	if msg == L["lightningcloud_trigger"] and self.db.profile.lightningcloud then
-		self:Message(L["lightningcloud_message"], "Attention", "Alarm")
+		self:Message(L["lightningcloud_message"], "Attention", false, "Alarm")
 	elseif msg == L["chainlightning_trigger"] then
 		self:Sync(syncName.chainlightning)
 	end

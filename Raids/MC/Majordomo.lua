@@ -2,7 +2,7 @@ local module, L = BigWigs:ModuleDeclaration("Majordomo Executus", "Molten Core")
 
 module.revision = 30075
 module.enabletrigger = module.translatedName
-module.toggleoptions = { "magicreflect", "physicalreflect", "adds", "firepit", "worldicons", "bosskill" }
+module.toggleoptions = { "magicreflect", "physicalreflect", "teleport", "adds", "firepit", "worldicons", "bosskill" }
 module.wipemobs = { "Flamewaker Elite", "Flamewaker Healer" }
 
 L:RegisterTranslations("enUS", function()
@@ -16,6 +16,10 @@ L:RegisterTranslations("enUS", function()
 		physicalreflect_cmd = "physicalreflect",
 		physicalreflect_name = "Physical Reflection Alert",
 		physicalreflect_desc = "Warn for Physical Reflection",
+
+		teleport_cmd = "teleport",
+		teleport_name = "Teleport Alert",
+		teleport_desc = "Warn when Majordomo teleports players away and drops the threat on him, with a bar for each of his two Teleport timers. Exact with SuperWoW; without it, the raid members who have it tell.",
 
 		adds_cmd = "adds",
 		adds_name = "Add Dies Alert",
@@ -47,6 +51,12 @@ L:RegisterTranslations("enUS", function()
 		bar_physicalReflect = "Physical Reflection",
 		msg_physicalReflect = "Physical Reflection - Stop Attacking!",
 
+		--no line of the combat log is known for it: the spell only moves the player
+		trigger_teleport = "Majordomo Executus casts Teleport on ", --guessing CHAT_MSG_SPELL_CREATURE_VS_*_DAMAGE
+		bar_teleport1 = "Teleport (1)",
+		bar_teleport2 = "Teleport (2)",
+		msg_teleport = "Teleport - threat dropped! Tanks, take him back!",
+
 		msg_eliteDead = "/4 Flamewaker Elite Dead",
 		msg_healerDead = "/4 Flamewaker Healer Dead",
 
@@ -58,17 +68,26 @@ local timer = {
 	reflectFirstCd = 30, --saw 29.816
 	reflectCd = 20, --saw 20
 	reflectDur = 10, --saw 10
+
+	-- He has two Teleport timers, each with its own 20-30 s. Chronicle logs, 16 fights: first casts
+	-- 9.9-30.0 s after the pull, then every cast comes 19.8-30.1 s after the one before the last (62).
+	teleportFirst = { 10, 30 },
+	teleport = { 20, 30 },
+	teleportGroup = 0.3, -- the lines of one cast come in the same moment
+	teleportSame = 1.5, -- news of the same cast from several raid members
 }
 local icon = {
 	noReflect = "Spell_Shadow_DetectLesserInvisibility",
 	magicReflect = "Spell_Frost_FrostShock",
 	physicalReflect = "Spell_Shadow_AntiShadow",
+	teleport = "Spell_Arcane_Blink",
 	firePit = "spell_fire_lavaspawn"
 }
 local color = {
 	noReflect = "Black",
 	magicReflect = "Blue",
 	physicalReflect = "Red",
+	teleport = "Cyan",
 }
 local syncName = {
 	physicalReflect = "DomoAuraDamage" .. module.revision,
@@ -77,12 +96,20 @@ local syncName = {
 	magicReflect = "DomoAuraMagic" .. module.revision,
 	magicReflectFade = "DomoAuraMagicFade" .. module.revision,
 
+	teleport = "DomoTeleport" .. module.revision,
+
 	eliteDead = "DomoEliteDead" .. module.revision,
 	healerDead = "DomoHealerDead" .. module.revision,
 }
 
 local eliteDead = 0
 local healerDead = 0
+
+local teleportAt = { 0, 0 } -- when each of the two timers last teleported someone (0: not yet)
+local teleportLines = 0 -- players teleported in this moment
+local lastTeleportSync = 0
+
+local function HasCasts() return SUPERWOW_VERSION or SetAutoloot end
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
@@ -96,9 +123,12 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_COMBAT_SELF_HITS", "Event") --trigger_firePitYou
 
 
-	if SUPERWOW_VERSION or SetAutoloot then
-		self:RegisterEvent("UNIT_CASTEVENT") --reflection world icons
+	if HasCasts() then
+		self:RegisterEvent("UNIT_CASTEVENT") --reflection world icons, Teleport
 	end
+	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_teleport
+	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_teleport
+	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_teleport
 
 	self:ThrottleSync(2, syncName.physicalReflect)
 	self:ThrottleSync(2, syncName.physicalReflectFade)
@@ -106,19 +136,28 @@ function module:OnEnable()
 	self:ThrottleSync(2, syncName.magicReflect)
 	self:ThrottleSync(2, syncName.magicReflectFade)
 
+	self:ThrottleSync(0.5, syncName.teleport)
+
 	self:ThrottleSync(0.5, syncName.eliteDead)
 	self:ThrottleSync(0.5, syncName.healerDead)
 end
 
 function module:OnSetup()
-	self.started = nil
-
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH") --eliteDead, healerDead
 end
 
 function module:OnEngage()
 	eliteDead = 0
 	healerDead = 0
+	teleportAt[1], teleportAt[2] = 0, 0
+	teleportLines = 0
+	lastTeleportSync = 0
+
+	if self.db.profile.teleport then
+		for i = 1, 2 do
+			self:IntervalBar(L["bar_teleport" .. i], timer.teleportFirst[1], timer.teleportFirst[2], icon.teleport, true, color.teleport)
+		end
+	end
 
 	if self.db.profile.magicreflect or self.db.profile.physicalreflect then
 		self:Bar(L["bar_reflectCd"], timer.reflectFirstCd, icon.noReflect, true, color.noReflect)
@@ -166,6 +205,9 @@ function module:Event(msg)
 	elseif string.find(msg, L["trigger_physicalReflectFade"]) then
 		self:Sync(syncName.physicalReflectFade)
 
+	elseif string.find(msg, L["trigger_teleport"], 1, true) then
+		if not HasCasts() then self:TeleportLine() end
+
 	elseif string.find(msg, L["trigger_firePitYou"]) and self.db.profile.firepit then
 		self:FirePit()
 	end
@@ -191,6 +233,40 @@ function module:ReflectLine(kind)
 	if not (SUPERWOW_VERSION or SetAutoloot) and (not castAt[spell] or now - castAt[spell] > timer.reflectDur) then castAt[spell] = now end
 end
 
+-- Teleport (20618). In the logs each cast moves two players in the same moment, most often the tank
+-- and someone else, so the player moved does not tell which of the two timers it was. The order does:
+-- each timer waits 20-30 s, so the next cast always fits the timer that has waited the longest.
+-- More than two players in the same moment: both timers at once.
+local TELEPORT = 20618
+
+function module:TeleportLine()
+	teleportLines = teleportLines + 1
+	if teleportLines == 1 then
+		self:ScheduleEvent("DomoTeleportLines", self.TeleportCast, timer.teleportGroup, self)
+	end
+end
+
+function module:TeleportCast()
+	local casts = teleportLines > 2 and 2 or 1
+	teleportLines = 0
+	self:Teleport(casts, timer.teleportGroup)
+	self:Sync(syncName.teleport .. " " .. casts)
+end
+
+-- ago: how long ago it was cast
+function module:Teleport(casts, ago)
+	for _ = 1, casts do
+		local i = teleportAt[2] < teleportAt[1] and 2 or 1
+		teleportAt[i] = GetTime()
+		if self.db.profile.teleport then
+			self:IntervalBar(L["bar_teleport" .. i], timer.teleport[1] - ago, timer.teleport[2] - ago, icon.teleport, true, color.teleport)
+		end
+	end
+	if self.db.profile.teleport then
+		self:Message(L["msg_teleport"], "Attention", false, nil, false)
+	end
+end
+
 local reflectIcons = {
 	timing = reflectTiming,
 	names = { ["Flamewaker Elite"] = true, ["Flamewaker Healer"] = true },
@@ -201,6 +277,10 @@ local reflectIcons = {
 }
 
 function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell == TELEPORT then
+		if action == "CAST" then self:TeleportLine() end
+		return
+	end
 	if (spell == MAGIC_REFLECTION or spell == DAMAGE_SHIELD) and action == "CAST" then
 		castAt[spell] = GetTime()
 		self:TrackAuraIcons("reflect", reflectIcons, timer.reflectDur + 1)
@@ -208,6 +288,14 @@ function module:UNIT_CASTEVENT(caster, target, action, spell)
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
+	if sync == syncName.teleport then
+		-- a client that sees the casts counts them itself: a late sync would count twice
+		if HasCasts() or GetTime() - lastTeleportSync < timer.teleportSame then return end
+		lastTeleportSync = GetTime()
+		self:Teleport(rest == "2" and 2 or 1, timer.teleportGroup)
+		return
+	end
+
 	-- the world icons have their own option
 	if sync == syncName.magicReflect or sync == syncName.physicalReflect then
 		self:TrackAuraIcons("reflect", reflectIcons, timer.reflectDur + 1)

@@ -4,8 +4,6 @@ local module, L = BigWigs:ModuleDeclaration("The Twin Emperors", "Ahn'Qiraj")
 module.revision = 30075
 local veklor = AceLibrary("Babble-Boss-2.2")["Emperor Vek'lor"]
 local veknilash = AceLibrary("Babble-Boss-2.2")["Emperor Vek'nilash"]
-local boss = AceLibrary("Babble-Boss-2.2")["The Twin Emperors"]
-local L = AceLibrary("AceLocale-2.2"):new("BigWigs" .. boss)
 local veklorMarked, veknilashMarked = nil, nil -- players wearing each emperor's target mark
 module.enabletrigger = {veklor, veknilash}
 module.toggleoptions = {"teleport", "enrage", "blizzard", "bug", "heal", "targeticon", "bosskill"}
@@ -69,7 +67,6 @@ L:RegisterTranslations("enUS", function()
 	pull_trigger2 = "Prepare to embrace oblivion!",
 	pull_trigger3 = "Join me brother, there is blood to be shed.",
 	pull_trigger4 = "To decorate our halls.",
-	pull_trigger5 = "Let none survive!",
 	pull_trigger6 = "It's too late to turn away.",
 	pull_trigger7 = "Look brother, fresh blood.",
 	pull_trigger8 = "Like a fly in a web.",
@@ -130,7 +127,6 @@ L:RegisterTranslations("zhCN", function() return {
     pull_trigger2 = "Prepare to embrace oblivion!",
     pull_trigger3 = "兄弟，跟我一起，流血吧！",
     pull_trigger4 = "To decorate our halls.",
-    pull_trigger5 = "不让任何人活下来！",
     pull_trigger6 = "转身离开已经太晚了。",
     pull_trigger7 = "看兄弟，新鲜血液！",
     pull_trigger8 = "Like a fly in a web.",
@@ -167,7 +163,6 @@ module:RegisterYellEngage(L["pull_trigger1"])
 module:RegisterYellEngage(L["pull_trigger2"])
 module:RegisterYellEngage(L["pull_trigger3"])
 module:RegisterYellEngage(L["pull_trigger4"])
---module:RegisterYellEngage(L["pull_trigger5"]) Doesn't appear to be used in vmangos and KT says the same text
 module:RegisterYellEngage(L["pull_trigger6"])
 module:RegisterYellEngage(L["pull_trigger7"])
 module:RegisterYellEngage(L["pull_trigger8"])
@@ -195,10 +190,6 @@ function module:OnEnable()
 	self:ThrottleSync(10, syncName.heal)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	veklorMarked, veknilashMarked = nil, nil
 	if self.core:IsModuleActive(BB["Anubisath Defender"], "Ahn'Qiraj") then self:TriggerEvent("BigWigs_RebootModule", "Anubisath Defender", "Ahn'Qiraj") end
@@ -212,14 +203,8 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.targeticon then
-		self:ScheduleRepeatingEvent("veklorTargetCheck", self.VeklorTarget, 0.5, self)
-		self:ScheduleRepeatingEvent("veknilashTargetCheck", self.VeknilashTarget, 0.5, self)
+		self:WatchCreature("emperors", { veklor, veknilash }, { target = "EmperorTarget" })
 	end
-end
-
-function module:OnDisengage()
-	self:CancelScheduledEvent("veklorTargetCheck")
-	self:CancelScheduledEvent("veknilashTargetCheck")
 end
 
 function module:CheckForBossDeath(msg)
@@ -228,32 +213,14 @@ function module:CheckForBossDeath(msg)
 	end
 end
 
--- the player an emperor targets (seen through this client's target) wears its mark;
--- the one it targeted before gets their own mark back (Core helpers, which leave a
--- mark someone changed in the meantime). Returns the player now marked.
-function module:MarkEmperorTarget(emperor, mark, marked)
-	if not BigWigs:IsMob(UnitName("target"), emperor) then
-		return marked
+-- the player an emperor targets wears its mark; the one it targeted before gets their own mark
+-- back (Core helpers, which leave a mark someone changed in the meantime)
+function module:EmperorTarget(emperor)
+	if emperor.name == veklor then
+		veklorMarked = self:MarkCreatureTarget(emperor, 1, veklorMarked) -- Star
+	else
+		veknilashMarked = self:MarkCreatureTarget(emperor, 8, veknilashMarked) -- Skull
 	end
-	local name = UnitName("targettarget")
-	if not name or name == marked then
-		return marked
-	end
-	if marked then
-		self:RestorePreviousRaidTargetForPlayer(marked)
-	end
-	if self:SetRaidTargetForPlayer(name, mark) then
-		return name
-	end
-	return nil
-end
-
-function module:VeklorTarget()
-	veklorMarked = self:MarkEmperorTarget(veklor, 1, veklorMarked) -- Star
-end
-
-function module:VeknilashTarget()
-	veknilashMarked = self:MarkEmperorTarget(veknilash, 8, veknilashMarked) -- Skull
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg)
@@ -296,7 +263,6 @@ function module:TP()
 	self:CancelDelayedBar(L["bar_tpOffCd"])
 	self:CancelDelayedSound("One")
 	self:CancelDelayedMessage(L["msg_tpOffCd"])
-	self:CancelDelayedBar(L["bar_tpOffCd"])
 	self:RemoveBar(L["bar_tpOffCd"])
 	
 	self:IntervalBar(L["bar_tpCd"], timer.tpInterval[1], timer.tpInterval[2], icon.tp, true, color.tpCd)

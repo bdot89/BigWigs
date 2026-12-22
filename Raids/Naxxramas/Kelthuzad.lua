@@ -151,12 +151,12 @@ L:RegisterTranslations("enUS", function()
 		msg_mc = "Mind Control!",
 
 		trigger_mcYou = "You are afflicted by Chains of Kel'Thuzad.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_mcOther2 = "(.+) %(.+%) is afflicted by Chains of Kel'Thuzad", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-		trigger_mcOther = "(.+) is afflicted by Chains of Kel'Thuzad", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+		trigger_mcOther2 = "^(.+) %(.+%) is afflicted by Chains of Kel'Thuzad", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+		trigger_mcOther = "^(.+) is afflicted by Chains of Kel'Thuzad", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 		trigger_mcFade = "Chains of Kel'Thuzad fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_mcAfflic = " MC",
 		bar_mcCd = "MC CD",
-		trigger_friendlyDead = "(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
+		trigger_friendlyDead = "^(.+) dies.", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
 
 		trigger_fissure = "Kel'Thuzad casts Shadow Fissure.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 		bar_fissure = "Move from Fissure!",
@@ -164,14 +164,14 @@ L:RegisterTranslations("enUS", function()
 
 		trigger_frostBlastYell = "I will freeze the blood in your veins!", --CHAT_MSG_MONSTER_YELL
 		trigger_frostBlastYou = "You are afflicted by Frost Blast.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_frostBlastOther = "(.+) is afflicted by Frost Blast.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE, CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+		trigger_frostBlastOther = "^(.+) is afflicted by Frost Blast.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE, CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 		bar_frostBlastCd = "Frost Blast CD",
 		bar_frostBlastAfflic = "Frost Blast",
 		msg_frostBlast = "Frost Blast!",
 		--unused
 
 		trigger_detonateYou = "You are afflicted by Detonate Mana.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		trigger_detonateOther = "(.+) is afflicted by Detonate Mana.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+		trigger_detonateOther = "^(.+) is afflicted by Detonate Mana.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 		trigger_detonateFade = "Detonate Mana fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_detonateAfflic = " Detonate",
 		msg_detonate = "Detonate Mana on ",
@@ -308,11 +308,11 @@ L:RegisterTranslations("zhCN", function() return {
     msg_mc = "精神控制！",
 	
 	trigger_mcYou = "你受到了克尔苏加德锁链效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_mcOther = "(.+)受到了克尔苏加德锁链效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_mcOther = "^(.+)受到了克尔苏加德锁链效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_mcFade = "克尔苏加德的锁链效果从(.+)身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_mcAfflic = " 精神控制",
     bar_mcCd = "精神控制 CD",
-	trigger_friendlyDead = "(.+)死亡了。", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
+	trigger_friendlyDead = "^(.+)死亡了。", --CHAT_MSG_COMBAT_FRIENDLY_DEATH
 	
 	trigger_fissure = "克尔苏加德施放了暗影裂隙。", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_fissure = "离开红圈！",
@@ -320,14 +320,14 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_frostBlastYell = "我要冻结你血管里的血液！", --CHAT_MSG_MONSTER_YELL
 	trigger_frostBlastYou = "你受到了冰霜冲击效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_frostBlastOther = "(.+)受到了冰霜冲击效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE, CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_frostBlastOther = "^(.+)受到了冰霜冲击效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE, CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
     bar_frostBlastCd = "冰墓 CD",
     bar_frostBlastAfflic = "冰墓",
     msg_frostBlast = "冰墓！",
 		--unused
 
 	trigger_detonateYou = "你受到了自爆法力效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_detonateOther = "(.+)受到了自爆法力效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+	trigger_detonateOther = "^(.+)受到了自爆法力效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
 	trigger_detonateFade = "自爆法力效果从(.+)身上消失。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_detonateAfflic = " 法力爆炸",
 	msg_detonate = "法力爆炸在 ",
@@ -623,6 +623,7 @@ function module:OnEngage()
 	mc4 = nil
 	castingFrostbolt = nil
 	shackleCount = 0
+	previousShackleCount = 0
 	shackleCounter = 0
 	phase = "p1"
 	numAbomDead = 0
@@ -713,6 +714,7 @@ function module:ResetModule()
 	mc4 = nil
 	castingFrostbolt = nil
 	shackleCount = 0
+	previousShackleCount = 0
 	shackleCounter = 0
 	phase = "p1"
 	numAbomDead = 0
@@ -878,7 +880,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 
 	elseif sync == syncName.frostBlastYell and self.db.profile.frostblast then
 		self:FrostBlastYell()
-	elseif sync == syncName.frostBlast and rest and self.db.profile.frostblast then
+	elseif sync == syncName.frostBlast and rest and (self.db.profile.frostblast or self.db.profile.frostblastframe) then
 		self:FrostBlast(rest)
 
 	elseif sync == syncName.detonate and rest then
@@ -1131,11 +1133,13 @@ function module:FrostBlastYell()
 end
 
 function module:FrostBlast(rest)
-	if (GetTime() - frostBlastYellTime) > 10 then
+	if self.db.profile.frostblast and (GetTime() - frostBlastYellTime) > 10 then
 		self:Sync(syncName.frostBlastYell)
 	end
 
-	BigWigsFrostBlast:AddFrostBlastTarget(rest)
+	if self.db.profile.frostblastframe then
+		BigWigsFrostBlast:AddFrostBlastTarget(rest)
+	end
 end
 
 function module:Detonate(rest)

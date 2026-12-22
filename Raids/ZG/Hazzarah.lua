@@ -131,7 +131,6 @@ end
 function module:OnSetup()
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH") --addsDead 
 	
-	self.started = nil
 end
 
 function module:OnEngage()
@@ -187,6 +186,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:AddsSpawn()
+	addDeadCount = 0 -- (a new wave, even when a death of the last one was not seen)
 	self:RemoveBar(L["bar_adds"])
 	
 	self:Bar(L["bar_adds"], timer.adds, icon.adds, true, color.adds)

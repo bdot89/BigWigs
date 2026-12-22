@@ -26,12 +26,12 @@ assert(BigWigs, "BigWigs not found!")
 local L = AceLibrary("AceLocale-2.2"):new("BigWigsProximity")
 
 local active = false
+local debuffActive = false
 local activeModule = nil -- The module the window is for (its range check, and its owner); nil: none named.
 ---@type any
 local anchor = nil
 local lastplayed = 0 -- When we last played an alarm sound for proximity.
-local tooClose = {} -- List of players who are too close.
-local tooClose2 = {} -- List of players who are too close over 5
+local closeCount = 0 -- how many players were too close at the last look
 local hasDebuff = {} -- List of players who have the debuff.
 local debuffTexture = nil
 
@@ -43,21 +43,18 @@ for k, v in pairs(RAID_CLASS_COLORS) do
 	--hexColors[k] = ("|cff%02x%02x%02x"):format(v.r * 255, v.g * 255, v.b * 255)
 end
 
--- Helper table to cache colored player names.
-local coloredNames = setmetatable({}, { __index = function(self, unit)
-	if type(unit) == "nil" then
-		return nil
+-- The player's name in their class color, made once per name.
+local coloredNames = {}
+local function coloredName(unit)
+	local name = UnitName(unit)
+	if not name then return nil end
+	if not coloredNames[name] then
+		local _, class = UnitClass(unit)
+		if not class then return name end
+		coloredNames[name] = hexColors[class] .. name .. "|r"
 	end
-	local _, class = UnitClass(unit)
-	local name, _ = UnitName(unit)
-	if class then
-		self[name] = hexColors[class] .. name .. "|r"
-		return self[name]
-	else
-		return name
-	end
+	return coloredNames[name]
 end
-})
 
 -----------------------------------------------------------------------
 --      Localization
@@ -349,6 +346,7 @@ function BigWigsProximity:CloseProximity()
 		anchor:Hide()
 	end
 	self:CancelScheduledEvent("bwproximityupdate")
+	self:StopDebuffTrack() -- (the same window, the other list)
 end
 
 function BigWigsProximity:OpenProximity(module)
@@ -366,12 +364,7 @@ function BigWigsProximity:OpenProximity(module)
 
 	self:SetupFrames()
 
-	for k in pairs(tooClose) do
-		tooClose[k] = nil
-	end
-	for k in pairs(tooClose2) do
-		tooClose2[k] = nil
-	end
+	closeCount = 0
 	anchor.text:SetText(L["|cff777777Nobody|r"])
 	anchor.text2:SetText("")
 	anchor.cheader:SetText(L["Close Players"])
@@ -478,7 +471,7 @@ local function tablelength(T)
 end
 
 function BigWigsProximity:PlayerCanChain()
-	if tooClose and tablelength(tooClose) > 0 then
+	if closeCount > 0 then
 		return true
 	end
 end
@@ -488,15 +481,8 @@ function BigWigsProximity:UpdateProximity()
 		return
 	end
 
-	for k in pairs(tooClose) do
-		tooClose[k] = nil
-	end
-	for k in pairs(tooClose2) do
-		tooClose2[k] = nil
-	end
-	tooClose = {}
-	tooClose2 = {}
-
+	closeCount = 0
+	local text, text2 = "", "" -- the first five players, the next five
 	local num = GetNumRaidMembers()
 	local yards = activeModule and activeModule.proximityYards
 	local filter = activeModule and activeModule.proximityFilter
@@ -522,17 +508,20 @@ function BigWigsProximity:UpdateProximity()
 			distance = close and BigWigs:GetUnitDistance(unit)
 		end
 		if close then
-			local _, _, subgroup = GetRaidRosterInfo(i)
-			local entry = string.sub(tostring(coloredNames[unit]), 1, 20) .. "|r" .. (distance and string.format(" %dy", math.floor(distance + 0.5)) or "") .. " G" .. subgroup
-			if tablelength(tooClose) < 5 then
-				table.insert(tooClose, entry)
-			elseif tablelength(tooClose2) < 5 then
-				table.insert(tooClose2, entry)
+			closeCount = closeCount + 1
+			if closeCount <= 10 then
+				local _, _, subgroup = GetRaidRosterInfo(i)
+				local entry = string.sub(tostring(coloredName(unit)), 1, 20) .. "|r" .. (distance and string.format(" %dy", math.floor(distance + 0.5)) or "") .. " G" .. subgroup
+				if closeCount <= 5 then
+					text = closeCount == 1 and entry or text .. "\n" .. entry
+				else
+					text2 = closeCount == 6 and entry or text2 .. "\n" .. entry
+				end
 			end
 		end
 	end
 
-	if tablelength(tooClose) == 0 then
+	if closeCount == 0 then
 		anchor:SetBackdropBorderColor(0.0, 1.0, 0.0)
 		--- green
 		anchor.text:SetText(L["|cff777777Nobody|r"])
@@ -540,8 +529,8 @@ function BigWigsProximity:UpdateProximity()
 	else
 		anchor:SetBackdropBorderColor(1.0, 0.0, 0.0)
 		--- red
-		anchor.text:SetText(table.concat(tooClose, "\n"))
-		anchor.text2:SetText(table.concat(tooClose2, "\n"))
+		anchor.text:SetText(text)
+		anchor.text2:SetText(text2)
 
 		local t = time()
 		if t > lastplayed + 1 then
@@ -755,7 +744,7 @@ function BigWigsProximity:UpdateDebuff()
 				end ;
 				if (t == debuffTexture)
 				then
-					table.insert(hasDebuff, tostring(coloredNames[unit]) .. "|r (" .. c .. " stacks)")
+					table.insert(hasDebuff, tostring(coloredName(unit)) .. "|r (" .. c .. " stacks)")
 					break ;
 				end
 			end

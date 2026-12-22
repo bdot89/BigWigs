@@ -3,6 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Gurubashi Berserker", "Zul'Gurub")
 
 module.revision = 30041
 module.enabletrigger = module.translatedName
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.toggleoptions = {"fear", "knock", "thunderclap"}
 module.trashMod = true
 module.defaultDB = {
@@ -96,6 +97,13 @@ local syncName = {
 }
 
 
+-- each monster by its casts (BigWigs.modulePrototype:MobCasts): its own bars, with its mark
+local casts = {
+	fear = { spell = 16508, show = "Fear", option = "fear", seconds = timer.fear, window = 2 },
+	knockAway = { spell = 11130, show = "KnockAway", option = "knock", seconds = timer.knockAway, window = 2 },
+	thunderclap = { spell = 15588, show = "Thunderclap", option = "thunderclap", seconds = timer.thunderclap, window = 2 },
+}
+
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	
@@ -110,10 +118,7 @@ function module:OnEnable()
 	self:ThrottleSync(2, syncName.fear)
 	self:ThrottleSync(2, syncName.knockAway)
 	self:ThrottleSync(2, syncName.thunderclap)
-end
-
-function module:OnSetup()
-	self.started = nil
+	self:MobCasts(casts, "Gurubashi Berserker")
 end
 
 function module:OnEngage()
@@ -142,23 +147,23 @@ function module:Event(msg)
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.fear and self.db.profile.fear then
-		self:Fear()
-	elseif sync == syncName.knockAway and self.db.profile.knock then
-		self:KnockAway()
-	elseif sync == syncName.thunderclap and self.db.profile.thunderclap then
-		self:Thunderclap()
+	if sync == syncName.fear then
+		self:MobSync(casts.fear)
+	elseif sync == syncName.knockAway then
+		self:MobSync(casts.knockAway)
+	elseif sync == syncName.thunderclap then
+		self:MobSync(casts.thunderclap)
 	end
 end
 
-function module:Fear()
-	self:Bar(L["bar_fear"], timer.fear, icon.fear, true, color.fear)
+function module:Fear(guid, n)
+	self:Bar(self:MobLine(L["bar_fear"], guid, n), timer.fear, icon.fear, true, color.fear)
 end
 
-function module:KnockAway()
-	self:Bar(L["bar_knockAway"], timer.knockAway, icon.knockAway, true, color.knockAway)
+function module:KnockAway(guid, n)
+	self:Bar(self:MobLine(L["bar_knockAway"], guid, n), timer.knockAway, icon.knockAway, true, color.knockAway)
 end
 
-function module:Thunderclap()
-	self:Bar(L["bar_thunderclap"], timer.thunderclap, icon.thunderclap, true, color.thunderclap)
+function module:Thunderclap(guid, n)
+	self:Bar(self:MobLine(L["bar_thunderclap"], guid, n), timer.thunderclap, icon.thunderclap, true, color.thunderclap)
 end

@@ -46,7 +46,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_groundTremorDur = "Ground Tremor Stun",
 	
 	trigger_rootsYou = "You are afflicted by Entangling Roots.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_rootsOther = "(.+) is afflicted by Entangling Roots.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_rootsOther = "^(.+) is afflicted by Entangling Roots.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_rootsFade = "Entangling Roots fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_roots = " Rooted",
 	
@@ -97,7 +97,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_groundTremorDur = "地震昏迷",
 
     trigger_rootsYou = "You are afflicted by Entangling Roots.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_rootsOther = "(.+) is afflicted by Entangling Roots.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+    trigger_rootsOther = "^(.+) is afflicted by Entangling Roots.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     trigger_rootsFade = "Entangling Roots fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_roots = " 纠缠",
 	
@@ -173,10 +173,6 @@ function module:OnEnable()
 	--does he do it on Twow?
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 function module:OnEngage()
 	if self.db.profile.avatar then
 		self:Bar(L["bar_avatarCd"], timer.firstAvatar, icon.avatar, true, color.avatarCd)
@@ -187,21 +183,15 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.puticon then
-		self:ScheduleRepeatingEvent("grilekTargetCheck", self.GrilekTarget, 0.5, self)
+		self:WatchCreature("boss", "Gri'lek", { target = "GrilekTarget" })
 	end
 end
 
-function module:OnDisengage()
-	self:CancelScheduledEvent("grilekTargetCheck")
-end
-
-function module:GrilekTarget()
-	if (IsRaidLeader() or IsRaidOfficer()) and UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil then
-		-- runs every 0.5 s: only mark when Skull isn't already there (SetRaidTargetIcon would
-		-- take it off again)
-		if BigWigs:IsMob(UnitName("Target"), "Gri'lek") and GetRaidTargetIndex("TargetTarget") ~= 8 then
-			SetRaidTarget("TargetTarget",8)
-		end
+function module:GrilekTarget(boss)
+	-- only mark when Skull isn't already there (each SetRaidTarget fires RAID_TARGET_UPDATE for
+	-- every raider's addons)
+	if boss.targetUnit and (IsRaidLeader() or IsRaidOfficer()) and GetRaidTargetIndex(boss.targetUnit) ~= 8 then
+		SetRaidTarget(boss.targetUnit, 8)
 	end
 end
 

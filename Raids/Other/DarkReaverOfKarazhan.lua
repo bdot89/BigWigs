@@ -76,13 +76,13 @@ L:RegisterTranslations("enUS", function() return {
 	bar_nimbleReflexes = "Reflexes 75% Parry",
 	
 		--6sec
-	trigger_unbalancingStrike = "(.+) is afflicted by Unbalancing Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_unbalancingStrike = "^(.+) is afflicted by Unbalancing Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_unbalancingStrikeYou = "You are afflicted by Unbalancing Strike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_unbalancingStrikeFade = "Unbalancing Strike fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_unbalancingStrike = " Unbalancing",
 	
 		-- -50% or -75% armor, 20sec
-	trigger_pierceArmor = "(.+) is afflicted by Pierce Armor.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_pierceArmor = "^(.+) is afflicted by Pierce Armor.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_pierceArmorYou = "You are afflicted by Pierce Armor.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_pierceArmorFade = "Pierce Armor fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_pierceArmor = " Pierce Armor",
@@ -151,13 +151,13 @@ L:RegisterTranslations("zhCN", function() return {
     bar_nimbleReflexes = "迅捷反射 75% 招架",
 
         --6sec
-    trigger_unbalancingStrike = "(.+) is afflicted by Unbalancing Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+    trigger_unbalancingStrike = "^(.+) is afflicted by Unbalancing Strike.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     trigger_unbalancingStrikeYou = "You are afflicted by Unbalancing Strike.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     trigger_unbalancingStrikeFade = "Unbalancing Strike fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_unbalancingStrike = " 重压打击",
     
         -- -50% or -75% armor, 20sec
-    trigger_pierceArmor = "(.+) is afflicted by Pierce Armor.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+    trigger_pierceArmor = "^(.+) is afflicted by Pierce Armor.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     trigger_pierceArmorYou = "You are afflicted by Pierce Armor.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     trigger_pierceArmorFade = "Pierce Armor fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_pierceArmor = " 破甲",
@@ -234,7 +234,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
 	self:LurkingShadowReset()
 end
 
@@ -260,30 +259,13 @@ function module:CHAT_MSG_MONSTER_EMOTE(msg, sender)
 	if string.find(msg, L["trigger_lurkingShadowSpawn"]) then
 		local _,_, lurkingClass, lurkingPlayer = string.find(msg, L["trigger_lurkingShadowSpawn"])
 		self:Sync(syncName.lurkingShadowSpawn .. " " .. lurkingClass)
-		-- the raid leader marks and announces it, straight from the emote (the sync
-		-- carries only the class, and every client sees the emote anyway)
+		-- looked for (and marked and announced by the raid leader) straight from the emote: the
+		-- sync carries only the class, and every client sees the emote anyway
 		self:LurkingShadowMark(lurkingClass, lurkingPlayer)
 	end
 end
 
 function module:Event(msg)
-	if msg == L["trigger_forlornSpiritSpawn"] or msg == L["trigger_forlornSpiritSpawn2"] then
-		self:Sync(syncName.forlornSpiritSpawn)
-	end
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
 	if msg == L["trigger_enrage"] then
 		self:Sync(syncName.enrage)
 	
@@ -332,7 +314,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.forlornSpiritSpawn and self.db.profile.forlornspirit then
 		self:ForlornSpiritSpawn()
 	elseif sync == syncName.lurkingShadowSpawn and rest then
-		-- the leader may be out of the emote's range: the others' sync starts it too
+		-- this client may be out of the emote's range: the others' sync starts it too
 		self:LurkingShadowMark(rest, nil)
 		if self.db.profile.lurkingshadow then
 			self:LurkingShadowSpawn(rest)
@@ -371,9 +353,11 @@ function module:ForlornSpiritSpawn()
 	self:DelayedMessage(2 * forlornCount, L["msg_forlornSpiritSpawn"], "Positive", false, nil, false)
 end
 
+local function shadowBar(class) return class.." "..L["bar_lurkingShadowSpawn"].." >Click Me!<" end
+
 function module:LurkingShadowSpawn(rest)
-	self:Bar(rest.." "..L["bar_lurkingShadowSpawn"].." >Click Me!<", timer.lurkingShadowSpawn, icon.lurkingShadowSpawn, true, color.lurkingShadowSpawn)
-	self:SetCandyBarOnClick("BigWigsBar "..rest.." "..L["bar_lurkingShadowSpawn"].." >Click Me!<", function(name, button, extra) TargetByName(extra, true) end, "Lurking Shadow")
+	self:Bar(shadowBar(rest), timer.lurkingShadowSpawn, icon.lurkingShadowSpawn, true, color.lurkingShadowSpawn)
+	self:SetCandyBarOnClick("BigWigsBar "..shadowBar(rest), function(name, button, class) self:LurkingShadowTarget(class) end, rest)
 	
 	self:Message(rest..L["msg_lurkingShadowSpawn"], "Attention", false, nil, false)
 	
@@ -384,17 +368,25 @@ function module:LurkingShadowSpawn(rest)
 end
 
 -- Lurking Shadows: each one can only be killed by the class named in its emote.
--- The raid leader marks each new one (SetRaidTarget on its GUID, SuperWoW) and
--- announces mark + class in raid warning. The shadow is looked for every
--- LURKING_SCAN_EVERY s for LURKING_SCAN s after the emote, among the mobs around
--- (DucielPerf), everyone's targets and the nameplates; with several unmarked, the
--- one nearest to the player it appeared next to. Not found in time: announced
--- without a mark.
+-- Every client with SuperWoW looks for the new one during LURKING_SCAN s after the emote, so
+-- that the bar and the message of its class show the raid mark it wears (MobText), and a
+-- click on the bar targets it. With several that could be the one, it is the one nearest to
+-- the player it appeared next to (DucielPerf); when that does not settle it, the bar is tied
+-- to none, rather than to a wrong one.
+-- The raid leader also marks each new one (SetRaidTarget on its GUID) and announces mark +
+-- class in raid warning. Not found in time: announced without a mark.
 local LURKING_NAME = "Lurking Shadow"
-local LURKING_SCAN, LURKING_SCAN_EVERY = 6, 0.3
+local LURKING_SCAN = 6
 local LURKING_MARKS = { 8, 7, 6, 5, 4, 3, 2, 1 } -- Skull, Cross, Square, Moon, Triangle, Diamond, Circle, Star
 local MARK_TEXT = { "{star}", "{circle}", "{diamond}", "{triangle}", "{moon}", "{square}", "{cross}", "{skull}" }
 local shadowMarks = {}   -- shadow guid -> its mark
+local shadowsSeen = {}   -- guid -> true: in sight since the last emote
+local shadowSince = {}   -- guid -> GetTime() it was first seen
+local shadowAt = {}      -- guid -> { x, y } where it was first seen, if known
+local shadowClass = {}   -- guid -> the class of its emote, once known
+local shadowOf = {}      -- class -> guid of its last shadow, once known
+local JUST_BEFORE = 3    -- a shadow in sight for longer than this at the emote is an older one
+local CLEARLY = 2        -- yards: closer by less than this does not tell two shadows apart
 local lurkingRecent = {} -- class -> GetTime() it was handled (emote and syncs come together)
 local lurkingCount = 0
 
@@ -405,33 +397,11 @@ local function alive(guid)
 	return not (okDead and dead)
 end
 
-local function lurkingGuid(token)
-	local ok, exists, guid = pcall(UnitExists, token)
-	if ok and exists and guid and BigWigs:IsMob(UnitName(token), LURKING_NAME) then return guid end
-	return nil
-end
-
--- every unmarked, living Lurking Shadow that can be seen now
-local function unmarkedShadows()
-	local found, seen = {}, {}
-	local function add(guid)
-		if guid and not seen[guid] and not shadowMarks[guid] and alive(guid) then
-			seen[guid] = true
-			table.insert(found, guid)
-		end
-	end
-	if BigWigsAreas and BigWigsAreas.FindNearbyCreatures then
-		for _, guid in ipairs(BigWigsAreas:FindNearbyCreatures(LURKING_NAME, 100)) do add(guid) end
-	end
-	add(lurkingGuid("target"))
-	add(lurkingGuid("mouseover"))
-	for i = 1, GetNumRaidMembers() do add(lurkingGuid("raid" .. i .. "target")) end
-	-- nameplates (Core: GetNameplateGuids); a GUID as a unit needs SuperWoW
-	if SUPERWOW_VERSION then
-		local guids, n = BigWigs:GetNameplateGuids()
-		for i = 1, n do
-			if BigWigs:IsMob(UnitName(guids[i]), LURKING_NAME) then add(guids[i]) end
-		end
+-- every living Lurking Shadow in sight that the leader did not mark, for a new one of `class`
+local function unmarkedShadows(class)
+	local found = {}
+	for guid in pairs(shadowsSeen) do
+		if not shadowMarks[guid] and (shadowClass[guid] or class) == class and alive(guid) then table.insert(found, guid) end
 	end
 	return found
 end
@@ -448,6 +418,12 @@ local function playerUnit(name)
 		if n and not prefix and string.sub(n, 1, string.len(name)) == name then prefix = "raid" .. i end
 	end
 	return prefix
+end
+
+local function position(unit)
+	if not unit or type(DP_UnitWorldPosition) ~= "function" then return nil end
+	local ok, x, y = pcall(DP_UnitWorldPosition, unit)
+	if ok and x then return x, y end
 end
 
 -- the free mark first in LURKING_MARKS: not on a player, not on a living shadow
@@ -473,71 +449,178 @@ function module:LurkingShadowAnnounce(class, mark)
 	BigWigs:SendChat(string.format(L["msg_lurkingAnnounce"], mark and (MARK_TEXT[mark] .. " ") or "", string.upper(class)), "RAID_WARNING")
 end
 
--- a new pull: no shadow marked or waiting
+-- a new pull: no shadow marked, known or waiting
 function module:LurkingShadowReset()
 	if self.lurkingPending then
 		for _, p in pairs(self.lurkingPending) do self:CancelScheduledEvent(p.id) end
 	end
+	self:CancelScheduledEvent("DrkLurkingPick")
+	self:CancelCreatureAppear("shadows")
+	for class in pairs(lurkingRecent) do self:LurkingShadowTie(class, nil) end
 	self.lurkingPending = {}
-	shadowMarks = {}
+	shadowMarks, shadowsSeen, shadowSince, shadowAt, shadowClass, shadowOf = {}, {}, {}, {}, {}, {}
 	lurkingRecent = {}
 end
 
+-- the bar and the message of this class are about this shadow (nil: not known yet)
+function module:LurkingShadowTie(class, guid)
+	shadowOf[class] = guid
+	if guid then shadowClass[guid] = class end
+	self:MobText(shadowBar(class), guid)
+	self:MobText(class .. L["msg_lurkingShadowSpawn"], guid)
+end
+
+-- a click on the bar: its own shadow, else any of them
+function module:LurkingShadowTarget(class)
+	local guid = shadowOf[class]
+	if guid and alive(guid) then
+		TargetUnit(guid)
+	else
+		TargetByName(BigWigs:MobName("Lurking Shadow"), true)
+	end
+end
+
 function module:LurkingShadowMark(class, playerName)
-	if not class or not IsRaidLeader() then return end
-	if not (self.db.profile.marklurking or self.db.profile.announcelurking) then return end
+	if not class then return end
+	local leads = IsRaidLeader() and (self.db.profile.marklurking or self.db.profile.announcelurking)
+	local ties = self.db.profile.lurkingshadow and SUPERWOW_VERSION and true or false
+	if not leads and not ties then return end
 	local now = GetTime()
 	if lurkingRecent[class] and now - lurkingRecent[class] < 4 then
 		-- the same shadow again (the emote and the syncs): only learn whom it is next to
-		if playerName and self.lurkingPending and self.lurkingPending[class] then
-			self.lurkingPending[class].player = playerName
+		local p = self.lurkingPending and self.lurkingPending[class]
+		if playerName and p and not p.player then
+			p.player = playerName
+			p.x, p.y = position(playerUnit(playerName))
+			self:LurkingShadowPickAll()
 		end
 		return
 	end
 	lurkingRecent[class] = now
-	if not self.db.profile.marklurking then
-		self:LurkingShadowAnnounce(class, nil)
-		return
-	end
+	self:LurkingShadowTie(class, nil)
+	local marks = leads and self.db.profile.marklurking and true or false
+	if leads and not marks then self:LurkingShadowAnnounce(class, nil) end
+	if not marks and not ties then return end
 	lurkingCount = lurkingCount + 1
 	local id = "DrkLurkingMark" .. lurkingCount
 	self.lurkingPending = self.lurkingPending or {}
-	self.lurkingPending[class] = { player = playerName, id = id, ends = now + LURKING_SCAN }
-	self:ScheduleRepeatingEvent(id, self.LurkingShadowScan, LURKING_SCAN_EVERY, self, class)
-	self:LurkingShadowScan(class)
+	-- marks, ties: what is still to do with this shadow
+	self.lurkingPending[class] = { player = playerName, id = id, at = now, marks = marks, ties = ties }
+	self.lurkingPending[class].x, self.lurkingPending[class].y = position(playerUnit(playerName))
+	self:ScheduleEvent(id, self.LurkingShadowNotFound, LURKING_SCAN, self, class)
+	-- those already there are told from within this call
+	shadowsSeen = {}
+	self:OnCreatureAppear("shadows", LURKING_NAME, "LurkingShadowAppears", LURKING_SCAN)
+	self:LurkingShadowPickAll()
 end
 
-function module:LurkingShadowScan(class)
+function module:LurkingShadowAppears(guid)
+	if not guid then return end
+	shadowsSeen[guid] = true
+	if not shadowSince[guid] then
+		shadowSince[guid] = GetTime()
+		shadowAt[guid] = { position(guid) }
+	end
+	-- in a moment: several may come at once
+	self:ScheduleEvent("DrkLurkingPick", self.LurkingShadowPickAll, 0.05, self)
+end
+
+function module:LurkingShadowPickAll()
+	-- (one tied may settle which one is the next)
+	local again = true
+	while again do
+		again = false
+		for class, p in pairs(self.lurkingPending or {}) do
+			if p.ties then
+				local guid = self:LurkingShadowSure(class)
+				if guid then
+					p.ties = false
+					self:LurkingShadowTie(class, guid)
+					again = true
+				end
+			end
+		end
+	end
+	for class, p in pairs(self.lurkingPending or {}) do
+		if p.marks then self:LurkingShadowPick(class) end
+		if not p.marks and not p.ties then
+			self:CancelScheduledEvent(p.id)
+			self.lurkingPending[class] = nil
+		end
+	end
+	if not next(self.lurkingPending or {}) then self:CancelCreatureAppear("shadows") end
+end
+
+function module:LurkingShadowNotFound(class)
+	-- out of sight, no GUID, no free mark: announce the class without a mark
+	local p = self.lurkingPending[class]
+	self.lurkingPending[class] = nil
+	if p and p.marks then self:LurkingShadowAnnounce(class, nil) end
+end
+
+local function apart(x, y, x2, y2)
+	return math.sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2))
+end
+
+-- the new shadow of this class when there is no doubt, or nil: the only one that can be, or
+-- clearly the nearest to the player it appeared next to, who is clearly the nearest to it
+-- among those a new shadow is awaited next to. Places are those of the emote and of the
+-- moment it was first seen: both move afterwards.
+function module:LurkingShadowSure(class)
+	local p = self.lurkingPending[class]
+	local candidates, waiting = {}, 0
+	for guid in pairs(shadowsSeen) do
+		if not shadowClass[guid] and shadowSince[guid] > p.at - JUST_BEFORE and alive(guid) then table.insert(candidates, guid) end
+	end
+	if not candidates[1] then return nil end
+	for _, other in pairs(self.lurkingPending) do
+		if other.ties then waiting = waiting + 1 end
+	end
+	if not candidates[2] and waiting == 1 then return candidates[1] end
+	if not p.x then return nil end
+	local best, bestD, nextD
+	for _, guid in ipairs(candidates) do
+		local at = shadowAt[guid]
+		if not at[1] then return nil end
+		local d = apart(p.x, p.y, at[1], at[2])
+		if not best or d < bestD then best, bestD, nextD = guid, d, bestD
+		elseif not nextD or d < nextD then nextD = d end
+	end
+	if nextD and nextD - bestD < CLEARLY then return nil end
+	local at = shadowAt[best]
+	for otherClass, other in pairs(self.lurkingPending) do
+		if otherClass ~= class and other.ties then
+			if not other.x or apart(other.x, other.y, at[1], at[2]) - bestD < CLEARLY then return nil end
+		end
+	end
+	return best
+end
+
+-- the raid leader's mark
+function module:LurkingShadowPick(class)
 	local p = self.lurkingPending and self.lurkingPending[class]
 	if not p then return end
-	local candidates = unmarkedShadows()
+	local candidates = unmarkedShadows(class)
 	local pick = candidates[1]
 	-- several new ones at once: the one nearest to the player it appeared next to
-	local unit = playerUnit(p.player)
-	if table.getn(candidates) > 1 and unit and type(DP_UnitWorldPosition) == "function" then
-		local okP, px, py = pcall(DP_UnitWorldPosition, unit)
-		if okP and px then
-			local best = nil
-			for _, guid in ipairs(candidates) do
-				local ok, x, y = pcall(DP_UnitWorldPosition, guid)
-				if ok and x then
-					local d = (x - px) * (x - px) + (y - py) * (y - py)
-					if not best or d < best then best, pick = d, guid end
-				end
+	if shadowOf[class] and alive(shadowOf[class]) then
+		pick = shadowOf[class]
+	elseif candidates[2] then
+		local px, py = position(playerUnit(p.player))
+		local best = nil
+		for _, guid in ipairs(px and candidates or {}) do
+			local x, y = position(guid)
+			if x then
+				local d = (x - px) * (x - px) + (y - py) * (y - py)
+				if not best or d < best then best, pick = d, guid end
 			end
 		end
 	end
 	local mark = pick and freeMark()
 	if pick and mark and pcall(SetRaidTarget, pick, mark) then
 		shadowMarks[pick] = mark
-		self:CancelScheduledEvent(p.id)
-		self.lurkingPending[class] = nil
+		p.marks = false
 		self:LurkingShadowAnnounce(class, mark)
-	elseif GetTime() >= p.ends then
-		-- not found (out of sight, no SuperWoW): announce the class without a mark
-		self:CancelScheduledEvent(p.id)
-		self.lurkingPending[class] = nil
-		self:LurkingShadowAnnounce(class, nil)
 	end
 end
 

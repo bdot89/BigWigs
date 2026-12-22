@@ -3,6 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Flesh Hunter", "Ruins of Ahn'Qiraj"
 
 module.revision = 20041
 module.enabletrigger = module.translatedName
+module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.toggleoptions = {}
 module.trashMod = true
 
@@ -41,10 +42,6 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")
 	self:ThrottleSync(1, syncName.consume)
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

@@ -571,6 +571,7 @@ function BigWigsColors:ResetDB()
 	BigWigsColors.db.profile.bgc = BigWigsColors.defaultDB.bgc
 	BigWigsColors.db.profile.bga = BigWigsColors.defaultDB.bga
 	BigWigsColors.db.profile.txtc = BigWigsColors.defaultDB.txtc
+	self:RegHex(self.db.profile) -- a colour nobody registered is drawn white
 end
 
 function BigWigsColors:RegHex(hex)

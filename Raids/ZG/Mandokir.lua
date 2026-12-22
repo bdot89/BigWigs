@@ -4,7 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Bloodlord Mandokir", "Zul'Gurub")
 module.revision = 30078
 module.enabletrigger = module.translatedName
 module.wipemobs = {"Ohgan"}
-module.toggleoptions = {"gaze", "cancelaction", -1, "whirlwind", "charge", "enrage", "sunder", -1, "levelup", "drawareas", "bosskill"}
+module.toggleoptions = {"gaze", "cancelaction", -1, "whirlwind", "charge", "enrage", "sunder", "mortalstrike", -1, "levelup", "drawareas", "bosskill"}
+module.defaultDB = {
+	mortalstrike = false,
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Mandokir",
@@ -37,6 +40,10 @@ L:RegisterTranslations("enUS", function() return {
 	sunder_name = "Sunder Alert",
 	sunder_desc = "Warn for Sunder",
 	
+	mortalstrike_cmd = "mortalstrike",
+	mortalstrike_name = "Mortal Strike Bars",
+	mortalstrike_desc = "Bars for Mortal Strike: how long its victim is healed for less, and when Mandokir can use it again (only on a victim under 50% health)",
+	
 	levelup_cmd = "levelup",
 	levelup_name = "Level Up Alert",
 	levelup_desc = "Warn for Level Up",
@@ -44,7 +51,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_engage = "I'll feed your souls to Hakkar himself!", --CHAT_MSG_MONSTER_YELL
 	
-	trigger_gaze = "(.+)! I'm watching you!", --CHAT_MSG_MONSTER_YELL
+	trigger_gaze = "^(.+)! I'm watching you!", --CHAT_MSG_MONSTER_YELL
 	trigger_gazeFade = "Threatening Gaze fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_gazeCd = "Threatening Gaze CD",
 	bar_gazeDur = " Gaze!",
@@ -65,9 +72,14 @@ L:RegisterTranslations("enUS", function() return {
 	msg_enrageFade = "Mandokir is no longer Enraged!",
 	
 	trigger_sunderYou = "You are afflicted by Sunder Armor %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_sunderOther = "(.+) is afflicted by Sunder Armor %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_sunderOther = "^(.+) is afflicted by Sunder Armor %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	bar_sunder = " Sunders",
 	msg_sunderHigh = " Sunder Stacks - Seek Replacement!",
+	
+	trigger_mortalYou = "You are afflicted by Mortal Strike",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
+	trigger_mortalOther = "^(.+) is afflicted by Mortal Strike",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	bar_mortal = " Mortal Strike",
+	bar_mortalCd = "Mortal Strike CD",
 	
 	trigger_levelUp = "DING!", --CHAT_MSG_MONSTER_YELL
 	msg_levelUp = "Mandokir Leveled Up by killing someone - He is now Level "
@@ -103,6 +115,10 @@ L:RegisterTranslations("zhCN", function() return {
     sunder_name = "破甲警报",
     sunder_desc = "破甲时进行警告",
 	
+	mortalstrike_cmd = "mortalstrike",
+    mortalstrike_name = "致死打击计时条",
+    mortalstrike_desc = "致死打击的计时条：目标受到治疗降低的时间，以及曼多基尔再次可用的时间（仅对生命值低于50%的目标）",
+	
 	levelup_cmd = "levelup",
     levelup_name = "升级警报",
     levelup_desc = "升级时进行警告",
@@ -110,7 +126,7 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_engage = "我会把你们的灵魂喂给哈卡本人！", --CHAT_MSG_MONSTER_YELL
 	
-	trigger_gaze = "(.+)！我在看着你！", --CHAT_MSG_MONSTER_YELL
+	trigger_gaze = "^(.+)！我在看着你！", --CHAT_MSG_MONSTER_YELL
 	trigger_gazeFade = "威慑凝视效果从(.+)身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_gazeCd = "威慑凝视冷却",
     bar_gazeDur = " 凝视！",
@@ -130,9 +146,14 @@ L:RegisterTranslations("zhCN", function() return {
     msg_enrageFade = "血领主曼多基尔不再激怒！",
 	
 	trigger_sunderYou = "你受到了破甲效果的影响%（(.+)%）。",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_sunderOther = "(.+)受到了破甲效果的影响%（(.+)%）。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_sunderOther = "^(.+)受到了破甲效果的影响%（(.+)%）。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
     bar_sunder = " 破甲",
     msg_sunderHigh = " 破甲层数高 - 换坦！",
+	
+	trigger_mortalYou = "你受到了致死打击效果的影响",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
+	trigger_mortalOther = "^(.+)受到了致死打击效果的影响",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+    bar_mortal = " 致死打击",
+    bar_mortalCd = "致死打击冷却",
 	
 	trigger_levelUp = "叮！", --CHAT_MSG_MONSTER_YELL
     msg_levelUp = "血领主曼多基尔通过杀人升级 - 他现在是等级 ",
@@ -155,6 +176,11 @@ local timer = {
 	enrage = 90,
 
 	sunder = 20,
+	
+	-- Mortal Strike (16856): 5 s (Spell.dbc). Its timer is 15 s, but he waits for a victim under 50%
+	-- health: 15.0-32.1 s apart in the ZG Chronicle logs (6), so the bar says "not before"
+	mortal = 5,
+	mortalCd = 15,
 }
 -- Whirlwind (13736, hit 15589): 8 yd around him. ZG logs: hits on players up to 7.3 yd
 -- from him (100), client radius 8; the hit comes 2.1 s after he gains Whirlwind.
@@ -169,6 +195,7 @@ local icon = {
 	charge = "Ability_Warrior_Charge",
 	enrage = "Spell_Shadow_UnholyFrenzy",
 	sunder = "ability_warrior_sunder",
+	mortal = "Ability_Warrior_SavageBlow",
 }
 local color = {
 	gazeCd = "Orange",
@@ -181,7 +208,10 @@ local color = {
 	
 	enrage = "Green",
 	
-	sunder = "Black"
+	sunder = "Black",
+	
+	mortal = "Magenta",
+	mortalCd = "White",
 }
 local syncName = {
 	gaze = "MandokirGaze2"..module.revision,
@@ -195,6 +225,8 @@ local syncName = {
 	enrageFade = "MandokirEnrageEnd"..module.revision,
 	
 	sunder = "MandokirSunder"..module.revision,
+	
+	mortal = "MandokirMortalStrike"..module.revision,
 }
 
 local fightningMandokir = nil
@@ -231,6 +263,7 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.enrageFade)
 	
 	self:ThrottleSync(1, syncName.sunder)
+	self:ThrottleSync(3, syncName.mortal)
 end
 
 function module:OnSetup()
@@ -290,6 +323,15 @@ function module:Event(msg)
 	elseif msg == L["trigger_enrageFade"] then
 		self:Sync(syncName.enrageFade)
 
+	-- the cooldown starts with the hit, and Ohgan has no Mortal Strike
+	elseif string.find(msg, L["trigger_mortalYou"]) and fightningMandokir then
+		self:Sync(syncName.mortal .. " " .. UnitName("Player"))
+	elseif string.find(msg, L["trigger_mortalOther"]) and fightningMandokir then
+		local _,_,mortalPlayer = string.find(msg, L["trigger_mortalOther"])
+		if not BigWigs:IsMob(mortalPlayer, "Bloodlord Mandokir") and not BigWigs:IsMob(mortalPlayer, "Ohgan") then
+			self:Sync(syncName.mortal .. " " .. mortalPlayer)
+		end
+
 	elseif string.find(msg, L["trigger_sunderYou"]) and fightningMandokir then
 		local _,_,sunderQty,_ = string.find(msg, L["trigger_sunderYou"])
 		local sunderPlayer = UnitName("Player")
@@ -312,8 +354,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.gazeFade and rest and self.db.profile.gaze then
 		self:GazeFade(rest)
 	
-	elseif sync == syncName.whirlwind and self.db.profile.whirlwind then
-		self:Whirlwind()
+	elseif sync == syncName.whirlwind then
+		if self.db.profile.whirlwind then self:Whirlwind() end
+		self:WhirlwindAreas() -- (their own option: drawareas)
 	
 	elseif sync == syncName.charge and self.db.profile.charge then
 		self:Charge()
@@ -326,6 +369,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	
 	elseif sync == syncName.sunder and rest and self.db.profile.sunder then
 		self:Sunder(rest)
+	elseif sync == syncName.mortal and rest and self.db.profile.mortalstrike then
+		self:DebuffBar("Mortal Strike", rest, rest..L["bar_mortal"], timer.mortal, icon.mortal, true, color.mortal)
+		self:Bar(L["bar_mortalCd"], timer.mortalCd, icon.mortal, true, color.mortalCd)
 	end
 end
 
@@ -390,7 +436,9 @@ function module:Whirlwind()
 	self:Bar(L["bar_whirlwindCast"], timer.whirlwindCast, icon.whirlwind, true, color.whirlwindCast)
 	
 	self:DelayedIntervalBar(timer.whirlwindCast, L["bar_whirlwindCd"], timer.whirlwindCd[1], timer.whirlwindCd[2], icon.whirlwind, true, color.whirlwindCd)
+end
 
+function module:WhirlwindAreas()
 	-- he gains Whirlwind now and it hits 2.1 s later: drawn until then, not past it
 	self:CancelScheduledEvent("MandokirWhirlwindArea")
 	self:DrawArea("whirlwind", module.translatedName, whirlwindArea, timer.whirlwindCast + WW_HIT_MARGIN)

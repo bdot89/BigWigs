@@ -73,7 +73,6 @@ function module:OnEnable()
 end
 
 function module:OnSetup()
-	self.started = nil
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 	bwIncarceratorDeadCount = 0
 end

@@ -43,7 +43,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	--increasing the time between their attacks by 300%, and movement speed by 40%
 	trigger_chillYou = "You are afflicted by Chill.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_chillOther = "(.+) is afflicted by Chill.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_chillOther = "^(.+) is afflicted by Chill.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_chillFade = "Chill fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_chillCd = "Chill CD",
 	bar_chillAfflic = " Chilled",
@@ -113,7 +113,7 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	--increasing the time between their attacks by 300%, and movement speed by 40%
 	trigger_chillYou = "You are afflicted by Chill.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_chillOther = "(.+) is afflicted by Chill.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_chillOther = "^(.+) is afflicted by Chill.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_chillFade = "Chill fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_chillCd = "冰寒 CD",
     bar_chillAfflic = " 受冰寒影响",
@@ -241,10 +241,6 @@ function module:UNIT_CASTEVENT(caster, target, action, spell)
 	if spell == reflectionIcon.spell and action == "CAST" then
 		self:AuraIcon(reflectionIcon, caster, "cast")
 	end
-end
-
-function module:OnSetup()
-	self.started = nil
 end
 
 function module:OnEngage()

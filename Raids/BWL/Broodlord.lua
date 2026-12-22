@@ -39,7 +39,7 @@ L:RegisterTranslations("enUS", function() return {
 	msg_msEvade = "Mortal Strike was Dodged!",
 	
 	trigger_msYou = "You are afflicted by Mortal Strike.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_msOther = "(.+) is afflicted by Mortal Strike.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_msOther = "^(.+) is afflicted by Mortal Strike.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_msFade = "Mortal Strike fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_msCd = "Mortal Strike CD",
 	bar_msSoon = "Mortal Strike Soon...",
@@ -55,7 +55,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_knockSoon = "Knock Away Soon...",
 	
 	trigger_serratedYou = "You are afflicted by Serrated Wound", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_serratedOther = "(.+) is afflicted by Serrated Wound", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_serratedOther = "^(.+) is afflicted by Serrated Wound", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_serratedFade = "Serrated Wound fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_serratedDur = ">%s< bleeding",
 	-- his cast line: hits, and also the dodged / parried / missed ones that leave no debuff.
@@ -142,10 +142,6 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.serratedCast)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 -- Blast Wave (23331) is instant, so it is drawn while it can come: logs show the
 -- first at exactly 20 s, then 21-35 s apart. Spell.dbc radius 20 yd.
 local bwArea = { shape = "circle", radius = 20, r = 1, g = 0.4, b = 0, fill = 0.15, edge = 0.9 }
@@ -179,21 +175,15 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.targeticon then
-		self:ScheduleRepeatingEvent("BroodlordTargetCheck", self.BroodlordTarget, 0.5, self)
+		self:WatchCreature("boss", "Broodlord Lashlayer", { target = "BroodlordTarget" })
 	end
 end
 
-function module:OnDisengage()
-	self:CancelScheduledEvent("BroodlordTargetCheck")
-end
-
-function module:BroodlordTarget()
-	if UnitName("Target") ~= nil and UnitName("TargetTarget") ~= nil and (IsRaidLeader() or IsRaidOfficer()) then
-		-- runs every 0.5 s: only mark when Skull isn't already there (each SetRaidTarget
-		-- fires RAID_TARGET_UPDATE for every raider's addons)
-		if BigWigs:IsMob(UnitName("Target"), "Broodlord Lashlayer") and GetRaidTargetIndex("TargetTarget") ~= 8 then
-			SetRaidTarget("TargetTarget",8)
-		end
+function module:BroodlordTarget(boss)
+	-- only mark when Skull isn't already there (each SetRaidTarget fires RAID_TARGET_UPDATE for
+	-- every raider's addons)
+	if boss.targetUnit and (IsRaidLeader() or IsRaidOfficer()) and GetRaidTargetIndex(boss.targetUnit) ~= 8 then
+		SetRaidTarget(boss.targetUnit, 8)
 	end
 end
 

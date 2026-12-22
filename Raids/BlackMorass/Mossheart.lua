@@ -36,7 +36,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_engage = "Who dares defile the sanctity of the morass...",--CHAT_MSG_MONSTER_YELL
 	
 	trigger_mossCoveredHandsYou = "You are afflicted by Moss Covered Hands.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-	trigger_mossCoveredHandsOther = "(.+) is afflicted by Moss Covered Hands.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_mossCoveredHandsOther = "^(.+) is afflicted by Moss Covered Hands.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_mossCoveredHandsFade = "Moss Covered Hands fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_mossCoveredHands = " Moss",
 	
@@ -79,7 +79,7 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_engage = "Who dares defile the sanctity of the morass...",--CHAT_MSG_MONSTER_YELL
     
     trigger_mossCoveredHandsYou = "You are afflicted by Moss Covered Hands.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_mossCoveredHandsOther = "(.+) is afflicted by Moss Covered Hands.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+    trigger_mossCoveredHandsOther = "^(.+) is afflicted by Moss Covered Hands.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     trigger_mossCoveredHandsFade = "Moss Covered Hands fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_mossCoveredHands = "苔藓",
     
@@ -148,10 +148,6 @@ function module:OnEnable()
 	self:ThrottleSync(1, syncName.rejuvenationFade)
 end
 
-function module:OnSetup()
-	self.started = nil
-end
-
 -- Entangling Roots (20699) is instant, so it is drawn shortly before it is due:
 -- logs show the first at 23-25 s, then 25 s apart. Spell.dbc radius 25 yd.
 local rootsArea = { shape = "circle", radius = 25, r = 0.3, g = 0.9, b = 0.2, fill = 0.12, edge = 0.9 }
@@ -187,7 +183,6 @@ function module:UNIT_HEALTH(unit)
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg, sender)
-	if UnitName("Player") == "Relar" then DEFAULT_CHAT_FRAME:AddMessage("msg: "..msg) end
 	if msg == L["trigger_engage"] then
 		module:SendEngageSync()
 	elseif msg == L["trigger_entanglingRoots"] then

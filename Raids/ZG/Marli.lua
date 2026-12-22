@@ -38,7 +38,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_bossDead = "High Priestess Mar'li dies.",--CHAT_MSG_COMBAT_HOSTILE_DEATH
 	--trigger_addDead = "Spawn of Mar'li dies.",--CHAT_MSG_COMBAT_HOSTILE_DEATH
 	
-	trigger_websOther = "(.+) is afflicted by Enveloping Webs.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_websOther = "^(.+) is afflicted by Enveloping Webs.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_websYou = "You are afflicted by Enveloping Webs.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	bar_websCd = "Enveloping Webs CD",
 	
@@ -46,7 +46,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_chargeCd = "Charge CD",
 	
 	--if registering CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE then will Warlock's...
-	trigger_drainLifeOther = "(.+) is afflicted by Drain Life.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_drainLifeOther = "^(.+) is afflicted by Drain Life.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_drainLifeYou = "You are afflicted by Drain Life.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_drainLifeFade = "Drain Life fades from (.+)",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_drainLife = "Drain Life",
@@ -102,7 +102,7 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_bossDead = "High Priestess Mar'li dies.",--CHAT_MSG_COMBAT_HOSTILE_DEATH
 	--trigger_addDead = "Spawn of Mar'li dies.",--CHAT_MSG_COMBAT_HOSTILE_DEATH
 	
-	trigger_websOther = "(.+) is afflicted by Enveloping Webs.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_websOther = "^(.+) is afflicted by Enveloping Webs.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_websYou = "You are afflicted by Enveloping Webs.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     bar_websCd = "包围之网冷却",
 	
@@ -110,7 +110,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_chargeCd = "冲锋冷却",
 	
 	--if registering CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE then will Warlock's...
-	trigger_drainLifeOther = "(.+) is afflicted by Drain Life.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
+	trigger_drainLifeOther = "^(.+) is afflicted by Drain Life.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_drainLifeYou = "You are afflicted by Drain Life.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_drainLifeFade = "Drain Life fades from (.+)",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_drainLife = "吸取生命",
@@ -204,6 +204,7 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.spiderPhase)
 	self:ThrottleSync(15, syncName.spidersSpawn)
 	self:ThrottleSync(9, syncName.poisonVolley)
+	self:MobText(L["msg_spidersSpawn"], "Spawn of Mar'li") -- (its mark, if there is only one)
 end
 
 function module:OnSetup()
@@ -233,7 +234,7 @@ end
 
 function module:OnDisengage()
 	self:CancelScheduledEvent("EnableSpiderAddCheck")
-	self:CancelScheduledEvent("MarliSpiderAddCheck")
+	self:CancelCreatureAppear("spiders")
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg)
@@ -257,30 +258,18 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 			end
 		end
 		if addsDead >= 4 then
-			self:EnableSpiderAddCheck()
+			-- (the one that just died may still read as alive for an instant)
+			self:ScheduleEvent("EnableSpiderAddCheck", self.EnableSpiderAddCheck, 0.5, self)
 		end
 	end
 end
 
-function module:SpiderAddCheck()
-	if BigWigs:IsMob(UnitName("target"), "Spawn of Mar'li") and not UnitIsDeadOrGhost("target") and UnitExists("target") then
-		self:CancelScheduledEvent("MarliSpiderAddCheck")
-		if self.db.profile.spider and (IsRaidLeader() or IsRaidOfficer()) then
-			SetRaidTarget("target",8)
-		end
-		self:Sync(syncName.spidersSpawn)
-	else
-		for i = 1,GetNumRaidMembers() do
-			if BigWigs:IsMob(UnitName("Raid"..i.."target"), "Spawn of Mar'li") and not UnitIsDeadOrGhost("Raid"..i.."target") and UnitExists("Raid"..i.."target") then
-				self:CancelScheduledEvent("MarliSpiderAddCheck")
-				if self.db.profile.spider and (IsRaidLeader() or IsRaidOfficer()) then
-					SetRaidTarget("Raid"..i.."target",8)
-				end
-				self:Sync(syncName.spidersSpawn)
-				break
-			end
-		end
+function module:SpiderAppears(guid, name, unit)
+	self:CancelCreatureAppear("spiders")
+	if self.db.profile.spider and (IsRaidLeader() or IsRaidOfficer()) then
+		SetRaidTarget(unit, 8)
 	end
+	self:Sync(syncName.spidersSpawn)
 end
 
 function module:Event(msg)
@@ -384,15 +373,21 @@ end
 
 function module:SpidersSpawn()
 	self:CancelScheduledEvent("EnableSpiderAddCheck")
-	self:CancelScheduledEvent("MarliSpiderAddCheck")
-	self:Message(L["msg_spidersSpawn"], "Attention", false, nil, false)
+	self:CancelCreatureAppear("spiders")
+	if SUPERWOW_VERSION then
+		-- the time for the leader's skull to come back from the server: the mark of a message is
+		-- the one worn when it is shown
+		self:DelayedMessage(0.4, L["msg_spidersSpawn"], "Attention", false, nil, false)
+	else
+		self:Message(L["msg_spidersSpawn"], "Attention", false, nil, false)
+	end
 	self:Sound("BikeHorn")
 	
 	self:ScheduleEvent("EnableSpiderAddCheck", self.EnableSpiderAddCheck, timer.spiderAddCd - 5, self)
 end
 
 function module:EnableSpiderAddCheck()
-	self:ScheduleRepeatingEvent("MarliSpiderAddCheck", self.SpiderAddCheck, 0.5, self)
+	self:OnCreatureAppear("spiders", "Spawn of Mar'li", "SpiderAppears")
 end
 
 function module:PoisonVolley()

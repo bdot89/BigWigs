@@ -48,6 +48,18 @@ BigWigsBars.db.profile.posx = 321
 BigWigsCommonAuras.db.profile.portal = true
 if not BigWigs:IsModuleActive("Threat") then BigWigs:ToggleModuleActive("Threat", true) end
 
+wow.test("the profile leaves the plugin that starts the boss modules", function()
+	wow.ok(BigWigs:IsModuleActive("Target Monitor"), "on before")
+	click()
+	answer(1)
+	wow.ok(BigWigs:IsModuleActive("Target Monitor"), "on after")
+	wow.ok(not BigWigs:IsModuleActive("Threat"), "Threat is off")
+	BigWigs:ToggleModuleActive("Threat", true)
+	BigWigsBars.db.profile.scale = 1.3
+	BigWigsBars.db.profile.posx = 321
+	BigWigsCommonAuras.db.profile.portal = true
+end)
+
 settings() -- AceDB creates its empty tables at the first read: not a change of settings
 
 wow.test("the click only opens a window with two buttons", function()
