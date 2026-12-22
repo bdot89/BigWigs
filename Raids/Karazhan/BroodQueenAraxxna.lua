@@ -83,9 +83,9 @@ local timer = {
 	volley = {9, 12},
 	leechingBite = 10,
 	eggHatch = 20,
-	--eggs are first targeted 29-33 sec into the fight, the next pair 29-35 later
-	eggFirst = 28.5,
-	eggNext = {28, 36},
+	--OctoWoW logs: first pair at 30.0, the next one 30-31 later; 28-34 in the server's script
+	eggFirst = 30,
+	eggNext = {28, 34},
 	eggsSearchFor = 3, -- they come with the yell, 15 yd from her
 }
 local icon = {

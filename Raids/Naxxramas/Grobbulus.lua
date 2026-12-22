@@ -36,7 +36,7 @@ L:RegisterTranslations("enUS", function() return {
 	cloud_desc = "Warn for Poison Clouds",
 		
 		
-	trigger_enrage = "%s becomes enraged!",--to be confirmed
+	trigger_enrage = "Grobbulus gains Berserk.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	bar_enrage = "Enrage",
 	msg_enrage60 = "Enrage in 1min",
 	msg_enrage10 = "Enrage in 10sec",
@@ -90,7 +90,7 @@ L:RegisterTranslations("zhCN", function() return {
     cloud_desc = "毒云出现时进行警告",
 		
 		
-	trigger_enrage = "格罗布鲁斯陷入狂暴状态！",--to be confirmed
+	trigger_enrage = "格罗布鲁斯获得了狂暴的效果。",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
     bar_enrage = "激怒",
     msg_enrage60 = "1分钟后激怒",
     msg_enrage10 = "10秒后激怒",
@@ -146,7 +146,7 @@ local amInjected = nil
 
 function module:OnEnable()
 	self:RegisterEvent("UNIT_HEALTH")
-	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE", "Event")--enrage
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_enrage
 
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--inject
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--inject

@@ -19,7 +19,7 @@ L:RegisterTranslations("enUS", function() return {
 
 	spawnmarks_cmd = "spawnmarks",
 	spawnmarks_name = "Mark Lava Spawns",
-	spawnmarks_desc = "Put raid marks on the Lava Spawns the Firelords summon (kill them first): Skull, then Cross, Square, Moon, Triangle, Diamond, Circle, Star. A mark on a player or on another Lava Spawn is left alone; a mark on any other mob is taken. Raid leader or assist only; Lava Spawns are found through the DucielPerf DLL (all nearby), else through targets and nameplates (nameplates need SuperWoW).",
+	spawnmarks_desc = "Put raid marks on the Lava Spawns the Firelords summon (kill them first): Skull, then Cross, Square, Moon, Triangle, Diamond, Circle, Star. A mark on a player or on another Lava Spawn is left alone; a mark on any other mob is taken. Raid leader or assist only. Needs the DucielPerf DLL (finds all the Lava Spawns nearby), or SuperWoW or ClassicAPI (only those targeted or with a nameplate in view); does nothing without one of them.",
 } end )
 
 -- Firelords summon Lava Spawns (19392), which split (19569) and must die first.

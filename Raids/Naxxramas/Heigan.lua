@@ -35,7 +35,6 @@ L:RegisterTranslations("enUS", function()
 		trigger_engage2 = "You...are next!", --CHAT_MSG_MONSTER_YELL
 		trigger_engage3 = "I see you!", --CHAT_MSG_MONSTER_YELL
 
-		trigger_die = "takes his last breath.", --to be confirmed
 
 		trigger_disease = "afflicted by Decrepit Fever.", --CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		bar_disease = "Decrepit Fever CD",
@@ -84,7 +83,6 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_engage2 = "你是下一个！",--CHAT_MSG_MONSTER_YELL
     trigger_engage3 = "我看见你！",--CHAT_MSG_MONSTER_YELL
     
-    trigger_die = "takes his last breath.",--to be confirmed
     
     trigger_disease = "受到了衰弱瘟疫效果的影响。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     bar_disease = "衰弱瘟疫冷却",
@@ -152,7 +150,6 @@ module:RegisterYellEngage(L["trigger_engage2"])
 module:RegisterYellEngage(L["trigger_engage3"])
 
 function module:OnEnable()
-	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE", "Event")--heiganDies
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--decrepitFever
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--decrepitFever
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--decrepitFever
@@ -204,9 +201,7 @@ function module:Event(msg)
 			end
 		end
 	end
-	if string.find(msg, L["trigger_die"]) then
-		self:SendBossDeathSync()
-	elseif string.find(msg, L["trigger_disease"]) then
+	if string.find(msg, L["trigger_disease"]) then
 		self:Sync(syncName.disease)
 	elseif string.find(msg, L["trigger_manaBurn"]) then
 		self:Sync(syncName.manaBurn)

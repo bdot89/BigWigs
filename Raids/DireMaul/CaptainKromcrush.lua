@@ -78,7 +78,8 @@ L:RegisterTranslations("zhCN", function() return {
     addsUpMessage = "增援出现了！",
 } end)
 local timer = {
-	fear = 11.4,
+	firstFear = 10,
+	fear = {30,35},
 }
 
 local icon = {
@@ -116,7 +117,7 @@ function module:OnEngage()
 			self:WarningSign(icon.tremor, 0.7)
 			self:Sound("Beware")
 		end
-		self:Bar(L["fearBar"], timer.fear, icon.fear, true, "white")
+		self:Bar(L["fearBar"], timer.firstFear, icon.fear, true, "white")
 	end
 	if klhtm and klhtm.net and BigWigs:IsMob(UnitName("target"), "Captain Kromcrush") and (IsRaidLeader() or IsRaidOfficer()) then
 		klhtm.net.sendmessage("target " .. "Captain Kromcrush")
@@ -164,7 +165,7 @@ function module:Fear()
 	if GetTime() > lastFear + 2 then
 		lastFear = GetTime()
 		self:Message(L["fearMessage"], "Attention", false, "Long", false)
-		self:Bar(L["fearBar"], timer.fear, icon.fear, true, "white")
+		self:IntervalBar(L["fearBar"], timer.fear[1], timer.fear[2], icon.fear, true, "white")
 	end
 end
 

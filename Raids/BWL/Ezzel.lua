@@ -103,8 +103,10 @@ local spellId = {
 	transmute = 30204,
 }
 
+-- his GUID in the logs; FindEzzel reads the real one, which changes if he is spawned anew
+local loggedGuid = "0xF13000FE7C279933"
 local guid = {
-	ezzel = "0xF13000FE7C279933",
+	ezzel = loggedGuid,
 }
 
 local nextHealthThreshold = 80
@@ -143,11 +145,28 @@ function module:OnEngage()
 
 	nextHealthThreshold = 80
 	tonguesSign, tonguesSounded, tonguesOver, testHealth = nil, nil, nil, nil
+	guid.ezzel = loggedGuid
+	self:FindEzzel()
 	-- Start health monitoring
 	self:ScheduleRepeatingEvent("CheckBossHealth", self.CheckBossHealth, 0.5, self)
 end
 
 function module:OnDisengage()
+end
+
+-- told by his number or name around us (DucielPerf), else by the target (SuperWoW)
+function module:FindEzzel()
+	if BigWigsAreas and BigWigsAreas.FindNearbyCreatures then
+		local found = BigWigsAreas:FindNearbyCreatures("Ezzel Darkbrewer", 100)
+		if found[1] then
+			guid.ezzel = found[1]
+			return
+		end
+	end
+	if SUPERWOW_VERSION and BigWigs:IsMob(UnitName("target"), "Ezzel Darkbrewer") then
+		local _, targetGuid = UnitExists("target")
+		guid.ezzel = targetGuid or guid.ezzel
+	end
 end
 
 function module:AfflictionEvent(msg)
@@ -239,7 +258,11 @@ end
 
 function module:CheckBossHealth(testValue)
 	testHealth = testValue or testHealth
-	local percent = BigWigs:GetHealthPercent(guid.ezzel) or testHealth
+	local percent = BigWigs:GetHealthPercent(guid.ezzel)
+	if not percent then
+		self:FindEzzel()
+		percent = BigWigs:GetHealthPercent(guid.ezzel) or testHealth
+	end
 	self:CheckTongues(percent)
 	if not percent then return end
 

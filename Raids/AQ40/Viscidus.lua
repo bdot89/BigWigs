@@ -48,6 +48,7 @@ L:RegisterTranslations("enUS", function()
 		trigger_pokeOther = "hits Viscidus for", --CHAT_MSG_COMBAT_PARTY_HITS // CHAT_MSG_COMBAT_FRIENDLYPLAYER_HITS
 		trigger_pokeCritYou = "crit Viscidus for", --CHAT_MSG_COMBAT_SELF_HITS
 		trigger_pokeCritOther = "crits Viscidus for", --CHAT_MSG_COMBAT_PARTY_HITS // CHAT_MSG_COMBAT_FRIENDLYPLAYER_HITS
+		trigger_pokeSpell = " [hc]r?its? Viscidus for %d+%.", --CHAT_MSG_SPELL_SELF_DAMAGE // CHAT_MSG_SPELL_PARTY_DAMAGE // CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE, physical: no school after the number
 		bar_poke = "Pokes remaining",
 
 		trigger_slow = " begins to slow!", --CHAT_MSG_RAID_BOSS_EMOTE
@@ -113,6 +114,7 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_pokeOther = "击中维希度斯",--CHAT_MSG_COMBAT_PARTY_HITS // CHAT_MSG_COMBAT_FRIENDLYPLAYER_HITS
     trigger_pokeCritYou = "击中维希度斯",--CHAT_MSG_COMBAT_SELF_HITS
     trigger_pokeCritOther = "击中维希度斯",--CHAT_MSG_COMBAT_PARTY_HITS // CHAT_MSG_COMBAT_FRIENDLYPLAYER_HITS
+    trigger_pokeSpell = "维希度斯造成%d+点伤害",--CHAT_MSG_SPELL_SELF_DAMAGE // CHAT_MSG_SPELL_PARTY_DAMAGE // CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE
     bar_poke = "剩余戳击次数",
     
     trigger_slow = "开始变慢！",--CHAT_MSG_RAID_BOSS_EMOTE
@@ -130,6 +132,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_glob = "剩余水珠数量",
 } end )
 local timer = {
+	frozen = 15,
 	volley = { 10, 15 },
 	toxin = 10,
 }
@@ -163,9 +166,11 @@ local checkFrost = nil
 local globsSeen = nil
 
 local maxFreezeCount = 200
-local maxPokeCount = 110
+local maxPokeCount = 150
 local maxGlobDeathCount = 18
 
+-- The server counts every physical hit, abilities too, and tells 50 (crack) and 100 (shatter): the
+-- count goes to these numbers with the emotes, what the combat log doesn't show is caught up there.
 --[[ Physical analysis
 -- vMangos shows --
 local crackCount = 50
@@ -218,9 +223,9 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_volley
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_volley
 
-	self:RegisterEvent("CHAT_MSG_SPELL_SELF_DAMAGE", "Event")--trigger_frostDmg
-	self:RegisterEvent("CHAT_MSG_SPELL_PARTY_DAMAGE", "Event")--trigger_frostDmg
-	self:RegisterEvent("CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_frostDmg
+	self:RegisterEvent("CHAT_MSG_SPELL_SELF_DAMAGE", "Event")--trigger_frostDmg, trigger_pokeSpell
+	self:RegisterEvent("CHAT_MSG_SPELL_PARTY_DAMAGE", "Event")--trigger_frostDmg, trigger_pokeSpell
+	self:RegisterEvent("CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_frostDmg, trigger_pokeSpell
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_chilledDmg, trigger_wintersChill
 
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_toxinFade
@@ -298,6 +303,9 @@ function module:Event(msg)
 		if checkFrost == true then
 			self:FrostDmg()
 		end
+
+	elseif checkPhysical == true and string.find(msg, L["trigger_pokeSpell"]) then
+		self:Poke(pokeCount + 1)
 	end
 end
 
@@ -357,8 +365,11 @@ end
 function module:Frozen()
 	checkPhysical = true
 	checkFrost = false
+	globsSeen = nil
 
 	frostDmgCount = 0
+
+	self:ScheduleEvent("ViscidusThaw", self.Thaw, timer.frozen, self)
 
 	self:TriggerEvent("BigWigs_StopCounterBar", self, L["bar_frostDmg"])
 
@@ -373,7 +384,24 @@ function module:Frozen()
 	end
 end
 
+--He thaws after 15 s when he wasn't shattered: the server counts the frost hits from 0 again.
+function module:Thaw()
+	if globsSeen then return end
+
+	checkPhysical = false
+	checkFrost = true
+	frostDmgCount = 0
+	pokeCount = 0
+
+	self:TriggerEvent("BigWigs_StopCounterBar", self, L["bar_poke"])
+	self:StartFostDmgBar()
+end
+
 function module:Crack()
+	if checkPhysical == true then
+		self:Poke(50)
+	end
+
 	if self.db.profile.freezestages then
 		self:Message(L["msg_crack"], "Attention", false, nil, false)
 	end
@@ -381,6 +409,10 @@ end
 
 --on shatter emote, start looking for the globs, then for Viscidus coming back
 function module:Shatter()
+	if checkPhysical == true then
+		self:Poke(100)
+	end
+
 	if self.db.profile.freezestages then
 		self:Message(L["msg_shatter"], "Attention", false, nil, false)
 	end
@@ -399,6 +431,8 @@ function module:Appears(guid, name)
 		if not globsSeen then
 			globsSeen = true
 			checkPhysical = false
+			checkFrost = false -- (shattered in the last moment, after Thaw)
+			self:CancelScheduledEvent("ViscidusThaw")
 			self:StartGlobBar()
 		end
 	elseif globsSeen then
@@ -411,6 +445,7 @@ end
 --glob section, remove the poke bar, start the glob bar
 function module:StartGlobBar()
 	self:TriggerEvent("BigWigs_StopCounterBar", self, L["bar_poke"])
+	self:TriggerEvent("BigWigs_StopCounterBar", self, L["bar_frostDmg"])
 
 	if self.db.profile.glob then
 		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_glob"], maxGlobDeathCount, "Interface\\Icons\\"..icon.glob, true, color.glob)
@@ -443,11 +478,15 @@ end
 function module:CheckPhysical(msg)
 	if checkPhysical == true then
 		if string.find(msg, L["trigger_pokeYou"]) or string.find(msg, L["trigger_pokeCritYou"]) or string.find(msg, L["trigger_pokeOther"]) or string.find(msg, L["trigger_pokeCritOther"]) then
-			pokeCount = pokeCount + 1
-			if self.db.profile.pokecount then
-				self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_poke"], pokeCount)
-			end
+			self:Poke(pokeCount + 1)
 		end
+	end
+end
+
+function module:Poke(count)
+	pokeCount = count
+	if self.db.profile.pokecount then
+		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_poke"], pokeCount)
 	end
 end
 

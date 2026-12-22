@@ -84,11 +84,8 @@ L:RegisterTranslations("zhCN", function() return {
     msg_bossSpawn = "索拉卡·火冠出现了！",
 } end )
 local timer = {
-	timeToWave2 = 40,--need more data
-	timeToWave3 = 40,--80sec from start
-	timeToWave4 = 35,--115sec from start
-	timeToWave5 = 40,--155sec from start
-	timeToBoss = 40,--195sec from start
+	firstWave = 5,--after the Father Flame is used (server's script)
+	nextWave = {30,40},--then between two waves, and before Solakar
 	warstomp = 5,
 }
 local icon = {
@@ -126,23 +123,16 @@ function module:OnEngage()
 		return
 	end
 	self:Message(L["msg_wave1"])
-	self:Bar(L["bar_timeToWave2"], timer.timeToWave2, icon.waves, true, color.waves)
-	
-	--timeToWave2
-	self:DelayedMessage(40, L["msg_wave2"])
-	self:DelayedBar(40, L["bar_timeToWave3"], timer.timeToWave3, icon.waves, true, color.waves)
-	
-	--timeToWave2 + timeToWave3
-	self:DelayedMessage(80, L["msg_wave3"])
-	self:DelayedBar(80, L["bar_timeToWave4"], timer.timeToWave4, icon.waves, true, color.waves)
-	
-	--timeToWave2 + timeToWave3 + timeToWave4
-	self:DelayedMessage(115, L["msg_wave4"])
-	self:DelayedBar(115, L["bar_timeToWave5"], timer.timeToWave5, icon.waves, true, color.waves)
-	
-	--timeToWave2 + timeToWave3 + timeToWave4 + timeToWave5
-	self:DelayedMessage(155, L["msg_wave5"])
-	self:DelayedBar(155, L["bar_timeToBoss"], timer.timeToBoss, icon.waves, true, color.waves)
+	local earliest, latest = timer.nextWave[1], timer.nextWave[2]
+	self:IntervalBar(L["bar_timeToWave2"], timer.firstWave + earliest, timer.firstWave + latest, icon.waves, true, color.waves)
+
+	-- nothing tells that a wave comes: each one is counted in the middle of its interval
+	local names = { "bar_timeToWave3", "bar_timeToWave4", "bar_timeToWave5", "bar_timeToBoss" }
+	for i = 1, 4 do
+		local at = timer.firstWave + i * (earliest + latest) / 2
+		self:DelayedMessage(at, L["msg_wave"..(i + 1)])
+		self:DelayedIntervalBar(at, L[names[i]], earliest, latest, icon.waves, true, color.waves)
+	end
 end
 
 function module:OnDisengage()

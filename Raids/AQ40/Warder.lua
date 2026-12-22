@@ -105,13 +105,13 @@ local timer = {
 	fearCd = {15,20}, --saw 15.4, 17.2, 20.5
 	fearCast = 1.5,
 	
-	silenceCd = {11.5,27.2}, --saw 11.5, 27.2
+	silenceCd = {10,30}, --saw 11.5, 27.2
 	silenceCast = 1.5,
 	
-	rootsCd = {16,16},--saw 16
+	rootsCd = {15,20},--saw 16
 	rootsCast = 1.5,
 	
-	dustCd = {15,19}, --saw 16.8
+	dustCd = {10,30}, --saw 16.8
 	dustCast = 1.5,
 }
 local icon = {

@@ -24,6 +24,8 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_woundYou = "You are afflicted by Mortal Wound %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_woundOther = "(.+) is afflicted by Mortal Wound %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_woundYouOne = "^You are afflicted by Mortal Wound%.$",--the first one has no number
+	trigger_woundOtherOne = "^(.+) is afflicted by Mortal Wound%.$",
 	bar_wound = " Wounds",
 } end )
 
@@ -48,6 +50,8 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_woundYou = "你受到了重伤效果的影响%（(.+)%）。",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_woundOther = "(.+)受到了重伤效果的影响%（(.+)%）。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_woundYouOne = "^你受到了重伤效果的影响。$",--the first one has no number
+	trigger_woundOtherOne = "^(.+)受到了重伤效果的影响。$",
     bar_wound = " 重伤持续",
 } end )
 local timer = {
@@ -120,6 +124,13 @@ function module:Event(msg)
 		local _,_,woundPlayer,woundQty = string.find(msg, L["trigger_woundOther"])
 		local woundPlayerAndWoundQty = woundPlayer .. " " .. woundQty
 		self:Sync(syncName.wound.." "..woundPlayerAndWoundQty)
+
+	elseif string.find(msg, L["trigger_woundYouOne"]) then
+		self:Sync(syncName.wound.." "..UnitName("Player").." 1")
+
+	elseif string.find(msg, L["trigger_woundOtherOne"]) then
+		local _,_,woundPlayer = string.find(msg, L["trigger_woundOtherOne"])
+		self:Sync(syncName.wound.." "..woundPlayer.." 1")
 	end
 end
 

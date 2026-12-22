@@ -135,10 +135,10 @@ end
 
 function module:OnSetup()
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
+	bwDrakAddsDead = 0 -- (not in OnEngage: a guard may die before the pull)
 end
 
 function module:OnEngage()
-	bwDrakAddsDead = 0
 end
 
 function module:OnDisengage()

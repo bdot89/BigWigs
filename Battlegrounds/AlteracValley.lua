@@ -2,7 +2,7 @@ local module, L = BigWigs:ModuleDeclaration("Alterac Valley", "Alterac Valley")
 
 module.revision = 30094
 module.enabletrigger = {}
-module.toggleoptions = {"towers", "gy", "mine", "start", "captain", "korrak", "gameend", "boss"}
+module.toggleoptions = {"towers", "gy", "start", "captain", "korrak", "gameend", "boss"}
 
 L:RegisterTranslations("enUS", function()
 	return {
@@ -16,9 +16,6 @@ L:RegisterTranslations("enUS", function()
 	gy_name = "Graveyards Alerts",
 	gy_desc = "Warn for Graveyards.",
 	
-	mine_cmd = "mine",
-	mine_name = "Mine Alerts",
-	mine_desc = "Warn for Mines.",
 	
 	
 	start_cmd = "start",
@@ -53,8 +50,6 @@ L:RegisterTranslations("enUS", function()
 	trigger_towerUnderAttack = "(.+) is under attack! If left unchecked, the (.+) will destroy it!", --CHAT_MSG_MONSTER_YELL
 	trigger_defend = "(.+) was taken by the (.+)!", --CHAT_MSG_MONSTER_YELL
 	
-	trigger_mine = "The (.+) has taken the (.+)! Its supplies will now be used for reinforcements!", --CHAT_MSG_MONSTER_YELL
-	
 	msg_DrekHp = "Drek'Thar HP: ",
 	msg_VannHp = "Vanndar HP: ",
 	
@@ -75,7 +70,6 @@ end)
 local timer = {
     towers = 60*5,
     graveyards = 60*5,
-	mines = 60*5, -- to be confirmed
 }
 local icon = {
     alliance = "inv_bannerpvp_02",
@@ -203,19 +197,6 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 		if obj then 
 			self:RemoveBar(obj)
 		end
-		
-	elseif string.find(msg, L["trigger_mine"]) then
-		local _, _, faction, mine = string.find(msg, L["trigger_mine"])
-		if mine and faction and self.db.profile.mine then
-			
-			self:RemoveBar(mine)
-			
-			if faction == "Alliance" then
-				self:Bar(mine, timer.mines, icon.alliance, true, color.alliance)
-			elseif faction == "Horde" then
-				self:Bar(mine, timer.mines, icon.horde, true, color.horde)
-			end
-		end
 	end
 end
 
@@ -239,7 +220,7 @@ function module:CHAT_MSG_SYSTEM(msg)
 		local _, _, endTime, minSec = string.find(msg, L["trigger_gameEnd"])
 		if minSec == "mins" then
 			endTime = (tonumber(endTime) * 60)
-		elseif minSec == "secs" then
+		elseif minSec == "seconds" or minSec == "secs" then -- the server writes "seconds"
 			endTime = tonumber(endTime)
 		end
 		self:Sync(syncName.gameEnd .. " " .. endTime)

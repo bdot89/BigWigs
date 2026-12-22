@@ -36,8 +36,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_boonYou = "You are afflicted by Blackwalds Boon.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_boonOther = "(.+) is afflicted by Blackwalds Boon.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-	trigger_boonFade = "Blackwalds Boon fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
-	bar_boon = "Boon on ",
+	msg_boon = "Boon on ",
 	
 	trigger_empoweredSoulYou = "You are afflicted by Empowered Soul.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_empoweredSoulOther = "(.+) is afflicted by Empowered Soul.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -87,8 +86,7 @@ L:RegisterTranslations("zhCN", function() return {
     
     trigger_boonYou = "You are afflicted by Blackwalds Boon.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     trigger_boonOther = "(.+) is afflicted by Blackwalds Boon.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
-    trigger_boonFade = "Blackwalds Boon fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
-    bar_boon = "恩赐 ",
+    msg_boon = "恩赐 ",
     
     trigger_empoweredSoulYou = "You are afflicted by Empowered Soul.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     trigger_empoweredSoulOther = "(.+) is afflicted by Empowered Soul.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -105,10 +103,9 @@ local timer = {
 		--(the trash Dark Rider Champion is a fixed 7.0)
 	reaverstormCd = 4.5,
 	reaverstormCast = 1.5,
-	boon = 15,--timer TBD (the debuff itself lasts until decursed)
 	empoweredSoul = 10,
-	firstSummon = 30,--OctoWoW: first add at 30-33, a second one about 76
-	summon = 45,
+	firstSummon = 31,--OctoWoW: first add at 31.0-31.1, the next ones 44-51 later
+	summon = {44, 51},
 	--Blessing at 19.5-20.5, the Boon cast lands 1 sec later; then 22-33 apart
 	boonFirstCd = 19.5,
 	boonCd = {22, 33},
@@ -125,7 +122,6 @@ local icon = {
 local color = {
 	reaverstormCd = "White",
 	reaverstormCast = "Red",
-	boon = "Blue",
 	empoweredSoul = "Black",
 	summon = "Cyan",
 	boonCd = "Green",
@@ -134,7 +130,6 @@ local color = {
 local syncName = {
 	reaverstorm = "LordBlackwaldIIReaverstorm"..module.revision,
 	boon = "LordBlackwaldIIBoon"..module.revision,
-	boonFade = "LordBlackwaldIIBoonFade"..module.revision,
 	empoweredSoul = "LordBlackwaldIIEmpoweredSoul"..module.revision,
 	summon = "LordBlackwaldIISummon"..module.revision,
 	blessing = "LordBlackwaldIIBlessing"..module.revision,
@@ -149,15 +144,11 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_boonYou, trigger_empoweredSoulYou
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_boonOther, trigger_empoweredSoulOther
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_boonOther, trigger_empoweredSoulOther
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_boonFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event")--trigger_boonFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event")--trigger_boonFade
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_yellSummon
 	
 	self:ThrottleSync(5, syncName.reaverstorm)
 	self:ThrottleSync(5, syncName.boon)
-	self:ThrottleSync(5, syncName.boonFade)
 	self:ThrottleSync(5, syncName.empoweredSoul)
 	self:ThrottleSync(5, syncName.summon)
 
@@ -210,11 +201,6 @@ function module:Event(msg)
 		local _,_, boonPlayer, _ = string.find(msg, L["trigger_boonOther"])
 		self:Sync(syncName.boon .. " " .. boonPlayer)
 	
-	elseif string.find(msg, L["trigger_boonFade"]) then
-		local _,_, boonFadePlayer, _ = string.find(msg, L["trigger_boonFade"])
-		if boonFadePlayer == "you" then boonFadePlayer = UnitName("Player") end
-		self:Sync(syncName.boonFade .. " " .. boonFadePlayer)
-
 
 	elseif msg == L["trigger_empoweredSoulYou"] then
 		self:Sync(syncName.empoweredSoul .. " " .. UnitName("Player"))
@@ -235,8 +221,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Reaverstorm()
 	elseif sync == syncName.boon and rest and self.db.profile.boon then
 		self:Boon(rest)
-	elseif sync == syncName.boonFade and rest and self.db.profile.boon then
-		self:BoonFade(rest)
 	elseif sync == syncName.empoweredSoul and rest and self.db.profile.empoweredsoul then
 		self:EmpoweredSoul(rest)
 	elseif sync == syncName.summon and self.db.profile.summon then
@@ -260,17 +244,14 @@ function module:Reaverstorm()
 end
 
 function module:Boon(rest)
-	self:DebuffBar("Blackwalds Boon", rest, L["bar_boon"]..rest, timer.boon, icon.boon, true, color.boon)
+	-- (no bar: the curse stays until someone removes it)
+	self:Message(L["msg_boon"]..rest, "Attention", false, nil, false)
 	
 	if UnitClass("Player") == "Mage" then
 		self:WarningSign(icon.boon, 0.7)
 	elseif UnitClass("Player") == "Druid" then
 		self:WarningSign(icon.boon, 0.7)
 	end
-end
-
-function module:BoonFade(rest)
-	self:RemoveBar(L["bar_boon"]..rest)
 end
 
 function module:EmpoweredSoul(rest)
@@ -288,5 +269,5 @@ end
 
 function module:Summon()
 	self:Message(L["msg_yellSummon"], "Urgent", false, nil, false)
-	self:Bar(L["bar_summon"], timer.summon, icon.summon, true, color.summon)
+	self:IntervalBar(L["bar_summon"], timer.summon[1], timer.summon[2], icon.summon, true, color.summon)
 end

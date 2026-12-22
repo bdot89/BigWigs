@@ -172,14 +172,13 @@ L:RegisterTranslations("zhCN", function() return {
     msg_enrage = "狂暴！加大治疗！",
 } end )
 local timer = {
-	--the timers for tClap, sStorm, meteor vary too much,
-	--will just put 600 so bars tell people what abilities they have
+	--600: this bar only tells which reflection he has
 	fireArcaneReflect = 600,
 	shadowFrostReflect = 600,
 	plague = 40,
-	thunderClap = 600, --saw 3 and saw 8
-	shadowStorm = 600,
-	meteor = 600, --saw 6.4 and saw 13
+	thunderClap = {3,8}, --saw 3 and saw 8
+	shadowStorm = {3,8},
+	meteor = {4,13}, --4-12 in the server's table, saw 6.4 and saw 13
 	explode = 6,
 }
 local icon = {
@@ -408,8 +407,8 @@ function module:PlagueMarkFade(player)
 end
 
 function module:Thunderclap()
+	self:IntervalBar(L["bar_thunderClap"], timer.thunderClap[1], timer.thunderClap[2], icon.thunderClap, true, color.thunderClap)
 	if thunderClapFound == nil then
-		self:Bar(L["bar_thunderClap"], timer.thunderClap, icon.thunderClap, true, color.thunderClap)
 		self:Message(L["msg_thunderClap"], "Urgent", false, nil, false)
 		self:WarningSign(icon.thunderClap, 1)
 		self:Sound("Beware")
@@ -422,8 +421,8 @@ function module:Thunderclap()
 end
 
 function module:ShadowStorm()
+	self:IntervalBar(L["bar_shadowStorm"], timer.shadowStorm[1], timer.shadowStorm[2], icon.shadowStorm, true, color.shadowStorm)
 	if shadowStormFound == nil then
-		self:Bar(L["bar_shadowStorm"], timer.shadowStorm, icon.shadowStorm, true, color.shadowStorm)
 		self:Message(L["msg_shadowStorm"], "Attention", false, nil, false)
 		self:WarningSign(icon.shadowStorm, 1)
 		self:Sound("Beware")
@@ -436,8 +435,8 @@ function module:ShadowStorm()
 end
 
 function module:Meteor()
+	self:IntervalBar(L["bar_meteor"], timer.meteor[1], timer.meteor[2], icon.meteor, true, color.meteor)
 	if meteorFound == nil then
-		self:Bar(L["bar_meteor"], timer.meteor, icon.meteor, true, color.meteor)
 		self:Message(L["msg_meteor"], "Important", false, nil, false)
 		self:WarningSign(icon.meteor, 1)
 	end

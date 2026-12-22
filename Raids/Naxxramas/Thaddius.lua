@@ -172,7 +172,9 @@ local timer = {
 	powerSurge = 10,
 	magneticPull = 20.5,
 
-	phase2 = 14,
+	phase2 = 15, -- from the death of both adds (server script)
+	phase2AfterEmote = 4, -- from the emote of the tesla coils
+	revive = 5,
 
 	enrage = 300,
 
@@ -228,7 +230,7 @@ local syncName = {
 }
 
 local phase2started = nil
-local stalaggDead = nil
+local stalaggDead = nil -- time of its last death
 local feugenDead = nil
 
 module:RegisterYellEngage(L["trigger_engage"])
@@ -282,8 +284,8 @@ function module:OnEngage()
 
 	self.previousCharge = ""
 
-	stalaggDead = false
-	feugenDead = false
+	stalaggDead = nil
+	feugenDead = nil
 
 	self.feugenHP = 100
 	self.stalaggHP = 100
@@ -413,27 +415,31 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
 	if (BigWigs:IsMobDeath(msg, "Feugen")) then
-		feugenDead = true
+		self:AddDied(feugen)
 	elseif (BigWigs:IsMobDeath(msg, "Stalagg")) then
-		stalaggDead = true
+		self:AddDied(stalagg)
+	end
+end
+
+-- An add gets up again 5 s after its death if the other one still lives: both must die within 5 s.
+function module:AddDied(name)
+	local now = GetTime()
+	if name == feugen then
+		feugenDead = now
+	else
+		stalaggDead = now
 	end
 
-	if feugenDead == true and stalaggDead == true then
+	if feugenDead and stalaggDead and math.abs(feugenDead - stalaggDead) <= timer.revive then
 		self:Sync(syncName.phase2)
 	end
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L["trigger_feugenDeadYell"] then
-		feugenDead = true
-		if feugenDead == true and stalaggDead == true then
-			self:Sync(syncName.phase2)
-		end
+		self:AddDied(feugen)
 	elseif msg == L["trigger_stalaggDeadYell"] then
-		stalaggDead = true
-		if feugenDead == true and stalaggDead == true then
-			self:Sync(syncName.phase2)
-		end
+		self:AddDied(stalagg)
 	elseif msg == L["trigger_polarityShiftAfflic"] then
 		self:Sync(syncName.polarity)
 	end
@@ -581,14 +587,14 @@ function module:ThreeSec()
 	if phase2started == true then
 		if self.db.profile.phase then
 			self:RemoveBar(L["bar_phase2"])
-			self:Bar(L["bar_phase2"], 3, icon.phase2, true, color.phase)
+			self:Bar(L["bar_phase2"], timer.phase2AfterEmote, icon.phase2, true, color.phase)
 			self:Message(L["msg_positionReminder"])
 		end
 
 		if self.db.profile.enrage then
-			self:DelayedBar(3, L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
-			self:DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Urgent", false, nil, false)
-			self:DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Important", false, nil, false)
+			self:DelayedBar(timer.phase2AfterEmote, L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
+			self:DelayedMessage(timer.phase2AfterEmote + timer.enrage - 60, L["msg_enrage60"], "Urgent", false, nil, false)
+			self:DelayedMessage(timer.phase2AfterEmote + timer.enrage - 10, L["msg_enrage10"], "Important", false, nil, false)
 		end
 
 		if self.db.profile.polarity then

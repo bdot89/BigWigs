@@ -87,7 +87,6 @@ L:RegisterTranslations("enUS", function()
 
 		trigger_leyBeamGain = "(.+) gain.? Guided Ley",
 		trigger_leyBeamAfflicted = "afflicted by Guided Ley",
-		bar_leyBeam = "Guided Ley-Beam in",
 		msg_leyBeam = "LEY-BEAM on %s - AVOID THEM!",
 		msg_leyBeamYou = "LEY-BEAM on YOU - GET AWAY FROM OTHERS!",
 		msg_leyBeamSay = "Guided Ley-Beam on me! STAY AWAY!",
@@ -100,11 +99,9 @@ end)
 
 -- timer and icon variables
 local timer = {
-	firstLeyLine = { 70, 80 }, -- 1:10 to 1:20
-	leyLineCD = { 53, 63 },
+	leyLineCD = 30, -- in game: 30.0, 60.1, 90.1, 122.4 s after the pull (30 s in the server's script)
 	leyLineCast = 3,
 	affinity = 15,
-	initalBeamCD = 28,
 	beam = 13, -- 10 sec duration, starts 3 sec after initial targeting buff
 }
 
@@ -176,11 +173,7 @@ end
 
 function module:OnEngage()
 	if self.db.profile.leyline then
-		self:IntervalBar(L["bar_leyLineCD"], timer.firstLeyLine[1], timer.firstLeyLine[2], icon.leyLine, true, color.leyLine)
-	end
-
-	if self.db.profile.beam then
-		self:Bar(L["bar_leyBeam"], timer.initalBeamCD, icon.beam, true, color.leyLine)
+		self:Bar(L["bar_leyLineCD"], timer.leyLineCD, icon.leyLine, true, color.leyLine)
 	end
 
 	if self.db.profile.proximity then
@@ -315,7 +308,7 @@ function module:LeyLine()
 		self:Message(L["msg_leyLine"], "Important")
 		self:RemoveBar(L["bar_leyLineCD"])
 		self:Bar(L["bar_leyLineCast"], timer.leyLineCast, icon.leyLine, true, color.leyLine)
-		self:IntervalBar(L["bar_leyLineCD"], timer.leyLineCD[1], timer.leyLineCD[2], icon.leyLine, true, color.leyLine)
+		self:Bar(L["bar_leyLineCD"], timer.leyLineCD, icon.leyLine, true, color.leyLine)
 	end
 end
 
@@ -375,7 +368,7 @@ function module:Test()
 	self:Engage()
 
 	local events = {
-		-- First Ley-Line around 1:15
+		-- First Ley-Line
 		{ time = 4, func = function()
 			print("Test: Ley-Watcher Incantagos begins to cast Ley-Line Disturbance")
 			module:BeginsCastEvent("Ley-Watcher Incantagos begins to cast Ley-Line Disturbance.")
@@ -449,7 +442,7 @@ function module:Test()
 			module:BuffEvent("Player1 gains Crystal Affinity (1).")
 		end },
 
-		-- Second Ley-Line about 55s after first one
+		-- Second Ley-Line
 		{ time = 65, func = function()
 			print("Test: Ley-Watcher Incantagos begins to cast Ley-Line Disturbance")
 			module:BeginsCastEvent("Ley-Watcher Incantagos begins to cast Ley-Line Disturbance.")

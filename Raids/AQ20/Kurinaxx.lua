@@ -27,6 +27,8 @@ L:RegisterTranslations("enUS", function() return {
 	
 	trigger_woundYou = "You are afflicted by Mortal Wound %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_woundOther = "(.+) is afflicted by Mortal Wound %((.+)%).",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_woundYouOne = "^You are afflicted by Mortal Wound%.$",--the first one has no number
+	trigger_woundOtherOne = "^(.+) is afflicted by Mortal Wound%.$",
 	bar_wound = " Wounds",
 
 	trigger_enrage = "Kurinnaxx gains Enrage.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
@@ -58,6 +60,8 @@ L:RegisterTranslations("zhCN", function() return {
     
     trigger_woundYou = "你受到了重伤效果的影响%（(.+)%）。",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     trigger_woundOther = "(.+)受到了重伤效果的影响%（(.+)%）。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
+	trigger_woundYouOne = "^你受到了重伤效果的影响。$",--the first one has no number
+	trigger_woundOtherOne = "^(.+)受到了重伤效果的影响。$",
     bar_wound = " 重伤",
 
     trigger_enrage = "库林纳克斯获得了狂怒的效果。", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
@@ -119,6 +123,13 @@ function module:Event(msg)
 		local _,_,woundPlayer,woundQty = string.find(msg, L["trigger_woundOther"])
 		local woundPlayerAndWoundQty = woundPlayer .. " " .. woundQty
 		self:Sync(syncName.wound.." "..woundPlayerAndWoundQty)
+
+	elseif string.find(msg, L["trigger_woundYouOne"]) then
+		self:Sync(syncName.wound.." "..UnitName("Player").." 1")
+
+	elseif string.find(msg, L["trigger_woundOtherOne"]) then
+		local _,_,woundPlayer = string.find(msg, L["trigger_woundOtherOne"])
+		self:Sync(syncName.wound.." "..woundPlayer.." 1")
 	
 	
 	elseif string.find(msg, L["trigger_trap"]) then
@@ -146,19 +157,16 @@ end
 
 
 function module:Wound(rest)
-	local woundPlayer = strsub(rest,0,strfind(rest," ") - 1)
-	local woundQty = tonumber(strsub(rest,strfind(rest," "),strlen(rest)))
-	
-	self:RemoveBar(woundPlayer.." ".."1"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."2"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."3"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."4"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."5"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."6"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."7"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."8"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."9"..L["bar_wound"])
-	self:RemoveBar(woundPlayer.." ".."10"..L["bar_wound"])
+	-- the stack count is the last word: the name may contain spaces (pets)
+	local _, _, woundPlayer, woundQty = string.find(rest, "^(.+) (%d+)$")
+	if not woundPlayer then
+		return
+	end
+
+	-- one bar per player, whatever the stack count
+	for i = 1, 10 do
+		self:RemoveBar(woundPlayer.." "..i..L["bar_wound"])
+	end
 
 	self:DebuffBar("Mortal Wound", woundPlayer, woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
 end

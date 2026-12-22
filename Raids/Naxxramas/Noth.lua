@@ -131,7 +131,8 @@ local timer = {
 
 	firstBalcony = 70,
 	secondBalcony = 95,
-	thirdBalcony = 120, -- ??
+	thirdBalcony = 120,
+	fourthBalcony = 145,
 	balcony = 0, -- will be changed during the encounter
 
 	wave1 = {5,7},
@@ -334,6 +335,8 @@ function module:TeleportToRoom()
 	elseif timer.balcony == timer.secondBalcony then
 		timer.balcony = timer.thirdBalcony
 		timer.wave2 = timer.wave2_3
+	elseif timer.balcony == timer.thirdBalcony then
+		timer.balcony = timer.fourthBalcony
 	end
 
 	if self.db.profile.curse then

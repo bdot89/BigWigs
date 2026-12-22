@@ -4,7 +4,7 @@ local module, L = BigWigs:ModuleDeclaration("Emeriss", "Ashenvale")
 
 module.revision = 30087
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"tailsweep", "dreamfog", "noxiousbreath", -1, "volatileinfection", "corruption", "drawareas", "bosskill"}
+module.toggleoptions = {"tailsweep", "dreamfog", "noxiousbreath", "sporecloud", -1, "volatileinfection", "corruption", "drawareas", "bosskill"}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Ashenvale"],
@@ -34,7 +34,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	sporecloud_cmd = "sporecloud",
 	sporecloud_name = "Spore Cloud Alert",
-	sporecloud_desc = "Warn for Spore Cloud",
+	sporecloud_desc = "Warn when you stand in a Spore Cloud (left by a dead player)",
 	
 	volatileinfection_cmd = "volatileinfection",
 	volatileinfection_name = "Volatile Infection Alert",
@@ -69,8 +69,8 @@ L:RegisterTranslations("enUS", function() return {
 	bar_noxiousBreath = " Noxious Breath",
 	
 	--when someone dies, they become a spore cloud, everyone around takes high damage
-		--Explode? DoT? Afflic?
-	trigger_sporeCloud = "To Be Determined", --TBD (option hidden until the trigger is known)
+	trigger_sporeCloudYou = "You are afflicted by Spore Cloud", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
+	msg_sporeCloudYou = "Spore Cloud - Move!",
 	
 	trigger_volatileInfectionYou = "You are afflicted by Volatile Infection.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_volatileInfectionOther = "(.+) is afflicted by Volatile Infection.",  --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE //CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -104,7 +104,7 @@ L:RegisterTranslations("zhCN", function() return {
 
     sporecloud_cmd = "sporecloud",
     sporecloud_name = "孢子云警报",
-    sporecloud_desc = "孢子云出现时进行警告",
+    sporecloud_desc = "当你站在孢子云（死亡玩家留下）中时进行警告",
 
     volatileinfection_cmd = "volatileinfection",
     volatileinfection_name = "快速传染警报",
@@ -139,8 +139,8 @@ L:RegisterTranslations("zhCN", function() return {
     bar_noxiousBreath = " 毒性吐息",
 	
 	--when someone dies, they become a spore cloud, everyone around takes high damage
-		--Explode? DoT? Afflic?
-	trigger_sporeCloud = "To Be Determined", --TBD (option hidden until the trigger is known)
+	trigger_sporeCloudYou = "你受到了孢子云效果的影响", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
+	msg_sporeCloudYou = "孢子云 - 快跑开！",
 	
 	trigger_volatileInfectionYou = "You are afflicted by Volatile Infection.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_volatileInfectionOther = "(.+) is afflicted by Volatile Infection.",  --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE //CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -160,7 +160,6 @@ local timer = {
 	noxiousBreathCd = {9,11},
 	noxiousBreathDur = 30,
 	
-	sporeCloud = 99,
 	
 	volatileInfection = 120,
 	
@@ -179,7 +178,6 @@ local color = {
 	noxiousBreathCd = "Black",
 	noxiousBreathDur = "Red",
 	
-	sporeCloud = "Orange",
 	
 	volatileInfection = "Green",
 	
@@ -190,7 +188,6 @@ local syncName = {
 	noxiousBreathStacks = "EmerissNoxiousBreathStacks"..module.revision,
 	noxiousBreathStacksFade = "EmerissNoxiousBreathStacksFade"..module.revision,
 	
-	sporeCloud = "EmerissSporeCloud"..module.revision,
 	
 	volatileInfection = "EmerissVolatileInfection"..module.revision,
 	volatileInfectionFade = "EmerissVolatileInfectionFade"..module.revision,
@@ -224,7 +221,6 @@ function module:OnEnable()
 	self:ThrottleSync(0.1, syncName.noxiousBreathStacks)
 	self:ThrottleSync(0.1, syncName.noxiousBreathStacksFade)
 	
-	self:ThrottleSync(3, syncName.sporeCloud)
 	
 	self:ThrottleSync(0.1, syncName.volatileInfection)
 	self:ThrottleSync(0.1, syncName.volatileInfectionFade)
@@ -303,6 +299,9 @@ function module:Event(msg)
 	
 	elseif msg == L["trigger_dreamFogYou"] and self.db.profile.dreamfog then
 		self:DreamFog()
+	elseif string.find(msg, L["trigger_sporeCloudYou"]) and self.db.profile.sporecloud then
+		self:SporeCloud()
+
 	elseif msg == L["trigger_dreamFogYouFade"] and self.db.profile.dreamfog then
 		self:DreamFogFade()
 	
@@ -346,9 +345,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.noxiousBreathStacksFade and rest and self.db.profile.noxiousbreath then
 		self:NoxiousBreathStacksFade(rest)
 	
-	elseif sync == syncName.sporeCloud and rest and self.db.profile.sporecloud then
-		self:SporeCloud(rest)
-		
 	elseif sync == syncName.corruption and self.db.profile.corruption then
 		self:Corruption()
 	
@@ -427,8 +423,10 @@ function module:NoxiousBreathStacksFade(rest)
 	self:RemoveBar(rest.." ".."10"..L["bar_noxiousBreath"])
 end
 
-function module:SporeCloud(rest)
-
+function module:SporeCloud()
+	self:Message(L["msg_sporeCloudYou"], "Personal", false, nil, false)
+	self:WarningSign(icon.sporeCloud, 0.7)
+	self:Sound("RunAway")
 end
 
 function module:Corruption()

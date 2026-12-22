@@ -48,6 +48,7 @@ BigWigs.creatureIds = {
 	["Death Talon Dragonspawn"] = { 12422 },
 	["Death Talon Overseer"] = { 12461 },
 	["Death Talon Wyrmguard"] = { 12460 },
+	["Ezzel Darkbrewer"] = { 65148 }, -- logs only
 	["Nefarian"] = { 11583 },
 	["Razorgore the Untamed"] = { 12435 },
 	["Shadowflame Jet"] = { 29476 },   -- logs only

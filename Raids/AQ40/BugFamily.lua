@@ -29,8 +29,8 @@ L:RegisterTranslations("enUS", function() return {
 	heal_desc = "Announce Princess Yauj's heals.",
 	
 	enrage_cmd = "enrage",
-	enrage_name = "Enrage",
-	enrage_desc = "Enrage timers.",
+	enrage_name = "Vengeance Alert",
+	enrage_desc = "Warn when Vem's death gives Vengeance to Kri and Yauj.",
 	
 	vapors_cmd = "vapors",
 	vapors_name = "Vapors Cloud Alert",
@@ -72,11 +72,9 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_earthShock1 = "Earth Shock hits Princess Yauj", --CHAT_MSG_SPELL_SELF_DAMAGE // CHAT_MSG_SPELL_PARTY_DAMAGE // CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE
 	trigger_earthShock2 = "Earth Shock crits Princess Yauj", --CHAT_MSG_SPELL_SELF_DAMAGE // CHAT_MSG_SPELL_PARTY_DAMAGE // CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE
 	
-	trigger_enrage = "%s goes into a berserker rage!",--CHAT_MSG_MONSTER_EMOTE (not confirmed)
-	bar_enrage = "Enrage",
-	msg_enrage60 = "Enrage in 60 seconds!",
-	msg_enrage10 = "Enrage in 10 seconds!",
-	msg_enrage = "Enraged!",
+	trigger_enrage = "Lord Kri gains Vengeance.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+	trigger_enrage2 = "Princess Yauj gains Vengeance.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+	msg_enrage = "Vengeance - they hit harder!",
 
 	trigger_toxicVapors = "You are afflicted by Toxic Vapors.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_toxicVaporsFade = "Toxic Vapors fades from you.",--CHAT_MSG_SPELL_AURA_GONE_SELF
@@ -106,8 +104,8 @@ L:RegisterTranslations("zhCN", function() return {
     heal_desc = "警告亚尔基公主的治疗。",
 
     enrage_cmd = "enrage",
-    enrage_name = "激怒",
-    enrage_desc = "激怒计时器。",
+    enrage_name = "复仇警报",
+    enrage_desc = "维姆死亡使克里和亚尔基获得复仇时进行警告。",
 
     vapors_cmd = "vapors",
     vapors_name = "毒云警报",
@@ -149,11 +147,9 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_earthShock1 = "地震术击中亚尔基公主", --CHAT_MSG_SPELL_SELF_DAMAGE // CHAT_MSG_SPELL_PARTY_DAMAGE // CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE
 	trigger_earthShock2 = "地震术致命一击对亚尔基公主", --CHAT_MSG_SPELL_SELF_DAMAGE // CHAT_MSG_SPELL_PARTY_DAMAGE // CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE
 	
-    trigger_enrage = "%s进入了狂暴状态！",--CHAT_MSG_MONSTER_EMOTE (not confirmed)
-    bar_enrage = "狂暴",
-    msg_enrage60 = "60秒后狂暴！",
-    msg_enrage10 = "10秒后狂暴！",
-    msg_enrage = "狂暴了！",
+    trigger_enrage = "克里勋爵获得了复仇的效果。",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+    trigger_enrage2 = "亚尔基公主获得了复仇的效果。",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+    msg_enrage = "复仇 - 他们的攻击更强了！",
 
     trigger_toxicVapors = "你受到(%d+)点自然伤害（克里勋爵的毒性蒸汽）。",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
    trigger_toxicVaporsFade = "毒性蒸汽效果从你身上消失了。",--CHAT_MSG_SPELL_AURA_GONE_SELF
@@ -181,20 +177,17 @@ local timer = {
 	latestVolley = 14,
 	
 	heal = 2,
-	enrage = 900,
 }
 local icon = {
 	panic = "Spell_Shadow_DeathScream",
 	volley = "Spell_Nature_Corrosivebreath",
 	heal = "Spell_Holy_Heal",
-	enrage = "Spell_Shadow_UnholyFrenzy",
 	toxicVapors = "Spell_Nature_AbolishMagic",
 }
 local color = {
 	panic = "White",
 	volley = "Green",
 	heal = "Yellow",
-	enrage = "Black",
 }
 local syncName = {
 	panic = "BugTrioYaujPanic"..module.revision,
@@ -238,7 +231,7 @@ function module:OnEnable()
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_toxicVaporsFade
 	
-	self:RegisterEvent("CHAT_MSG_MONSTER_EMOTE", "Event")--trigger_enrage
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_enrage
 	
 	
 	self:ThrottleSync(5, syncName.panic)
@@ -271,12 +264,6 @@ function module:OnEngage()
 	
 	if self.db.profile.volley then
 		self:IntervalBar(L["bar_volley"], timer.earliestFirstVolley, timer.latestFirstVolley, icon.volley, true, color.volley)
-	end
-	
-	if self.db.profile.enrage then
-		self:Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
-		self:DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Attention", false, nil, false)
-		self:DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Attention", false, nil, false)
 	end
 end
 
@@ -320,7 +307,7 @@ function module:Event(msg)
 		self:ToxicVaporsFade()
 	
 	
-	elseif msg == L["trigger_enrage"] then
+	elseif msg == L["trigger_enrage"] or msg == L["trigger_enrage2"] then
 		self:Sync(syncName.enrage)
 	end
 end
@@ -383,9 +370,6 @@ function module:Panic()
 end
 
 function module:Enrage()
-	self:RemoveBar(L["bar_enrage"])
-	self:CancelDelayedMessage(L["msg_enrage60"])
-	self:CancelDelayedMessage(L["msg_enrage10"])
 	self:Message(L["msg_enrage"], "Important", false, nil, false)
 end
 

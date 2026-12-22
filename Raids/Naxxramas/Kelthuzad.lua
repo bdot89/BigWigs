@@ -124,8 +124,6 @@ L:RegisterTranslations("enUS", function()
 
 		--Mortal Wound from Unstoppable Abomination, stacking, -10% healing, 15sec
 
-		trigger_speedrod = "We chall.nge you, master of the Scourge",
-		msg_speedrod = "Fast KT Fight Activated",
 
 		trigger_engage = "Minions, servants, soldiers of the cold dark", --CHAT_MSG_MONSTER_YELL
 		bar_phase1 = "Phase 1",
@@ -369,7 +367,6 @@ L:RegisterTranslations("zhCN", function() return {
 
 } end )
 local timer = {
-	speedRod = 160,
 	phase1 = 320,
 	phase2 = 15,
 
@@ -438,7 +435,6 @@ local color = {
 	bloodTap = "Yellow",
 }
 local syncName = {
-	speedRod = "KelSpeedRod" .. module.revision,
 
 	phase2 = "KelPhase2" .. module.revision,
 	phase3 = "KelPhase3" .. module.revision,
@@ -472,7 +468,6 @@ local syncName = {
 module.proximityYards = 11.11
 module.proximitySilent = true
 
-local speedRod = false
 local p3warn = nil
 local mcYellTime = 0
 local frostBlastYellTime = 0
@@ -534,7 +529,6 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_bloodTap
 
 
-	self:ThrottleSync(5, syncName.speedRod)
 	self:ThrottleSync(5, syncName.phase2)
 	self:ThrottleSync(5, syncName.phase3)
 	self:ThrottleSync(45, syncName.phase3soon)
@@ -636,7 +630,7 @@ function module:OnEngage()
 	bloodTapCounter = 0
 
 	if self.db.profile.phase then
-		self:Bar(L["bar_phase1"], speedRod and timer.speedRod or timer.phase1, icon.phase, true, color.phase)
+		self:Bar(L["bar_phase1"], timer.phase1, icon.phase, true, color.phase)
 	end
 
 	if self.db.profile.p1adds then
@@ -676,9 +670,6 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
-	-- the speed-rod yell comes before the pull: keep it for this pull only
-	speedRod = false
-
 	self:RestoreLogRanges()
 
 	-- (also if their option was turned off during the fight)
@@ -743,10 +734,7 @@ function module:UNIT_HEALTH(msg)
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg)
-	if string.find(msg, L["trigger_speedrod"]) then
-		self:Sync(syncName.speedRod)
-
-	elseif string.find(msg, L["trigger_engage"]) then
+	if string.find(msg, L["trigger_engage"]) then
 		module:SendEngageSync()
 
 	elseif msg == L["trigger_phase2_1"] or msg == L["trigger_phase2_2"] or msg == L["trigger_phase2_3"] then
@@ -874,11 +862,7 @@ function module:Event(msg)
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.speedRod then
-		speedRod = true
-		self:Message(L["msg_speedrod"], "Urgent", false, nil, false)
-		self:Sound("Info")
-	elseif sync == syncName.phase2 then
+	if sync == syncName.phase2 then
 		self:Phase2()
 	elseif sync == syncName.phase3soon then
 		self:Phase3soon()

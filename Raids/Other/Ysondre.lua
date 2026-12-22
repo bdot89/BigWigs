@@ -77,7 +77,6 @@ L:RegisterTranslations("enUS", function() return {
 	
 	--Come forth, ye Dreamers â€“ and claim your vengeance!
 		--WTF are those weird chars?
-	trigger_summon = "Come forth, you Dreamers - and claim your vengeance!", --CHAT_MSG_MONSTER_YELL
 	trigger_summon2 = "Come forth, ye Dreamers", --CHAT_MSG_MONSTER_YELL
 	msg_summon = "Demented Druid Spirits - Kill the Adds!",
 	msg_summonSoon = "Adds Soon",
@@ -159,7 +158,6 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	--Come forth, ye Dreamers â€“ and claim your vengeance!
 		--WTF are those weird chars?
-	trigger_summon = "Come forth, you Dreamers - and claim your vengeance!", --CHAT_MSG_MONSTER_YELL
 	trigger_summon2 = "Come forth, ye Dreamers", --CHAT_MSG_MONSTER_YELL
     msg_summon = "狂乱的德鲁伊之魂 - 击杀小怪！",
     msg_summonSoon = "小怪即将出现",
@@ -233,7 +231,7 @@ local twentyFiveSoon = nil
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	
-	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --trigger_engage, trigger_summon, trigger_summon2
+	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --trigger_engage, trigger_summon2
 	
 	self:RegisterEvent("UNIT_HEALTH")
 	
@@ -309,7 +307,7 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L["trigger_engage"] then
 		module:SendEngageSync()
 	
-	elseif string.find(msg, L["trigger_summon"], 1, true) or string.find(msg, L["trigger_summon2"], 1, true) then
+	elseif string.find(msg, L["trigger_summon2"], 1, true) then
 		self:Sync(syncName.summon)
 	end
 end

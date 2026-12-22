@@ -3,7 +3,7 @@ local module, L = BigWigs:ModuleDeclaration("Gri'lek", "Zul'Gurub")
 
 module.revision = 30057
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"avatar", "puticon", "stun", "groundtremor", "roots", "sweepingstrikes", "bosskill"}
+module.toggleoptions = {"avatar", "puticon", "stun", "groundtremor", "roots", "bosskill"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Grilek",
@@ -28,9 +28,6 @@ L:RegisterTranslations("enUS", function() return {
 	roots_name = "Entangling Roots Alert",
 	roots_desc = "Warn for Entangling Roots.",
 	
-	sweepingstrikes_cmd = "sweepingstrikes",
-	sweepingstrikes_name = "Sweeping Strikes Alert",
-	sweepingstrikes_desc = "Warn for Sweeping Strikes.",
 	
 	
 	trigger_avatar = "Gri'lek is afflicted by Avatar.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE
@@ -54,10 +51,6 @@ L:RegisterTranslations("enUS", function() return {
 	bar_roots = " Rooted",
 	
 	--untested
-	trigger_sweepingStrikes = "Gri'lek gains Sweeping Strikes.", --guessing CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-	trigger_sweepingStrikes2 = "Gri'lek is afflicted Sweeping Strikes.", --guessing CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE
-	trigger_sweepingStrikesFade = "Sweeping Strikes fades from Gri'lek.", --guessing CHAT_MSG_SPELL_AURA_GONE_OTHER
-	bar_sweepingStrikes = "Sweeping Strikes!",
 } end )
 
 
@@ -86,9 +79,6 @@ L:RegisterTranslations("zhCN", function() return {
     roots_name = "纠缠根须警报",
     roots_desc = "纠缠根须出现时进行警告。",
 
-    sweepingstrikes_cmd = "sweepingstrikes",
-    sweepingstrikes_name = "横扫攻击警报",
-    sweepingstrikes_desc = "横扫攻击出现时进行警告。",
 
 
     trigger_avatar = "Gri'lek is afflicted by Avatar.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE
@@ -112,10 +102,6 @@ L:RegisterTranslations("zhCN", function() return {
     bar_roots = " 纠缠",
 	
 	--untested
-    trigger_sweepingStrikes = "Gri'lek gains Sweeping Strikes.", --guessing CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-    trigger_sweepingStrikes2 = "Gri'lek is afflicted Sweeping Strikes.", --guessing CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE
-    trigger_sweepingStrikesFade = "Sweeping Strikes fades from Gri'lek.", --guessing CHAT_MSG_SPELL_AURA_GONE_OTHER
-    bar_sweepingStrikes = "横扫攻击！",
 } end )
 local timer = {
 	firstAvatar = 25,
@@ -131,7 +117,6 @@ local timer = {
 	roots = 10,
 	
 	--does he do it on Twow?
-	sweepingStrikes = 20,
 }
 local icon = {
 	avatar = "Ability_Creature_Cursed_05",
@@ -140,7 +125,6 @@ local icon = {
 	roots = "spell_nature_stranglevines",
 	
 	--does he do it on Twow?
-	sweepingStrikes = "ability_rogue_slicedice",
 }
 local color = {
 	avatarCd = "White",
@@ -150,7 +134,6 @@ local color = {
 	roots = "Green",
 	
 	--does he do it on Twow?
-	sweepingStrikes = "Red",
 }
 local syncName = {
 	avatar = "GrilekAvatar"..module.revision,
@@ -163,16 +146,12 @@ local syncName = {
 	rootsFade = "GrilekRootsFade"..module.revision,
 	
 	--does he do it on Twow?
-	sweepingStrikes = "GrilekSweepingStrikes"..module.revision,
-	sweepingStrikesFade = "GrilekSweepingStrikesFade"..module.revision,
 }
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_sweepingStrikes
-	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "Event") --trigger_avatar, trigger_stun, trigger_sweepingStrikes2
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "Event") --trigger_avatar, trigger_stun
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_groundTremor, trigger_rootsYou
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_groundTremor, trigger_rootsOther
@@ -180,7 +159,7 @@ function module:OnEnable()
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_rootsFade, trigger_groundTremorFade
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_rootsFade, trigger_groundTremorFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_avatarFade, trigger_stunFade, trigger_rootsFade, trigger_sweepingStrikesFade, trigger_groundTremorFade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_avatarFade, trigger_stunFade, trigger_rootsFade, trigger_groundTremorFade
 
 	self:ThrottleSync(3, syncName.avatar)
 	self:ThrottleSync(3, syncName.avatarOver)
@@ -192,8 +171,6 @@ function module:OnEnable()
 	self:ThrottleSync(0, syncName.rootsFade)
 	
 	--does he do it on Twow?
-	self:ThrottleSync(3, syncName.sweepingStrikes)
-	self:ThrottleSync(3, syncName.sweepingStrikesFade)
 end
 
 function module:OnSetup()
@@ -256,12 +233,6 @@ function module:Event(msg)
 		local _, _, rootsFadePlayer, _ = string.find(msg, L["trigger_rootsFade"])
 		if rootsFadePlayer == "you" then rootsFadePlayer = UnitName("Player") end
 		self:Sync(syncName.rootsFade .. " " .. rootsFadePlayer)
-	
-	
-	elseif msg == L["trigger_sweepingStrikes"] or msg == L["trigger_sweepingStrikes2"] then
-		self:Sync(syncName.sweepingStrikes)
-	elseif msg == L["trigger_sweepingStrikesFade"] then
-		self:Sync(syncName.sweepingStrikesFade)
 	end
 end
 
@@ -286,11 +257,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Roots(rest)
 	elseif sync == syncName.rootsFade and rest and self.db.profile.roots then
 		self:RootsFade(rest)
-		
-	elseif sync == syncName.sweepingStrikes and self.db.profile.sweepingstrikes then
-		self:SweepingStrikes()
-	elseif sync == syncName.sweepingStrikesFade and self.db.profile.sweepingstrikes then
-		self:SweepingStrikesFade()
 	end
 end
 
@@ -338,17 +304,4 @@ end
 
 function module:RootsFade(rest)
 	self:RemoveBar(rest..L["bar_roots"])
-end
-
-function module:SweepingStrikes()
-	self:Bar(L["bar_sweepingStrikes"], timer.sweepingStrikes, icon.sweepingStrikes, true, color.sweepingStrikes)
-	
-	if UnitClass("Player") == "Warrior" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" then
-		self:WarningSign(icon.sweepingStrikes, 1)
-		self:Sound("Beware")
-	end
-end
-
-function module:SweepingStrikesFade()
-	self:RemoveBar(L["bar_sweepingStrikes"])
 end

@@ -47,7 +47,7 @@ L:RegisterTranslations("enUS", function()
 
 		trigger_engage = "PRIDE HERALDS THE END OF YOUR WORLD. COME, MORTALS! FACE THE WRATH OF THE SOULFLAYER!", --CHAT_MSG_MONSTER_YELL
 
-		trigger_enrage = "FACE THE WRATH OF THE SOULFLAYER!", --to be confirmed
+		trigger_enrage = "Hakkar gains Berserk.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 		bar_enrage = "Enrage",
 		msg_enrage = "Hakkar is Enraged!",
 		msg_enrage60 = "Enrage in 1 minute!",
@@ -151,7 +151,7 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_engage = "骄傲预示着你的世界的终结。来吧，凡人！面对夺魂者的愤怒！", --CHAT_MSG_MONSTER_YELL
 	
-	trigger_enrage = "面对夺魂者的愤怒！", --to be confirmed
+	trigger_enrage = "哈卡获得了狂暴的效果。", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
     bar_enrage = "狂暴",
     msg_enrage = "哈卡狂暴了！",
     msg_enrage60 = "1分钟后狂暴！",
@@ -314,7 +314,7 @@ local updateBars = nil
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--debug
 
-	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --trigger_engage, trigger_enrage
+	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --trigger_engage
 
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event") --trigger_causeInsanityYou, trigger_poisonousBloodYou
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event") --trigger_causeInsanityOther, trigger_poisonousBloodOther
@@ -330,7 +330,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_causeInsanityTotem
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_causeInsanityTotem
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_bloodSiphon
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_bloodSiphon, trigger_enrage
 
 
 
@@ -402,8 +402,6 @@ end
 function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 	if msg == L["trigger_engage"] then
 		module:SendEngageSync()
-	elseif msg == L["trigger_enrage"] then
-		self:Sync(syncName.enrage)
 	end
 end
 
@@ -425,6 +423,9 @@ function module:Event(msg)
 		end
 		self:Sync(syncName.causeInsanityFade .. " " .. causeInsanityFadePerson)
 
+
+	elseif msg == L["trigger_enrage"] then
+		self:Sync(syncName.enrage)
 
 	elseif msg == L["trigger_bloodSiphon"] then
 		self:Sync(syncName.bloodSiphon)

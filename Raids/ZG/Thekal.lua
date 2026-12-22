@@ -15,7 +15,6 @@ module.toggleoptions = {
 	-1,
 	"punch",
 	"charge",
-	"frenzy",
 	"enrage",
 	"adds",
 	-1,
@@ -63,9 +62,6 @@ L:RegisterTranslations("enUS", function() return {
 	charge_name = "Charge Alert",
 	charge_desc = "Warn for Charge",
 	
-	frenzy_cmd = "frenzy",
-	frenzy_name = "Frenzy Alert",
-	frenzy_desc = "Warn for Frenzy",
 
 	enrage_cmd = "enrage",
 	enrage_name = "Enrage Alert",
@@ -154,10 +150,6 @@ L:RegisterTranslations("enUS", function() return {
 	bar_charge = "Charge CD",
 	
 	--to be confirmed
-	trigger_frenzyGain = "High Priest Thekal gains Frenzy.", --guessing CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-	trigger_frenzyFade = "Frenzy fades from High Priest Thekal.", --guessing, CHAT_MSG_SPELL_AURA_GONE_OTHER
-	msg_frenzy = "Frenzy - Tranq!",
-	bar_frenzy = "Frenzy",
 	
 	trigger_enrage = "High Priest Thekal gains Enrage.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	msg_enrage = "High Priest Thekal is Enraged!",
@@ -212,9 +204,6 @@ L:RegisterTranslations("zhCN", function() return {
     charge_name = "冲锋警报",
     charge_desc = "冲锋时进行警告",
 	
-	frenzy_cmd = "frenzy",
-    frenzy_name = "狂暴警报",
-    frenzy_desc = "狂暴时进行警告",
 
 	enrage_cmd = "enrage",
     enrage_name = "激怒警报",
@@ -303,10 +292,6 @@ L:RegisterTranslations("zhCN", function() return {
     bar_charge = "冲锋冷却",
 	
 	--to be confirmed
-	trigger_frenzyGain = "High Priest Thekal gains Frenzy.", --guessing CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
-	trigger_frenzyFade = "Frenzy fades from High Priest Thekal.", --guessing, CHAT_MSG_SPELL_AURA_GONE_OTHER
-    msg_frenzy = "狂暴 - 宁神射击！",
-    bar_frenzy = "狂暴",
 	
 	trigger_enrage = "古拉巴什食腐者获得了狂怒的效果。", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
     msg_enrage = "狂暴了！加大治疗！",
@@ -337,7 +322,6 @@ local timer = {
 	forcePunchFirst = 5,
 	forcePunch = {12,18}, --saw 12,18
 	charge = {12,18}, --saw 13,15,18
-	frenzy = 10, --is 8 or 10 depending on bosses
 	addsFirst = 25,
 	adds = 20,
 }
@@ -356,7 +340,6 @@ local icon = {
 	
 	forcePunch = "ability_smash",
 	charge = "ability_warrior_charge",
-	frenzy = "Ability_Druid_ChallangingRoar",
 	enrage = "Spell_Shadow_UnholyFrenzy",
 	adds = "Ability_Hunter_Pet_Cat",
 }
@@ -375,7 +358,6 @@ local color = {
 	
 	forcePunch = "Black",
 	charge = "White",
-	frenzy = "Red",
 	adds = "Blue",
 }
 local syncName = {
@@ -409,8 +391,6 @@ local syncName = {
 	
 	charge = "ThekalCharge"..module.revision,
 	
-	frenzy = "ThekalFrenzyStart"..module.revision,
-	frenzyFade = "ThekalFrenzyStop"..module.revision,
 	
 	enrage = "ThekalEnrage"..module.revision,
 	
@@ -462,9 +442,9 @@ function module:OnEnable()
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_silenceFade, trigger_disarmFade, trigger_blindFade, trigger_gougeFade, trigger_mortalCleaveFade
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_silenceFade, trigger_disarmFade, trigger_blindFade, trigger_gougeFade, trigger_mortalCleaveFade
-	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_silenceFade, trigger_disarmFade, trigger_blindFade, trigger_gougeFade, trigger_mortalCleaveFade, trigger_bloodlustFade, trigger_frenzyFade
+	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER", "Event") --trigger_silenceFade, trigger_disarmFade, trigger_blindFade, trigger_gougeFade, trigger_mortalCleaveFade, trigger_bloodlustFade
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_bloodlustGain, trigger_frenzyGain, trigger_enrage
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_bloodlustGain, trigger_enrage
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_forcePunch, trigger_charge
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_forcePunch, trigger_charge
@@ -500,8 +480,6 @@ function module:OnEnable()
 	self:ThrottleSync(3, syncName.forcePunch)
 	self:ThrottleSync(3, syncName.charge)
 	
-	self:ThrottleSync(3, syncName.frenzy)
-	self:ThrottleSync(1, syncName.frenzyFade)
 	
 	self:ThrottleSync(5, syncName.enrage)
 	
@@ -818,11 +796,6 @@ function module:Event(msg)
 	elseif string.find(msg, L["trigger_charge"]) then
 		self:Sync(syncName.charge)
 		
-	elseif msg == L["trigger_frenzyGain"] then
-		self:Sync(syncName.frenzy)
-	elseif msg == L["trigger_frenzyFade"] then
-		self:Sync(syncName.frenzyFade)
-	
 	elseif msg == L["trigger_enrage"] then
 		self:Sync(syncName.enrage)
 	end
@@ -878,10 +851,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.charge and self.db.profile.charge then
 		self:Charge()
 		
-	elseif sync == syncName.frenzy and self.db.profile.frenzy then
-		self:Frenzy()
-	elseif sync == syncName.frenzyFade and self.db.profile.frenzy then
-		self:FrenzyFade()
 		
 	elseif sync == syncName.enrage and self.db.profile.enrage then
 		self:Enrage()
@@ -1040,21 +1009,6 @@ end
 function module:Charge()
 	self:RemoveBar(L["bar_charge"])
 	self:IntervalBar(L["bar_charge"], timer.charge[1], timer.charge[2], icon.charge, true, color.charge)
-end
-
-function module:Frenzy()
-	self:Bar(L["bar_frenzy"], timer.frenzy, icon.frenzy, true, color.frenzy)
-	
-	if UnitClass("Player") == "Hunter" then
-		self:Message(L["msg_frenzy"], "Personal", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.frenzy, 1)
-	end
-end
-
-function module:FrenzyFade()
-	self:RemoveBar(L["bar_frenzy"])
-	self:RemoveWarningSign(icon.frenzy)
 end
 
 function module:Enrage()

@@ -77,7 +77,7 @@ L:RegisterTranslations("enUS", function()
 end)
 
 local timer = {
-	shacklesCast = 2.5,
+	shacklesCast = 3,
 	shacklesDebuff = 6,
 	shardsCD = 120,
 	shardsCD_bar_delay = 25,

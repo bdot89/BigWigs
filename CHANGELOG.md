@@ -7,6 +7,57 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.67 (2026-12-22)
+
+Corrections after a night of checks on the test server. Order of trust: logs and recordings of
+OctoWoW, then what was seen in game on the test server, then the server's scripts alone. The bosses
+of AQ20, AQ40, Naxxramas, Emerald Sanctum, upper Karazhan and the world bosses have no OctoWoW log
+yet: their changes rest on the test server. Not tested in game.
+
+Missed or wrong alerts
+- Kurinnaxx, Fankriss, Gluth: the first Mortal Wound (told without a number) counts too.
+- The Prophet Skeram: the real one is told from his images by his maximum health; also marked in
+  raids of any size.
+- Viscidus: 150 hits, physical abilities counted with the white hits; the count is set again by the
+  50 and 100 marks (crack, shatter) and he thaws after 15 s.
+- Thaddius: phase 2 is announced only when both adds die within 5 s; it starts, with the 5-minute
+  enrage, 4 s after the emote of the tesla coils (was 3).
+- Loatheb: Inevitable Doom every 15 s from the 7th on.
+- Ezzel: found by his name in every language. Howlfang: his 50% yell no longer announces Bloodfrenzy.
+- Rend: the module starts afresh on the try after a wipe. Drakkisath: a guard dead before the pull
+  counts. Emberseer: only his own Fire Nova.
+- Berserk of the Twins, Grobbulus and Hakkar, Vengeance of the Bug Family (when Vem dies), berserk
+  of Lord Kazzak (his three yells): the sentences the server really sends.
+- The Bug Family: the 15-minute enrage bar is gone (no such enrage). Twins: Berserk after 1 hour.
+- Emeriss: new option, warns when you stand in a Spore Cloud.
+- Ouro: with SuperWoW, his submerge is told by its cast instead of by nobody targeting him.
+- Mossheart: Dredge Sickness is told before 50% and before 25% of his health.
+- King Gordok: only his own War Stomp, Mortal Strike and Charge.
+
+Timers from the logs
+- Axelus: Warders at 15 s then every 45 s, one more with his yell (it no longer moves the bar); his
+  last words are recognized.
+- Hazza'rah: Sleep 12-15 s, Chain Burn from the pull. Lord Blackwald II: adds at 31 s then 44-51 s; the
+  Boon is a message, no longer a 15 s bar. Araxxna: eggs at 30 s then 28-34 s. Howlfang: curse 50 s.
+- Rend: the 7 waves come every 34 s, whether the last one is dead or not.
+- Epochronos: Death & Decay (2 s cast, damage on you), Devouring Plague 24 s. Antnormi: roar 5 s after
+  the emote, every 25 s.
+
+Timers measured on the test server
+- Keeper Gnarlmoon: Lunar Shift 26 s. Incantagos: Ley-Line Disturbance every 30 s, no Ley-Beam bar
+  (it comes at random).
+
+Timers from the server's scripts only
+- Huhuran (Frenzy, Noxious Poison; no more 5-minute enrage), Anubisath Warder and Defender, Lord
+  Kazzak, Erennius, Sanctum Wyrmkin, Captain Kromcrush, King Gordok, Solakar's waves, Noth's 4th
+  balcony, Mephistroth's Shackles.
+
+Removed, because the server never sends them: Gri'lek's Sweeping Strikes, Thekal's Frenzy, Heigan's last
+emote, Kel'Thuzad's speed run yell, a second yell of Ysondre, the 5-minute mine bars of Alterac Valley.
+
+Texts: Cause Insanity on Chinese clients, Nefarian's priest call, the Lava Spawn marks option, Alterac
+Valley closing in "seconds".
+
 ## 2.0.66 (2026-12-21)
 
 Icons with the time left over four more bosses (World Icons option of each module; the time needs

@@ -48,7 +48,7 @@ L:RegisterTranslations("zhCN", function() return {
     
 } end )
 local timer = {
-	wyrmkinsVenom = 30,--tbd
+	wyrmkinsVenom = 25,
 }
 local icon = {
 	wyrmkinsVenom = "Ability_Creature_Poison_03",

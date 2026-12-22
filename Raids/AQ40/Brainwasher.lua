@@ -50,9 +50,9 @@ L:RegisterTranslations("zhCN", function() return {
     mindflay_desc = "心灵震爆出现时进行警告",
 
 
-    trigger_mcYou = "You are afflicted by Cause Insanity.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    trigger_mcOther = "(.+) is afflicted by Cause Insanity.",--CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
-    trigger_mcFade = "Cause Insanity fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
+    trigger_mcYou = "你受到了导致疯狂效果的影响",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
+    trigger_mcOther = "(.+)受到了导致疯狂效果的影响",--CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE
+    trigger_mcFade = "导致疯狂效果从(.+)身上消失",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_mc = " 精神控制",
 
     trigger_mindFlayYou = "你受到了精神鞭笞效果的影响。",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
@@ -127,7 +127,7 @@ function module:Events(msg)
 
 	elseif string.find(msg, L["trigger_mcFade"]) then
 		local _, _, mcFadePerson, _ = string.find(msg, L["trigger_mcFade"])
-		if mcFadePerson == "you" then
+		if mcFadePerson == "you" or mcFadePerson == "你" then
 			mcFadePerson = UnitName("Player")
 		end
 		self:Sync(syncName.mcFade .. " " .. mcFadePerson)

@@ -60,10 +60,17 @@ local syncName = {
 	mcFade = "SkeramMcFade"..module.revision,
 }
 
+-- The images come at 75%, 50% and 25% of his health, with his health percent but at most half of his
+-- maximum health (server script: 10%, 20%, 50%). So whoever is above 75% is him, and tells his maximum.
+local trueMaxHealth = nil
+local maxHealthUnknown = 350000 -- maximum not seen yet: he has 466k, his images 233k at most
+
 function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--mcYou
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--mcOther (written before the player turns hostile)
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--mcOther
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_HOSTILEPLAYER_DAMAGE", "Event")--mcOther
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_mcFade
@@ -79,6 +86,8 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	trueMaxHealth = nil
+
 	if self.core:IsModuleActive("Anubisath Sentinel", "Ahn'Qiraj") then
 		self.core:DisableModule("Anubisath Sentinel", "Ahn'Qiraj")
 	end
@@ -100,14 +109,21 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 end
 
 function module:CheckTrueSkeram()
-	if BigWigs:IsMob(UnitName("Target"), "The Prophet Skeram") and (IsRaidLeader() or IsRaidOfficer()) then
-		--hp scaling is supposed to be linear, based on raid members, from 20 to 40 members
-			--doesn't scale below 20
-			--hp at 40 is 454k and max clone hp is 233k, looking for maxhp > 400k giving a leeway of 54k for adjustments
-		if GetNumRaidMembers() >= 20 and GetNumRaidMembers() <= 40 and (UnitHealthMax("Target") > (GetNumRaidMembers() * 10000)) or
-		GetNumRaidMembers() < 20 and UnitHealthMax("Target") > 200000 then
-			SetRaidTarget("target",6)
-		end
+	if not BigWigs:IsMob(UnitName("Target"), "The Prophet Skeram") then
+		return
+	end
+
+	local maxHealth = UnitHealthMax("Target")
+	if maxHealth <= 100 then -- a percent, not his health
+		return
+	end
+
+	if UnitHealth("Target") > maxHealth * 0.76 then
+		trueMaxHealth = math.max(trueMaxHealth or 0, maxHealth)
+	end
+
+	if maxHealth > (trueMaxHealth and trueMaxHealth * 0.75 or maxHealthUnknown) and (IsRaidLeader() or IsRaidOfficer()) then
+		SetRaidTarget("target",6)
 	end
 end
 

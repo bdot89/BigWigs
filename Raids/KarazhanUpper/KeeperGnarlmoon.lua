@@ -29,7 +29,7 @@ L:RegisterTranslations("enUS", function()
 
 		lunarshift_cmd = "lunarshift",
 		lunarshift_name = "Lunar Shift Alert",
-		lunarshift_desc = "Warns when Keeper Gnarlmoon begins to cast Lunar Shift",
+		lunarshift_desc = "Warns when Keeper Gnarlmoon begins to perform Lunar Shift",
 
 		bloodboil_cmd = "bloodboil",
 		bloodboil_name = "Blood Boil Alert",
@@ -91,7 +91,7 @@ end)
 -- timer and icon variables
 local timer = {
 	lunarShiftCast = 5,
-	lunarShiftCD = 30,
+	lunarShiftCD = 26, -- in game: 25.2, 51.6, 78.0, 104.2 s after the pull
 	owlEnrage = 60,
 	ravenSummon = { 15, 35 },
 	bloodBoil = 11,
@@ -650,8 +650,8 @@ function module:Test()
 
 		-- Initial Lunar Shift
 		{ time = 10, func = function()
-			print("Test: Keeper Gnarlmoon begins to cast Lunar Shift")
-			module:CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE("Keeper Gnarlmoon begins to cast Lunar Shift.")
+			print("Test: Keeper Gnarlmoon begins to perform Lunar Shift")
+			module:CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE("Keeper Gnarlmoon begins to perform Lunar Shift.")
 		end },
 
 		-- Second Blood Boil
@@ -675,8 +675,8 @@ function module:Test()
 
 		-- Second Lunar Shift
 		{ time = 21, func = function()
-			print("Test: Keeper Gnarlmoon begins to cast Lunar Shift")
-			module:CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE("Keeper Gnarlmoon begins to cast Lunar Shift.")
+			print("Test: Keeper Gnarlmoon begins to perform Lunar Shift")
+			module:CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE("Keeper Gnarlmoon begins to perform Lunar Shift.")
 		end },
 
 		-- First Owl Phase (at 66.66% HP)
@@ -724,8 +724,8 @@ function module:Test()
 
 		-- Third Lunar Shift
 		{ time = 40, func = function()
-			print("Test: Keeper Gnarlmoon begins to cast Lunar Shift")
-			module:CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE("Keeper Gnarlmoon begins to cast Lunar Shift.")
+			print("Test: Keeper Gnarlmoon begins to perform Lunar Shift")
+			module:CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE("Keeper Gnarlmoon begins to perform Lunar Shift.")
 		end },
 
 		-- HP triggers for second owl phase
@@ -780,8 +780,8 @@ function module:Test()
 
 		-- Final Lunar Shift
 		{ time = 75, func = function()
-			print("Test: Keeper Gnarlmoon begins to cast Lunar Shift")
-			module:CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE("Keeper Gnarlmoon begins to cast Lunar Shift.")
+			print("Test: Keeper Gnarlmoon begins to perform Lunar Shift")
+			module:CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE("Keeper Gnarlmoon begins to perform Lunar Shift.")
 		end },
 
 		-- End test

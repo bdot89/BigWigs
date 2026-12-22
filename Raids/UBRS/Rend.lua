@@ -87,14 +87,7 @@ L:RegisterTranslations("enUS", function() return {
 } end )
 
 local bwRendWaves = 0
-
-local bwWhelpDead = 0
-local bwSpawnDead = 0
-local bwHandlerDead = 0
-
-local bwWaveWhelpTotal = 0
-local bwWaveSpawnTotal = 0
-local bwWaveHandlerTotal = 0
+local bwEngagedAt = nil
 
 local rendDead = nil
 local gythDead = nil
@@ -172,12 +165,7 @@ L:RegisterTranslations("zhCN", function() return {
 } end )
 local timer = {
 	beforeWave1 = 13.5,
-	beforeWave2 = 40,
-	beforeWave3 = 42,
-	beforeWave4 = 38,
-	beforeWave5 = 38,
-	beforeWave6 = 39,
-	beforeWave7 = 35,
+	nextWave = 34.1,--logs: 33.4-34.8 s from a wave to the next one, whether it is dead or not
 	beforeWaveBoss = 36.5,
 	
 	waves = 600,--need data
@@ -252,22 +240,16 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	bwEngagedAt = GetTime()
 	bwRendWaves = 0
-
-	bwWhelpDead = 0
-	bwSpawnDead = 0
-	bwHandlerDead = 0
-
-	bwWaveWhelpTotal = 0
-	bwWaveSpawnTotal = 0
-	bwWaveHandlerTotal = 0
 
 	rendDead = nil
 	gythDead = nil
 	bwPlayerIsAttacking = nil
 
 	if self.db.profile.waves then
-		self:Sync(syncName.waves)
+		self:Bar(L["bar_beforeWave1"], timer.beforeWave1, icon.waves, true, color.waves)
+		self:ScheduleEvent("RendNextWave", self.NextWave, timer.beforeWave1, self)
 	end
 end
 
@@ -291,27 +273,16 @@ end
 
 function module:CHAT_MSG_MONSTER_YELL(msg)
 	if msg == L["trigger_engage"] then
+		-- nothing tells a wipe here: this yell during a fight means a new try
+		if self.engaged and GetTime() - (bwEngagedAt or 0) > 10 then
+			self:TriggerEvent("BigWigs_RebootModule", self:ToString())
+		end
 		module:SendEngageSync()
 		
 	elseif msg == L["trigger_bossNext"] then
 		bwRendWaves = 8
 		self:Sync(syncName.waves)
 	end
-end
-
--- a wave counts as cleared once at least its known adds have died; >= so extra kills
--- (stragglers, miscounted adds) can't stall the chain, and a wave with no known adds
--- (before wave 1 spawns, after wave 7) never counts as cleared
-local function WaveCleared()
-	-- after wave 7 (state 9) or the boss yell (state 8) a clear must not sync: the yell's
-	-- own waves sync would be throttled away, or a late kill would restart the Gyth bar
-	if bwRendWaves >= 8 then
-		return false
-	end
-	if bwWaveWhelpTotal + bwWaveSpawnTotal + bwWaveHandlerTotal <= 0 then
-		return false
-	end
-	return bwWhelpDead >= bwWaveWhelpTotal and bwSpawnDead >= bwWaveSpawnTotal and bwHandlerDead >= bwWaveHandlerTotal
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
@@ -321,28 +292,6 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 		self:Sync(syncName.gythDead)
 	elseif BigWigs:IsMobDeath(msg, rend) then
 		self:Sync(syncName.rendDead)
-
-	elseif BigWigs:IsMobDeath(msg, "Chromatic Whelp") then
-		if self.db.profile.waves then
-			bwWhelpDead = bwWhelpDead + 1
-			if WaveCleared() then
-				self:Sync(syncName.waves)
-			end
-		end
-	elseif BigWigs:IsMobDeath(msg, "Chromatic Dragonspawn") then
-		if self.db.profile.waves then
-			bwSpawnDead = bwSpawnDead + 1
-			if WaveCleared() then
-				self:Sync(syncName.waves)
-			end
-		end
-	elseif BigWigs:IsMobDeath(msg, "Blackhand Dragon Handler") then
-		if self.db.profile.waves then
-			bwHandlerDead = bwHandlerDead + 1
-			if WaveCleared() then
-				self:Sync(syncName.waves)
-			end
-		end
 	end
 end
 
@@ -467,94 +416,32 @@ function module:AllDead()
 	self:SendBossDeathSync()
 end
 
-function module:Waves()
-	bwWhelpDead = 0
-	bwSpawnDead = 0
-	bwHandlerDead = 0
-	
-	if bwRendWaves == 0 then
-		self:Bar(L["bar_beforeWave1"], timer.beforeWave1, icon.waves, true, color.waves)
-			bwRendWaves = 1
-			self:DelayedSync(timer.beforeWave1, syncName.waves)
-		return
-		
-	elseif bwRendWaves == 1 then
-		self:RemoveBar(L["bar_beforeWave1"])
-		self:Bar(L["bar_waves1"], timer.waves, icon.waves, true, color.waves)
-			-- wave adds as logged on OctoWoW (whelp/dragonspawn/handler):
-			-- 5/1/0, 5/1/0, 4/1/1, 4/1/1, 5/1/1, 4/2/1, 4/2/1
-			bwWaveWhelpTotal = 5
-			bwWaveSpawnTotal = 1
-			bwWaveHandlerTotal = 0
-			bwRendWaves = 2
-		return
-		
-	elseif bwRendWaves == 2 then
-		self:RemoveBar(L["bar_waves1"])
-		self:Bar(L["bar_beforeWave2"], timer.beforeWave2, icon.waves, true, color.waves)
-		self:DelayedBar(timer.beforeWave2,L["bar_waves2"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 5
-			bwWaveSpawnTotal = 1
-			bwWaveHandlerTotal = 0
-			bwRendWaves = 3
-		return
-		
-	elseif bwRendWaves == 3 then
-		self:RemoveBar(L["bar_waves2"])
-		self:Bar(L["bar_beforeWave3"], timer.beforeWave3, icon.waves, true, color.waves)
-		self:DelayedBar(timer.beforeWave3,L["bar_waves3"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 4
-			bwWaveSpawnTotal = 1
-			bwWaveHandlerTotal = 1
-			bwRendWaves = 4
-		return
-		
-	elseif bwRendWaves == 4 then
-		self:RemoveBar(L["bar_waves3"])
-		self:Bar(L["bar_beforeWave4"], timer.beforeWave4, icon.waves, true, color.waves)
-		self:DelayedBar(timer.beforeWave4,L["bar_waves4"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 4
-			bwWaveSpawnTotal = 1
-			bwWaveHandlerTotal = 1
-			bwRendWaves = 5
-		return
-		
-	elseif bwRendWaves == 5 then
-		self:RemoveBar(L["bar_waves4"])
-		self:Bar(L["bar_beforeWave5"], timer.beforeWave5, icon.waves, true, color.waves)
-		self:DelayedBar(timer.beforeWave5,L["bar_waves5"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 5
-			bwWaveSpawnTotal = 1
-			bwWaveHandlerTotal = 1
-			bwRendWaves = 6
-		return
-		
-	elseif bwRendWaves == 6 then
-		self:RemoveBar(L["bar_waves5"])
-		self:Bar(L["bar_beforeWave6"], timer.beforeWave6, icon.waves, true, color.waves)
-		self:DelayedBar(timer.beforeWave6,L["bar_waves6"], timer.waves, icon.waves, true, color.waves)
-			bwWaveWhelpTotal = 4
-			bwWaveSpawnTotal = 2
-			bwWaveHandlerTotal = 1
-			bwRendWaves = 7
-		return
-		
-	elseif bwRendWaves == 7 then
-		self:RemoveBar(L["bar_waves6"])
-		self:Bar(L["bar_beforeWave7"], timer.beforeWave7, icon.waves, true, color.waves)
-		self:DelayedBar(timer.beforeWave7,L["bar_waves7"], timer.waves, icon.waves, true, color.waves)
-			-- wave 7 is 4/2/1, but clearing it does nothing (state 9 has no branch):
-			-- the Gyth bar stays anchored to the trigger_bossNext yell, which sets state 8
-			bwWaveWhelpTotal = 4
-			bwWaveSpawnTotal = 2
-			bwWaveHandlerTotal = 1
-			bwRendWaves = 9--8
-		return
-		
-	elseif bwRendWaves == 8 then
-		self:RemoveBar(L["bar_waves7"])
-		self:Bar(L["bar_beforeWaveBoss"], timer.beforeWaveBoss, icon.waves, true, color.waves)
-		self:DelayedBar(timer.beforeWaveBoss, L["bar_flamebreathCd"], timer.firstFlamebreath, icon.flamebreath, true, color.flameBreathCd)
-		return
+-- The waves come on a fixed clock, dead or not. Each client counts them from the engage yell.
+function module:NextWave()
+	if bwRendWaves >= 7 then return end -- (Gyth's yell came)
+	bwRendWaves = bwRendWaves + 1
+
+	self:RemoveBar(L["bar_beforeWave"..bwRendWaves])
+	if bwRendWaves > 1 then
+		self:RemoveBar(L["bar_waves"..(bwRendWaves - 1)])
 	end
+	self:Bar(L["bar_waves"..bwRendWaves], timer.waves, icon.waves, true, color.waves)
+	if bwRendWaves < 7 then
+		self:Bar(L["bar_beforeWave"..(bwRendWaves + 1)], timer.nextWave, icon.waves, true, color.waves)
+		self:ScheduleEvent("RendNextWave", self.NextWave, timer.nextWave, self)
+	end
+end
+
+-- Gyth's yell, after the last wave. Older versions send this sync for each wave too: only the one
+-- that comes with the yell counts.
+function module:Waves()
+	if bwRendWaves ~= 8 then return end
+
+	for i = 1, 7 do
+		self:RemoveBar(L["bar_beforeWave"..i])
+		self:RemoveBar(L["bar_waves"..i])
+	end
+	self:CancelScheduledEvent("RendNextWave")
+	self:Bar(L["bar_beforeWaveBoss"], timer.beforeWaveBoss, icon.waves, true, color.waves)
+	self:DelayedBar(timer.beforeWaveBoss, L["bar_flamebreathCd"], timer.firstFlamebreath, icon.flamebreath, true, color.flameBreathCd)
 end

@@ -25,7 +25,7 @@ local timer = {
 	firstMortalStrike = {15,25},
 	mortalStrike = {12,20},
 
-	secondCharge = {34,42},
+	firstCharge = {9,12},
 	charge = {25,30},
 }
 
@@ -176,7 +176,7 @@ function module:OnEngage()
 		self:IntervalBar(L["ms_bar"], timer.firstMortalStrike[1], timer.firstMortalStrike[2], icon.mortalStrike, true, "Black")
 	end
 	if self.db.profile.charge then
-		self:IntervalBar(L["charge_bar"], timer.secondCharge[1], timer.secondCharge[2], icon.charge, true, "Yellow") -- change name here and in event handlers (x2)
+		self:IntervalBar(L["charge_bar"], timer.firstCharge[1], timer.firstCharge[2], icon.charge, true, "Yellow")
 	end
 end
 
@@ -188,7 +188,11 @@ end
 --      Event Handlers	    --
 ------------------------------
 
+-- his own casts ("King Gordok's ...") and what they put on a player (this line names no caster): not
+-- the War Stomp, Mortal Strike or Charge of someone else
 function module:Event(msg)
+	if not (BigWigs:StartsWithMob(msg, "King Gordok") or string.find(msg, "afflicted by ")) then return end
+
 	if string.find(msg, "War Stomp") then
 		self:Sync(syncName.warStomp)
 	elseif string.find(msg, "Mortal Strike") then

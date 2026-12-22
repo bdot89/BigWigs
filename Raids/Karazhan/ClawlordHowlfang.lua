@@ -64,7 +64,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_bloodfrenzy = "Clawlord Howlfang gains Bloodfrenzy.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	msg_enrageSoon = "Howlfang near 30% - Bloodfrenzy soon!",
 
-	trigger_yellEnrage = "My pack shall tear you apart, bone by bone!",--CHAT_MSG_MONSTER_YELL
 	msg_enrage = "Bloodfrenzy - Howlfang attacks 35% faster!",
 	
 	trigger_engage = "So it was you I smelled! Such a foul taint.",--CHAT_MSG_MONSTER_YELL
@@ -97,15 +96,14 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_curse = "afflicted by Shadowbane Curse.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     msg_curse = "影刃诅咒，快驱散！",
     
-    trigger_yellEnrage = "My pack shall tear you apart, bone by bone!",--CHAT_MSG_MONSTER_YELL
     msg_enrage = "激怒！",
     
     trigger_engage = "So it was you I smelled! Such a foul taint.",--CHAT_MSG_MONSTER_YELL
 } end )
 local timer = {
 	terrifyingPresence = 10,
-	--OctoWoW: first 49-50 sec into the fight whatever his health, the next 48 later
-	curseFirstCd = 49,
+	--OctoWoW: first 49.8-50.1 sec into the fight whatever his health, the next 48 later
+	curseFirstCd = 50,
 	curseCd = 48,
 }
 local swapAt = 13 --stacks on the current tank at the first swap call
@@ -153,7 +151,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "Event")--trigger_terrifyingPresence, trigger_curse
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Event")--trigger_terrifyingPresence, trigger_curse
 	
-	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage, trigger_yellEnrage
+	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage
 	
 	self:ThrottleSync(0.5, syncName.terrifyingPresence2)
 	self:ThrottleSync(10, syncName.curse)
@@ -232,10 +230,8 @@ end
 function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 	if msg == L["trigger_engage"] then
 		module:SendEngageSync()
-		
-	elseif string.find(msg, L["trigger_yellEnrage"]) then
-		self:Sync(syncName.enrage)
 	end
+	-- ("My pack shall tear you apart, bone by bone!" is said at 50% health, not at the Bloodfrenzy)
 end
 
 function module:Event(msg)

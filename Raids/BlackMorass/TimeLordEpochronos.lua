@@ -48,8 +48,8 @@ L:RegisterTranslations("enUS", function()
 		bar_dndCast = "Casting Death & Decay",
 		msg_dndCast = "Casting Death & Decay, Interrupt!",
 
-		--to be confirmed
-		trigger_dndDamage = "You suffer (.+) Shadow damage from Death & Decay.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
+		--"You suffer 300 Shadow damage from Echo of the Lich King's Death & Decay."
+		trigger_dndDamage = "^You suffer .+Death & Decay", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 
 		trigger_devouringPlagueYou = "You are afflicted by Devouring Plague.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 		trigger_devouringPlagueOther = "(.+) is afflicted by Devouring Plague.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -107,8 +107,8 @@ L:RegisterTranslations("zhCN", function() return {
     bar_dndCast = "正在施放死亡凋零",
     msg_dndCast = "正在施放死亡凋零，打断！",
     
-    --to be confirmed
-    trigger_dndDamage = "You suffer (.+) Shadow damage from Death & Decay.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
+    --"You suffer 300 Shadow damage from Echo of the Lich King's Death & Decay."
+    trigger_dndDamage = "^You suffer .+Death & Decay",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     
     trigger_devouringPlagueYou = "You are afflicted by Devouring Plague.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     trigger_devouringPlagueOther = "(.+) is afflicted by Devouring Plague.",--CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -126,8 +126,8 @@ local timer = {
 	sandBreathCast = 2,
 	sandBreathCd = 13,
 	banish = 30,
-	dndCast = 3,
-	devouringPlague = 30, --to be confirmed
+	dndCast = 2,
+	devouringPlague = 24,
 	deathCoil = 3,
 }
 local icon = {

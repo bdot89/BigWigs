@@ -22,7 +22,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	dredgesickness_cmd = "dredgesickness",
 	dredgesickness_name = "Dredge Sickness Alert",
-	dredgesickness_desc = "Warns for Dredge Sickness",
+	dredgesickness_desc = "Warns before Dredge Sickness, at 50% and 25% of Mossheart's health, and when it is there to be cured",
 	
 	rejuvenation_cmd = "rejuvenation",
 	rejuvenation_name = "Rejuvenation Alert",
@@ -43,7 +43,8 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_entanglingRoots = "The very earth rises in defiance...",--CHAT_MSG_MONSTER_YELL
 	bar_entanglingRootsCd = "Entangling Roots CD",
 	
-	--50% and 25%? or timed 46sec from pull and 25sec after?
+	--on everyone within 10 yd when he goes under 50% and under 25% health (12 pulls in the logs)
+	msg_dredgeSickness = "Dredge Sickness soon - stay 10 yards away from him!",
 	trigger_dredgeSickness = "afflicted by Dredge Sickness",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	
 	trigger_rejuvenation = "Mossheart gains Rejuvenation.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
@@ -68,7 +69,7 @@ L:RegisterTranslations("zhCN", function() return {
     
     dredgesickness_cmd = "dredgesickness",
     dredgesickness_name = "病弱警报",
-    dredgesickness_desc = "病弱出现时进行警告",
+    dredgesickness_desc = "在莫斯哈特生命值50%和25%的病弱之前，以及需要驱散时进行警告",
     
     rejuvenation_cmd = "rejuvenation",
     rejuvenation_name = "回春术警报",
@@ -85,7 +86,8 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_entanglingRoots = "The very earth rises in defiance...",--CHAT_MSG_MONSTER_YELL
     bar_entanglingRootsCd = "纠缠根须冷却",
     
-    --50% and 25%? or timed 46sec from pull and 25sec after?
+    --on everyone within 10 yd when he goes under 50% and under 25% health (12 pulls in the logs)
+    msg_dredgeSickness = "病弱即将到来 - 离他10码以外！",
     trigger_dredgeSickness = "afflicted by Dredge Sickness",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     
     trigger_rejuvenation = "Mossheart gains Rejuvenation.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
@@ -119,6 +121,8 @@ local syncName = {
 	rejuvenationFade = "MossheartRejuvenationFade"..module.revision,
 }
 
+local dredgeWarned = {} -- [50], [25]: said for this pull
+
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
@@ -134,6 +138,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_rejuvenation
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage
+	self:RegisterEvent("UNIT_HEALTH")--Dredge Sickness soon
 	
 	self:ThrottleSync(1, syncName.mossCoveredHands)
 	self:ThrottleSync(1, syncName.mossCoveredHandsFade)
@@ -157,6 +162,8 @@ function module:RootsArea()
 end
 
 function module:OnEngage()
+	dredgeWarned = {}
+
 	if self.db.profile.entanglingroots then
 		self:Bar(L["bar_entanglingRootsCd"], timer.entanglingRootsCd, icon.entanglingRootsCd, true, color.entanglingRootsCd)
 		self:ScheduleEvent("MossheartRootsArea", self.RootsArea, timer.entanglingRootsCd - 3, self)
@@ -164,6 +171,19 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
+end
+
+function module:UNIT_HEALTH(unit)
+	if not self.engaged or not BigWigs:IsMob(UnitName(unit), module.translatedName) then return end
+	local health = UnitHealth(unit) * 100 / UnitHealthMax(unit)
+	for _, step in ipairs({ 50, 25 }) do
+		if health > step and health <= step + 5 and not dredgeWarned[step] then
+			dredgeWarned[step] = true
+			if self.db.profile.dredgesickness then
+				self:Message(L["msg_dredgeSickness"], "Attention", false, nil, false)
+			end
+		end
+	end
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg, sender)

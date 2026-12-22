@@ -116,7 +116,8 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 end
 
 function module:Event(msg)
-	if string.find(msg, L["trigger_firenova"]) then
+	-- only his own: other mobs and the shamans' totems have a Fire Nova too
+	if string.find(msg, L["trigger_firenova"]) and BigWigs:StartsWithMob(msg, "Pyroguard Emberseer") then
 		self:Sync(syncName.firenova)
 	end
 end

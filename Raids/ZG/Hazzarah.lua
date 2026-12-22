@@ -75,11 +75,11 @@ local timer = {
 	firstAdds = 21,
 	adds = 24,
 	
-	firstSleepCd = 10,
+	firstSleepCd = {12, 15},
 	sleepCd = 18, --24 - 6sec afflic
 	sleepAfflic = 6,
 	
-	chainBurn = 60,
+	chainBurn = {20, 26}, --from the pull too (OctoWoW log: 26.0)
 }
 local icon = {
 	adds = "spell_magic_lesserinvisibilty",
@@ -139,7 +139,11 @@ function module:OnEngage()
 	addDeadCounter = 0
 	
 	if self.db.profile.sleep then
-		self:Bar(L["bar_sleepCd"], timer.firstSleepCd, icon.sleep, true, color.sleep)
+		self:IntervalBar(L["bar_sleepCd"], timer.firstSleepCd[1], timer.firstSleepCd[2], icon.sleep, true, color.sleep)
+	end
+	
+	if self.db.profile.chainburn then
+		self:IntervalBar(L["bar_chainBurn"], timer.chainBurn[1], timer.chainBurn[2], icon.chainBurn, true, color.chainBurn)
 	end
 	
 	if self.db.profile.adds then
@@ -221,7 +225,7 @@ function module:Sleep()
 end
 
 function module:ChainBurn()
-	self:Bar(L["bar_chainBurn"], timer.chainBurn, icon.chainBurn, true, color.chainBurn)
+	self:IntervalBar(L["bar_chainBurn"], timer.chainBurn[1], timer.chainBurn[2], icon.chainBurn, true, color.chainBurn)
 	self:Message(L["msg_chainBurn"], "Attention", false, nil, false)
 	
 	if UnitClass("Player") == "Hunter" then

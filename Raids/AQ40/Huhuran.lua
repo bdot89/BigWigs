@@ -3,10 +3,9 @@ local module, L = BigWigs:ModuleDeclaration("Princess Huhuran", "Ahn'Qiraj")
 
 module.revision = 30033
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"wyvernsting", "frenzy", "noxiouspoison", "berserk", "enrage", "bosskill"}
+module.toggleoptions = {"wyvernsting", "frenzy", "noxiouspoison", "berserk", "bosskill"}
 
 module.defaultDB = {
-	enrage = false,
 }
 
 L:RegisterTranslations("enUS", function() return {
@@ -28,9 +27,6 @@ L:RegisterTranslations("enUS", function() return {
 	berserk_name = "Low Hp Berserk Alert",
 	berserk_desc = "Warn for Low Hp Berserk",
 	
-	enrage_cmd = "enrage",
-	enrage_name = "Timed Enrage Alert",
-	enrage_desc = "Warn for Timed Enrage",
 	
 	
 	trigger_wyvernSting = "afflicted by Wyvern Sting",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -54,10 +50,6 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_berserk = "Princess Huhuran gains Berserk.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	msg_berserk = "Berserk! Soak poison!",
 	
-	trigger_enrage = "Princess Huhuran gains Enrage.",--5min timer, string to be confirmed
-	bar_enrage = "Enrage",
-	msg_enrage1min = "Enrage in 60 seconds",
-	msg_enrage5sec = "Enrage in 5 seconds",
 } end )
 
 
@@ -82,9 +74,6 @@ L:RegisterTranslations("zhCN", function() return {
     berserk_name = "低血量狂暴警报",
     berserk_desc = "低血量狂暴出现时进行警告",
     
-    enrage_cmd = "enrage",
-    enrage_name = "定时狂怒警报",
-    enrage_desc = "定时狂怒出现时进行警告",
     
     
     trigger_wyvernSting = "受到了翼龙钉刺效果的影响。",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
@@ -108,24 +97,18 @@ L:RegisterTranslations("zhCN", function() return {
     trigger_berserk = "哈霍兰公主获得了狂暴的效果。",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
     msg_berserk = "狂暴！开管家铃！召唤各种小弟！",
     
-    trigger_enrage = "哈霍兰公主获得了狂怒的效果。",--5min timer, string to be confirmed
-    bar_enrage = "狂怒",
-    msg_enrage1min = "60秒内狂怒",
-    msg_enrage5sec = "5秒内狂怒",
 } end )
 local timer = {
 	wyvernStingCdFirst = {18,28},
 	wyvernStingCd = {3,20},--15,32 minus 12sec duration
 	wyvernStingDuration = 12,
 	
-	frenzyCd = {25,35},
+	frenzyCd = {10,20},
 	frenzyDuration = 8,
 	
-	noxiousPoisonCdFirst = {10,14},
-	noxiousPoisonCd = {3,7},--11,15 minus 8sec duration
+	noxiousPoisonCdFirst = {10,20},
+	noxiousPoisonCd = {4,16},--12,24 minus 8sec duration
 	noxiousPoisonDuration = 8,
-	
-	enrage = 300,
 }
 local icon = {
 	wyvernSting = "INV_Spear_02",
@@ -133,7 +116,6 @@ local icon = {
 	tranq = "Spell_Nature_Drowsy",
 	noxiousPoison = "spell_nature_corrosivebreath",
 	berserk = "Spell_Shadow_UnholyFrenzy",
-	enrage = "Spell_Shadow_UnholyFrenzy",
 }
 local color = {
 	wyvernStingCd = "Yellow",
@@ -142,7 +124,6 @@ local color = {
 	frenzyDuration = "Red",
 	noxiousPoisonCd = "Black",
 	noxiousPoisonDuration = "Green",
-	enrage = "White",
 }
 local syncName = {
 	wyvernSting = "HuhuranWyvernSting"..module.revision,
@@ -150,7 +131,6 @@ local syncName = {
 	frenzyFade = "HuhuranFrenzyFade"..module.revision,
 	noxiousPoison = "HuhuranNoxiousCD"..module.revision,
 	berserk = "HuhuranBerserk"..module.revision,
-	enrage = "HuhuranEnrage"..module.revision,
 }
 
 local lastFrenzy = 0
@@ -171,18 +151,12 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.frenzyFade)
 	self:ThrottleSync(5, syncName.noxiousPoison)
 	self:ThrottleSync(5, syncName.berserk)
-	self:ThrottleSync(5, syncName.enrage)
 end
 
 function module:OnSetup()
 end
 
 function module:OnEngage()
-	if self.db.profile.enrage then
-		self:Bar(L["bar_enrage"], timer.enrage, icon.berserk, true, color.enrage)
-		self:DelayedMessage(timer.enrage - 60, L["msg_enrage1min"], "Urgent", false, nil, false)
-		self:DelayedMessage(timer.enrage - 5, L["msg_enrage5sec"], "Urgent", false, nil, false)
-	end
 	if self.db.profile.wyvernsting then
 		self:IntervalBar(L["bar_wyvernStingCd"], timer.wyvernStingCdFirst[1], timer.wyvernStingCdFirst[2], icon.wyvernSting, true, color.wyvernStingCd)
 	end
@@ -224,8 +198,6 @@ function module:Event(msg)
 	elseif msg == L["trigger_berserk"] then
 		self:Sync(syncName.berserk)
 		
-	elseif msg == L["trigger_enrage"] then
-		self:Sync(syncName.enrage)
 	end
 end
 
@@ -240,8 +212,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:NoxiousPoison()
 	elseif sync == syncName.berserk and self.db.profile.berserk then
 		self:Berserk()
-	elseif sync == syncName.enrage and self.db.profile.enrage then
-		self:Enrage()
 	end
 end
 
@@ -295,13 +265,4 @@ function module:Berserk()
 	self:Message(L["msg_berserk"], "Urgent", false, nil, false)
 	self:Sound("Beware")
 	self:WarningSign(icon.berserk, 0.7)
-end
-
-function module:Enrage()
-	self:RemoveBar(L["bar_enrage"])
-	self:CancelDelayedMessage(L["msg_enrage1min"])
-	self:CancelDelayedMessage(L["msg_enrage5sec"])
-	
-	self:Sound("Beware")
-	self:WarningSign(icon.enrage, 0.7)
 end

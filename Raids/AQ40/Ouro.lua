@@ -49,7 +49,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_submergePossible = "Possible Submerge",
 	msg_emerge = "Ouro has Emerged!",
 
-	--there is no trigger_submerge
+	--there is no trigger_submerge: see UNIT_CASTEVENT
 	bar_submergeDuration = "Ouro Emerge",
 	msg_submerge = "Ouro has Submerged!",
 	msg_collapse = "Ouro Emerges in 10 seconds - Collapse towards the middle!",
@@ -135,7 +135,8 @@ local timer = {
 	berserkPopcorn = 10,
 
 	nextSubmerge = 89,
-	nextEmerge = 27,
+	nextEmerge = 27, -- from the moment nobody targets him any more
+	emergeAfterCast = 30, -- from the start of his submerge cast (server script; 28.8 s after its end in game)
 }
 local icon = {
 	sweep = "Spell_Nature_Thorns",
@@ -165,6 +166,10 @@ local berserkAnnounced = nil
 local ouroCurrentTarget = nil
 local ouroMarked = nil -- player wearing the Skull of Ouro's target
 local phase = nil
+local submergeCastAt = nil -- when this client saw his submerge cast
+
+local SUBMERGE = 26063 -- Ouro Submerge Visual, 1.5 s cast: no chat line goes with it
+local castEvents = SUPERWOW_VERSION or SetAutoloot
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
@@ -176,7 +181,9 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_popcornHitsYou
 
 	self:RegisterEvent("UNIT_HEALTH") --warn for enrage soon
-
+	if castEvents then
+		self:RegisterEvent("UNIT_CASTEVENT") --submerge
+	end
 
 	self:ThrottleSync(10, syncName.sweep)
 	self:ThrottleSync(10, syncName.sandBlast)
@@ -194,6 +201,7 @@ function module:OnEngage()
 	ouroCurrentTarget = nil
 	ouroMarked = nil
 	phase = "emerged"
+	submergeCastAt = nil
 
 	if self.db.profile.sweep then
 		self:IntervalBar(L["bar_sweepCd"], timer.firstSweep[1], timer.firstSweep[2], icon.sweep, true, color.sweep)
@@ -235,7 +243,9 @@ function module:IsOuroVisible()
 	return false
 end
 
+-- without SuperWoW: he is under ground once nobody targets him any more
 function module:StartSubmergeCheck()
+	if castEvents then return end
 	if self:IsOuroVisible() then
 		self:ScheduleRepeatingEvent("OuroSubmergeCheck", self.SubmergeCheck, 0.5, self)
 	elseif phase == "emerged" then
@@ -246,6 +256,14 @@ end
 
 function module:SubmergeCheck()
 	if phase == "emerged" and not UnitIsDeadOrGhost("Player") and not self:IsOuroVisible() then
+		self:Sync(syncName.submerge)
+	end
+end
+
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if spell ~= SUBMERGE or phase ~= "emerged" or not BigWigs:IsMob(UnitName(caster), self.translatedName) then return end
+	if action == "START" or action == "CAST" then
+		submergeCastAt = GetTime()
 		self:Sync(syncName.submerge)
 	end
 end
@@ -393,12 +411,16 @@ function module:Submerge()
 	self:RemoveBar(L["bar_submergePossible"])
 
 	if self.db.profile.emerge then
-		self:Bar(L["bar_submergeDuration"], timer.nextEmerge, icon.submerge, true, color.submerge)
+		local nextEmerge = timer.nextEmerge
+		if submergeCastAt and GetTime() - submergeCastAt < 5 then
+			nextEmerge = timer.emergeAfterCast
+		end
+		self:Bar(L["bar_submergeDuration"], nextEmerge, icon.submerge, true, color.submerge)
 		self:Message(L["msg_submerge"], "Important", false, nil, false)
 		self:Sound("RunAway")
 
-		self:DelayedWarningSign(timer.nextEmerge - 10, icon.collapse, 0.7)
-		self:DelayedMessage(timer.nextEmerge - 10, L["msg_collapse"], "Urgent", false, nil, false)
+		self:DelayedWarningSign(nextEmerge - 10, icon.collapse, 0.7)
+		self:DelayedMessage(nextEmerge - 10, L["msg_collapse"], "Urgent", false, nil, false)
 	end
 end
 

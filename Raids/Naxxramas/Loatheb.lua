@@ -326,12 +326,8 @@ function module:OnEngage()
 		self:DelayedMessage(timer.softEnrage, L["doomtimerwarnnow"], "Important")
 		self:Bar("Corrupted Mind", 5, "spell_shadow_curseoftounges", true, "Black")
 
-		-- soft enrage after 5min: Doom every 15s instead of every 30s
-		--self:ScheduleEvent("bwloathebdoomtimerreduce", function() module.doomTime = 15 end, 300)
-		self:ScheduleEvent("bwloathebdoomtimerreduce", self.SoftEnrage, timer.softEnrage)
 		self:Bar(string.format(L["doombar"], numDoom + 1), timer.doom, icon.doom, true, "Red")
 		self:DelayedMessage(timer.doom - 5, string.format(L["doomwarn5sec"], numDoom + 1), "Urgent")
-		timer.doom = timer.doomLong -- reduce doom timer from 120s to 30s
 	end
 	self:Bar(L["cursebar"], timer.firstCurse, icon.curse, true, "Blue")
 
@@ -380,6 +376,8 @@ function module:Doom(syncNumDoom)
 	if syncNumDoom then
 		if syncNumDoom == (numDoom + 1) then
 			numDoom = numDoom + 1
+			-- 30 s to the next one, 15 s from the 7th on (soft enrage, about 5 min after the pull)
+			timer.doom = numDoom >= 7 and timer.doomShort or timer.doomLong
 			if self.db.profile.doom then
 				self:Message(string.format(L["doomwarn"], numDoom, timer.doom), "Important")
 			end
@@ -396,10 +394,6 @@ function module:Curse()
 		self:Message(L["cursewarn"], "Important")
 		self:Bar(L["cursebar"], timer.curse, icon.curse, true, "Blue")
 	end
-end
-
-function module:SoftEnrage()
-	timer.doom = timer.doomShort -- reduce doom timer from 30s to 15s
 end
 
 function module:Spore()

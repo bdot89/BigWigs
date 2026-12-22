@@ -910,6 +910,14 @@ function BigWigs:MobName(name)
 	return namesOf(name).list[1]
 end
 
+-- Does msg begin with this creature's name (whose spell or gain a combat line tells)?
+function BigWigs:StartsWithMob(msg, name)
+	for _, n in ipairs(namesOf(name).list) do
+		if string.sub(msg, 1, string.len(n)) == n then return true end
+	end
+	return false
+end
+
 -- Is msg "<this creature> dies."? (The killing blow of the player has a sentence of its own, which
 -- comes on top of this one.)
 function BigWigs:IsMobDeath(msg, name)

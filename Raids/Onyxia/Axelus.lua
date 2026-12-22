@@ -73,7 +73,7 @@ L:RegisterTranslations("enUS", function()
 
 		-- Triggers (Voice lines & Combat log)
 		trigger_engage = "She must not be disturbed!",
-		trigger_bossDeath = "Broodmother, they're... coming...",
+		trigger_bossDeath = "Broodmother, they", -- "Broodmother, they're… coming…", with the one-character "…"
 
 		trigger_chainsCast = "begins to cast Chains",
 		trigger_chainsCast2 = "begins to cast Searing Chains",
@@ -84,7 +84,7 @@ L:RegisterTranslations("enUS", function()
 		trigger_searingChainsFadeOther = "Searing Chains fades from (.+)",
 
 		trigger_meltedChains = "Melted Chains",
-		trigger_warderSpawn = "Onyxian Warder",
+		trigger_warderSpawn = "warders to me", -- "I will not fall, warders to me!"
 
 		trigger_tankDotYou = "You are afflicted by Searing Wound",
 		trigger_tankDotOther = "(.+) is afflicted by Searing Wound",
@@ -122,7 +122,7 @@ local timer = {
 	chainsCd = 14.5,     -- 14.5s interval start-to-start (12.5s - 17.0s in logs)
 	chainsFirst = 12.5,   -- First Chains at exactly 12.5s on pull in logs
 	warderFirst = 15,    -- First Onyxian Warder spawns at 15s in logs
-	warderCd = 30,       -- Warder add cadence is ~30s in logs
+	warderCd = 45,       -- then at 60s, 105s, 150s (logs, 23 fights); one more comes with his yell, in mid-fight
 	chainsDur = 12,      -- Searing Chains (47406); broken after 5.3s in the median in logs
 	tankDotDur = 5,      -- Searing Wound debuff duration is exactly 5s (ticks twice for 1575 dmg)
 }
@@ -369,9 +369,9 @@ function module:MonsterEvent(msg)
 
 	if msg == L["trigger_engage"] then
 		module:SendEngageSync()
-	elseif msg == L["trigger_bossDeath"] then
+	elseif string.find(msg, L["trigger_bossDeath"], 1, true) then
 		module:SendBossDeathSync()
-	elseif string.find(msg, L["trigger_warderSpawn"]) then
+	elseif string.find(msg, L["trigger_warderSpawn"], 1, true) then
 		self:Sync(syncName.warderSpawn)
 	end
 end
@@ -597,8 +597,8 @@ function module:WarderSpawnLoop()
 	self:DelayedMessage(timer.warderCd - 5, L["msg_warderSoon"], "Attention", false, nil, false)
 end
 
--- Onyxian Warder marks. In the logs one Warder comes per wave (14 s after the pull,
--- then every 10-45 s) and earlier ones can still be up. Every second the raid
+-- Onyxian Warder marks. In the logs one Warder comes per wave (15 s after the pull,
+-- then every 45 s, and one with his yell) and earlier ones can still be up. Every second the raid
 -- leader or an assist marks each living, unmarked Warder with the first free mark
 -- of this list. Skull and Cross are left to the Searing Chains marks, and a mark is
 -- "free" only if no raid member, no other Warder and no mark the chains marking
@@ -685,10 +685,8 @@ end
 
 function module:WarderSpawned()
 	if not self.db.profile.warder then return end
+	-- (one more than the others: their bar goes on)
 	self:Message(L["msg_warderSpawn"], "Important", false, nil, false)
-	self:RemoveBar(L["bar_warderSpawn"])
-	self:Bar(L["bar_warderSpawn"], timer.warderCd, icon.warder, true, color.warder)
-	self:DelayedMessage(timer.warderCd - 5, L["msg_warderSoon"], "Attention", false, nil, false)
 end
 
 -- 6. Tank DoT (47403) Warnings
@@ -764,7 +762,7 @@ function module:Test()
 		-- 20s: Onyxian Warder Add Spawns
 		{ time = 20, func = function()
 			print("Test [20s]: Onyxian Warder spawned")
-			self:TriggerEvent("CHAT_MSG_MONSTER_EMOTE", "Onyxian Warder emerges from the shadows!")
+			self:TriggerEvent("CHAT_MSG_MONSTER_YELL", "I will not fall, warders to me!")
 		end },
 
 		-- 23s: Next Chains Cast Begins (recurring cooldown)
@@ -782,7 +780,7 @@ function module:Test()
 		-- 32s: Death Yell / Kill
 		{ time = 32, func = function()
 			print("Test [32s]: Boss defeated")
-			self:TriggerEvent("CHAT_MSG_MONSTER_YELL", "Broodmother, they're... coming...")
+			self:TriggerEvent("CHAT_MSG_MONSTER_YELL", "Broodmother, they're… coming…")
 		end },
 
 		-- 35s: Disengage Cleanup

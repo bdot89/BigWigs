@@ -48,8 +48,8 @@ L:RegisterTranslations("enUS", function()
 	bar_tpOffCd = "Teleport Ready...",
 	msg_tpOffCd = "Teleport within 10sec!",
 	
-	trigger_enrage = "Emperor Vek'nilash becomes enraged.",--??
-	trigger_enrage2 = "Emperor Vek'lor becomes enraged.",--??
+	trigger_enrage = "Emperor Vek'nilash gains Berserk.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+	trigger_enrage2 = "Emperor Vek'lor gains Berserk.",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	bar_enrage = "Enrage",
 	msg_enrage60 = "Enrage in 60 seconds",
 	msg_enrage10 = "Enrage in 10 seconds",
@@ -112,8 +112,8 @@ L:RegisterTranslations("zhCN", function() return {
     bar_tpOffCd = "传送准备...",
     msg_tpOffCd = "10秒内传送！",
     
-    trigger_enrage = "Emperor Vek'nilash becomes enraged.",--??
-    trigger_enrage2 = "Emperor Vek'lor becomes enraged.",--??
+    trigger_enrage = "维克尼拉斯大帝获得了狂暴的效果。",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
+    trigger_enrage2 = "维克洛尔大帝获得了狂暴的效果。",--CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
     bar_enrage = "狂暴",
     msg_enrage60 = "60秒后狂暴",
     msg_enrage10 = "10秒后狂暴",
@@ -142,7 +142,7 @@ L:RegisterTranslations("zhCN", function() return {
 local timer = {
 	tpInterval = {30,40},
 	tpReady = 10,
-	enrage = 900,
+	enrage = 3600,--the server's script: Berserk after one hour
 	blizzard = 10,
 }
 local icon = {
@@ -183,7 +183,7 @@ function module:OnEnable()
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event")--trigger_blizzardFade
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_tp
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event")--trigger_tp, trigger_enrage
 
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", "Event") --probably enrage
 
@@ -266,7 +266,7 @@ function module:Event(msg)
 	if string.find(msg, L["trigger_tp"]) then
 		self:Sync(syncName.tp)
 		
-	elseif string.find(msg, L["trigger_enrage"]) or string.find(msg, L["trigger_enrage2"]) then
+	elseif msg == L["trigger_enrage"] or msg == L["trigger_enrage2"] then
 		self:Sync(syncName.enrage)
 		
 	elseif msg == L["trigger_blizzard"] and self.db.profile.blizzard then

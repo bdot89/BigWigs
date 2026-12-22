@@ -45,7 +45,10 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_engage2 = "The Legion will conquer all!", --CHAT_MSG_MONSTER_YELL
 	trigger_bossDead = "The Legion... will never... fall.", --CHAT_MSG_MONSTER_YELL
 	
-	trigger_berserk = "Lord Kazzak gains Berserk.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS to be confirmed
+	-- (no aura: he only yells, one of these)
+	trigger_berserk1 = "All life must be eradicated!", --CHAT_MSG_MONSTER_YELL
+	trigger_berserk2 = "I'll rip the flesh from your bones!", --CHAT_MSG_MONSTER_YELL
+	trigger_berserk3 = "Kazzak is Supreme!", --CHAT_MSG_MONSTER_YELL
 	bar_berserk = "Berserk",
 	msg_berserk60 = "Berserk in 1 minute!",
 	msg_berserk10 = "Berserk in 10 seconds!",
@@ -115,7 +118,10 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_engage2 = "The Legion will conquer all!", --CHAT_MSG_MONSTER_YELL
 	trigger_bossDead = "The Legion... will never... fall.", --CHAT_MSG_MONSTER_YELL
 	
-	trigger_berserk = "Lord Kazzak gains Berserk.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS to be confirmed
+	-- (no aura: he only yells, one of these)
+	trigger_berserk1 = "所有的生命都必须被消灭！", --CHAT_MSG_MONSTER_YELL
+	trigger_berserk2 = "我要把你身上的肉从骨头上撕下来！", --CHAT_MSG_MONSTER_YELL
+	trigger_berserk3 = "卡扎克是至高无上的！", --CHAT_MSG_MONSTER_YELL
     bar_berserk = "狂暴",
     msg_berserk60 = "1分钟后狂暴！",
     msg_berserk10 = "10秒后狂暴！",
@@ -148,10 +154,10 @@ L:RegisterTranslations("zhCN", function() return {
 local timer = {
 	berserk = 180,
 	
-	firstMarkOfKazzakCd = 14,
 	markOfKazzakCd = 10,
 	markOfKazzakDur = 60,
 	
+	firstTwistedReflectionCd = 12,
 	twistedReflectionCd = 14,
 	twistedReflectionDur = 45,
 	
@@ -194,7 +200,7 @@ local syncName = {
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 	
-	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --engage and kill
+	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --engage, berserk and kill
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF", "Event") --trigger_markOfKazzakFade, trigger_twistedReflectionFade
 	self:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY", "Event") --trigger_markOfKazzakFade, trigger_twistedReflectionFade
@@ -206,9 +212,6 @@ function module:OnEnable()
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Event") --trigger_voidBolt
 	
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_berserk
-
-
 	self:ThrottleSync(2, syncName.markOfKazzak)
 	self:ThrottleSync(2, syncName.markOfKazzakFade)
 	
@@ -235,11 +238,11 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.markofkazzak then
-		self:Bar(L["bar_markOfKazzakCd"], timer.firstMarkOfKazzakCd, icon.markOfKazzak, true, color.markOfKazzakCd)
+		self:Bar(L["bar_markOfKazzakCd"], timer.markOfKazzakCd, icon.markOfKazzak, true, color.markOfKazzakCd)
 	end
 	
 	if self.db.profile.twistedreflection then
-		self:Bar(L["bar_twistedReflectionCd"], timer.twistedReflectionCd, icon.twistedReflection, true, color.twistedReflectionCd)
+		self:Bar(L["bar_twistedReflectionCd"], timer.firstTwistedReflectionCd, icon.twistedReflection, true, color.twistedReflectionCd)
 	end
 	
 	if self.db.profile.voidbolt then
@@ -293,15 +296,13 @@ function module:CHAT_MSG_MONSTER_YELL(msg, sender)
 		module:SendEngageSync()
 	elseif msg == L["trigger_bossDead"] then
 		self:SendBossDeathSync()
+	elseif msg == L["trigger_berserk1"] or msg == L["trigger_berserk2"] or msg == L["trigger_berserk3"] then
+		self:Sync(syncName.berserk)
 	end
 end
 
 function module:Event(msg)
-	if msg == L["trigger_berserk"] then
-		self:Sync(syncName.berserk)
-	
-	
-	elseif msg == L["trigger_markOfKazzakYou"] then
+	if msg == L["trigger_markOfKazzakYou"] then
 		self:Sync(syncName.markOfKazzak.." "..UnitName("Player"))
 	
 	elseif string.find(msg, L["trigger_markOfKazzakOther"]) then

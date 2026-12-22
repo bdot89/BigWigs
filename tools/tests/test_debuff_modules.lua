@@ -70,7 +70,6 @@ local LIST = {
 	{ "Sanv Tas'dal", "Phase Shifted" },
 	{ "Brood Queen Araxxna", "Leeching Bite" },
 	{ "Clawlord Howlfang", "Terrifying Presence", stack = 3 },
-	{ "Lord Blackwald II", "Blackwalds Boon" },
 	{ "Lord Blackwald II", "Empowered Soul" },
 	{ "Moroes", "Shuffle Kick" },
 	{ "Moroes", "Glittering Dust" },

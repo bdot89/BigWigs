@@ -73,9 +73,10 @@ local timer = {
 	wailOfErenniusCast = 6,
 	wailOfErenniusAfflicted = 3,
 	wailOfErenniusCd = 26,
-	howlOfErenniusCd = {22,38},--saw 30, saw 46, minus the 8 afflicted -> 25,38
+	firstHowlOfErennius = 37,
+	howlOfErenniusCd = {22,25},--30-33 in the server's script, minus the 8 afflicted
 	howlOfErenniusAfflicted = 8,
-	volley = 12,
+	volley = {9,13},
 }
 local icon = {
 	wailOfErenniusCast = "Spell_Shadow_ShadeTruesight",
@@ -116,6 +117,9 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
+	if self.db.profile.howloferennius then
+		self:Bar(L["bar_howlOfErenniusCD"], timer.firstHowlOfErennius, icon.howlOfErennius, true, color.howlOfErennius)
+	end
 end
 
 function module:OnDisengage()
@@ -159,7 +163,7 @@ function module:HowlOfErennius()
 end
 
 function module:Volley()
-	self:Bar(L["bar_volley"], timer.volley, icon.volley, true, color.volley)
+	self:IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
 	
 	if UnitClass("Player") == "Shaman" then
 		self:WarningSign(icon.volley, 0.7)
