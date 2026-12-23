@@ -11,6 +11,23 @@ local COLOR_RED = "ff0000"
 local COLOR_WHITE = "ffffff"
 local COLOR_GREY = "808080"
 
+-- The DLLs each player has, asked along with the versions (issue #192). A sync of its own: PEPO_BWVR
+-- keeps its format for the older versions and the other forks, which ignore a sync they don't know.
+--   BWDLL <format> <nampower> <SuperWoW> <ClassicAPI> <DucielPerf> <UnitXP_SP3>
+-- each one a version, ABSENT, or NO_VERSION (there, but its version can't be read). A player who
+-- doesn't answer, or an entry that can't be read, is unknown (nil): never counted as absent.
+local DLL_SYNC = "BWDLL"
+local DLL_FORMAT = 1
+local DLLS = { "nampower", "SuperWoW", "ClassicAPI", "DucielPerf", "UnitXP_SP3" }
+local ABSENT = "-"
+local NO_VERSION = "?"
+local UNREAD = "~" -- in the record only
+local VERSION_LENGTH = 16 -- 5 of them stay far below the 255 characters of an addon message
+-- The record: db.realm.dlls[player] = "<yyyymmdd> <the five entries>", or the date alone for a
+-- player who was asked and never answered. The oldest goes when there are too many.
+local RECORD_MAX = 500
+local RECORD_DAYS = 30 -- what the summary covers
+
 local isInitialQuery = true
 
 local fork = GetAddOnMetadata("BigWigs", "X-Fork")
@@ -50,6 +67,21 @@ L:RegisterTranslations("enUS", function()
 		["BigWigs"] = true,
 		["Runs a version query on the BigWigs core."] = true,
 		["Nr Replies"] = true,
+
+		["DLL record"] = true,
+		["Prints how many raiders have each DLL, from the version queries of the last 30 days."] = true,
+		["No DLL recorded in the last 30 days: run a version query in a raid."] = true,
+		["DLLs of %d raiders, last 30 days (%d never answered):"] = true,
+		["%s: %d present, %d absent, %d unknown"] = true,
+		[" (%d%% of the known ones)"] = true,
+		["Versions: "] = true,
+		["DLL"] = true,
+		["Present"] = true,
+		["Absent"] = true,
+		["Unknown"] = true,
+		["present"] = true,
+		["absent"] = true,
+		["DLLs: \"present\" = version not readable, \"?\" = unknown (no answer, or a Big Wigs too old to tell)."] = true,
 
 		["OutOfDate"] = "Your "..fork.." Big Wigs might be out of date!\nPlease visit "..website.." to get the latest version.",
 		["Close"] = true,
@@ -109,6 +141,15 @@ BigWigsVersionQuery.consoleOptions = {
 				BigWigsVersionQuery:QueryVersion(zone)
 			end,
 		},
+		dlls = {
+			type = "execute",
+			name = L["DLL record"],
+			order = 4,
+			desc = L["Prints how many raiders have each DLL, from the version queries of the last 30 days."],
+			func = function()
+				BigWigsVersionQuery:PrintDllRecord()
+			end,
+		},
 		spacer = {
 			type = "header",
 			name = " ",
@@ -140,6 +181,7 @@ end
 function BigWigsVersionQuery:OnEnable()
 	self.queryRunning = nil
 	self.responseTable = {}
+	self.dllTable = {}
 	self.zoneRevisions = nil
 	self.currentZone = ""
 	self.OutOfDateShown = false
@@ -152,6 +194,7 @@ function BigWigsVersionQuery:OnEnable()
 	self:TriggerEvent("BigWigs_ThrottleSync", "BWVQ", 0)
 	self:TriggerEvent("BigWigs_ThrottleSync", "BWVR", 0)
 	self:TriggerEvent("BigWigs_ThrottleSync", "PEPO_BWVR", 0)
+	self:TriggerEvent("BigWigs_ThrottleSync", DLL_SYNC, 0) -- (many players send the same text)
 
 	self:ScheduleEvent("versionquerytest", BigWigsVersionQuery.Test, 3, self) -- automatically check version after joining a raid, 3s delay to populate raid information after a relog
 end
@@ -183,10 +226,199 @@ function BigWigsVersionQuery:BigWigs_ModulePackLoaded()
 end
 
 ------------------------------
+--      DLLs                --
+------------------------------
+
+-- A version as one word of the sync, NO_VERSION when nothing readable is left.
+local function versionWord(version)
+	local word = string.sub(string.gsub(tostring(version or ""), "[^%w%.%-_]", ""), 1, VERSION_LENGTH)
+	return string.find(word, "%w") and word or NO_VERSION
+end
+
+-- How each DLL tells its version (checked in game and in their sources)
+local readDll = {
+	-- major, minor, patch
+	function()
+		if type(GetNampowerVersion) ~= "function" then return ABSENT end
+		local ok, major, minor, patch = pcall(GetNampowerVersion)
+		if not ok or not major then return NO_VERSION end
+		return versionWord(major .. "." .. (minor or 0) .. "." .. (patch or 0))
+	end,
+	function()
+		if not SUPERWOW_VERSION then return ABSENT end
+		return versionWord(SUPERWOW_VERSION)
+	end,
+	-- a number: 12502 is 1.25.2
+	function()
+		local version = tonumber(CLASSIC_API_VERSION)
+		if version then
+			return versionWord(math.floor(version / 10000) .. "." .. math.floor(math.mod(version, 10000) / 100)
+				.. "." .. math.mod(version, 100))
+		end
+		return type(GetClassicExpansionLevel) == "function" and NO_VERSION or ABSENT
+	end,
+	-- DucielPerf_GetVersion is not for Lua: the version is in the table it shares with WeirdUtils,
+	-- whose own DLL has the function too, without this entry
+	function()
+		if type(GetWeirdUtilsVersion) == "function" then
+			local ok, version = pcall(GetWeirdUtilsVersion, "ducielperf")
+			if ok and version then return versionWord(version) end
+		end
+		return (type(DucielPerf_GetSetting) == "function" or type(DP_GetModelStats) == "function") and NO_VERSION or ABSENT
+	end,
+	-- the tag of the release; before it had one, the date it was built
+	function()
+		if not pcall(UnitXP, "nop", "nop") then return ABSENT end
+		local ok, tag = pcall(UnitXP, "version", "tag")
+		if ok and type(tag) == "string" and versionWord(tag) ~= NO_VERSION then return versionWord(tag) end
+		local built
+		ok, built = pcall(UnitXP, "version", "coffTimeDateStamp")
+		if ok and type(built) == "number" and built > 0 then return versionWord(date("%Y-%m-%d", built)) end
+		return NO_VERSION
+	end,
+}
+
+function BigWigsVersionQuery:OwnDlls()
+	local dlls = {}
+	for i = 1, table.getn(DLLS) do dlls[i] = readDll[i]() end
+	return dlls
+end
+
+-- The five entries of a text, nil for one that is missing or can't be read; nil if none can.
+local function parseDlls(text)
+	local dlls, i, read = {}, 0, nil
+	for word in string.gfind(text, "%S+") do
+		i = i + 1
+		if i > table.getn(DLLS) then break end -- (a DLL added by a later version)
+		if word == ABSENT or word == NO_VERSION or (word ~= UNREAD and versionWord(word) == word) then
+			dlls[i] = word
+			read = true
+		end
+	end
+	return read and dlls or nil
+end
+
+function BigWigsVersionQuery:SendDlls()
+	self:TriggerEvent("BigWigs_SendSync", DLL_SYNC .. " " .. DLL_FORMAT .. " " .. table.concat(self:OwnDlls(), " "))
+end
+
+function BigWigsVersionQuery:ReceiveDlls(rest, nick)
+	local _, _, version, text = string.find(rest or "", "^(%d+)%s+(.+)$")
+	local dlls = version and parseDlls(text)
+	if not dlls or not nick then return end
+	self.dllTable[nick] = dlls
+	self:RecordDlls(nick, dlls)
+	-- 40 answers in a second: the window is drawn again once for all of them
+	if self.windowShown and not self:IsEventScheduled("BigWigsVersionQueryDraw") then
+		self:ScheduleEvent("BigWigsVersionQueryDraw", self.RefreshTablet, 0.5, self)
+	end
+end
+
+-- dlls nil: asked, no answer. What the player answered before is kept then.
+function BigWigsVersionQuery:RecordDlls(name, dlls)
+	if GetNumRaidMembers() == 0 then return end
+	local realm = self.db.realm
+	if type(realm.dlls) ~= "table" then realm.dlls = {} end
+	local record = realm.dlls
+	local known = record[name]
+	if not dlls and known and string.find(known, " ") then return end
+
+	local line = date("%Y%m%d")
+	if dlls then
+		for i = 1, table.getn(DLLS) do line = line .. " " .. (dlls[i] or UNREAD) end
+	end
+	record[name] = line
+	if known then return end
+
+	local count, oldest = 0, nil
+	for player, text in pairs(record) do
+		count = count + 1
+		if player ~= name and (not oldest or text < record[oldest]) then oldest = player end
+	end
+	if count > RECORD_MAX and oldest then record[oldest] = nil end
+end
+
+-- The players of the raid who were online and didn't answer.
+function BigWigsVersionQuery:RecordSilent()
+	for i = 1, GetNumRaidMembers() do
+		local name, _, _, _, _, _, _, online = GetRaidRosterInfo(i)
+		if name and online and not self.dllTable[name] then
+			self:RecordDlls(name, nil)
+		end
+	end
+end
+
+-- Adds a player to the totals: totals[i] = { present, absent, unknown, versions }.
+local function newTotals()
+	local totals = {}
+	for i = 1, table.getn(DLLS) do totals[i] = { present = 0, absent = 0, unknown = 0, versions = {} } end
+	return totals
+end
+
+local function addDlls(totals, dlls)
+	for i = 1, table.getn(DLLS) do
+		local entry, total = dlls and dlls[i], totals[i]
+		if not entry then
+			total.unknown = total.unknown + 1
+		elseif entry == ABSENT then
+			total.absent = total.absent + 1
+		else
+			total.present = total.present + 1
+			total.versions[entry] = (total.versions[entry] or 0) + 1
+		end
+	end
+end
+
+function BigWigsVersionQuery:PrintDllRecord()
+	local since = date("%Y%m%d", time() - RECORD_DAYS * 86400)
+	local totals, players, silent = newTotals(), 0, 0
+	for _, line in pairs(self.db.realm.dlls or {}) do
+		local _, _, day, text = string.find(line, "^(%d+)%s*(.*)$")
+		if day and day >= since then
+			local dlls = parseDlls(text)
+			players = players + 1
+			if not dlls then silent = silent + 1 end
+			addDlls(totals, dlls)
+		end
+	end
+	if players == 0 then
+		self.core:Print(L["No DLL recorded in the last 30 days: run a version query in a raid."])
+		return
+	end
+	self.core:Print(string.format(L["DLLs of %d raiders, last 30 days (%d never answered):"], players, silent))
+	for i, name in ipairs(DLLS) do
+		local total = totals[i]
+		local text = string.format(L["%s: %d present, %d absent, %d unknown"], name, total.present, total.absent, total.unknown)
+		local known = total.present + total.absent
+		if known > 0 then
+			-- (rounded down: 94.9% must not read as 95%)
+			text = text .. string.format(L[" (%d%% of the known ones)"], math.floor(total.present * 100 / known))
+		end
+		local versions = {}
+		for version, count in pairs(total.versions) do table.insert(versions, { version, count }) end
+		table.sort(versions, function(a, b)
+			if a[2] ~= b[2] then return a[2] > b[2] end
+			return a[1] > b[1]
+		end)
+		for n, version in ipairs(versions) do
+			text = text .. (n == 1 and ". " .. L["Versions: "] or ", ") .. version[1] .. " x" .. version[2]
+		end
+		self.core:Print("%s", text) -- (Print formats a text that has a "%")
+	end
+end
+
+------------------------------
 --      Event Handlers      --
 ------------------------------
 
+function BigWigsVersionQuery:RefreshTablet()
+	if tablet:IsRegistered("BigWigs_VersionQuery") and not tablet:IsAttached("BigWigs_VersionQuery") then
+		tablet:Refresh("BigWigs_VersionQuery")
+	end
+end
+
 function BigWigsVersionQuery:UpdateTablet()
+	self.windowShown = true
 	if not tablet:IsRegistered("BigWigs_VersionQuery") then
 		tablet:Register("BigWigs_VersionQuery",
 				"children", function()
@@ -321,16 +553,40 @@ function BigWigsVersionQuery:OnTooltipUpdate()
 			"child_justify1", "LEFT"
 	)
 	playerscat:AddLine("text", self.responses)
-	local cat = tablet:AddCategory(
-			"columns", 2,
-			"text", L["Player"],
-			"text2", L["Version"],
-			"child_justify1", "LEFT",
-			"child_justify2", "RIGHT"
+	local totals = newTotals()
+	local names = {}
+	for name in pairs(self.responseTable) do
+		table.insert(names, name)
+		addDlls(totals, self.dllTable[name])
+	end
+	table.sort(names)
+
+	local dllcat = tablet:AddCategory(
+			"columns", 4,
+			"text", L["DLL"],
+			"text2", L["Present"],
+			"text3", L["Absent"],
+			"text4", L["Unknown"],
+			"child_justify1", "LEFT"
 	)
-	for name, entry in pairs(self.responseTable) do
+	for i, dll in ipairs(DLLS) do
+		dllcat:AddLine("text", dll, "text2", "|cff" .. COLOR_GREEN .. totals[i].present .. "|r",
+				"text3", "|cff" .. COLOR_RED .. totals[i].absent .. "|r",
+				"text4", "|cff" .. COLOR_GREY .. totals[i].unknown .. "|r")
+	end
+
+	-- (a Tablet has 6 columns at most: the version is next to the name)
+	local cat = tablet:AddCategory(
+			"columns", 6,
+			"text", L["Player"] .. " / " .. L["Version"],
+			"text2", DLLS[1], "text3", DLLS[2], "text4", DLLS[3], "text5", DLLS[4], "text6", DLLS[5],
+			"child_justify1", "LEFT"
+	)
+	for _, name in ipairs(names) do
+		local entry = self.responseTable[name]
+		local version
 		if entry[1] == -1 then
-			cat:AddLine("text", name, "text2", "|cff" .. COLOR_RED .. entry[2] .. " " ..  L["missing module"] .. "|r")
+			version = "|cff" .. COLOR_RED .. entry[2] .. " " ..  L["missing module"] .. "|r"
 		else
 			local color = COLOR_GREY
 
@@ -349,12 +605,28 @@ function BigWigsVersionQuery:OnTooltipUpdate()
 			elseif entry[1] == -3 then -- no response
 				color = COLOR_RED
 			end
-			
-			cat:AddLine("text", name, "text2", "|cff" .. color .. entry[2] .. " " .. entry[1] .. "|r")
+
+			-- (-2 offline, -3 no response: the text says it)
+			version = "|cff" .. color .. entry[2] .. (entry[1] and entry[1] >= 0 and " " .. entry[1] or "") .. "|r"
 		end
+
+		local dlls, cell = self.dllTable[name], {}
+		for i = 1, table.getn(DLLS) do
+			local dll = dlls and dlls[i]
+			if not dll then
+				cell[i] = "|cff" .. COLOR_GREY .. "?|r"
+			elseif dll == ABSENT then
+				cell[i] = "|cff" .. COLOR_RED .. L["absent"] .. "|r"
+			else
+				cell[i] = "|cff" .. COLOR_WHITE .. (dll == NO_VERSION and L["present"] or dll) .. "|r"
+			end
+		end
+		cat:AddLine("text", name .. "  " .. version, "text2", cell[1], "text3", cell[2], "text4", cell[3],
+				"text5", cell[4], "text6", cell[5])
 	end
 
-	tablet:SetHint(L["Green versions are newer than yours, red are older, and white are the same."])
+	tablet:SetHint(L["Green versions are newer than yours, red are older, and white are the same."] .. "\n"
+			.. L["DLLs: \"present\" = version not readable, \"?\" = unknown (no answer, or a Big Wigs too old to tell)."])
 end
 
 function BigWigsVersionQuery:QueryVersion(zone)
@@ -396,15 +668,20 @@ function BigWigsVersionQuery:QueryVersion(zone)
 	self.currentZone = zone
 
 	self.queryRunning = true
+	self.windowShown = nil
 	self:ScheduleEvent(function()
 		self.queryRunning = nil
+		self:RecordSilent()
 		if not isInitialQuery then
+			-- nobody answered: who didn't is worth showing too
+			if not self.windowShown then self:UpdateTablet() end
 			self.core:Print(L["Version query done."])
 		end
 		isInitialQuery = false
 	end, 5)
 
 	self.responseTable = {}
+	self.dllTable = {}
 
 	if GetNumRaidMembers() > 0 then
 		for i = 1, GetNumRaidMembers() do
@@ -418,19 +695,15 @@ function BigWigsVersionQuery:QueryVersion(zone)
 				end
 			end
 		end
-	else
-		self.responseTable[UnitName("player")] = {}
 	end
 
 	if not self.zoneRevisions then
 		self:PopulateRevisions()
 	end
-	if not self.zoneRevisions[zone] then
-		self.responseTable[UnitName("player")][1] = -1
-	else
-		self.responseTable[UnitName("player")][1] = self.zoneRevisions[zone]
-	end
-	self.responseTable[UnitName("player")][2] = fork
+	-- (the player's own name can be missing from the raid's list: it is still being filled)
+	self.responseTable[UnitName("player")] = { self.zoneRevisions[zone] or -1, fork }
+	self.dllTable[UnitName("player")] = self:OwnDlls()
+	self:RecordDlls(UnitName("player"), self.dllTable[UnitName("player")])
 	self.responses = 1
 	self:TriggerEvent("BigWigs_SendSync", "BWVQ " .. zone)
 end
@@ -488,6 +761,13 @@ function BigWigsVersionQuery:BigWigs_RecvSync(sync, rest, nick)
 		else
 			self:TriggerEvent("BigWigs_SendSync", "PEPO_BWVR " .. self.zoneRevisions[rest] .. " " .. nick)
 		end
+		-- One answer for all the players who ask within the same second or two (a raid that forms):
+		-- everybody hears it. The query waits for 5 seconds.
+		if not self:IsEventScheduled("BigWigsVersionQueryDlls") then
+			self:ScheduleEvent("BigWigsVersionQueryDlls", self.SendDlls, 1 + math.random(), self)
+		end
+	elseif sync == DLL_SYNC then
+		self:ReceiveDlls(rest, nick)
 	elseif string.find(sync, "BWVR") and self.queryRunning and nick and rest then
 		-- Means it's either a old style or new style reply.
 		-- The "working style" is just the number, which was the second type of

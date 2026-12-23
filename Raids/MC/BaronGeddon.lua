@@ -14,7 +14,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	bomb_cmd = "bomb",
 	bomb_name = "Living Bomb Alert",
-	bomb_desc = "Warn for Living Bomb",
+	bomb_desc = "Warn for Living Bomb. With the bomb on you, /say tells it, then counts its last three seconds.",
 	
 	inferno_cmd = "inferno",
 	inferno_name = "Inferno Alert",
@@ -187,6 +187,7 @@ function module:Event(msg)
 	elseif string.find(msg, L["trigger_bombFade"]) then
 		local _,_, bombFadePlayer,_ = string.find(msg, L["trigger_bombFade"])
 		if bombFadePlayer == "you" then bombFadePlayer = UnitName("Player") end
+		if bombFadePlayer == UnitName("Player") then self:CancelSayCountdown("bomb") end
 		self:Sync(syncName.bombFade .. " " .. bombFadePlayer)
 		
 		
@@ -296,6 +297,7 @@ function module:Bomb(rest)
 	
 	if rest == UnitName("Player") then
 		BigWigs:SendChat(UnitName("Player").." is the Bomb!","SAY")
+		self:SayCountdown("bomb", "Bomb", timer.bomb, bombAura)
 		self:WarningSign(icon.bomb, timer.bomb)
 		self:Sound("RunAway")
 	end
@@ -322,6 +324,7 @@ function module:BombFade(rest)
 	self:RemoveArea("bomb" .. rest)
 	self:RemoveBar(rest..L["bar_bomb"])
 	if rest == UnitName("Player") then
+		self:CancelSayCountdown("bomb")
 		self:RemoveWarningSign(icon.bomb)
 	end
 	self:BombMarkFade(rest)

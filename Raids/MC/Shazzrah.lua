@@ -291,7 +291,7 @@ function module:Counterspell()
 	
 	if not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Hunter") then
 		self:Message(L["msg_counterspell"], "Positive", false, nil, false)
-		self:Sound("BikeHorn")
+		self:Sound("RaidWarning")
 		
 		self:DelayedBar(timer.counterspellCd, L["bar_counterspellSoon"], timer.counterspellSoon, icon.counterspell, true, color.counterspellSoon)
 		self:StopCastingWarning(timer.counterspellCd)

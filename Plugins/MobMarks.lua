@@ -364,10 +364,11 @@ local function updateBar(id, bar)
 	local text, mark = bar.text, nil
 	if isOn() then text, mark = decorate(bar.text, bar.subjects, bar.fixed) end
 	if mark then
-		-- as wide as the last time it was measured: same text, same place for it
+		-- as wide as the last time it was measured: same text, same font, same place for it
 		local width = h.frame.text:GetWidth()
-		if bar.asked ~= text or bar.width ~= width then
-			bar.asked, bar.width = text, width
+		local font, size = h.frame.text:GetFont()
+		if bar.asked ~= text or bar.width ~= width or bar.font ~= font or bar.size ~= size then
+			bar.asked, bar.width, bar.font, bar.size = text, width, font, size
 			bar.inside = BigWigsMobMarks:CanDrawInText() and fits(h.frame, text)
 		end
 		if not bar.inside then text = bar.text end

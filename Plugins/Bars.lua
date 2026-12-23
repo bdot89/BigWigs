@@ -75,7 +75,20 @@ L:RegisterTranslations("enUS", function()
 		["Reverse"] = true,
 		["Toggles if bars are reversed (fill up instead of emptying)."] = true,
 		["Emphasize"] = true,
-		["Emphasize bars that are close to completion (<10sec). Also note that bars started at less than 15 seconds initially will be emphasized right away."] = true,
+		["Emphasize bars that are close to completion. Bars started with less than twice that time left are emphasized right away."] = true,
+		["Width"] = true,
+		["Set the width of the bars."] = true,
+		["Height"] = true,
+		["Set the height of the bars and of their icon."] = true,
+		["Font"] = true,
+		["Set the font of the bars. The default one is the game's, for every language."] = true,
+		["Default"] = true,
+		["Text size"] = true,
+		["Set the size of the text on the bars."] = true,
+		["Space between bars"] = true,
+		["Set the space between two bars."] = true,
+		["Seconds left"] = true,
+		["How many seconds before its end a bar is emphasized."] = true,
 		["Enable"] = true,
 		["Enables emphasizing bars."] = true,
 		["Flash"] = true,
@@ -114,7 +127,20 @@ L:RegisterTranslations("deDE", function()
 		["Reverse"] = "Umkehren",
 		["Toggles if bars are reversed (fill up instead of emptying)."] = "Legt fest, ob sich die Anzeigebalken füllen oder leeren sollen.",
 		["Emphasize"] = "Hervorheben",
-		["Emphasize bars that are close to completion (<10sec). Also note that bars started at less than 15 seconds initially will be emphasized right away."] = "Anzeigebalken hervorheben die kurz vor Abschluss sind (<10sek). Anzeigebalken die mit einem Timer von weniger als 15 Sekunden starten werden von Beginn weg als hervorgehobene Balken dargestellt.",
+		["Emphasize bars that are close to completion. Bars started with less than twice that time left are emphasized right away."] = "Anzeigebalken hervorheben die kurz vor Abschluss sind. Anzeigebalken, die mit weniger als der doppelten Zeit starten, werden von Beginn weg hervorgehoben.",
+		["Width"] = "Breite",
+		["Set the width of the bars."] = "Breite der Anzeigebalken wählen.",
+		["Height"] = "Höhe",
+		["Set the height of the bars and of their icon."] = "Höhe der Anzeigebalken und ihres Symbols wählen.",
+		["Font"] = "Schriftart",
+		["Set the font of the bars. The default one is the game's, for every language."] = "Schriftart der Anzeigebalken wählen. Die Standardschrift ist die des Spiels, für jede Sprache.",
+		["Default"] = "Standard",
+		["Text size"] = "Textgröße",
+		["Set the size of the text on the bars."] = "Größe des Textes auf den Anzeigebalken wählen.",
+		["Space between bars"] = "Abstand zwischen Balken",
+		["Set the space between two bars."] = "Abstand zwischen zwei Anzeigebalken wählen.",
+		["Seconds left"] = "Verbleibende Sekunden",
+		["How many seconds before its end a bar is emphasized."] = "Wie viele Sekunden vor seinem Ende ein Anzeigebalken hervorgehoben wird.",
 		["Enable"] = "Aktivieren",
 		["Enables emphasizing bars."] = "Aktiviert hervorgehobene Anzeigebalken.",
 		["Flash"] = "Blinken",
@@ -151,7 +177,20 @@ L:RegisterTranslations("esES", function()
 		["Reverse"] = "Revertir",
 		["Toggles if bars are reversed (fill up instead of emptying)."] = "Alterna si las barras están revertidas",
 		["Emphasize"] = "Alerta",
-		["Emphasize bars that are close to completion (<10sec). Also note that bars started at less than 15 seconds initially will be emphasized right away."] = "Barras de alerta que casi están completas (<10seg). También nota que las barras que empiezan a menos que 15 segundos estarán enfatizadas primera",
+		["Emphasize bars that are close to completion. Bars started with less than twice that time left are emphasized right away."] = "Enfatiza las barras que casi están completas. Las barras que empiezan con menos del doble de ese tiempo se enfatizan desde el principio.",
+		["Width"] = "Anchura",
+		["Set the width of the bars."] = "Define la anchura de las barras",
+		["Height"] = "Altura",
+		["Set the height of the bars and of their icon."] = "Define la altura de las barras y de su icono",
+		["Font"] = "Fuente",
+		["Set the font of the bars. The default one is the game's, for every language."] = "Define la fuente de las barras. La fuente por defecto es la del juego, para todos los idiomas.",
+		["Default"] = "Por defecto",
+		["Text size"] = "Tamaño del texto",
+		["Set the size of the text on the bars."] = "Define el tamaño del texto de las barras",
+		["Space between bars"] = "Espacio entre barras",
+		["Set the space between two bars."] = "Define el espacio entre dos barras",
+		["Seconds left"] = "Segundos restantes",
+		["How many seconds before its end a bar is emphasized."] = "Cuántos segundos antes de su fin se enfatiza una barra.",
 		["Enable"] = "Activar",
 		["Enables emphasizing bars."] = "Activa las barras de alerta",
 		["Flash"] = "Brillo",
@@ -164,6 +203,23 @@ L:RegisterTranslations("esES", function()
 		["HP"] = "HP",
 		["Mana"] = "Mana",
 		["dead"] = "muerto",
+	}
+end)
+L:RegisterTranslations("zhCN", function()
+	return {
+		["Width"] = "宽度",
+		["Set the width of the bars."] = "设置计时条的宽度。",
+		["Height"] = "高度",
+		["Set the height of the bars and of their icon."] = "设置计时条及其图标的高度。",
+		["Font"] = "字体",
+		["Set the font of the bars. The default one is the game's, for every language."] = "设置计时条的字体。默认字体是游戏自带的，适用于所有语言。",
+		["Default"] = "默认",
+		["Text size"] = "文字大小",
+		["Set the size of the text on the bars."] = "设置计时条上文字的大小。",
+		["Space between bars"] = "计时条间距",
+		["Set the space between two bars."] = "设置两个计时条之间的距离。",
+		["Seconds left"] = "剩余秒数",
+		["How many seconds before its end a bar is emphasized."] = "计时条在结束前多少秒被强调。",
 	}
 end)
 ----------------------------------
@@ -189,10 +245,42 @@ BigWigsBars.defaultDB = {
 	duration = 0.5,
 	width = nil,
 	height = nil,
+	-- nil: as CandyBar draws them (width and height too); see StyleBar
+	font = nil,
+	fontSize = nil,
+	spacing = nil,
+	emphasizeAt = 10,
 	reverse = nil,
 	intervalbar = true,
 }
 BigWigsBars.consoleCmd = L["bars"]
+
+-- name -> file of the fonts the client has. Those have only Latin letters: "Default", the
+-- client's own, is the one for the other languages.
+local fonts = {
+	["Friz Quadrata"] = "Fonts\\FRIZQT__.TTF",
+	["Arial Narrow"] = "Fonts\\ARIALN.TTF",
+	["Skurri"] = "Fonts\\skurri.ttf",
+	["Morpheus"] = "Fonts\\MORPHEUS.TTF",
+}
+local DEFAULT_FONT = "Default"
+
+-- a number of the profile, else what CandyBar does without it
+local function sizeOf(name)
+	local v = BigWigsBars.db.profile[name]
+	if type(v) == "number" then return v end
+	return candybar.var.defaults[string.lower(name)] or 0
+end
+local function sizeOption(key, name, desc, order, min, max, step)
+	return {
+		type = "range", name = name, desc = desc, order = order, min = min, max = max, step = step or 1,
+		get = function() return sizeOf(key) end,
+		set = function(v)
+			BigWigsBars.db.profile[key] = v
+			BigWigsBars:Restyle()
+		end,
+	}
+end
 
 local function shouldDisableEmphasizeOption()
 	return not BigWigsBars.db.profile.emphasize
@@ -296,6 +384,25 @@ BigWigsBars.consoleOptions = {
 			end,
 			validate = surface:List(),
 		},
+		width = sizeOption("width", L["Width"], L["Set the width of the bars."], 17, 100, 400, 5),
+		height = sizeOption("height", L["Height"], L["Set the height of the bars and of their icon."], 17.1, 12, 40),
+		font = {
+			type = "text",
+			name = L["Font"],
+			desc = L["Set the font of the bars. The default one is the game's, for every language."],
+			order = 17.2,
+			get = function()
+				return fonts[BigWigsBars.db.profile.font] and BigWigsBars.db.profile.font or DEFAULT_FONT
+			end,
+			set = function(v)
+				BigWigsBars.db.profile.font = v ~= DEFAULT_FONT and v or nil
+				BigWigsBars:Restyle()
+			end,
+			validate = { [DEFAULT_FONT] = L["Default"], ["Friz Quadrata"] = "Friz Quadrata", ["Arial Narrow"] = "Arial Narrow",
+				["Skurri"] = "Skurri", ["Morpheus"] = "Morpheus" },
+		},
+		fontsize = sizeOption("fontSize", L["Text size"], L["Set the size of the text on the bars."], 17.3, 6, 24),
+		spacing = sizeOption("spacing", L["Space between bars"], L["Set the space between two bars."], 17.4, 0, 20),
 		spacer2 = {
 			type = "header",
 			name = " ",
@@ -304,7 +411,7 @@ BigWigsBars.consoleOptions = {
 		emphasize = {
 			type = "group",
 			name = L["Emphasize"],
-			desc = L["Emphasize bars that are close to completion (<10sec). Also note that bars started at less than 15 seconds initially will be emphasized right away."],
+			desc = L["Emphasize bars that are close to completion. Bars started with less than twice that time left are emphasized right away."],
 			order = 21,
 			args = {
 				emphasize = {
@@ -318,6 +425,23 @@ BigWigsBars.consoleOptions = {
 						BigWigsBars.db.profile.emphasize = v
 					end,
 					order = 1,
+				},
+				time = {
+					type = "range",
+					name = L["Seconds left"],
+					desc = L["How many seconds before its end a bar is emphasized."],
+					min = 3,
+					max = 30,
+					step = 1,
+					get = function()
+						return BigWigsBars.db.profile.emphasizeAt
+					end,
+					set = function(v)
+						BigWigsBars.db.profile.emphasizeAt = v
+						BigWigsBars:RescheduleEmphasis()
+					end,
+					disabled = shouldDisableEmphasizeOption,
+					order = 1.5,
 				},
 				growup = {
 					type = "toggle",
@@ -568,9 +692,9 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 	local groupId = self.frames.anchor.candyBarGroupId
 	local scale = self.db.profile.scale or 1
 	if self.frames.emphasizeAnchor and self.db.profile.emphasize and emphasize == true and (self.db.profile.emphasizeMove or self.db.profile.emphasizeFlash) then
-		-- If the bar is started at more than 15 seconds, it won't be emphasized
-		-- right away, but if it's started at 15 or less, it will be.
-		if time > 20 then
+		-- A bar started with more than twice the time left of the emphasis (20 seconds by
+		-- default) waits for it; a shorter one is emphasized right away.
+		if time > 2 * self.db.profile.emphasizeAt then
 			if count == 100 then
 				count = 1
 			end
@@ -583,7 +707,7 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 				end
 				self.frames.emphasizeAnchor.emphasizeTimers[module][id] = string.format("%s%d", "BigWigs-EmphasizeBar-", count)
 				count = count + 1
-				self:ScheduleEvent(self.frames.emphasizeAnchor.emphasizeTimers[module][id], self.EmphasizeBar, time - 10, self, module, id)
+				self:ScheduleEvent(self.frames.emphasizeAnchor.emphasizeTimers[module][id], self.EmphasizeBar, time - self.db.profile.emphasizeAt, self, module, id)
 			end
 			if self.db.profile.emphasizeFlash then
 				if not self.frames.emphasizeAnchor.flashTimers[module] then
@@ -594,10 +718,10 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 				end
 				self.frames.emphasizeAnchor.flashTimers[module][id] = string.format("%s%d", "BigWigs-FlashBar-", count)
 				count = count + 1
-				self:ScheduleEvent(self.frames.emphasizeAnchor.flashTimers[module][id], self.FlashBar, time - 10, self, module, id)
+				self:ScheduleEvent(self.frames.emphasizeAnchor.flashTimers[module][id], self.FlashBar, time - self.db.profile.emphasizeAt, self, module, id)
 			end
 		else
-			-- Since it's 15 or less, just start it at the emphasized group
+			-- It is short: just start it at the emphasized group
 			-- right away.
 			if self.db.profile.emphasizeMove then
 				groupId = self.frames.emphasizeAnchor.candyBarGroupId
@@ -610,7 +734,7 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 	end
 
 	-- When using the emphasize option, custom bar groups from the modules are
-	-- not used when the bar reaches 10 seconds left, but moved to the
+	-- not used when the bar is emphasized, but moved to the
 	-- emphasized group regardless of custom groups.
 	if groupId == self.frames.anchor.candyBarGroupId and type(module.GetBarGroupId) == "function" then
 		groupId = module:GetBarGroupId(text)
@@ -632,13 +756,6 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 		end
 	end
 
-	if type(self.db.profile.width) == "number" then
-		self:SetCandyBarWidth(id, self.db.profile.width)
-	end
-	if type(self.db.profile.height) == "number" then
-		self:SetCandyBarHeight(id, self.db.profile.height)
-	end
-
 	self:SetCandyBarFade(id, .5)
 	if self.db.profile.reverse then
 		self:SetCandyBarReversed(id, self.db.profile.reverse)
@@ -646,7 +763,11 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 
 	self:SetCandyBarScale(id, scale)
 
+	-- (before its group is laid out, which needs its height, then again: starting the bar
+	-- puts CandyBar's own font back)
+	self:StyleBar(id)
 	self:StartCandyBar(id, true)
+	self:StyleBar(id)
 
 	-- the raid mark of the monster the bar is about (also drops the one of the previous bar on
 	-- this frame)
@@ -715,6 +836,62 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 
 	if BigWigsBarClick == '1' then
 		self:SetCandyBarOnClick(id, OnBarClick, id)
+	end
+end
+
+-- Width, height, font and text size of the options on a bar. A player who never touched them has
+-- CandyBar's bars as they are; always: even then (an option was just changed).
+function BigWigsBars:StyleBar(id, always)
+	local h, p = candybar.var.handlers[id], self.db.profile
+	if not h or not h.frame then return end
+	local font = fonts[p.font]
+	if not (always or font or type(p.fontSize) == "number" or type(p.width) == "number" or type(p.height) == "number") then return end
+
+	local size, height = sizeOf("fontSize"), sizeOf("height")
+	local f = h.frame
+	self:SetCandyBarFontSize(id, size) -- (the client's font)
+	if font then
+		for _, text in ipairs({ f.text, f.timertext }) do
+			text:SetFont(font, size)
+			if not text:GetFont() then text:SetFont(GameFontHighlight:GetFont(), size) end
+		end
+	end
+	self:SetCandyBarWidth(id, sizeOf("width"))
+	self:SetCandyBarHeight(id, height)
+	-- one line of text, however high the bar
+	local line = math.max(size + 2, math.min(height, size * 1.8))
+	f.text:SetHeight(line)
+	f.timertext:SetHeight(line)
+	h.cbLastX, h.cbLastText = nil, nil -- drawn again (see CandyBar's Update)
+end
+
+-- An option was changed: the bars that are up change with it
+function BigWigsBars:Restyle()
+	for id in pairs(candybar.var.handlers) do
+		if string.sub(id, 1, 11) == "BigWigsBar " then
+			self:StyleBar(id, true)
+			candybar:Update(id)
+		end
+	end
+	for _, group in ipairs({ "BigWigsGroup", "BigWigsEmphasizedGroup" }) do
+		candybar:UpdateBarSpacing(group, sizeOf("spacing"))
+	end
+	if BigWigsMobMarks then BigWigsMobMarks:Refresh() end
+end
+
+-- The time left of the emphasis was changed: so is the one of the bars still waiting for it
+function BigWigsBars:RescheduleEmphasis()
+	local anchor = self.frames and self.frames.emphasizeAnchor
+	if not anchor or not anchor.emphasizeTimers then return end
+	for timers, method in pairs({ [anchor.emphasizeTimers] = self.EmphasizeBar, [anchor.flashTimers] = self.FlashBar }) do
+		for module, list in pairs(timers) do
+			for id, event in pairs(list) do
+				local h = candybar.var.handlers[id]
+				if h and h.running and not h.paused and self:IsEventScheduled(event) then
+					self:ScheduleEvent(event, method, math.max(h.endtime - GetTime() - self.db.profile.emphasizeAt, .01), self, module, id)
+				end
+			end
+		end
 	end
 end
 
@@ -1110,7 +1287,7 @@ function BigWigsBars:FlashBar(module, id)
 	-- Start flashing the bar
 	currentColor[id] = 1
 	self:ScheduleRepeatingEvent(id, flashBarUp, 0.1, id)
-	self:ScheduleEvent(self.CancelScheduledEvent, 10, self, id)
+	self:ScheduleEvent(self.CancelScheduledEvent, math.max(10, self.db.profile.emphasizeAt), self, id)
 end
 
 -----------------------------------------------------------------------
@@ -1396,7 +1573,7 @@ function BigWigsBars:SetupFrames(emphasize)
 
 		local value = self.db.profile.emphasizeGrowup
 		self.frames.emphasizeAnchor.candyBarGroupId = "BigWigsEmphasizedGroup"
-		self:RegisterCandyBarGroup(self.frames.emphasizeAnchor.candyBarGroupId)
+		self:RegisterCandyBarGroup(self.frames.emphasizeAnchor.candyBarGroupId, sizeOf("spacing"))
 		self:SetCandyBarGroupPoint(self.frames.emphasizeAnchor.candyBarGroupId, value and "BOTTOM" or "TOP", self.frames.emphasizeAnchor, value and "TOP" or "BOTTOM", 0, 0)
 		self:SetCandyBarGroupGrowth(self.frames.emphasizeAnchor.candyBarGroupId, value)
 
@@ -1419,7 +1596,7 @@ function BigWigsBars:SetupFrames(emphasize)
 
 		local value = self.db.profile.growup
 		self.frames.anchor.candyBarGroupId = "BigWigsGroup"
-		self:RegisterCandyBarGroup(self.frames.anchor.candyBarGroupId)
+		self:RegisterCandyBarGroup(self.frames.anchor.candyBarGroupId, sizeOf("spacing"))
 		self:SetCandyBarGroupPoint(self.frames.anchor.candyBarGroupId, value and "BOTTOM" or "TOP", self.frames.anchor, value and "TOP" or "BOTTOM", 0, 0)
 		self:SetCandyBarGroupGrowth(self.frames.anchor.candyBarGroupId, value)
 	end

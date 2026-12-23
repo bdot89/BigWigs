@@ -7,6 +7,72 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.76 (2026-12-23)
+
+The version query shows which DLLs each raider has (issue #192). Nothing becomes mandatory and nobody is warned about a
+missing DLL: it is there to count them.
+
+- Version query window: for each player nampower, SuperWoW, ClassicAPI, DucielPerf and UnitXP_SP3, with the version,
+  "absent", "present" (its version can't be read) or "?" (unknown: no answer, or a Big Wigs older than this one). The
+  totals of each DLL are above the players. A player who doesn't answer is never counted as absent.
+- The last known state of each raider and its date are kept in the saved variables (500 players at most).
+  Options window > Raid > Version Query > "DLL record" prints the totals and the versions of the last 30 days.
+- One more short message by player and by query, nothing outside of a query, nothing sent in test mode. Older versions
+  and the other forks ignore it; their own answer hasn't changed.
+- The players are in alphabetical order, and the window opens even when nobody answers.
+
+Tried in game on a test client with simulated answers, not in a real raid.
+
+## 2.0.74 (2026-12-23)
+
+- Ezzel Darkbrewer: an error at each charge and when his health is read, without SuperWoW. It was there before the
+  lines on the ground and does not depend on the DucielPerf DLL.
+- Checked in game on a client without the DucielPerf DLL: Buru, Ezzel and Axelus, no error, no line drawn. Without
+  SuperWoW: checked with the tests only.
+
+## 2.0.73 (2026-12-23)
+
+Lines on the ground: who the boss chases or is about to charge (issue #207). They need SuperWoW and a DucielPerf DLL
+newer than 1.4, which is not published yet. Until then nothing is drawn and nothing else changes.
+
+- Buru the Gorger (Ruins of Ahn'Qiraj): a red line from Buru to the player he is chasing. It follows his real target,
+  goes when an egg stops him and is not drawn any more from 20% health.
+- Ezzel Darkbrewer (Blackwing Lair): a red line from Ezzel to the player he is about to charge, during the 8 seconds he
+  prepares it (10 with Curse of Tongues). It goes when he leaves.
+- One option for each, "Line to Chased Player" and "Line to Charged Player", on by default. Areas > Draw areas off
+  turns the lines off too.
+- A line goes at once when one of the two dies, when the fight ends and when the module is turned off.
+
+Fixes
+- Broodcommander Axelus: the end of Searing Chains and of Searing Wound on another player was not recognized in the
+  combat log (the final dot was read as part of the name).
+- An error in the version check when the player was missing from the raid's list.
+
+Tried in game on test clients: Buru in his instance, up to the end of the chase, and the drawing on flat ground, slopes
+and stairs. Ezzel: his target was the player he charged in 29 charges out of 29 in raid recordings; the line was seen
+with a simulated cast. Not seen in a real raid.
+
+## 2.0.72 (2026-12-23)
+
+Nothing to set: bars look the same as before and the kill records are kept. Everything below is in the options
+window (/bw).
+
+- Boss statistics, at the top of the page of each boss: kills, best time, wipes, best attempt and last attempt with
+  the health the boss had left. Attempts of less than 30 seconds are not counted. Several bosses: the average of
+  their health (0% for a dead one).
+- "Bomb 3", "2", "1" in /say before the player explodes, with the option that already says it: Living Bomb (Baron
+  Geddon), Mutating Injection (Grobbulus), Burning Adrenaline (Vaelastrasz). Stops when the debuff goes, when
+  the player dies and when the fight ends.
+- /break 5 (or /bwbreak 5): a break for the raid, with a bar and messages before the end. /break 0 stops it. For
+  the leader and the assistants, like the pull timer. It goes on after a /reload.
+- The taskbar button of the game flashes at a pull timer, at the end of a break and at a ready check when the game
+  is in the background. Needs ClassicAPI or UnitXP_SP3.
+- Bars: width, height, font, text size, space between bars, seconds left when they are emphasized. Seen at once on
+  the bars that are up.
+
+Tried in game on test clients, two players in a raid for the break, the flash and the /say of Baron Geddon. Not seen
+in a real fight: Grobbulus, Vaelastrasz, the statistics of fights with several bosses.
+
 ## 2.0.71 (2026-12-22)
 
 Monsters of the same name: the raid mark (skull, cross...) of the one that acts, live in its bars and in its

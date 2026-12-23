@@ -6,6 +6,7 @@ local veklor = AceLibrary("Babble-Boss-2.2")["Emperor Vek'lor"]
 local veknilash = AceLibrary("Babble-Boss-2.2")["Emperor Vek'nilash"]
 local veklorMarked, veknilashMarked = nil, nil -- players wearing each emperor's target mark
 module.enabletrigger = {veklor, veknilash}
+module.sharedHealth = true -- one health bar for both (Plugins/BossRecords.lua)
 module.toggleoptions = {"teleport", "enrage", "blizzard", "bug", "heal", "targeticon", "bosskill"}
 
 module.defaultDB = {

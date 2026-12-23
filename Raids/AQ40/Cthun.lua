@@ -3,6 +3,7 @@ local cthunmap -- was an accidental global
 
 module.revision = 30080
 module.enabletrigger = { "Eye of C'Thun", "C'Thun" }
+module.recordMobs = module.enabletrigger -- the eye, then the body (Plugins/BossRecords.lua)
 module.toggleoptions = {
 	"cthuneyebeam",
 	"darkglare",

@@ -130,7 +130,7 @@ local SECTIONS = {
 	{ "On your screen", { "BigWigsBars", "BigWigsMessages", "BigWigsMobMarks", "BigWigsWarningSign", "BigWigsProximity", "BigWigsFrostBlast", "BigWigsMageTools" } },
 	{ "Sounds and colors", { "BigWigsSound", "BigWigsColors", "BigWigsBossBlock" } },
 	{ "In the world", { "BigWigsAreas", "BigWigsWorldIcons", "BigWigsTauntIcons", "BigWigsWorldMarkers", "BigWigsFarclip" } },
-	{ "Raid", { "BigWigsRaidIcon", "BigWigsRaidWarn", "BigWigsPulltimer", "BigWigsCustomBar", "BigWigsGearCheck", "BigWigsCommonAuras",
+	{ "Raid", { "BigWigsRaidIcon", "BigWigsRaidWarn", "BigWigsPulltimer", "BigWigsBreak", "BigWigsFlash", "BigWigsCustomBar", "BigWigsGearCheck", "BigWigsCommonAuras",
 		"BigWigsCombatAnnouncement", "BigWigsSpellRequests", "BigWigsTranq", "BigWigsRespawnTimers", "BigWigsWorldBuffs", "BigWigsVersionQuery" } },
 }
 
@@ -338,7 +338,16 @@ local function readRows(rows, group, handler, parents, skip, all)
 end
 
 function W:ReadPage(page)
-	return readRows({}, page.opt, BigWigs, page.parent and { page.parent } or {}, page.boss and BOSS_HEADER)
+	local rows = {}
+	if page.boss then
+		local title, lines = BigWigsBossRecords:GetLines(page.boss.module)
+		if title then
+			tinsert(rows, { kind = "title", text = title })
+			for _, text in ipairs(lines) do tinsert(rows, { kind = "info", text = text }) end
+			tinsert(rows, { kind = "line" })
+		end
+	end
+	return readRows(rows, page.opt, BigWigs, page.parent and { page.parent } or {}, page.boss and BOSS_HEADER)
 end
 
 local function isOff(row)
@@ -387,7 +396,7 @@ function W:Search(text)
 	local function matches(page)
 		local hits = {}
 		for _, row in ipairs(self:ReadPage(page)) do
-			if row.kind ~= "line" and row.kind ~= "title" and (has(row.text) or has(row.opt.desc)) then
+			if row.opt and row.kind ~= "title" and (has(row.text) or has(row.opt.desc)) then
 				tinsert(hits, row)
 			end
 		end
@@ -641,6 +650,14 @@ KINDS.title = {
 	end,
 	color = GOLD,
 	fill = function() return 30 end,
+}
+
+-- a text to read only (statistics)
+KINDS.info = {
+	create = function(f)
+		f.text:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -1)
+	end,
+	fill = function() return 15 end,
 }
 
 KINDS.toggle = {
@@ -1110,9 +1127,12 @@ StaticPopupDialogs["BIGWIGS_BOSS_DEFAULTS"] = {
 function W:State()
 	local module = self.module
 	local target = self:TargetBoss()
-	local _, changed = 0, 0
-	if module then _, changed = self:CountOptions(module) end
-	return changed .. (BigWigs:IsActive() and "1" or "0") .. (module and BigWigs:IsModuleActive(module) and "1" or "0")
+	local _, changed, pulls = 0, 0, 0
+	if module then
+		_, changed = self:CountOptions(module)
+		pulls = BigWigsBossRecords:GetStatistics(module)
+	end
+	return changed .. "/" .. pulls .. "/" .. (BigWigs:IsActive() and "1" or "0") .. (module and BigWigs:IsModuleActive(module) and "1" or "0")
 		.. (BigWigsTest and BigWigsTest.testRunning and "1" or "0") .. (target and target.name or "")
 end
 

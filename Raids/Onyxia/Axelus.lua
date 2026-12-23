@@ -82,7 +82,7 @@ L:RegisterTranslations("enUS", function()
 		trigger_searingChainsYou = "You are afflicted by Searing Chains",
 		trigger_searingChainsOther = "^(.+) is afflicted by Searing Chains",
 		trigger_searingChainsFadeYou = "Searing Chains fades from you",
-		trigger_searingChainsFadeOther = "Searing Chains fades from (.+)",
+		trigger_searingChainsFadeOther = "Searing Chains fades from (.+)%.",
 
 		trigger_meltedChains = "Melted Chains",
 		trigger_warderSpawn = "warders to me", -- "I will not fall, warders to me!"
@@ -90,7 +90,7 @@ L:RegisterTranslations("enUS", function()
 		trigger_tankDotYou = "You are afflicted by Searing Wound",
 		trigger_tankDotOther = "^(.+) is afflicted by Searing Wound",
 		trigger_tankDotFadeYou = "Searing Wound fades from you",
-		trigger_tankDotFadeOther = "Searing Wound fades from (.+)",
+		trigger_tankDotFadeOther = "Searing Wound fades from (.+)%.",
 
 		-- Messages & Bars
 		bar_chainsCast = "Casting Chains (5s)",

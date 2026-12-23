@@ -14,7 +14,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	adrenaline_cmd = "adrenaline",
 	adrenaline_name = "Burning Adrenaline Alert",
-	adrenaline_desc = "Warn for Burning Adrenaline",
+	adrenaline_desc = "Warn for Burning Adrenaline. When you have it, /say tells it, then counts its last three seconds.",
 	
 	icon_cmd = "icon",
 	icon_name = "Burning Adrenaline Raid Icon",
@@ -432,6 +432,12 @@ end
 function module:UNIT_CASTEVENT(caster, target, action, spell)
 	if spell == adrenalineIcon.spell and action == "CAST" then
 		self:AuraIcon(adrenalineIcon, caster, "cast")
+		-- (the first cast: AdrenalinePlayer starts the countdown)
+		local you = UnitName("Player")
+		if caster and UnitName(caster) == you and self.sayCountdowns and self.sayCountdowns["adrenaline"] then
+			self:CancelSayCountdown("adrenaline")
+			self:SayCountdown("adrenaline", "Explosion in", timer.adrenalineDur)
+		end
 	end
 end
 
@@ -527,6 +533,7 @@ function module:AdrenalinePlayer(rest)
 
 		if rest == UnitName("Player") then
 			BigWigs:SendChat(UnitName("Player").." has Burning Adrenaline!","SAY")
+			self:SayCountdown("adrenaline", "Explosion in", timer.adrenalineDur)
 			self:Message(L["msg_adrenalineYou"], "Personal", true, nil, false) -- never broadcast "YOU"
 			-- stays up for the whole debuff (removed on fade/death), forced over other signs
 			self:DebuffSign("Burning Adrenaline", rest, icon.adrenaline, timer.adrenalineDur, true, L["sign_adrenalineYou"])
@@ -563,6 +570,7 @@ function module:AdrenalinePlayerFade(rest)
 			self:RemoveArea("adrenaline" .. rest)
 			
 			if rest == UnitName("Player") then
+				self:CancelSayCountdown("adrenaline")
 				self:RemoveWarningSign(icon.adrenaline)
 			end
 			break

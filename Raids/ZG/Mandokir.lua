@@ -463,7 +463,7 @@ end
 function module:Enrage()
 	self:Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
 	self:Message(L["msg_enrage"], "Urgent", false, nil, false)
-	self:Sound("BikeHorn")
+	self:Sound("RaidWarning")
 	self:WarningSign(icon.enrage, 0.7)
 end
 

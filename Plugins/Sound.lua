@@ -80,6 +80,10 @@ local sounds = {
 	DropIgnite = "Interface\\AddOns\\BigWigs\\Sounds\\DropIgnite.mp3",
 }
 
+-- The game's raid warning: a module that wants it asks for "RaidWarning". It is also what is heard
+-- without a sound name, with "Default only", and for a name that is not declared above.
+local RAID_WARNING = "RaidWarning"
+
 
 ----------------------------
 --      Localization      --
@@ -209,7 +213,7 @@ function BigWigsSound:BigWigs_Message(text, color, noraidsay, sound, broadcaston
 		if sounds[sound] and not self.db.profile.defaultonly then
 			PlaySoundFile(sounds[sound])
 		else
-			PlaySound("RaidWarning")
+			PlaySound(RAID_WARNING)
 		end
 	end
 end
@@ -219,7 +223,7 @@ function BigWigsSound:BigWigs_Sound(sound)
 		if sounds[sound] and not self.db.profile.defaultonly then
 			PlaySoundFile(sounds[sound])
 		else
-			PlaySound("RaidWarning")
+			PlaySound(RAID_WARNING)
 		end
 	end
 end

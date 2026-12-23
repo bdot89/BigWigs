@@ -1043,7 +1043,7 @@ function module:LandingCast()
 	self:CancelDelayedBar(L["bar_fearSoon"])
 	self:RemoveBar(L["bar_fearSoon"])
 	self:CancelDelayedWarningSign(icon.berserker)
-	self:CancelDelayedSound("BikeHorn")
+	self:CancelDelayedSound("RaidWarning")
 	self:RemoveBar(L["bar_curseCd"])
 	self:RemoveBar(L["bar_classCallFirst"])
 	self:CancelDelayedMessage(L["msg_classCall_soon3"])
@@ -1085,7 +1085,7 @@ function module:LandingTimers(shadowFlame, fear, curse, classCall)
 
 		if playerClass == "WARRIOR" then
 			self:DelayedWarningSign(math.max(0, fear[1] - 3.5), icon.berserker, 1)
-			self:DelayedSound(math.max(0, fear[1] - 3.5), "BikeHorn")
+			self:DelayedSound(math.max(0, fear[1] - 3.5), "RaidWarning")
 		end
 	end
 
@@ -1102,7 +1102,7 @@ end
 function module:FearWard()
 	if phase == "phase2" then
 		self:CancelDelayedWarningSign(icon.berserker)
-		self:CancelDelayedSound("BikeHorn")
+		self:CancelDelayedSound("RaidWarning")
 
 		self:Message(L["msg_fearWard"], "Positive", false, nil, false)
 		self:WarningSign(icon.fearWard, 1)
@@ -1118,7 +1118,7 @@ function module:Fear()
 	self:RemoveBar(L["bar_fearSoon"])
 
 	self:CancelDelayedWarningSign(icon.berserker)
-	self:CancelDelayedSound("BikeHorn")
+	self:CancelDelayedSound("RaidWarning")
 
 	self:Bar(L["bar_fearCast"], timer.fearCast, icon.fear, true, color.fearCast)
 	self:Message(L["msg_fearCast"], "Urgent", false, nil, false)
@@ -1131,7 +1131,7 @@ function module:Fear()
 
 	if playerClass == "WARRIOR" then
 		self:DelayedWarningSign(timer.fearCast + timer.fearCd[2] - 3.5, icon.berserker, 1)
-		self:DelayedSound(timer.fearCast + timer.fearCd[2] - 3.5, "BikeHorn")
+		self:DelayedSound(timer.fearCast + timer.fearCd[2] - 3.5, "RaidWarning")
 	end
 end
 

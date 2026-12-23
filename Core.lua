@@ -538,6 +538,7 @@ function BigWigs:ToggleModuleActive(module, state, automatic)
 		if not active then
 			if BigWigsCreatureAppear then BigWigsCreatureAppear:StopOwner(module) end
 			if BigWigsCreatureWatch then BigWigsCreatureWatch:StopOwner(module) end
+			if BigWigsGroundLines then BigWigsGroundLines:StopOwner(module) end
 		end
 	end
 	return active
@@ -821,8 +822,10 @@ function BigWigs.modulePrototype:Disengage()
 		end
 
 		self:CancelAllScheduledEvents()
+		self.sayCountdowns = nil
 		if BigWigsCreatureAppear then BigWigsCreatureAppear:StopOwner(self) end
 		if BigWigsCreatureWatch then BigWigsCreatureWatch:StopOwner(self) end
+		if BigWigsGroundLines then BigWigsGroundLines:StopOwner(self) end
 
 		-- marks following mobs' targets (StartTargetMarks) come off the players
 		if self.targetMarks then
@@ -1503,6 +1506,20 @@ function BigWigs.modulePrototype:CheckForEngage()
 	BigWigs:CheckForEngage(self)
 end
 
+-- someone of the raid is alive, and someone is in combat
+function BigWigs:IsRaidFighting()
+	local alive, combat = not UnitIsDeadOrGhost("player"), UnitAffectingCombat("player")
+	for i = 1, GetNumRaidMembers() do
+		if alive and combat then return true end
+		local raidUnit = "raid" .. i
+		if UnitExists(raidUnit) then
+			alive = alive or not UnitIsDeadOrGhost(raidUnit)
+			combat = combat or UnitAffectingCombat(raidUnit)
+		end
+	end
+	return alive and combat and true or false
+end
+
 function BigWigs:CheckForWipe(module)
 	if module and module:IsBossModule() then
 		-- prevent reset from someone outside the instance
@@ -1520,36 +1537,7 @@ function BigWigs:CheckForWipe(module)
 			return
 		end
 
-		local function RaidMemberInCombat()
-			if UnitAffectingCombat("player") then
-				return true
-			end
-
-			for i = 1, GetNumRaidMembers() do
-				local raidUnit = string.format("raid%s", i)
-				if UnitExists(raidUnit) and UnitAffectingCombat(raidUnit) then
-					return true
-				end
-			end
-
-			return false
-		end
-
-		local function RaidMemberAlive()
-			if not UnitIsDeadOrGhost("player") then
-				return true
-			end
-
-			for i = 1, GetNumRaidMembers() do
-				local raidUnit = string.format("raid%s", i)
-				if UnitExists(raidUnit) and not UnitIsDeadOrGhost(raidUnit) then
-					return true
-				end
-			end
-			return false
-		end
-
-		if not RaidMemberAlive() or not RaidMemberInCombat() then
+		if not self:IsRaidFighting() then
 			module:DebugMessage("Wipe detected for module [" .. module:ToString() .. "].")
 			module:CancelScheduledEvent(module:ToString() .. "_CheckWipe")
 			self:TriggerEvent("BigWigs_RebootModule", module:ToString())
@@ -2460,6 +2448,17 @@ function BigWigs.modulePrototype:CanDrawAreas()
 	return BigWigsAreas and BigWigsAreas:CanDraw() or false
 end
 
+-- A line on the ground between two units, that follows them (Plugins/GroundLines.lua; DucielPerf
+-- newer than 1.4, else nothing). Off with the module's "groundline" option. It goes when one of
+-- the two dies, after `duration`, or when the fight ends.
+-- e.g. self:DrawLine("chase", creature.guid, "Tester", { r = 1, g = 0.2, b = 0.1 })
+function BigWigs.modulePrototype:DrawLine(key, a, b, spec, duration)
+	if BigWigsGroundLines then BigWigsGroundLines:Draw(self, key, a, b, spec, duration) end
+end
+function BigWigs.modulePrototype:RemoveLine(key)
+	if BigWigsGroundLines then BigWigsGroundLines:Remove(self, key) end
+end
+
 -- Creatures that appear (Plugins/CreatureAppear.lua): handler(module, guid, name) once for each
 -- living creature of these names in sight, those already there at once, then each one that
 -- comes (again if it went out of sight and came back), until CancelCreatureAppear, `seconds`
@@ -2557,6 +2556,42 @@ end
 
 function BigWigs.modulePrototype:Say(msg)
 	BigWigs:SendChat(msg, "SAY")
+end
+
+-- "Bomb 3", "Bomb 2", "Bomb 1" in /say over the last three seconds of a debuff on the player,
+-- so that the people next to them know when it goes off.
+--   option: the module's option for the /say of that debuff; there is one countdown per option
+--   duration: seconds left on the debuff now
+--   aura (optional): { spell = id, texture = path } of the debuff; it stops when it is gone,
+--     even if its fade line was missed
+-- It stops by itself when the fight ends, the player dies or the option is turned off; call
+-- CancelSayCountdown(option) when the debuff fades. One already running goes on: the same
+-- debuff comes again from other raiders' syncs, late (cancel it first to start again).
+local SAY_COUNTDOWN = 3
+function BigWigs.modulePrototype:SayCountdown(option, text, duration, aura)
+	local running = self.sayCountdowns and self.sayCountdowns[option]
+	if not self.engaged or not self.db.profile[option] or running and running > GetTime() then return end
+	self.sayCountdowns = self.sayCountdowns or {}
+	self.sayCountdowns[option] = GetTime() + duration
+	for left = 1, math.min(SAY_COUNTDOWN, math.ceil(duration) - 1) do
+		self:ScheduleEvent(delayPrefix .. "SayCountdown" .. self:ToString() .. option .. left, self.SayCountdownTick, duration - left, self, option, text .. " " .. left, aura)
+	end
+end
+
+function BigWigs.modulePrototype:SayCountdownTick(option, text, aura)
+	if not self.engaged or not self.db.profile[option] or UnitIsDeadOrGhost("player")
+		or aura and BigWigsWorldIcons and BigWigsWorldIcons.UnitHasAura("player", aura) == false then
+		self:CancelSayCountdown(option)
+		return
+	end
+	self:Say(text)
+end
+
+function BigWigs.modulePrototype:CancelSayCountdown(option)
+	if self.sayCountdowns then self.sayCountdowns[option] = nil end
+	for left = 1, SAY_COUNTDOWN do
+		self:CancelScheduledEvent(delayPrefix .. "SayCountdown" .. self:ToString() .. option .. left)
+	end
 end
 
 -- proximity
@@ -2973,6 +3008,8 @@ function BigWigs:BigWigs_RebootModule(moduleName)
 	local m = self:GetModule(moduleName)
 	if m and m:IsBossModule() then
 		self:DebugMessage("BigWigs:BigWigs_RebootModule(): " .. m:ToString())
+		-- (reset by hand in the middle of a fight: not a wipe)
+		if m.engaged and not self:IsRaidFighting() then BigWigsBossRecords:Wipe(m) end
 		m:Disengage()
 		self:SetupModule(moduleName)
 	end
@@ -3367,7 +3404,9 @@ local castDebuffs = {
 function BigWigs:GetCastTimeCoefficient(unitId)
 	local coefficient = 1
 	
-	if UnitExists(unitId) then
+	-- (a GUID is an error for the client without SuperWoW)
+	local known, there = pcall(UnitExists, unitId)
+	if known and there then
 		local i = 1
 		local n = table.getn(castDebuffs)
 		while i <= n do
@@ -3383,7 +3422,9 @@ function BigWigs:GetCastTimeCoefficient(unitId)
 end
 
 function BigWigs:GetHealthPercent(unitId, round)
-	if UnitExists(unitId) then
+	-- (a GUID is an error for the client without SuperWoW)
+	local known, there = pcall(UnitExists, unitId)
+	if known and there then
 		local maxHp = UnitHealthMax(unitId)
 		if maxHp and maxHp > 0 then
 			if round then

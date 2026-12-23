@@ -4,12 +4,13 @@ local print = print or function(t) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME
 -- module variables
 module.revision = 30141
 module.enabletrigger = module.translatedName
-module.toggleoptions = { "charge", "chargemark", "precharge", "chemicalRage", "acid", "transmute", "tongues", "worldicons", "bosskill" }
+module.toggleoptions = { "charge", "chargemark", "groundline", "precharge", "chemicalRage", "acid", "transmute", "tongues", "worldicons", "bosskill" }
 
 -- module defaults
 module.defaultDB = {
 	charge = true,
 	chargemark = true,
+	groundline = true,
 	precharge = true,
 	chemicalRage = true,
 	acid = true,
@@ -30,6 +31,10 @@ L:RegisterTranslations("enUS", function()
 		chargemark_cmd = "chargemark",
 		chargemark_name = "Charge Mark",
 		chargemark_desc = "Mark Charge victims with Triangle",
+
+		groundline_cmd = "groundline",
+		groundline_name = "Line to Charged Player",
+		groundline_desc = "Draw a line on the ground from Ezzel to the player he is about to charge, until he charges. Needs SuperWoW and a DucielPerf DLL newer than 1.4; does nothing without them.",
 
 		precharge_cmd = "precharge",
 		precharge_name = "Charge Soon Alert",
@@ -92,6 +97,11 @@ local icon = {
 -- over him while he casts it (Plugins/WorldIcons.lua)
 local transmuteIcon = { texture = "Interface\\Icons\\" .. icon.transmute, size = 2.5 }
 
+-- from him to the player he charges, while he prepares it (Plugins/GroundLines.lua)
+local chargeLine = { width = 0.8, r = 1, g = 0.15, b = 0.1 }
+local charging = nil -- his GUID, and the GUID of the charged player
+local charged = nil
+
 local syncName = {
 	charge = "EzzelCharge" .. module.revision,
 	concussion = "EzzelConcussion" .. module.revision,
@@ -101,6 +111,7 @@ local syncName = {
 local spellId = {
 	tongues = { 11719, 1714 }, -- ranks 2 and 1
 	transmute = 30204,
+	charge = 30205,
 }
 
 -- his GUID in the logs; FindEzzel reads the real one, which changes if he is spawned anew
@@ -127,7 +138,7 @@ function module:OnEnable()
 	
 	self:RegisterEvent("CHAT_MSG_RAID_BOSS_EMOTE")
 	if SUPERWOW_VERSION or SetAutoloot then
-		self:RegisterEvent("UNIT_CASTEVENT") --transmute
+		self:RegisterEvent("UNIT_CASTEVENT") --transmute, charge
 	end
 
 	self:ThrottleSync(3, syncName.charge)
@@ -185,12 +196,33 @@ end
 
 -- The cast event gives the real length: 8 s, 12.8 or 16 with Curse of Tongues (logs).
 function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
+	if spell == spellId.charge then
+		self:ChargeCast(caster, target, action, castTime)
+		return
+	end
 	if spell ~= spellId.transmute then return end
 	if action == "START" then
 		self:TransmuteIcon(caster, castTime and castTime > 0 and castTime / 1000 or timer.transmute)
 	elseif action == "CAST" or action == "FAIL" then
 		self:RemoveWorldIcon("transmute")
 	end
+end
+
+-- He targets the player when the cast begins and charges that one 8 s later, 10 with Curse of
+-- Tongues: 29 charges out of 29 in the raid recordings. Once he has left, the line goes.
+function module:ChargeCast(caster, target, action, castTime)
+	if action == "START" and target and target ~= "" and target ~= caster then
+		charging, charged = caster, target
+		self:DrawLine("charge", caster, target, chargeLine, (castTime and castTime > 0 and castTime / 1000 or timer.charge) + 0.5)
+	else
+		self:RemoveLine("charge")
+	end
+end
+
+-- false: he looks at someone else, this is not the charge we think
+chargeLine.check = function()
+	if not UnitExists(charging .. "target") then return nil end
+	return UnitIsUnit(charging .. "target", charged) and true or false
 end
 
 function module:TransmuteIcon(who, seconds)

@@ -2,7 +2,7 @@
 local module, L = BigWigs:ModuleDeclaration("Buru the Gorger", "Ruins of Ahn'Qiraj")
 module.revision = 30039
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"watch", "icon", "dismember", "phase", "bosskill"}
+module.toggleoptions = {"watch", "icon", "groundline", "dismember", "phase", "bosskill"}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Buru",
@@ -23,6 +23,10 @@ L:RegisterTranslations("enUS", function() return {
 	phase_name = "Phase Alert",
 	phase_desc = "Warns for Phases",
 	
+	groundline_cmd = "groundline",
+	groundline_name = "Line to Chased Player",
+	groundline_desc = "Draw a line on the ground from Buru to the player he is chasing. Needs SuperWoW and a DucielPerf DLL newer than 1.4; does nothing without them.",
+
 	trigger_watch = "sets eyes on (.+)!",--CHAT_MSG_MONSTER_EMOTE
 	msg_watch = " is being watched!",
 	trigger_watchEnd = "Buru Egg's Explosion hits Buru the Gorger for",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
@@ -78,6 +82,10 @@ L:RegisterTranslations("zhCN", function() return {
 	phase_name = "阶段警报",
 	phase_desc = "阶段转换时进行警告",
 	
+	groundline_cmd = "groundline",
+	groundline_name = "追击目标连线",
+	groundline_desc = "在地面上绘制一条从布鲁到被追击玩家的连线。需要 SuperWoW 和高于 1.4 版本的 DucielPerf DLL；没有时不显示。",
+
 	trigger_watch = "sets eyes on (.+)!",--CHAT_MSG_MONSTER_EMOTE
 	msg_watch = " 被布鲁盯上了！",
 	trigger_watchEnd = "Buru Egg's Explosion hits Buru the Gorger for",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
@@ -108,6 +116,9 @@ local syncName = {
 	p2 = "BuruP2"..module.revision,
 }
 
+-- from Buru to the player he chases (Plugins/GroundLines.lua)
+local chaseLine = { width = 0.8, r = 1, g = 0.15, b = 0.1 }
+
 local phase2 = nil
 local watchedPlayer = nil
 
@@ -133,6 +144,7 @@ end
 function module:OnEngage()
 	phase2 = false
 	watchedPlayer = nil
+	self:WatchCreature("boss", module.translatedName, { target = "BuruTarget", gone = "RemoveChase", died = "RemoveChase" })
 end
 
 function module:OnDisengage()
@@ -196,7 +208,30 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	end
 end
 
+-- The line goes to the player Buru has as his target, read from him: he locks one with a huge
+-- threat at the pull and 6 s after each egg that explodes on him, and has none in between
+-- (server's script). His emote draws it at once, then his target confirms or corrects it.
+function module:BuruTarget(buru)
+	if phase2 or not buru.targetUnit or not UnitIsPlayer(buru.targetUnit) then
+		self:RemoveChase()
+	else
+		self:DrawLine("chase", buru.guid or module.translatedName, buru.targetName, chaseLine)
+	end
+end
+function module:RemoveChase()
+	self:RemoveLine("chase")
+end
+function module:CheckChase()
+	local buru = self:WatchedCreature("boss")
+	if buru then self:BuruTarget(buru) end
+end
+
 function module:Watch(rest)
+	if not phase2 then
+		local buru = self:WatchedCreature("boss")
+		self:DrawLine("chase", buru and buru.guid or module.translatedName, rest, chaseLine)
+		self:ScheduleEvent("BuruCheckChase", self.CheckChase, 1, self)
+	end
 	if watchedPlayer and watchedPlayer ~= rest then
 		self:RestorePreviousRaidTargetForPlayer(watchedPlayer)
 	end
@@ -217,6 +252,9 @@ function module:Watch(rest)
 end
 
 function module:WatchEnd()
+	-- (an egg too far from him explodes without stopping him: his target tells)
+	self:RemoveChase()
+	self:ScheduleEvent("BuruCheckChase", self.CheckChase, 1.5, self)
 	-- whatever the option (it may have been turned off since): only a mark this module put
 	self:RestorePreviousRaidTargetForPlayer(watchedPlayer)
 	
@@ -248,4 +286,7 @@ function module:Phase2()
 		self:Sound("Long")
 	end
 	self:WatchEnd()
+	phase2 = true -- (he fights the raid as any boss from now on)
+	self:CancelScheduledEvent("BuruCheckChase")
+	self:CancelWatchCreature("boss")
 end

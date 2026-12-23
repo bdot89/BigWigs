@@ -265,11 +265,11 @@ function BigWigsPulltimer:BigWigs_Pulltimer(duration, requester, soft)
 
 	self:Bar(L["Pull"], timer.pulltimer, icon.pulltimer)
 	if not soft or not running then
-		self:Message(string.format(L["pullstart_message"], timer.pulltimer, requester), "Attention", false, "RaidAlert")
+		self:Message(string.format(L["pullstart_message"], timer.pulltimer, requester), "Attention", false)
+		BigWigsFlash:Flash()
 	end
 
-	--self:DelayedSound(timer.pulltimer, "Warning")
-	self:DelayedMessage(timer.pulltimer, L["pull0_message"], "Important", false, "Warning")
+	self:DelayedMessage(timer.pulltimer, L["pull0_message"], "Important", false)
 	self:DelayedSound(timer.pulltimer - 1, "One")
 	self:DelayedMessage(timer.pulltimer - 1, L["pull1_message"], "Attention", false, false, true)
 	if not (timer.pulltimer < 2.2) then

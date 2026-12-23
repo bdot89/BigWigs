@@ -21,7 +21,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	inject_cmd = "inject",
 	inject_name = "Mutating Injection Alert",
-	inject_desc = "Warn when someone is injected",
+	inject_desc = "Warn when someone is injected. When you have it, /say tells it, then counts its last three seconds.",
 
 	icon_cmd = "icon",
 	icon_name = "Place Icon",
@@ -227,6 +227,7 @@ function module:Event(msg)
 	elseif string.find(msg, L["trigger_injectFade"]) then
 		local _,_, injectFadePerson, _ = string.find(msg, L["trigger_injectFade"])
 		if injectFadePerson == "you" then injectFadePerson = UnitName("Player") end
+		if injectFadePerson == UnitName("Player") then self:CancelSayCountdown("inject") end
 		self:Sync(syncName.injectFade.." "..injectFadePerson)
 	
 	elseif msg == L["trigger_cloudCast"] then
@@ -312,6 +313,7 @@ function module:Inject(rest)
 	
 	if rest == UnitName("Player") then
 		BigWigs:SendChat("Inject on "..UnitName("Player").."!","SAY")
+		self:SayCountdown("inject", "Cloud in", timer.injectDuration, injectAura)
 		self:Sound("Beware")
 		self:WarningSign(icon.inject, 3)
 		amInjected = true
@@ -329,6 +331,7 @@ function module:InjectFade(rest)
 	
 	self:RestorePreviousRaidTargetForPlayer(rest)
 	
+	if rest == UnitName("Player") then self:CancelSayCountdown("inject") end
 	if rest == UnitName("Player") and amInjected then
 		self:RemoveWarningSign(icon.inject)
 		BigWigs:SendChat("Poison Cloud under Me!","SAY")

@@ -58,6 +58,7 @@ module:SetBar(barName, timeLeft, timeTotal, timeFormat) -- timeLeft and timeTota
 module:ColorBar(barName, color, bgcolor) -- use PaintChips names (see below)
 registered, time, elapsed, running = module:BarStatus(text)
 
+-- sound: a name of the list in Plugins/Sound.lua, or "RaidWarning" for the game's raid warning
 module:Sound(sound)
 module:DelayedSound(delay, sound, id)
 module:CancelDelayedSound(sound, id)
@@ -81,6 +82,11 @@ module:DelayedWarningSign(delay, icon, duration, id)
 module:CancelDelayedWarningSign(icon, id)
 
 module:Say(msg)
+module:SayCountdown(option, text, duration, aura) -- "text 3", "text 2", "text 1" in /say over the last three
+	-- seconds of a debuff on the player. option: the module's option for that debuff's /say; aura (optional):
+	-- { spell = id, texture = path }. Stops at the end of the fight, at the player's death, when the option is
+	-- turned off or the aura is gone. Already running: goes on.
+module:CancelSayCountdown(option) -- when the debuff fades
 
 module:Proximity()
 module:RemoveProximity()

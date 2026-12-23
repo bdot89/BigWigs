@@ -381,7 +381,7 @@ function module:SpidersSpawn()
 	else
 		self:Message(L["msg_spidersSpawn"], "Attention", false, nil, false)
 	end
-	self:Sound("BikeHorn")
+	self:Sound("RaidWarning")
 	
 	self:ScheduleEvent("EnableSpiderAddCheck", self.EnableSpiderAddCheck, timer.spiderAddCd - 5, self)
 end
