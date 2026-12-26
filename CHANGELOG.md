@@ -7,6 +7,31 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## Incoming
+
+**Not released yet.** These changes are being tried in raids and details may still change. When the update comes,
+**restart the game**: a /reload will not be enough.
+
+- **Settings for each ability.** In the options (/bw), "Customize" next to an ability: bar, message, big icon,
+  3-2-1 countdown, sound, color, and for some "Only when it is on me". Nothing changes until you set something.
+- **Alerts for those who can answer them.** Interrupt and dispel alerts follow your spells (and your interrupt's
+  cooldown), taunt alerts your role. **You will no longer see some alerts you saw before** (no message, sound or big
+  icon; the bars stay). The raid leader still sees them all.
+  - Check "Your role" in General (/bw role). To get every alert back: "Only the alerts I can answer" off
+    (/bw rolefilter), or for a single ability, "Customize" > "Even when I can't answer it".
+- **Alerts on you stand out.** Large text above the middle of the screen, a colored frame around the screen and their
+  own sound, in the place of the usual message. Adjust, move or turn off each part with /bw onyou.
+- **Bars come back after a /reload** in a boss fight, with your alerts still to come, the phase and the marks to give back. A
+  disconnection is not covered.
+- **Spoken words** ("run away", "move", "interrupt", "dispel", "stop attacking", "taunt") in the place of the usual
+  sound, English only. **Off by default:** turn it on in the options, Sounds > "Spoken words" (/bw sounds words).
+- **/pull:** the last 5 seconds are a gold digit in a medallion, in the upper middle of the screen, instead of the
+  "Pull in 5..1" messages.
+  - In the options, Raid > Pull Timer: "Big numbers" off gives the messages back, "Show anchor" lets you move it,
+    "Scale" changes its size.
+- **Broodcommander Axelus, Commanding Shout:** a bar shows when the next shout can come. Healers and caster damage
+  dealers within 10 yards of him are told to stop casting, and get a circle on the ground (needs DucielPerf).
+
 ## 2.0.76 (2026-12-23)
 
 The version query shows which DLLs each raider has (issue #192). Nothing becomes mandatory and nobody is warned about a
