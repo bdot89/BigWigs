@@ -30,7 +30,8 @@ DEFAULT_CHAT_FRAME.AddMessage = function(self, text) table.insert(said, text) en
 local function lastSaid() return said[table.getn(said)] or "" end
 
 BigWigs:ToggleActive(true)
-wow.advance(3)
+-- (over 8 s: a fight seen right after a login may have begun before it, the raid is asked, see Rejoin.lua)
+wow.advance(10)
 
 local function boss(name) return BigWigs:GetModule(BB(name)) end
 local function mob(unit, name, health, dead)

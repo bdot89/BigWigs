@@ -617,7 +617,7 @@ end
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
 	arcaneOverloadCount = keep("arcaneOverloadCount", arcaneOverloadCount)
-	manaboundStrikesPlayers = keep("manaboundStrikesPlayers", manaboundStrikesPlayers)
+	manaboundStrikesPlayers = keep("manaboundStrikesPlayers", manaboundStrikesPlayers, "time:expires")
 end)
 function module:OnReloaded()
 	if next(manaboundStrikesPlayers) then self:UpdateManaboundStatusFrame() end

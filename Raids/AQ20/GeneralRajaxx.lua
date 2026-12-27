@@ -673,5 +673,5 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	lastCombat = keep("lastCombat", lastCombat)
+	lastCombat = keep("lastCombat", lastCombat, "time")
 end)

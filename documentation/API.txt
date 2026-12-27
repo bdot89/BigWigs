@@ -136,12 +136,20 @@ module:OnEnemyDeath(msg) -- do not register CHAT_MSG_COMBAT_HOSTILE_DEATH
 module:OnFriendlyDeath(msg) -- do not register CHAT_MSG_COMBAT_FRIENDLY_DEATH
 
 
--- After a /reload in the fight (Reload.lua): bars, scheduled events and fields (self.phase) come back by themselves. A module
+-- After a /reload or a disconnection in the fight (Reload.lua, Rejoin.lua): bars, scheduled events and fields (self.phase) come back by themselves. A module
 -- names the variables of its file that the fight changes, at the end of the file:
 module:KeepOnReload(function(keep)
 	phase = keep("phase", phase)
 end)
 -- one that is not to come back: a line "-- not kept: phase, reason". tools/tests/test_reload_state.lua refuses a forgotten one.
+-- After a disconnection the same is asked to another raider (Rejoin.lua): their clock, their language and what is on them
+-- are not this player's. A third argument tells it:
+	nextBlink = keep("nextBlink", nextBlink, "time") -- a GetTime(), or a table of them; "time:expires": that field of each one
+	injected = keep("injected", injected, "mine") -- about the player only: not taken from another; "mine:told": that field only
+	lastCast = keep("lastCast", lastCast, "text") -- a text of the client's language (a name of a monster, a line of L)
+module.raidMarks = { castAt = "time", whelps = "mine" } -- the same for the fields (self.castAt), the ids of scheduled events, and
+	-- the abilities whose bar is about the player although it is not self:Ability("x", player)
+	-- (without the number they end with; "text": the id is that name, then a text: "RazuviousReady" .. name)
 -- Schedule methods (self:ScheduleEvent("id", self.Phase2, 10, self)), never function() ... end: it could not be found again.
 module:OnReloaded() -- optional, called last: to show again what a later phase shows by its own means (a frame)
 module.restoring -- true while OnEngage is called again, without its bars, alerts, syncs and scheduled events: send nothing by other means

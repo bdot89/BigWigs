@@ -470,5 +470,5 @@ end
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
 	found = keep("found", found)
-	unmarkedSince = keep("unmarkedSince", unmarkedSince)
+	unmarkedSince = keep("unmarkedSince", unmarkedSince, "time")
 end)

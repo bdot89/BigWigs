@@ -6,7 +6,7 @@
 -- "Run if you want cowards! ..." (broadcast text 11660); the larva only walks to a player who
 -- has Paralyze (10 s stun).
 
-wow.advance(6) -- the version query has run, as after a login
+wow.advance(10) -- the version query has run, as after a login, and the raid is no longer asked for a fight (Rejoin.lua)
 
 local roster = { "Tester", "Alice", "Bob" }
 local dead, fighting = {}, {}

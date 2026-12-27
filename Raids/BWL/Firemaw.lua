@@ -423,8 +423,8 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	lastFlameBuffet = keep("lastFlameBuffet", lastFlameBuffet)
-	zoneWarned = keep("zoneWarned", zoneWarned)
+	lastFlameBuffet = keep("lastFlameBuffet", lastFlameBuffet, "time")
+	zoneWarned = keep("zoneWarned", zoneWarned, "mine")
 	jetMarker = keep("jetMarker", jetMarker)
 	jetIndexUsed = keep("jetIndexUsed", jetIndexUsed)
 end)

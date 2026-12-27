@@ -3,6 +3,8 @@
 -- raid module, a variable of the file changed by one of its functions (phase, counter, list...) is
 -- named in module:KeepOnReload, or has a line "-- not kept: name, reason"; and what is scheduled is
 -- a method, which can be found again, not function() ... end. The tests of the modules are left out.
+-- What goes to a raider who is back after a disconnection (Rejoin.lua) has a mark: a variable that holds a
+-- GetTime() is "time" (each computer has its own clock), or "mine" when it is about the player only.
 
 local function read(path)
 	local f = wow.io.open(path, "rb")
@@ -83,7 +85,25 @@ local function scan(src)
 	return out, closures
 end
 
-local files, kept = 0, 0
+-- the variables and the fields of the module that hold a moment: x = GetTime(), x[a] = GetTime() + 5, x = { at = GetTime() }
+local function moments(src)
+	local found = {}
+	for line in string.gfind(src, "([^\n]*)\n") do
+		line = string.gsub(line, "%-%-.*", "")
+		-- (local now = GetTime())
+		if not string.find(line, "%f[%w]local%f[%W]") then line = string.gsub(line, "([=(]%s*)now%f[%W]", "%1GetTime()") end
+		if string.find(line, "GetTime%(%)") and not string.find(line, "^%s*local ") then
+			line = string.gsub(line, "%b[]", "")
+			for name, value in string.gfind(line, "([%a_][%w_%.]*)%s*=%s*([^=][^\n]*)") do
+				-- (not how long since: GetTime() - x)
+				if string.find(value, "^GetTime%(%)") and not string.find(value, "^GetTime%(%)%s*%-") or string.find(value, "^{.*= GetTime%(%)") then found[name] = true end
+			end
+		end
+	end
+	return found
+end
+
+local files, kept, timed = 0, 0, 0
 local wrong = {}
 for _, raid in ipairs({ "AQ20", "AQ40", "BWL", "BlackMorass", "DireMaul", "EmeraldSanctum", "Karazhan", "KarazhanUpper", "MC", "Naxxramas", "Onyxia", "Other", "TMH", "UBRS", "ZG" }) do
 	local list
@@ -98,9 +118,29 @@ for _, raid in ipairs({ "AQ20", "AQ40", "BWL", "BlackMorass", "DireMaul", "Emera
 		files = files + 1
 		local src = read("Raids/" .. raid .. "/" .. file)
 		local names, closures = scan(src)
+		local at = moments(src)
+		for name in pairs(at) do
+			local _, _, field = string.find(name, "^self%.([%w_]+)$")
+			if field and not string.find(src, "module%.raidMarks = {[^\n]*" .. field .. ' = "[%a ]*[tm]i[mn]e') then
+				table.insert(wrong, raid .. "/" .. file .. ": self." .. field .. " holds a GetTime(): module.raidMarks = { " .. field .. ' = "time" }')
+			end
+		end
 		for _, name in ipairs(names) do
-			if string.find(src, "\n\t" .. name .. ' = keep("' .. name .. '", ' .. name .. ")", 1, true) then
+			local _, _, mark = string.find(src, "\n\t" .. name .. ' = keep%("' .. name .. '", ' .. name .. "([^\n]*)%)")
+			local _, _, how = string.find(mark or "", '^, "([%a: ]+)"$')
+			if mark == "" or how then
 				kept = kept + 1
+				for word in string.gfind(how or "", "%S+") do
+					if not string.find(word, "^time$") and not string.find(word, "^time:%a+$") and not string.find(word, "^mine:%a+$") and word ~= "mine" and word ~= "text" then
+						table.insert(wrong, raid .. "/" .. file .. ": " .. name .. " has an unknown mark: " .. word)
+					end
+				end
+				if at[name] then
+					timed = timed + 1
+					if not string.find(how or "", "time") and not string.find(how or "", "mine") then
+						table.insert(wrong, raid .. "/" .. file .. ": " .. name .. ' holds a GetTime(): keep("' .. name .. '", ' .. name .. ', "time")')
+					end
+				end
 			elseif not string.find(src, "%-%- not kept: " .. name .. ", %S") then
 				table.insert(wrong, raid .. "/" .. file .. ": " .. name .. " changes and is not in KeepOnReload")
 			end
@@ -113,9 +153,17 @@ wow.test("the scan sees what it has to", function()
 	local names = scan('local a, b = 1\nlocal list = {}\nlocal t = {}\nlocal quiet = 2\nlocal c, d, e\nfunction module:F(x)\n\tif x then a = 2 end\n\tlocal quiet = { b = 3 }\n\tlist[x] = true\n\ttable.insert(t, x)\n\tc, d = {}, 0\n\tif quiet == 1 then e = {} b = 0 end\nend\n')
 	wow.eq(table.concat(names, " "), "a b list t c d e")
 end)
+wow.test("the moments are found", function()
+	local at = moments('\ta = GetTime()\n\tlocal b = GetTime()\n\tc[x] = GetTime() + 5\n\tself.d = GetTime()\n\tif x then e = GetTime() end\n\tf = GetTime() - a\n\tif g == GetTime() then\n\th[x] = { at = GetTime() }\n')
+	local list = {}
+	for name in pairs(at) do table.insert(list, name) end
+	table.sort(list)
+	wow.eq(table.concat(list, " "), "a c e h self.d")
+end)
 wow.test("every variable of a fight is kept over a /reload", function()
 	wow.ok(files > 140, "files " .. files)
 	wow.ok(kept > 340, "variables " .. kept)
+	wow.ok(timed > 50, "moments " .. timed)
 	wow.eq(table.concat(wrong, "\n"), "")
 end)
 wow.done()

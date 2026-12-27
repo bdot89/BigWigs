@@ -138,5 +138,5 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	lastAlert = keep("lastAlert", lastAlert)
+	lastAlert = keep("lastAlert", lastAlert, "mine")
 end)

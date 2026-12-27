@@ -201,6 +201,7 @@ function module:RetaliationHurt()
 end
 
 -- after a /reload in the fight (Reload.lua)
+module.raidMarks = { toldOfHurt = "mine" }
 module:KeepOnReload(function(keep)
-	lastFear = keep("lastFear", lastFear)
+	lastFear = keep("lastFear", lastFear, "time")
 end)

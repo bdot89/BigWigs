@@ -369,7 +369,7 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	bwOssiWeaknessTime = keep("bwOssiWeaknessTime", bwOssiWeaknessTime)
+	bwOssiWeaknessTime = keep("bwOssiWeaknessTime", bwOssiWeaknessTime, "time")
 	bwOssiSupreme = keep("bwOssiSupreme", bwOssiSupreme)
 	bwOssiFirstWarstop = keep("bwOssiFirstWarstop", bwOssiFirstWarstop)
 end)

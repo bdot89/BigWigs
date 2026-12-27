@@ -119,6 +119,6 @@ end
 module:KeepOnReload(function(keep)
 	deathCount = keep("deathCount", deathCount)
 	chargeNumber = keep("chargeNumber", chargeNumber)
-	lastCharge = keep("lastCharge", lastCharge)
-	poisonsOnSelf = keep("poisonsOnSelf", poisonsOnSelf)
+	lastCharge = keep("lastCharge", lastCharge, "time")
+	poisonsOnSelf = keep("poisonsOnSelf", poisonsOnSelf, "mine")
 end)

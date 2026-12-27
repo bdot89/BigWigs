@@ -887,5 +887,5 @@ end
 module:KeepOnReload(function(keep)
 	activeChainsTargets = keep("activeChainsTargets", activeChainsTargets)
 	activeChainsMarks = keep("activeChainsMarks", activeChainsMarks)
-	lastShout = keep("lastShout", lastShout)
+	lastShout = keep("lastShout", lastShout, "time")
 end)

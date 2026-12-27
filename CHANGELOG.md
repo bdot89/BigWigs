@@ -7,6 +7,62 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.88 (2026-12-27)
+
+Back after a disconnection, or a game started again, in the middle of a boss fight: your bars, the phase and the counters
+of the boss come back, given by another player of the raid (issue #206, part 2). **A new Lua file: restart the game,
+/reload is not enough.**
+
+- When you enter the world while the raid is fighting, Big Wigs asks who can tell. One raider with the same version, who saw
+  the fight begin, sends what their Big Wigs knows; the bars are there about 4 seconds later. If they do not answer,
+  another one is asked, three in all. A line says it: "<boss>: timers back, given by <player>".
+- The bars have the time they really have left: the clocks of the computers are not used, and the time the messages take
+  is counted. The bars of the start of the fight do not start again, and no engage is sent to the raid.
+- In your language and with your settings: what is sent is the names of the texts, never the texts. Your colors, your
+  sounds and the abilities you turned off are yours.
+- What is on that player (a debuff, an alert about them, their role) is not given to you.
+- When in doubt nothing comes back: raiders who disagree about the fight, another version, a message cut or changed, the
+  boss dead or out of combat, another zone. When a fight is going on and its timers could not come back, the module waits
+  for the next pull instead of starting its first bars in the middle. When nobody answers, it is as before.
+- Cost, in a simulated raid of 40: 6 to 14 messages for one player back (0.4 to 1.8 kB), 19 at most when 10 to 39 are back
+  at once. One player answers, and all those who are back use the same answer.
+- Nothing changes for the older versions and the other forks: these messages are on a channel they do not read, and
+  they are not asked. It works from two players with this version on.
+- A /reload is as in 2.0.80: its own record is used and nothing is asked, unless it is no longer good.
+- For the authors of modules: a third argument of `keep` ("time", "mine", "text") and `module.raidMarks`, see
+  documentation/API.txt. A test refuses a time without its mark.
+
+Tried in game on two test clients in a raid, on Onyxia in phase 2: a client killed and started again (27 s away), then a
+player cut off by the server and back. The whelps' bar and the start of the fight came back within 0.02 s of the other
+client's, the wave after it too, and nothing was asked after a /reload nor once the fight was over. Not tried in game: a
+real raid, two clients in different languages, several players back at once (these are tested automatically only).
+Without ClassicAPI a login is told from a /reload by its length (20 s) only.
+## 2.0.87 (2026-12-27)
+
+Loatheb: the Corrupted Mind bar only starts with a heal, and a rotation for the healers (part of issue #224, asked for by
+gamemazahist; idea from BigWigs_LoathebHealers by Vnm-Kronos, written anew). Naxxramas is not open yet: tried on two test
+clients of a private server, partly in front of Loatheb.
+
+- Fixed: the 60 s bar "Your Corrupted Mind" started about 5 s after the pull, before any heal. Two debuffs have this name: one
+  that Loatheb puts on every healer and that only waits for a heal, and the one that forbids to heal for 60 s. The bar and
+  the icon at its end are now for the second one only.
+- The raid leader or an assistant sets the order of the healers: `/bwheal Name1 Name2 Name3`, or `/bwheal auto` for every
+  healer of the raid. Also `add`, `remove`, `clear`, `say`, `show` and `hide`. The others are not listened to. It is kept over
+  a /reload, and who comes later gets it by themselves.
+- The list: whose turn it is, who is next, the seconds left before each one can heal again, ready, dead or offline. For the
+  healers of the rotation, the raid leader and the assistants, once Loatheb is targeted. Move it with the mouse.
+- "Your turn: heal!" in large letters, and "Get ready" when you are the next one.
+- The dead, the offline and those who can't heal yet are passed over. Who heals out of turn does not change the turn; the next
+  one healing early does.
+- The healers without Big Wigs are followed too: their debuff is read on them, without a DLL. A healer far away, on
+  another map, may need Big Wigs to be followed.
+- Off by default, for the raid leader and the assistants: whisper the healers in turn, and say who healed in a channel
+  (`/bwheal channel <name>`).
+- Older versions of Big Wigs do nothing with the new messages.
+- A /reload is enough from 2.0.85. From 2.0.76 or older, restart the game.
+- Not tested: with real healing classes (Loatheb puts nothing on the others: the debuff was put by hand), with more than two
+  players, the death of a healer in game.
+
 ## 2.0.86 (2026-12-27)
 
 Instructor Razuvious: which Deathknight Understudy can be controlled again, and the Taunt of the Understudies on him (part of

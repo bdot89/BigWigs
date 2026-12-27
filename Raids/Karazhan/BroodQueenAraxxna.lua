@@ -260,7 +260,7 @@ end
 -- after a /reload in the fight (Reload.lua)
 -- not kept: eggIcon, set for each icon
 module:KeepOnReload(function(keep)
-	eggsHatchAt = keep("eggsHatchAt", eggsHatchAt)
+	eggsHatchAt = keep("eggsHatchAt", eggsHatchAt, "time")
 	eggsFound = keep("eggsFound", eggsFound)
 	eggsFoundCount = keep("eggsFoundCount", eggsFoundCount)
 end)

@@ -590,3 +590,4 @@ end
 module:KeepOnReload(function(keep)
 	mcIcon = keep("mcIcon", mcIcon)
 end)
+module.raidMarks = { locks = "time:ends text", exhaustedAt = "time", heardLocks = "time:at", tauntMissed = "time:at", tauntedAt = "time", tauntLines = "mine", RazuviousTauntLine = "mine", RazuviousReady = "text" }

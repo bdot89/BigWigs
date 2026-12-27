@@ -247,5 +247,5 @@ end
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
 	bwDrakAddsDead = keep("bwDrakAddsDead", bwDrakAddsDead)
-	lastFlamestrikeHit = keep("lastFlamestrikeHit", lastFlamestrikeHit)
+	lastFlamestrikeHit = keep("lastFlamestrikeHit", lastFlamestrikeHit, "time")
 end)

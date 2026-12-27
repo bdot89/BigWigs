@@ -515,6 +515,7 @@ function module:Sunder(rest)
 end
 
 -- after a /reload in the fight (Reload.lua)
+module.raidMarks = { MandokirCancelAllAction = "mine", MandokirLetMeFree = "mine" }
 module:KeepOnReload(function(keep)
 	fightningMandokir = keep("fightningMandokir", fightningMandokir)
 	bossLevel = keep("bossLevel", bossLevel)

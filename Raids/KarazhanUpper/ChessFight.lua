@@ -778,6 +778,7 @@ end
 -- /run local m=BigWigs:GetModule("King"); BigWigs:SetupModule("King");m:Test();
 
 -- after a /reload in the fight (Reload.lua)
+module.raidMarks = { lastSubservience = "time" }
 module:KeepOnReload(function(keep)
-	bowed = keep("bowed", bowed)
+	bowed = keep("bowed", bowed, "time")
 end)

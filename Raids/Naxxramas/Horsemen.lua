@@ -788,6 +788,7 @@ function module:Shieldwall(mob)
 end
 
 -- after a /reload in the fight (Reload.lua)
+module.raidMarks = { lastMeteor = "time", lastVoidZone = "time", lastWrath = "time", shieldWallTimers = "time text", previousTarget = "mine" }
 module:KeepOnReload(function(keep)
 	globalMarks = keep("globalMarks", globalMarks)
 end)

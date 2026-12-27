@@ -373,6 +373,7 @@ function module:ShadowOfEbonrocFade(rest)
 end
 
 -- after a /reload in the fight (Reload.lua)
+module.raidMarks = { sparksBuffetAt = "time", sparksNextAt = "time", sparksWaveAt = "time" }
 module:KeepOnReload(function(keep)
-	engageTime = keep("engageTime", engageTime)
+	engageTime = keep("engageTime", engageTime, "time")
 end)

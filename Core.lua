@@ -25,6 +25,7 @@ L:RegisterTranslations("enUS", function()
 		["%s mod enabled"] = true,
 		["%s engaged!"] = true,
 		["%s: timers back after the /reload"] = true, -- the boss
+		["%s: timers back, given by %s"] = true, -- the boss, a raider
 		["%s has been defeated"] = true, -- "<boss> has been defeated"
 
 		-- AceConsole strings
@@ -100,6 +101,7 @@ L:RegisterTranslations("esES", function()
 		["%s mod enabled"] = "Módulo de %s activado",
 		["%s engaged!"] = "¡Entrando en combate con %s!",
 		["%s: timers back after the /reload"] = "%s: temporizadores recuperados tras el /reload",
+		["%s: timers back, given by %s"] = "%s: temporizadores recuperados, enviados por %s",
 		["%s has been defeated"] = "%s fue derrotado", -- "<boss> has been defeated"
 
 		-- AceConsole strings
@@ -158,6 +160,7 @@ L:RegisterTranslations("deDE", function()
 		["%s mod enabled"] = "%s Modul aktiviert",
 		["%s engaged!"] = "%s angegriffen!",
 		["%s: timers back after the /reload"] = "%s: Timer nach dem /reload wiederhergestellt",
+		["%s: timers back, given by %s"] = "%s: Timer wiederhergestellt, gesendet von %s",
 		["%s has been defeated"] = "%s wurde besiegt", -- "<boss> has been defeated"
 
 		-- AceConsole strings
@@ -211,6 +214,7 @@ L:RegisterTranslations("zhCN", function()
 		["%s mod enabled"] = "%s 模块已启用",
 		["%s engaged!"] = "%s 开战！",
 		["%s: timers back after the /reload"] = "%s：/reload 后计时条已恢复",
+		["%s: timers back, given by %s"] = "%s：计时条已恢复，由 %s 提供",
 		["%s has been defeated"] = "%s 已被击败",
 
 		["boss"] = "boss",
@@ -791,7 +795,10 @@ end
 function BigWigs.modulePrototype:Engage()
 	self:DebugMessage("Engage() " .. self:ToString())
 	-- after a /reload in the fight: its timers are coming back (Reload.lua), not starting again
-	if BigWigsReload:Holds(self) then return end
+	if BigWigsReload:Holds(self) then
+		BigWigsReload:NotePull(self)
+		return
+	end
 
 	if not BigWigs:IsActive() then
 		BigWigs:ToggleActive(true)
@@ -824,6 +831,7 @@ function BigWigs.modulePrototype:Engage()
 		end
 
 		self:OnEngage()
+		BigWigsReload:NoteEngage(self)
 	end
 end
 function BigWigs.modulePrototype:Disengage()
@@ -1512,7 +1520,11 @@ function BigWigs:CheckForEngage(module)
 			return false
 		end
 
-		local inCombat = not BigWigsReload:Holds(module) and IsBossInCombat()
+		local inCombat = IsBossInCombat()
+		if inCombat and BigWigsReload:Holds(module) then
+			BigWigsReload:NotePull(module)
+			inCombat = false
+		end
 		local running = module:IsEventScheduled(module:ToString() .. "_CheckStart")
 		if inCombat then
 			module:DebugMessage("Scan returned true, engaging [" .. module:ToString() .. "].")
@@ -2309,6 +2321,7 @@ end
 local COUNTDOWN = { "One", "Two", "Three" }
 function BigWigs.modulePrototype:Countdown(text, time, ability)
 	self:CancelCountdown(text)
+	if ability and BigWigsBars then BigWigsBars:NoteCountdown(self, text) end
 	if not ability or not ability:Wants("countdown") then return end
 	self.countdowns = self.countdowns or {}
 	self.countdowns[text] = true

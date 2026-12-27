@@ -320,6 +320,6 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	lastFire = keep("lastFire", lastFire)
-	fireMarks = keep("fireMarks", fireMarks)
+	lastFire = keep("lastFire", lastFire, "time")
+	fireMarks = keep("fireMarks", fireMarks, "time")
 end)

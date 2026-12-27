@@ -305,6 +305,6 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	frenzyStartTime = keep("frenzyStartTime", frenzyStartTime)
-	frenzyEndTime = keep("frenzyEndTime", frenzyEndTime)
+	frenzyStartTime = keep("frenzyStartTime", frenzyStartTime, "time")
+	frenzyEndTime = keep("frenzyEndTime", frenzyEndTime, "time")
 end)

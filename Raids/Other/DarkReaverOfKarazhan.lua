@@ -676,14 +676,15 @@ function module:PierceArmorFade(rest)
 end
 
 -- after a /reload in the fight (Reload.lua)
+module.raidMarks = { lurkingPending = "mine", DrkLurkingPick = "mine" }
 module:KeepOnReload(function(keep)
 	forlornCount = keep("forlornCount", forlornCount)
 	shadowMarks = keep("shadowMarks", shadowMarks)
 	shadowsSeen = keep("shadowsSeen", shadowsSeen)
-	shadowSince = keep("shadowSince", shadowSince)
+	shadowSince = keep("shadowSince", shadowSince, "time")
 	shadowAt = keep("shadowAt", shadowAt)
 	shadowClass = keep("shadowClass", shadowClass)
 	shadowOf = keep("shadowOf", shadowOf)
-	lurkingRecent = keep("lurkingRecent", lurkingRecent)
+	lurkingRecent = keep("lurkingRecent", lurkingRecent, "time")
 	lurkingCount = keep("lurkingCount", lurkingCount)
 end)

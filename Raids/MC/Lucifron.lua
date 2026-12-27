@@ -476,6 +476,6 @@ end
 module:KeepOnReload(function(keep)
 	addDead = keep("addDead", addDead)
 	enrageSoon = keep("enrageSoon", enrageSoon)
-	mcNames = keep("mcNames", mcNames)
-	lastMcDamage = keep("lastMcDamage", lastMcDamage)
+	mcNames = keep("mcNames", mcNames, "time")
+	lastMcDamage = keep("lastMcDamage", lastMcDamage, "time")
 end)

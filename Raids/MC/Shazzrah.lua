@@ -380,8 +380,8 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	deadenStartTime = keep("deadenStartTime", deadenStartTime)
-	deadenEndTime = keep("deadenEndTime", deadenEndTime)
+	deadenStartTime = keep("deadenStartTime", deadenStartTime, "time")
+	deadenEndTime = keep("deadenEndTime", deadenEndTime, "time")
 	shazzTarget = keep("shazzTarget", shazzTarget)
-	aeDrawn = keep("aeDrawn", aeDrawn)
+	aeDrawn = keep("aeDrawn", aeDrawn, "mine")
 end)

@@ -147,6 +147,6 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	wwStartTime = keep("wwStartTime", wwStartTime)
-	wwEndTime = keep("wwEndTime", wwEndTime)
+	wwStartTime = keep("wwStartTime", wwStartTime, "time")
+	wwEndTime = keep("wwEndTime", wwEndTime, "time")
 end)

@@ -280,5 +280,5 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	lastFrenzy = keep("lastFrenzy", lastFrenzy)
+	lastFrenzy = keep("lastFrenzy", lastFrenzy, "time")
 end)

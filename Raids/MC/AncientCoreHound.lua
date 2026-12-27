@@ -257,7 +257,7 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	houndPulledAt = keep("houndPulledAt", houndPulledAt)
+	houndPulledAt = keep("houndPulledAt", houndPulledAt, "time")
 	houndCount = keep("houndCount", houndCount)
 	hounds = keep("hounds", hounds)
 end)

@@ -714,10 +714,11 @@ function module:NewPolarity(chargeType)
 end
 
 -- after a /reload in the fight (Reload.lua)
+module.raidMarks = { previousCharge = "mine", checkAuras = "mine", shiftSettled = "mine", threatWasListening = "mine", ThaddiusCheckCharge = "mine" }
 module:KeepOnReload(function(keep)
 	phase2started = keep("phase2started", phase2started)
-	stalaggDead = keep("stalaggDead", stalaggDead)
-	feugenDead = keep("feugenDead", feugenDead)
+	stalaggDead = keep("stalaggDead", stalaggDead, "time")
+	feugenDead = keep("feugenDead", feugenDead, "time")
 end)
 function module:OnReloaded()
 	if self.feugenTank or self.stalaggTank then self:UpdateTankStatusFrame() end

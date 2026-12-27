@@ -722,8 +722,8 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	thekalStart = keep("thekalStart", thekalStart)
-	thekalStop = keep("thekalStop", thekalStop)
+	thekalStart = keep("thekalStart", thekalStart, "time")
+	thekalStop = keep("thekalStop", thekalStop, "time")
 	thekalNext = keep("thekalNext", thekalNext)
 	sonDeathTracking = keep("sonDeathTracking", sonDeathTracking)
 	poisonned = keep("poisonned", poisonned)

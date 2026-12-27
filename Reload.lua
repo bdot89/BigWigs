@@ -24,6 +24,12 @@ assert(BigWigs, "BigWigs not found!")
 -- What OnEngage sets up besides (watched creatures, windows, areas, its own frames) is set up again by
 -- calling it, without its bars, alerts, syncs and scheduled events (module.restoring is true).
 -- module:OnReloaded(), if there is one, is called last: for what a later phase shows by its own means.
+--
+-- After a disconnection the same record comes from another raider (Rejoin.lua). A third argument tells
+-- what a value is there: keep("lastFear", lastFear, "time") a GetTime(), or a table of them
+-- ("time:expires": its fields of that name only); "text": a text of the client's language, or a table
+-- with some; "mine": the player's own (a debuff on them, what they were told), never given to another.
+-- For the fields and the scheduled events: module.raidMarks = { sparksNextAt = "time", previousCharge = "mine" }.
 
 local AceEvent = AceLibrary("AceEvent-2.0")
 local L = AceLibrary("AceLocale-2.2"):new("BigWigs")
@@ -159,16 +165,18 @@ function BigWigs.modulePrototype:KeepOnReload(f)
 	table.insert(self.keptOnReload, f)
 end
 
+-- second result: what each one is ("time", "text", "mine"), for Rejoin.lua
 local function saveVariables(module, lost)
-	local out = {}
+	local out, marks = {}, {}
 	for _, f in ipairs(module.keptOnReload or {}) do
-		f(function(name, value)
+		f(function(name, value, mark)
 			local packed, ok = pack(module, value)
 			if ok then out[name] = packed else table.insert(lost, name) end
+			marks[name] = mark or ""
 			return value
 		end)
 	end
-	return out
+	return out, marks
 end
 
 local function restoreVariables(module, saved, lost)
@@ -191,7 +199,8 @@ end
 -- fields of the core on a module, which are not its state or are handled apart
 local NOT_FIELDS = {}
 for name in string.gfind("engaged started db defaultDB knownAbilities waitingEvents engageMobsCache core castEventUnits " ..
-	"mobCastSpells targetMarks creatureMarks stoppedByHand eventMethods restoring keptOnReload fieldsAtLoad", "%S+") do NOT_FIELDS[name] = true end
+	"mobCastSpells targetMarks creatureMarks stoppedByHand eventMethods restoring keptOnReload fieldsAtLoad " ..
+	"variablesAtLoad atEngage engagedAt witness raidMarks", "%S+") do NOT_FIELDS[name] = true end
 
 local TABLE = {}
 -- the fields a module has once its file is loaded, noted by RegisterModule: its settings and methods
@@ -199,6 +208,8 @@ function R:NoteFields(module)
 	local at = {}
 	for key, value in pairs(module) do at[key] = type(value) == "table" and TABLE or value end
 	module.fieldsAtLoad = at
+	-- (the same for every player with this version: Rejoin.lua sends only what is not so any more)
+	module.variablesAtLoad = saveVariables(module, {})
 end
 
 -- a field a fight may have changed: made since, or with another plain value
@@ -305,7 +316,8 @@ local BARS = { BigWigs_StartBar = 1, BigWigs_StartIntervalBar = 2 } -- which arg
 -- What came due while the interface was loading, in its order, as if on time: a bar is as far as it
 -- would be, what it schedules counts from when it was due. An alert is told only if it is not too late,
 -- a sync is only heard here: the raid had it from the others.
-local function runLate(module, late, now)
+-- quiet: no alert at all (Rejoin.lua: it was told when it happened)
+local function runLate(module, late, now, quiet)
 	local kept = {}
 	local names = { "TriggerEvent", "ScheduleEvent", "ScheduleRepeatingEvent", "CancelScheduledEvent", "CancelAllScheduledEvents" }
 	for _, name in ipairs(names) do kept[name] = rawget(module, name) end
@@ -317,7 +329,7 @@ local function runLate(module, late, now)
 		end
 	end
 	function module:TriggerEvent(event, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20)
-		if SHOWN[event] and by > LATE_ALERT then return end
+		if SHOWN[event] and (quiet or by > LATE_ALERT) then return end
 		if event == "BigWigs_SendSync" then
 			return hearSync(a1)
 		end
@@ -564,6 +576,21 @@ local function restoreServices(module, saved, now)
 	end
 end
 
+-- What a module hears and keeps running once it has started its fight: what differs later comes from the
+-- fight, what does not from this player's options (Rejoin.lua)
+local function noteEngage(module)
+	local s = saveServices(module)
+	module.atEngage = { heard = eventsOf(module), watch = s.watch, appear = s.appear, areas = s.areas, mobAreas = s.mobAreas, proximity = s.proximity }
+end
+
+-- the module has just started a fight (Core.lua). Its times are good for the others, unless this player
+-- came in the middle of the fight.
+function R:NoteEngage(module)
+	module.engagedAt = GetTime()
+	module.witness = not self.cameLate and "pull" or nil
+	noteEngage(module)
+end
+
 -- OnEngage without what it tells: the bars and events are those saved, the raid knows
 local QUIET = {}
 for name in string.gfind("StartBar StartIntervalBar StartCounterBar StartMonitorBar StartHPBar SetCounterBar SetHPBar SetBar UpdateBar " ..
@@ -619,8 +646,9 @@ local function character() return (UnitName("player") or "?") .. "-" .. (GetReal
 
 local function saveFight(module)
 	local lost = {}
-	local fight = { name = module:ToString(), started = module.started, boss = bossState(module), lost = lost }
-	fight.variables = saveVariables(module, lost)
+	local fight = { name = module:ToString(), started = module.started, boss = bossState(module), lost = lost,
+		engagedAt = module.engagedAt, witness = module.witness }
+	fight.variables, fight.marks = saveVariables(module, lost)
 	fight.fields, fight.lostFields = saveFields(module)
 	fight.casts = saveCasts(module)
 	fight.events, fight.lostEvents = saveEvents(module)
@@ -672,12 +700,18 @@ local function refused(saved)
 	if math.abs((time() - (tonumber(saved.time) or 0)) - (GetTime() - saved.clock)) > 3 then return "clock" end
 end
 
-local function restore(module, fight)
+-- giver: the raider it comes from (Rejoin.lua), nil: this player, before a /reload
+local function restore(module, fight, giver)
 	local now = GetTime()
 	if not BigWigs:IsModuleActive(module) then BigWigs:ToggleModuleActive(module, true) end
 	module.engaged, module.started = true, fight.started
 	module.storedPlayerMarks, module.initialPlayerMarks, module.recentlyUsedMarks = {}, {}, {}
 	engageQuietly(module)
+	module.engagedAt = fight.engagedAt
+	-- (second hand after a disconnection: this player does not pass it on)
+	module.witness = not giver and fight.witness and "reload" or nil
+	noteEngage(module)
+	if giver then fight = giver.complete(module, fight) end
 	restoreFields(module, fight.fields, fight.lostFields)
 	restoreVariables(module, fight.variables, fight.lost)
 	restoreCasts(module, fight.casts)
@@ -693,10 +727,11 @@ local function restore(module, fight)
 	if BigWigsBossRecords then BigWigsBossRecords:SetFight(module, fight.records) end
 	if BigWigsRaidIcon then BigWigsRaidIcon:SetPlaced(module, fight.icons) end
 	restoreEvents(module, fight.events, fight.lostEvents, now)
+	if giver then giver.after(module, fight, now) end
 	if type(module.OnReloaded) == "function" then module:OnReloaded() end
 	-- nobody fighting any more, and the line that said so lost in the loading: seen by the usual check
 	if not module:IsEventScheduled(module:ToString() .. "_CheckWipe") then module:CheckForWipe() end
-	if catchUp then table.insert(catchUp, { module = module, putBack = hearLate(module) }) end
+	if catchUp and not giver then table.insert(catchUp, { module = module, putBack = hearLate(module) }) end
 end
 
 local function tellRestored(module)
@@ -721,11 +756,29 @@ end
 
 -- Is this module waiting for its fight? It does not engage meanwhile, nor tell the raid.
 function R:Holds(module)
-	return pending and pending[module:ToString()] and true or false
+	if pending and pending[module:ToString()] then return true end
+	return self.rejoin and self.rejoin:Holds(module) or false
+end
+-- a fight that would have started meanwhile
+function R:NotePull(module)
+	if self.rejoin then self.rejoin:NotePull(module) end
 end
 -- the boss died, or the module was reset
 function R:Forget(module, why)
 	forget(module:ToString(), why)
+	if self.rejoin then self.rejoin:Forget(module, why) end
+end
+
+-- The lines of the chat that came during the loading are given to the addons right after it, long
+-- before AceEvent says all is ready (a second at least): the plugins are turned on now. False: BigWigs is off.
+local function wake(zone)
+	if BigWigs.loading or not BigWigs:IsActive() then
+		if not BigWigs.loading then return false end
+		BigWigs:AceEvent_FullyInitialized()
+		if not BigWigs:IsActive() then return false end
+	end
+	if BigWigsLoD then BigWigsLoD:LoadZone(zone) end
+	return true
 end
 
 -- nil: not yet
@@ -735,14 +788,7 @@ local function ready(now)
 	if zone ~= record.zone then return forgetAll("zone") end
 	if record.raid and GetNumRaidMembers() == 0 then return end
 	if not (record.raid or BigWigs:IsSoloZone() or BigWigs:InTestMode()) then return forgetAll("raid") end
-	-- The lines of the chat that came during the loading are given to the addons right after it, long
-	-- before AceEvent says all is ready (a second at least): the plugins are turned on now.
-	if BigWigs.loading or not BigWigs:IsActive() then
-		if not BigWigs.loading then return forgetAll("off") end
-		BigWigs:AceEvent_FullyInitialized()
-		if not BigWigs:IsActive() then return forgetAll("off") end
-	end
-	if BigWigsLoD then BigWigsLoD:LoadZone(zone) end
+	if not wake(zone) then return forgetAll("off") end
 	return true
 end
 
@@ -824,6 +870,14 @@ waiting:SetScript("OnUpdate", function()
 	if pending then try() elseif not catchUp then this:Hide() end
 end)
 
+-- for Rejoin.lua, where the record comes from another raider
+R.parts = { REF = REF, pack = pack, unpackValue = unpackValue, saveFight = saveFight, restore = restore, bossState = bossState,
+	wake = wake, runLate = runLate, eventsOf = eventsOf, isState = isState }
+-- is a record of this player still being looked at?
+function R:IsBusy()
+	return (pending or catchUp) and true or false
+end
+
 local fromFile
 waiting:RegisterEvent("ADDON_LOADED")
 waiting:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -841,6 +895,13 @@ waiting:SetScript("OnEvent", function()
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		local saved = fromFile
 		fromFile = nil
+		-- After a login the fight went on without this client: what it missed can't be known, and the raid
+		-- is asked (Rejoin.lua). (ClassicAPI gives this event its first argument; without it, the age of the record tells.)
+		local login = CLASSIC_API_VERSION and (arg1 == 1 or arg1 == true)
+		if saved and login then
+			R.last, saved = "login", nil
+		end
 		if saved then R:Take(saved) end
+		if R.rejoin then R.rejoin:EnterWorld() end
 	end
 end)

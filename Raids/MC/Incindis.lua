@@ -327,10 +327,11 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 -- not kept: worldIcon, set for each icon
+module.raidMarks = { novaDrawnAt = "mine" }
 module:KeepOnReload(function(keep)
 	eggsSoonSent = keep("eggsSoonSent", eggsSoonSent)
 	eggsSeen = keep("eggsSeen", eggsSeen)
-	eggsHatchAt = keep("eggsHatchAt", eggsHatchAt)
+	eggsHatchAt = keep("eggsHatchAt", eggsHatchAt, "time")
 	eggsFound = keep("eggsFound", eggsFound)
 	eggsFoundCount = keep("eggsFoundCount", eggsFoundCount)
 end)

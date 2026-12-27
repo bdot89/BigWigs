@@ -116,5 +116,5 @@ end
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
 	portalNum = keep("portalNum", portalNum)
-	lastPortalTime = keep("lastPortalTime", lastPortalTime)
+	lastPortalTime = keep("lastPortalTime", lastPortalTime, "time")
 end)

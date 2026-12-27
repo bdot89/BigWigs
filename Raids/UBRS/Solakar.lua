@@ -222,5 +222,5 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	engagedAt = keep("engagedAt", engagedAt)
+	engagedAt = keep("engagedAt", engagedAt, "time")
 end)

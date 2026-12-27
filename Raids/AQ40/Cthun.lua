@@ -1187,7 +1187,7 @@ module:KeepOnReload(function(keep)
 	secondTentacleHP = keep("secondTentacleHP", secondTentacleHP)
 	smallEyeDead = keep("smallEyeDead", smallEyeDead)
 	smallEyeDeadCounter = keep("smallEyeDeadCounter", smallEyeDeadCounter)
-	lastspawn = keep("lastspawn", lastspawn)
+	lastspawn = keep("lastspawn", lastspawn, "time")
 end)
 function module:OnReloaded()
 	if phase ~= "phase1" and not self:IsEventScheduled("hideCthunMap") then self:HideMap() end

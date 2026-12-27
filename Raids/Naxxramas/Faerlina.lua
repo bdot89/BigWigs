@@ -446,9 +446,9 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	bwWorshipperDiesTime = keep("bwWorshipperDiesTime", bwWorshipperDiesTime)
-	bwFaerlinaMcEndTime = keep("bwFaerlinaMcEndTime", bwFaerlinaMcEndTime)
+	bwWorshipperDiesTime = keep("bwWorshipperDiesTime", bwWorshipperDiesTime, "time")
+	bwFaerlinaMcEndTime = keep("bwFaerlinaMcEndTime", bwFaerlinaMcEndTime, "time")
 	bwFaerlinaIsEnraged = keep("bwFaerlinaIsEnraged", bwFaerlinaIsEnraged)
-	nextEnrageTime = keep("nextEnrageTime", nextEnrageTime)
-	lastSilenceTime = keep("lastSilenceTime", lastSilenceTime)
+	nextEnrageTime = keep("nextEnrageTime", nextEnrageTime, "time")
+	lastSilenceTime = keep("lastSilenceTime", lastSilenceTime, "time")
 end)

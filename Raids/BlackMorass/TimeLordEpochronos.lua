@@ -340,5 +340,5 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	banishStart = keep("banishStart", banishStart)
+	banishStart = keep("banishStart", banishStart, "time")
 end)

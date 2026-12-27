@@ -724,10 +724,10 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	trackedVulns = keep("trackedVulns", trackedVulns)
+	trackedVulns = keep("trackedVulns", trackedVulns, "text")
 	wyrmguards = keep("wyrmguards", wyrmguards)
-	stompText = keep("stompText", stompText)
-	stompSeen = keep("stompSeen", stompSeen)
+	stompText = keep("stompText", stompText, "text")
+	stompSeen = keep("stompSeen", stompSeen, "time")
 	stompCount = keep("stompCount", stompCount)
 	bronzeShown = keep("bronzeShown", bronzeShown)
 	vulnerability = keep("vulnerability", vulnerability)

@@ -459,8 +459,8 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	hasRuneOfDetonation = keep("hasRuneOfDetonation", hasRuneOfDetonation)
-	hasRuneOfCombustion = keep("hasRuneOfCombustion", hasRuneOfCombustion)
+	hasRuneOfDetonation = keep("hasRuneOfDetonation", hasRuneOfDetonation, "mine")
+	hasRuneOfCombustion = keep("hasRuneOfCombustion", hasRuneOfCombustion, "mine")
 	nextFloorWarn = keep("nextFloorWarn", nextFloorWarn)
 	imageSoon = keep("imageSoon", imageSoon)
 	imageUp = keep("imageUp", imageUp)

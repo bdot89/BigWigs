@@ -474,6 +474,6 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	markSignOf = keep("markSignOf", markSignOf)
-	reflectionSignOf = keep("reflectionSignOf", reflectionSignOf)
+	markSignOf = keep("markSignOf", markSignOf, "mine")
+	reflectionSignOf = keep("reflectionSignOf", reflectionSignOf, "mine")
 end)

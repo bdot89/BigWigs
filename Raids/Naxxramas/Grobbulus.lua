@@ -372,5 +372,5 @@ end
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
 	lowHp = keep("lowHp", lowHp)
-	amInjected = keep("amInjected", amInjected)
+	amInjected = keep("amInjected", amInjected, "mine")
 end)

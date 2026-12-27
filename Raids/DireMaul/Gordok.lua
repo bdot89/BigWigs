@@ -225,7 +225,7 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	lastWarStomp = keep("lastWarStomp", lastWarStomp)
-	lastMortalStrike = keep("lastMortalStrike", lastMortalStrike)
-	lastCharge = keep("lastCharge", lastCharge)
+	lastWarStomp = keep("lastWarStomp", lastWarStomp, "time")
+	lastMortalStrike = keep("lastMortalStrike", lastMortalStrike, "time")
+	lastCharge = keep("lastCharge", lastCharge, "time")
 end)

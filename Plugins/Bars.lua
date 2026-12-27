@@ -645,7 +645,7 @@ local function noteBar(kind, module, text, a1, a2, a3, a4, a5, a6, a7, a8, a9, a
 		startedBars[id] = b
 	end
 	b.module, b.text, b.kind = module, text, kind
-	b.ability, b.shown, b.format, b.color, b.background = nil, nil, nil, nil, nil
+	b.ability, b.shown, b.format, b.color, b.background, b.counted = nil, nil, nil, nil, nil, nil
 	local a = b.args
 	a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10] = a1, a2, a3, a4, a5, a6, a7, a8, a9, a10
 	a[11], a[12], a[13], a[14], a[15], a[16], a[17], a[18], a[19] = a11, a12, a13, a14, a15, a16, a17, a18, a19
@@ -660,6 +660,12 @@ function BigWigsBars:NoteAbility(module, text, ability)
 	if b and b.module == module then b.ability = ability end
 end
 
+-- "3, 2, 1" is offered at its end (for Rejoin.lua: another player may have asked for it)
+function BigWigsBars:NoteCountdown(module, text)
+	local b = startedBars["BigWigsBar " .. text]
+	if b and b.module == module then b.counted = true end
+end
+
 -- the bars of a module that are up
 function BigWigsBars:GetBars(module)
 	local out = {}
@@ -670,7 +676,7 @@ function BigWigsBars:GetBars(module)
 			local click = type(h.onclick1) == "string" and h.onclick1 ~= id and string.find(b.text, h.onclick1, 1, true) and h.onclick1 or nil
 			table.insert(out, {
 				text = b.text, kind = b.kind, args = b.args, ability = b.ability, click = click,
-				shown = b.shown, format = b.format, color = b.color, background = b.background,
+				counted = b.counted, shown = b.shown, format = b.format, color = b.color, background = b.background,
 				time = h.time, starts = h.starttime, ends = h.endtime, paused = h.paused, elapsed = h.elapsed,
 			})
 		end

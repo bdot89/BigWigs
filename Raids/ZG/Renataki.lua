@@ -249,6 +249,6 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	gougeTime = keep("gougeTime", gougeTime)
-	vanishTime = keep("vanishTime", vanishTime)
+	gougeTime = keep("gougeTime", gougeTime, "time")
+	vanishTime = keep("vanishTime", vanishTime, "time")
 end)

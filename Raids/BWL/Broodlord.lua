@@ -333,5 +333,5 @@ end
 
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
-	lastSerrated = keep("lastSerrated", lastSerrated)
+	lastSerrated = keep("lastSerrated", lastSerrated, "time")
 end)
