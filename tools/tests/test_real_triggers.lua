@@ -14,6 +14,7 @@ local function start(name)
 	m.Bar = function(self, text, time) bars[text] = time end
 	m.RemoveBar = function(self, text) bars[text] = nil end
 	m.Message = function(self, text) said[text] = (said[text] or 0) + 1 end
+	m.OnYou = m.Message -- (in large letters: Plugins/OnYou.lua)
 	m:Engage()
 	return m, AceLibrary("AceLocale-2.2"):new("BigWigs" .. name)
 end

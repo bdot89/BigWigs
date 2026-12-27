@@ -386,7 +386,7 @@ function module:NoxiousBreath(rest)
 		for i=1,GetNumRaidMembers() do
 			if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Emeriss") then
 				if UnitName("raid"..i.."TargetTarget") ~= UnitName("Player") then
-					self:Ability("noxiousbreath"):Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
+					self:Ability("noxiousbreath"):OnYou(L["msg_noxiousBreathYou"], nil, "Urgent")
 					self:Ability("noxiousbreath"):Sound("Beware")
 					self:Ability("noxiousbreath"):WarningSign(icon.noxiousBreath, 1)
 				end
@@ -433,7 +433,7 @@ function module:NoxiousBreathStacksFade(rest)
 end
 
 function module:SporeCloud()
-	self:Ability("sporecloud"):Say("move"):Message(L["msg_sporeCloudYou"], "Personal", false, nil, false)
+	self:Ability("sporecloud"):Say("move"):UnderYou(L["msg_sporeCloudYou"], nil, "Personal")
 	self:Ability("sporecloud"):WarningSign(icon.sporeCloud, 0.7)
 	self:Ability("sporecloud"):Say("move"):Sound("RunAway")
 end

@@ -48,8 +48,9 @@ module:Ability("bomb", player):Say("runaway"):Sound(...)  -- the alert asks for 
 module:Ability("bomb", player):OnYou(you, other, color, noRaidSay, sound) -- an alert about the player themselves (Plugins/OnYou.lua): large text, frame around the screen, a sound of its own, in the place of Message. No "if" around when
                                                       -- everyone is told: the player it is on reads `you` ("You are the bomb!"), the others get `other` as a usual message (nil: nothing). `other`, else `you`, is also what the raid warnings say and
                                                       -- what comes back when the player turned the large text off. color, noRaidSay, sound: as for Message. Never add the same sentence in a Message beside it; a big icon with the same text loses it by itself.
-                                                      -- The bars, the /say, the big icon, the voices (Sound("RunAway")) stay calls of their own
+                                                      -- The bars, the /say, the big icon, the voices (Sound("RunAway")) stay calls of their own. sound = "own": the usual message had no sound but such a voice
 module:Ability("cloud"):UnderYou(you, other, color, noRaidSay, sound) -- the same with another sound: what is on the ground under them
+                                                      -- Stacks: OnYou at the count that matters and at its multiples, Message for the others (Raids/BWL/Firemaw.lua)
 module:Ability("chainsyou"):HasOnYou()                -- does the large text take the place of the message now? To hold back another message that says the same thing
 module:Ability("magicreflect+physicalreflect"):Bar(...) -- about either of two options: shown while one that is on wants it. Two options that must both be on: name the one it tells about
 module:Ability("bomb"):Countdown(barText, time)       -- "3, 2, 1" by voice before the end of that bar, if the player asked for it; RemoveBar(barText) and CancelDelayedBar(barText) stop it

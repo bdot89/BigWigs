@@ -335,12 +335,14 @@ UnitDebuff = function(u, i) if string.lower(u) == "player" and auras[i] then ret
 local function charge(tex, stacks) auras = tex and { { "other" }, { tex, stacks } } or { { "other" } } end
 local said -- the alerts: { time since the start, text }
 thad.Message = function(_, t) if string.find(t, "itive") or string.find(t, "egative") then table.insert(said, { GetTime(), t }) end end
+thad.OnYou = thad.Message -- (in large letters: Plugins/OnYou.lua)
 local function cast() thad:BigWigs_RecvSync("ThaddiusPolarityShiftCast" .. thad.revision) end
 local function yell() thad:BigWigs_RecvSync("ThaddiusPolarity" .. thad.revision) end
 local function aura() thad:UNIT_AURA("player"); thad:PLAYER_AURAS_CHANGED() end
 local function noisy(t) for i = 1, t * 10 do wow.advance(0.1); aura() end end -- auras change all the time
 local function begin() thad:Disengage(); charge(nil); thad.engaged = false; thad:Engage(); wow.advance(60); said = {}; syncs = {} end
 local function texts() local t = {}; for _, s in ipairs(said) do table.insert(t, s[2]) end; return table.concat(t, " / ") end
+local FIRSTPOS = "You are Positive - take your side!"
 local TOPOS, TONEG, STAYPOS, STAYNEG = "You changed to a Positive Charge!", "You changed to a Negative Charge!",
 	"You stayed Positive, don't move!", "You stayed Negative, don't move!"
 
@@ -361,7 +363,7 @@ for label, opt in pairs({ ["auras change all the time"] = {}, ["no other aura"] 
 	local opt = opt
 	wow.test("Thaddius: every change and stay told once, " .. label, function()
 		begin()
-		shift(POS, 1, opt); wow.eq(texts(), TOPOS); said = {}
+		shift(POS, 1, opt); wow.eq(texts(), FIRSTPOS); said = {}
 		local t = shift(NEG, 1, opt); wow.eq(texts(), TONEG); wow.eq(said[1][1], t, "at once"); said = {}
 		t = shift(NEG, 1, opt); wow.eq(texts(), STAYNEG); wow.ok(said[1][1] - t <= 1.2, "stay within 1.2 s"); said = {}
 		t = shift(POS, 3, opt); wow.eq(texts(), TOPOS); wow.eq(said[1][1], t, "at once, stacks or not"); said = {}
@@ -378,7 +380,7 @@ wow.test("Thaddius: a change is told with the polarity timers option off", funct
 	thad.db.profile.polarity = false
 	begin(); shift(POS); shift(NEG); shift(NEG)
 	thad.db.profile.polarity = true
-	wow.eq(texts(), TOPOS .. " / " .. TONEG .. " / " .. STAYNEG)
+	wow.eq(texts(), FIRSTPOS .. " / " .. TONEG .. " / " .. STAYNEG)
 end)
 wow.test("Thaddius: a charge left from a wipe is not announced at the next pull", function()
 	begin(); shift(POS); thad:Disengage(); thad:Engage(); said = {}

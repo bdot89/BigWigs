@@ -412,7 +412,7 @@ function module:PsychicScream()
 end
 
 function module:LiquidFire()
-	self:Ability("fire"):Say("move"):Message(L["msg_liquidFire"], "Urgent", false, nil, false)
+	self:Ability("fire"):Say("move"):UnderYou(L["msg_liquidFire"], nil, "Urgent")
 	self:Ability("fire"):Say("move"):Sound("Info")
 	self:Ability("fire"):WarningSign(icon.liquidFire, 0.7)
 end

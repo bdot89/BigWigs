@@ -423,7 +423,7 @@ end
 function module:ToxicVapors()
 	self:Ability("vapors"):DebuffSign("Toxic Vapors", UnitName("player"), icon.toxicVapors, 10)
 	self:Ability("vapors"):Say("move"):Sound("RunAway")
-	self:Ability("vapors"):Say("move"):Message(L["msg_toxicVapors"], "Urgent", false, nil, false)
+	self:Ability("vapors"):Say("move"):UnderYou(L["msg_toxicVapors"], nil, "Urgent")
 end
 
 function module:ToxicVaporsFade()

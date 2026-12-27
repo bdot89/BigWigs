@@ -96,9 +96,11 @@ L:RegisterTranslations("enUS", function()
 
 		msg_mana_buildup_remove = "Mana Buildup dispelled.",
 		warn_mana_buildup = "Mana Buildup (bomb) on %s!",
+		msg_mana_buildupYou = "Mana Buildup on you - GET AWAY!",
 		bar_mana_buildup = "Mana Buildup (bomb)",
 
 		warn_unstable_mana = "Unstable Mana (bomb) on %s!",
+		msg_unstable_manaYou = "Unstable Mana on you - GET AWAY!",
 		bar_unstable_mana = "Unstable Mana (bomb)",
 
 		warn_overflowing_arcana = "Flee from Arcane Anomaly!",
@@ -311,14 +313,14 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		if self.db.profile.mana_buildup and rest == UnitName("player") then
 			self:Ability("mana_buildup", rest):Sound("Beware")
 			self:Ability("mana_buildup"):DebuffBar("Mana Buildup", rest, L.bar_mana_buildup, timer.mana_buildup, icon.mana_buildup)
-			self:Ability("mana_buildup", rest):Message(string.format(L.warn_mana_buildup, rest), "Attention", nil, "Info")
+			self:Ability("mana_buildup", rest):OnYou(L.msg_mana_buildupYou, string.format(L.warn_mana_buildup, rest), "Attention", nil, "Info")
 		elseif self.db.profile.mana_buildup then
 			self:Ability("mana_buildup", rest):Message(string.format(L.warn_mana_buildup, rest), "Attention", nil, "Info")
 		end
 	elseif sync == syncName.unstable_mana then
 		if self.db.profile.unstable_mana and rest == UnitName("player") then
 			self:Ability("unstable_mana", rest):Sound("Beware")
-			self:Ability("unstable_mana", rest):Message(string.format(L.warn_unstable_mana, rest), "Attention", nil, "Info")
+			self:Ability("unstable_mana", rest):OnYou(L.msg_unstable_manaYou, string.format(L.warn_unstable_mana, rest), "Attention", nil, "Info")
 			self:Ability("unstable_mana"):DebuffBar("Unstable Mana", rest, L.bar_unstable_mana, timer.unstable_mana, icon.unstable_mana)
 		elseif self.db.profile.unstable_mana then
 			self:Ability("unstable_mana", rest):Message(string.format(L.warn_unstable_mana, rest), "Attention", nil, "Info")

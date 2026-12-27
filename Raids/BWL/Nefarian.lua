@@ -718,7 +718,7 @@ function module:McDamage(msg)
 	if now - lastMcDamage < 3 then return end
 	lastMcDamage = now
 
-	self:Ability("mcdamage"):Say("stopattacking"):Message(string.format(L["msg_mcDamage"], name), "Personal", true, nil, false)
+	self:Ability("mcdamage"):Say("stopattacking"):OnYou(string.format(L["msg_mcDamage"], name), nil, "Personal", true)
 	self:Ability("mcdamage"):WarningSign(icon.mc, 2, true, L["sign_mcDamage"])
 	self:Ability("mcdamage"):Say("stopattacking"):Sound("Beware")
 end
@@ -1299,7 +1299,7 @@ function module:YourClassCall(duration)
 		self:Ability("classcall"):WarningSign(icon[playerClass] or icon.classCall, 2, true, L["warn_classCall"])
 		return
 	end
-	self:Ability("classcall"):Message(you, "Personal", false, nil, false)
+	self:Ability("classcall"):OnYou(you, nil, "Personal")
 	self:Ability("classcall"):Bar(string.format(L["bar_youClassCall"], you), duration, icon[playerClass] or icon.classCall, true, "Red")
 	if dangerousClassCall[playerClass] then
 		self:Ability("classcall"):WarningSign(icon[playerClass] or icon.classCall, 6, true, you)

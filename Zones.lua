@@ -8,8 +8,8 @@
 -- and the other names of a zone that has several in one language (some instances do, depending on
 -- the part the player is in). No official names were found for zhTW. English clients use none of this.
 --
--- The client's files have no French nor Korean zone names: the game then gives "" everywhere, and it
--- has names Babble-Zone does not know in Portuguese. There the whole zones are known by their number,
+-- The client's files had no French nor Korean zone names before patch-5 of December 2026: the game then
+-- gives "" everywhere, and it has names Babble-Zone does not know in Portuguese. There the whole zones are known by their number,
 -- see zoneByNumber (it needs ClassicAPI). The parts of an instance have none.
 
 local BZ = AceLibrary("Babble-Zone-2.2")

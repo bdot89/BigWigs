@@ -393,7 +393,7 @@ function module:MarkOfKazzak(rest)
 	self:Ability("markofkazzak", rest):Countdown(L["bar_markOfKazzakCd"], timer.markOfKazzakCd)
 	
 	if rest == UnitName("Player") and not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue") then
-		self:Ability("markofkazzak", rest):Message(L["msg_markOfKazzakYou"], "Personal", false, nil, false)
+		self:Ability("markofkazzak", rest):OnYou(L["msg_markOfKazzakYou"], nil, "Personal")
 		self:Ability("markofkazzak", rest):Sound("Beware")
 		markSignOf = rest
 		self:Ability("markofkazzak", rest):DebuffSign("Mark of Kazzak", rest, icon.markOfKazzak, timer.markOfKazzakDur)

@@ -505,7 +505,7 @@ function module:Enrage(guid, n, fresh)
 end
 
 function module:SelfReflect()
-	self:Ability("reflect"):Say("stopattacking"):Message(L["msg_selfReflect"], "Personal", false, nil, false)
+	self:Ability("reflect"):Say("stopattacking"):OnYou(L["msg_selfReflect"], nil, "Personal")
 	self:Ability("reflect"):Say("stopattacking"):Sound("Info")
 end
 

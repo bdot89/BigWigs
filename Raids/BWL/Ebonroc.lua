@@ -287,7 +287,7 @@ function module:Event(msg)
 		local warnYou = self.db.profile.sparksyou
 		if warnYou == nil then warnYou = self.db.profile.sparks end
 		if warnYou and (string.find(msg, " hits you") or string.find(msg, " crits you") or string.find(msg, " you for ") or string.find(msg, "attacks. You")) then
-			self:Ability("sparksyou"):Message(L["msg_sparksYou"], "Personal", true, "Alarm")
+			self:Ability("sparksyou"):OnYou(L["msg_sparksYou"], nil, "Personal", true, "Alarm")
 			self:Ability("sparksyou"):WarningSign(icon.sparks, 2)
 		end
 	end
@@ -305,7 +305,7 @@ function module:UNIT_CASTEVENT(caster,target,action,spell,castTime)
 		local warnYou = self.db.profile.sparksyou
 		if warnYou == nil then warnYou = self.db.profile.sparks end
 		if warnYou and target and (target == playerGuid or target == UnitName("player") or UnitIsUnit(target, "player")) then
-			self:Ability("sparksyou"):Message(L["msg_sparksYou"], "Personal", true, "Alarm")
+			self:Ability("sparksyou"):OnYou(L["msg_sparksYou"], nil, "Personal", true, "Alarm")
 			self:Ability("sparksyou"):WarningSign(icon.sparks, 2)
 		end
 		return

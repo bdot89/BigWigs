@@ -55,6 +55,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_markOther = "^(.+) is afflicted by Mark of Arlokk.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_markFade = "Mark of Arlokk fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	msg_mark = " is Marked!",
+	msg_markYou = "Mark of Arlokk on you - the panthers are coming!",
 	bar_mark = " Marked",
 	
 	trigger_ww = "High Priestess Arlokk's Whirlwind",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
@@ -121,6 +122,7 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_markOther = "^(.+)受到了娅尔罗的印记效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	trigger_markFade = "娅尔罗的印记效果从(.+)身上消失了。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     msg_mark = " 被标记！",
+    msg_markYou = "你被娅尔罗标记了 - 猎豹正冲向你！",
     bar_mark = " 标记",
 	
 	trigger_ww = "高阶女祭司娅尔罗的旋风斩",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
@@ -403,7 +405,7 @@ end
 	end
 
 function module:Mark(rest)
-	self:Ability("mark", rest):Message(rest..L["msg_mark"], "Attention")
+	self:Ability("mark", rest):OnYou(L["msg_markYou"], rest..L["msg_mark"], "Attention")
 
 	self:Ability("mark"):DebuffBar("Mark of Arlokk", rest, rest..L["bar_mark"].. " >Click Me<", timer.mark, icon.mark, true, color.mark)
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_mark"].. " >Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)

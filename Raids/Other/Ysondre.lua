@@ -448,7 +448,7 @@ function module:NoxiousBreath(rest)
 		for i=1,GetNumRaidMembers() do
 			if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Ysondre") then
 				if UnitName("raid"..i.."TargetTarget") ~= UnitName("Player") then
-					self:Ability("noxiousbreath"):Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
+					self:Ability("noxiousbreath"):OnYou(L["msg_noxiousBreathYou"], nil, "Urgent")
 					self:Ability("noxiousbreath"):Sound("Beware")
 					self:Ability("noxiousbreath"):WarningSign(icon.noxiousBreath, 1)
 				end

@@ -76,7 +76,7 @@ end
 
 function module:FlamingBolt(target)
 	if target == UnitName("player") then
-		self:Ability("flamingbolt"):Message(L["msg_boltYou"], "Personal", true, "Alarm")
+		self:Ability("flamingbolt"):OnYou(L["msg_boltYou"], nil, "Personal", true, "Alarm")
 		self:Ability("flamingbolt"):WarningSign(icon.flamingBolt, 3, true)
 	end
 

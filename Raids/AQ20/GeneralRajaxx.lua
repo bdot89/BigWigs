@@ -630,7 +630,7 @@ function module:AttackOrderFade(rest)
 end
 
 function module:LightningCloud()
-	self:Ability("lightningcloud"):Say("move"):Message(L["msg_lightningCloud"], "Important", false, "Info")
+	self:Ability("lightningcloud"):Say("move"):UnderYou(L["msg_lightningCloud"], nil, "Important", nil, "Info")
 	self:Ability("lightningcloud"):WarningSign(icon.lightningCloud, 3)
 end
 

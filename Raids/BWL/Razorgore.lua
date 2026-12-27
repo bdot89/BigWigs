@@ -890,7 +890,7 @@ function module:ConflagrationFade(rest)
 end
 
 function module:ConflagHitYou()
-	self:Ability("conflagration"):Message(L["msg_conflagHitYou"], "Personal", false, nil, false)
+	self:Ability("conflagration"):UnderYou(L["msg_conflagHitYou"], nil, "Personal")
 	self:Ability("conflagration"):Sound("Info")
 	self:Ability("conflagration"):WarningSign(icon.conflagration, 0.7)
 end

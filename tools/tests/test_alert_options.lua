@@ -49,6 +49,7 @@ local function with(name, off)
 			return true
 		end
 	end
+	m.OnYou = function(self, you, other) return self:Message(other or you) end -- (in large letters: Plugins/OnYou.lua)
 	return m, AceLibrary("AceLocale-2.2"):new("BigWigs" .. name)
 end
 

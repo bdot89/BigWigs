@@ -105,7 +105,7 @@ function module:RetaliationGain(guid, n, fresh)
 end
 
 function module:HitYou()
-	self:Ability("retaliationhityou"):Say("stopattacking"):Message(L["msg_retaliationHitYou"], "Personal", false, nil, false)
+	self:Ability("retaliationhityou"):Say("stopattacking"):OnYou(L["msg_retaliationHitYou"], nil, "Personal")
 	self:Ability("retaliationhityou"):WarningSign(icon.retaliation, 0.7)
 	self:Ability("retaliationhityou"):Say("stopattacking"):Sound("Info")
 end

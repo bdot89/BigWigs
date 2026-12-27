@@ -252,11 +252,11 @@ function module:UNIT_HEALTH(msg)
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
-	if (msg == string.format(UNITDIESOTHER, "Captain Galvangar")) then
+	if BigWigs:IsMobDeath(msg, "Captain Galvangar") then
 		self:Sync(syncName.galvDead)
-	elseif (msg == string.format(UNITDIESOTHER, "Captain Balinda Stonehearth")) then
+	elseif BigWigs:IsMobDeath(msg, "Captain Balinda Stonehearth") then
 		self:Sync(syncName.balindaDead)
-	elseif (msg == string.format(UNITDIESOTHER, "Korrak the Bloodrager")) then
+	elseif BigWigs:IsMobDeath(msg, "Korrak the Bloodrager") then
 		self:Sync(syncName.korrakDead)
 	end
 end

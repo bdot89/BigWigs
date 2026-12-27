@@ -217,7 +217,7 @@ end
 function module:Flamestrike(signTime)
 	self:Ability("flamestrike"):WarningSign(icon.flamestrike, signTime or 10)
 	self:Ability("flamestrike"):Say("move"):Sound("Info")
-	self:Ability("flamestrike"):Say("move"):Message(L["msg_flamestrike"], "Urgent", false, nil, false)
+	self:Ability("flamestrike"):Say("move"):UnderYou(L["msg_flamestrike"], nil, "Urgent")
 end
 
 function module:FlamestrikeFade()
@@ -227,7 +227,7 @@ end
 function module:ConflagProxy()
 	self:Ability("conflagproxy"):WarningSign(icon.conflag, 0.7)
 	self:Ability("conflagproxy"):Say("move"):Sound("Info")
-	self:Ability("conflagproxy"):Say("move"):Message(L["msg_conflagProxy"], "Urgent", false, nil, false)
+	self:Ability("conflagproxy"):Say("move"):UnderYou(L["msg_conflagProxy"], nil, "Urgent")
 end
 
 function module:Conflag(rest)

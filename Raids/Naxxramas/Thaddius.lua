@@ -91,6 +91,8 @@ L:RegisterTranslations("enUS", function()
 		poswarn = "You changed to a Positive Charge!",
 		negativetype = "Interface\\Icons\\Spell_ChargeNegative",
 		negwarn = "You changed to a Negative Charge!",
+		posfirst = "You are Positive - take your side!",
+		negfirst = "You are Negative - take your side!",
 		polaritytickbar = "Polarity tick",
 
 		stayedpos = "You stayed Positive, don't move!",
@@ -554,7 +556,7 @@ end
 
 function module:ManaBurn()
 	self:Ability("manaburn"):WarningSign(icon.manaBurn, 0.7)
-	self:Ability("manaburn"):Message(L["msg_manaBurn"], "Urgent", false, nil, false)
+	self:Ability("manaburn"):OnYou(L["msg_manaBurn"], nil, "Urgent")
 	self:Ability("manaburn"):Sound("Beware")
 end
 
@@ -674,29 +676,31 @@ function module:NewPolarity(chargeType)
 	if self.db.profile.selfcharge then
 		-- (a charge that was kept is told once the shift has settled)
 		local tick = self.previousCharge == chargeType and timer.polarityTick - timer.polaritySettle or timer.polarityTick
-		if self.previousCharge and self.previousCharge ~= chargeType then
+		local first = (self.previousCharge or "") == ""
+		-- (you have to move: large letters, with no sound but the voice; when you stay, the usual message)
+		if not first and self.previousCharge ~= chargeType then
 			if chargeType == L["positivetype"] then
 				self:Ability("selfcharge"):WarningSign(icon.positive, 3, false, L["posicontext"])
-				self:Ability("selfcharge"):Message(L["poswarn"], "Positive", true, nil, false)
+				self:Ability("selfcharge"):OnYou(L["poswarn"], nil, "Positive", true, false)
 				self:Ability("selfcharge"):Sound("PositiveSwitchSides")
 			elseif chargeType == L["negativetype"] then
 				self:Ability("selfcharge"):WarningSign(icon.negative, 3, false, L["negicontext"])
-				self:Ability("selfcharge"):Message(L["negwarn"], "Important", true, nil, false)
+				self:Ability("selfcharge"):OnYou(L["negwarn"], nil, "Important", true, false)
 				self:Ability("selfcharge"):Sound("NegativeSwitchSides")
 			end
 		elseif chargeType == L["positivetype"] then
-			if self.previousCharge then
+			if not first then
 				self:Ability("selfcharge"):Message(L["stayedpos"], "Positive", true, nil, false)
 			else
-				self:Ability("selfcharge"):Message(L["poswarn"], "Positive", true, nil, false)
+				self:Ability("selfcharge"):OnYou(L["posfirst"], nil, "Positive", true, false)
 			end
 			self:Ability("selfcharge"):WarningSign(icon.positive, 3, false, L["posicontext"])
 			self:Ability("selfcharge"):Sound("Positive")
 		elseif chargeType == L["negativetype"] then
-			if self.previousCharge then
+			if not first then
 				self:Ability("selfcharge"):Message(L["stayedneg"], "Important", true, nil, false)
 			else
-				self:Ability("selfcharge"):Message(L["negwarn"], "Important", true, nil, false)
+				self:Ability("selfcharge"):OnYou(L["negfirst"], nil, "Important", true, false)
 			end
 			self:Ability("selfcharge"):WarningSign(icon.negative, 3, false, L["negicontext"])
 			self:Ability("selfcharge"):Sound("Negative")

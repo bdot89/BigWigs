@@ -183,7 +183,7 @@ function module:MyStacks(qty)
 	local now = GetTime()
 	if now - dpsLastAlert >= dpsRepeat then
 		dpsLastAlert = now
-		self:Ability("dpsstacks"):Message(string.format(L["msg_dpsStacks"], qty), "Personal", true, nil, false)
+		self:Ability("dpsstacks"):OnYou(string.format(L["msg_dpsStacks"], qty), nil, "Personal", true)
 		self:Ability("dpsstacks"):WarningSign(icon.terrifyingPresence, 3, true, L["warn_dpsStacks"])
 		self:Ability("dpsstacks"):Sound("Alert")
 	end

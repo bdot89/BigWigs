@@ -345,7 +345,7 @@ end
 
 function module:WitheredDefiling(player)
 	if player == UnitName("player") and self.db.profile.defiler_defiling then
-		self:Ability("defiler_defiling"):Say("runaway"):OnYou(L["msg_defiler_defiling"], nil, "Important", true)
+		self:Ability("defiler_defiling"):Say("runaway"):OnYou(L["msg_defiler_defiling"], nil, "Important", true, "own")
 		self:Ability("defiler_defiling"):Say("runaway"):Sound("RunAway")
 		self:Ability("defiler_defiling"):Bar(L["bar_defiler_defiling"], timer.defiler_defiling, icon.defiler_defiling, true, "Red")
 		self:Ability("defiler_defiling", player):Countdown(L["bar_defiler_defiling"], timer.defiler_defiling)

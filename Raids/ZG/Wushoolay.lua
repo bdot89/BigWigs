@@ -126,7 +126,7 @@ end
 
 function module:Event(msg)
 	if msg == L["lightningcloud_trigger"] and self.db.profile.lightningcloud then
-		self:Ability("lightningcloud"):Say("move"):Message(L["lightningcloud_message"], "Attention", false, "Alarm")
+		self:Ability("lightningcloud"):Say("move"):UnderYou(L["lightningcloud_message"], nil, "Attention", nil, "Alarm")
 	elseif msg == L["chainlightning_trigger"] then
 		self:Sync(syncName.chainlightning)
 	end

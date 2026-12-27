@@ -341,7 +341,7 @@ function module:Volley()
 end
 
 function module:Toxin()
-	self:Ability("toxin"):Say("move"):Message(L["msg_toxin"], "Personal", false, nil, false)
+	self:Ability("toxin"):Say("move"):UnderYou(L["msg_toxin"], nil, "Personal")
 	self:Ability("toxin"):Say("move"):Sound("Info")
 	self:Ability("toxin"):DebuffSign("Toxin", UnitName("player"), icon.toxin, timer.toxin)
 end

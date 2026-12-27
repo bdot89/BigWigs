@@ -287,7 +287,11 @@ function module:FlameBuffetStacks(stacksNum)
 	--don't bother if you are tanking
 	if BigWigs:IsMob(UnitName("Target"), "Firemaw") and UnitName("TargetTarget") == UnitName("Player") then return end
 	
-	self:Ability("stacks"):Message(stacksNum..L["msg_flameBuffetYou"], "Personal", false, nil, false)
+	if math.mod(stacksNum, 8) == 0 then -- in large letters at 8 stacks and every 8 more, not at each one
+		self:Ability("stacks"):OnYou(stacksNum..L["msg_flameBuffetYou"], nil, "Personal")
+	else
+		self:Ability("stacks"):Message(stacksNum..L["msg_flameBuffetYou"], "Personal", false, nil, false)
+	end
 	self:Ability("stacks"):WarningSign(icon.flameBuffet, 0.7)
 	self:Ability("stacks"):Sound("Info")
 end

@@ -140,7 +140,7 @@ end
 function module:PhaseShifted(player)
 	if self.db.profile.phaseshifted then
 		if player == UnitName("player") then
-			self:Ability("phaseshifted", player):Message(L["msg_phaseShiftedYou"], "Important", true, "Alarm")
+			self:Ability("phaseshifted", player):OnYou(L["msg_phaseShiftedYou"], nil, "Important", true, "Alarm")
 			self:Ability("phaseshifted", player):WarningSign(icon.phaseShifted, 5, true, "KILL NetherWalkers")
 			-- Add personal expiration bar with yellow color
 			self:Ability("phaseshifted"):DebuffBar("Phase Shifted", player, L["bar_phaseShiftedExpires"], timer.phaseShiftedDuration, icon.phaseShifted, true, "yellow")

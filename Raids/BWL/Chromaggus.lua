@@ -908,7 +908,7 @@ end
 
 function module:BronzeYou()
 	self:Ability("affliction"):WarningSign(icon.affliction_bronze, 1.5)
-	self:Ability("affliction"):Message(L["msg_bronzeYou"], "Personal", false, nil, false)
+	self:Ability("affliction"):OnYou(L["msg_bronzeYou"], nil, "Personal")
 	self:Ability("affliction"):Sound("Info")
 end
 

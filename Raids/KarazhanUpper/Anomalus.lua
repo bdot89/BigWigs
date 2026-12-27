@@ -260,7 +260,7 @@ function module:ArcaneOverload(player)
 
 	if self.db.profile.arcaneoverload then
 		if player == UnitName("player") then
-			self:Ability("arcaneoverload", player):Message(L["msg_arcaneOverloadYou"], "Important", true, "Alarm")
+			self:Ability("arcaneoverload", player):OnYou(L["msg_arcaneOverloadYou"], nil, "Important", true, "Alarm")
 			self:Ability("arcaneoverload", player):DebuffSign("Arcane Overload", player, icon.arcaneOverload, 5, true, "BOMB ON YOU")
 			-- Add personal explosion bar with red color
 			self:Ability("arcaneoverload"):DebuffBar("Arcane Overload", player, L["bar_arcaneOverloadExplosion"], timer.arcaneOverloadExplosion, icon.arcaneOverload, true, "red")

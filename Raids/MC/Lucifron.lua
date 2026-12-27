@@ -296,7 +296,7 @@ function module:McDamage(msg)
 	if now - lastMcDamage < 3 then return end
 	lastMcDamage = now
 
-	self:Ability("mcdamage"):Say("stopattacking"):Message(string.format(L["msg_mcDamage"], name), "Personal", true, nil, false)
+	self:Ability("mcdamage"):Say("stopattacking"):OnYou(string.format(L["msg_mcDamage"], name), nil, "Personal", true)
 	self:Ability("mcdamage"):WarningSign(icon.mc, 2, true, L["sign_mcDamage"])
 	self:Ability("mcdamage"):Say("stopattacking"):Sound("Beware")
 end

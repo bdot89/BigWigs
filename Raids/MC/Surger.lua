@@ -120,7 +120,7 @@ function module:Surge(target, surger)
 	if not self.db.profile.surge then return end
 	if target == UnitName("Player") then
 		self:MobText(L["msg_surgeYou"], surger, 1) -- (its raid mark)
-		self:Ability("surge", target):Message(L["msg_surgeYou"], "Personal", false, nil, false)
+		self:Ability("surge", target):OnYou(L["msg_surgeYou"], nil, "Personal")
 		self:Ability("surge", target):Sound("Beware")
 		self:Ability("surge", target):WarningSign(icon.surge, 0.7)
 	else

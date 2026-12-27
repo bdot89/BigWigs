@@ -206,7 +206,7 @@ function module:Event(msg)
 	if string.find(msg, L["trigger_manaBurnYou"]) then
 		if self.db.profile.manaBurn then
 			if UnitClass("Player") ~= "Rogue" and UnitClass("Player") ~= "Warrior" then
-				self:Ability("manaBurn"):Message(L["msg_manaBurnYou"], "Important", nil, "Info")
+				self:Ability("manaBurn"):OnYou(L["msg_manaBurnYou"], nil, "Important", nil, "Info")
 				self:Ability("manaBurn"):WarningSign(icon.manaBurn, 0.7)
 			end
 		end

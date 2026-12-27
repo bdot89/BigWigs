@@ -293,7 +293,7 @@ end
 function module:Curse(rest)
 	if rest == UnitName("Player") then
 		self:Ability("curse"):WarningSign(icon.curse, 1)
-		self:Ability("curse"):Message(L["msg_curseYou"], "Personal", false, nil, false)
+		self:Ability("curse"):OnYou(L["msg_curseYou"], nil, "Personal")
 		self:Ability("curse"):Sound("Beware")
 	end
 
@@ -327,7 +327,7 @@ function module:Banish(player)
 
 	self:Ability("banish"):IntervalBar(L["bar_banish"], timer.banish[1], timer.banish[2], icon.banish, true, color.banish)
 	if player == UnitName("Player") then
-		self:Ability("banish", player):Message(L["msg_banishYou"], "Personal", false, nil, false)
+		self:Ability("banish", player):OnYou(L["msg_banishYou"], nil, "Personal")
 		self:Ability("banish", player):WarningSign(icon.banish, 1)
 		self:Ability("banish", player):Sound("Beware")
 	elseif player and player ~= "" then

@@ -166,7 +166,7 @@ function module:Event(msg)
 			hasRuneOfDetonation = true
 
 			if self.db.profile.runeofdetonation then
-				self:Ability("runeofdetonation"):Say("runaway"):Message(L["msg_detonation"], "Personal")
+				self:Ability("runeofdetonation"):Say("runaway"):OnYou(L["msg_detonation"], nil, "Personal")
 				self:Ability("runeofdetonation"):Say("runaway"):Sound("RunAway")
 				self:Ability("runeofdetonation"):DebuffSign("Rune of Detonation", UnitName("player"), icon.runeDetonation, timer.runeDuration, false, L["warn_detonation"])
 			end
@@ -184,7 +184,7 @@ function module:Event(msg)
 			hasRuneOfCombustion = true
 
 			if self.db.profile.runeofcombustion then
-				self:Ability("runeofcombustion"):Message(L["msg_combustion"], "Personal")
+				self:Ability("runeofcombustion"):OnYou(L["msg_combustion"], nil, "Personal")
 				self:Ability("runeofcombustion"):Sound("Beware")
 				self:Ability("runeofcombustion"):DebuffSign("Rune of Combustion", UnitName("player"), icon.runeCombustion, timer.runeDuration, false, L["warn_combustion"])
 			end
@@ -194,12 +194,12 @@ function module:Event(msg)
 		-- Rune of Power (floor zone)
 	elseif string.find(msg, L["trigger_runeOfPowerYou"]) then
 		if hasRuneOfDetonation and self.db.profile.runeofdetonation then
-			self:Ability("runeofdetonation"):Say("runaway"):Message(L["msg_detonation_in_zone"], "Personal")
+			self:Ability("runeofdetonation"):Say("runaway"):UnderYou(L["msg_detonation_in_zone"], nil, "Personal")
 			self:Ability("runeofdetonation"):Say("runaway"):Sound("RunAway")
 		end
 	elseif string.find(msg, L["trigger_runeOfPowerFade"]) then
 		if hasRuneOfCombustion and self.db.profile.runeofcombustion then
-			self:Ability("runeofcombustion"):Message(L["msg_combustion_out_of_zone"], "Personal")
+			self:Ability("runeofcombustion"):OnYou(L["msg_combustion_out_of_zone"], nil, "Personal")
 			self:Ability("runeofcombustion"):Sound("Beware")
 		end
 	end

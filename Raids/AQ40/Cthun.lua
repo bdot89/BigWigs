@@ -35,7 +35,7 @@ module.abilities = { -- their settings, beyond on and off (Abilities.lua)
 	groundtremor = "bar",
 	window = "bar countdown",
 	weakened = "bar message sound countdown",
-	acid = "message sound sign me",
+	acid = "message sound sign",
 	stomachhp = "bar message sound",
 }
 module.defaultDB = {
@@ -920,8 +920,13 @@ function module:WeakenedOver()
 end
 
 function module:DigestiveAcid(rest)
-	self:Ability("acid", rest):Message(rest .. L["msg_digestiveAcid"], "Personal", false, nil, false)
-	self:Ability("acid", rest):WarningSign(icon.digestiveAcid, 0.7)
+	-- (`rest`: the stacks, never who has them: it is always this player)
+	if math.mod(tonumber(rest), 5) == 0 then -- in large letters at 5 stacks and every 5 more, not at each one
+		self:Ability("acid"):OnYou(rest .. L["msg_digestiveAcid"], nil, "Personal")
+	else
+		self:Ability("acid"):Message(rest .. L["msg_digestiveAcid"], "Personal", false, nil, false)
+	end
+	self:Ability("acid"):WarningSign(icon.digestiveAcid, 0.7)
 end
 
 function module:FleshTentacleDead()

@@ -141,7 +141,7 @@ function module:Event(msg)
 	if string.find(msg, L["trigger_rainOfFireYou"]) then
 		if self.db.profile.rainoffire then
 			self:Ability("rainoffire"):WarningSign(icon.rainOfFire, 0.7)
-			self:Ability("rainoffire"):Say("move"):Message(L["msg_rainOfFireYou"], "Important", false, nil, false)
+			self:Ability("rainoffire"):Say("move"):UnderYou(L["msg_rainOfFireYou"], nil, "Important")
 			self:Ability("rainoffire"):Say("move"):Sound("Info")
 		end
 	

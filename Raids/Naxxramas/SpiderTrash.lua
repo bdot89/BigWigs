@@ -111,7 +111,8 @@ function module:Event(msg)
 	elseif self.db.profile.charge and string.find(msg, L["chargeself_trigger"]) then
 		poisonsOnSelf = poisonsOnSelf + 1
 		self:Ability("charge"):WarningSign(icon.charge, 6)
-		self:Ability("charge"):Message(L["poison_charge_warn"], "Personal", true, "DispelPoison")
+		self:Ability("charge"):OnYou(L["poison_charge_warn"], nil, "Personal", true, "own")
+		self:Ability("charge"):Sound("DispelPoison")
 	end
 end
 

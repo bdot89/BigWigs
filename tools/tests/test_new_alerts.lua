@@ -27,6 +27,7 @@ local function start(name, sw, asShipped)
 	m.IntervalBar = function(self, text, a, b) bars[text] = { a, b, at = GetTime() } end
 	m.RemoveBar = function(self, text) bars[text] = nil end
 	m.Message = function(self, text) said[text] = (said[text] or 0) + 1 end
+	m.OnYou = m.Message -- (in large letters: Plugins/OnYou.lua)
 	m.WarningSign = function(self, icon) signs[icon] = (signs[icon] or 0) + 1 end
 	m.Sound = function() sounds = sounds + 1 end
 	m:Engage()

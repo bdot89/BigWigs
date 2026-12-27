@@ -7,6 +7,70 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.91 (2026-12-27)
+
+The alerts about you, second lot (issue #210): 43 more boss and trash modules show in large letters, with the frame and
+the sound of their own, what is on you and asks you to act. Before, those were usual messages, lost among those of the
+raid. From 2.0.90, /reload is enough.
+
+- **Under you** (its own sound): Lightning Cloud (Rajaxx, Wushoolay), Toxic Vapors, the Blizzard of the Twin Emperors,
+  the toxin of Viscidus, Conflagration of someone beside you (Razorgore, Drakkisath), Flamestrike (Drakkisath), Rain of
+  Fire (Grizikil), the lava of Ragnaros, the zone of Thaurissan with Rune of Detonation, Mana Storm (Azuregos), Spore
+  Cloud (Emeriss), Poison Cloud (Taerar, Venoxis), Liquid Fire (Jeklik).
+- **On you**: your spell reflected (Anubisath Guardian, Defender and Sentinel, Azuregos), Retaliation (Hive'Zara Soldier),
+  Brood Affliction: Bronze, the sparks of Ebonroc, the class call of Nefarian, a mind controlled player you are hitting
+  (Nefarian, Lucifron), Arcane Overload (Anomalus), Dark Subservience (chess), Mark of the Highlord (Kruul), Phase Shift
+  (Sanv Tas'dal), the stacks of Howlfang, the charge of a Lava Surger, the runes of Thaurissan, the wrong golem (Twin
+  Golems), Ragnaros on you without fire resistance, Locust Swarm (Anub'Rekhan), Mana Burn (Heigan, Feugen), Poison Charge
+  (Venom Stalker), the breaths when you stand in front (Azuregos, Emeriss, Lethon, Taerar, Ysondre, Gahz'ranka), Mark of
+  Kazzak, Karrsh, Kronn, Ormanos, Rotgrowl, the shades and the pit of Jin'do.
+- Two of them say it to you with a sentence of their own, no longer with your name: Mark of Arlokk, and the bombs of the
+  Karazhan trash (Mana Buildup, Unstable Mana).
+- **Your charge on Thaddius**: in large letters when it changes ("You changed to a Negative Charge!"), as you have to
+  move; still a usual message when you stay. The first charge of the fight is in large letters too, "You are Positive -
+  take your side!", and its voice no longer says to switch sides. With the large text only the voice is heard.
+- **Stacks** are in large letters at the count that matters and each time as many more, not at each one: Firemaw (8, 16...),
+  Golemagg (12, 24...), the acid of C'Thun and the Sunder of Mandokir (5, 10...). The others stay usual messages.
+- The bars, the icons, the /say, the raid warnings, the options and what the others see do not change. With the large text
+  turned off, the usual message is back.
+- Left as they were: the moons of Gnarlmoon, which the whole raid gets at once, what you can't act on (asleep in Dream
+  Fog), what comes again and again (tail sweeps, parries, low mana), and what is told to those who dispel.
+- Fixed: with "Only when it is on me", the stacks of acid in the stomach of C'Thun were never told.
+- Fixed: with "Their own sound" off, Alchemist's Fire and Withered Defiling played the raid warning over "Run away".
+- Seen on a test client with the real lines of the game: Brood Affliction: Bronze, 8 stacks of Flame Buffet, Blizzard, Mark of
+  Arlokk, Locust Swarm. Not seen in a boss fight; the charge of Thaddius not seen in game at all.
+- Tests: `test_on_you_modules.lua`, each one on me, on someone else, with the large text off and with its option off.
+
+## 2.0.90 (2026-12-27)
+
+Clients that are not in English: the combat log and the yells now reach the boss modules in English, so their timers and
+alerts start (issue #182). **New Lua files: restart the game, /reload is not enough.** Nothing changes on an English
+client: none of this is loaded there.
+
+- The game writes its combat log with its own sentences, the name of a spell and the name of a creature. A line is read
+  with those and written again in English before a module gets it. One reader for all the modules: no boss module changed.
+- Spell names and schools of damage are those of the client's files, creature names those of the server.
+- Yells and emotes: the 163 texts of the server the modules wait for, in the languages its published database has.
+- Tried in game on a test client, alone, in the 7 other languages of the launcher: Lucifron in each of them, Shazzrah in
+  Spanish and Korean, Majordomo's yell in Chinese and French. Bars, alerts and the death are there. Not seen in a raid.
+- Share of the 1,038 combat sentences found, before -> after (checked outside the game, with the client's own files):
+
+  | German | Spanish | Chinese | Russian | Portuguese | French | Korean |
+  |---|---|---|---|---|---|---|
+  | 0 % -> 99.9 % | 0 % -> 100 % | 23 % -> 99.7 % | 0 % -> 99.6 % | 0 % -> 100 % | 0 % -> 100 % | 0 % -> 99.9 % |
+
+- The Chinese, German and Spanish combat sentences the modules had are no longer used: three Chinese ones out of four were
+  not what the client writes. Their translated yells still are.
+- Yells and emotes with a text in the server's database: 144 of 202. The others (Karazhan, The Black Morass, Ostarius,
+  Dark Reaver, Timbermaw Hold...) are waited for in English, as before: the server has no translation, so it should say
+  them in English.
+- Known limits: two spells with the same name in a language cannot be told apart, except by what the boss is known to do
+  (Chromaggus' Frenzy and Enrage in German and Russian). A client with an old Spell.dbc in an added patch file may have no
+  name for some spells (all of them in French and Korean): it writes no line for them, so there is nothing to read.
+- Alterac Valley: the deaths of the captains and of Korrak are seen in every language.
+- Cost on such a client, measured in game: 0.05 to 0.09 ms per combat line, once for all the modules, and 6 to 9 ms for the
+  first one.
+
 ## 2.0.88 (2026-12-27)
 
 Back after a disconnection, or a game started again, in the middle of a boss fight: your bars, the phase and the counters

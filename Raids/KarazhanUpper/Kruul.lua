@@ -240,7 +240,7 @@ function module:MarkOfTheLord(player)
  if self.db.profile.markofthelord then
   if player == UnitName("player") then
    self:Ability("markofthelord", player):Say("runaway"):Sound("Beware")
-   self:Ability("markofthelord", player):Say("runaway"):Message(L["msg_markofthelordYou"], "Important", true, "Alarm")
+   self:Ability("markofthelord", player):Say("runaway"):OnYou(L["msg_markofthelordYou"], nil, "Important", true, "Alarm")
    self:Ability("markofthelord", player):DebuffSign("Mark of the Highlord", player, icon.markofthelord, 5, true, "GET OUT")
    self:Ability("markofthelord"):DebuffBar("Mark of the Highlord", player, L["bar_markofthelordExpires"], timer.markofthelordDuration, icon.markofthelord, true, color.red)
   else

@@ -149,15 +149,15 @@ function module:Event(msg)
 		if UnitClass("Player") == "Priest" then
 			self:Ability("frostbreath"):WarningSign(icon.frostbreath, 0.7)
 			self:Ability("frostbreath"):Sound("Info")
-			self:Ability("frostbreath"):Message(L["msg_frostBreathYou"], "Attention", false, nil, false)
+			self:Ability("frostbreath"):OnYou(L["msg_frostBreathYou"], nil, "Attention")
 		elseif UnitClass("Player") == "Mage" then
 			self:Ability("frostbreath"):WarningSign(icon.frostbreath, 0.7)
 			self:Ability("frostbreath"):Sound("Info")
-			self:Ability("frostbreath"):Message(L["msg_frostBreathYou"], "Attention", false, nil, false)
+			self:Ability("frostbreath"):OnYou(L["msg_frostBreathYou"], nil, "Attention")
 		elseif UnitClass("Player") == "Warlock" then
 			self:Ability("frostbreath"):WarningSign(icon.frostbreath, 0.7)
 			self:Ability("frostbreath"):Sound("Info")
-			self:Ability("frostbreath"):Message(L["msg_frostBreathYou"], "Attention", false, nil, false)
+			self:Ability("frostbreath"):OnYou(L["msg_frostBreathYou"], nil, "Attention")
 		end
 		
 		

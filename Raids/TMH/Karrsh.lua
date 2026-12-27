@@ -149,7 +149,7 @@ function module:SeedGain(target)
 	self.seedTargets[target] = true
 
 	if target == UnitName("player") then
-		self:Ability("seed"):Say("runaway"):Message(L["msg_seedYou"], "Personal", true, "Alarm")
+		self:Ability("seed"):Say("runaway"):OnYou(L["msg_seedYou"], nil, "Personal", true, "Alarm")
 		self:Ability("seed"):WarningSign(icon.seed, 3, true)
 	end
 

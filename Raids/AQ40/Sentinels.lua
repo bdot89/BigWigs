@@ -463,7 +463,7 @@ end
 
 
 function module:SelfReflect()
-	self:Ability("selfreflect"):Say("stopattacking"):Message(L["msg_selfReflect"], "Personal", false, nil, false)
+	self:Ability("selfreflect"):Say("stopattacking"):OnYou(L["msg_selfReflect"], nil, "Personal")
 	self:Ability("selfreflect"):Say("stopattacking"):Sound("Beware")
 end
 

@@ -416,7 +416,7 @@ function module:FeverGain(target)
 	end
 
 	if target == UnitName("player") then
-		self:Ability("dreamfever", target):Say("runaway"):Message(L["msg_feverYou"], "Personal", true, "Alarm")
+		self:Ability("dreamfever", target):Say("runaway"):OnYou(L["msg_feverYou"], nil, "Personal", true, "Alarm")
 		self:Ability("dreamfever", target):WarningSign(icon.fever, 3, true)
 	else
 		local nearby = false

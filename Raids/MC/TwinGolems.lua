@@ -260,7 +260,7 @@ function module:TargetCheck()
 	if self.db.profile.wrongtarget and mine and myTarget == bulwarkMob and not iTank
 		and now - lastWrongAlert >= timer.wrongRepeat then
 		lastWrongAlert = now
-		self:Ability("wrongtarget"):Message(string.format(L["msg_wrongTarget"], bulwarkMob, OtherGolem(bulwarkMob)), "Personal", true, nil, false)
+		self:Ability("wrongtarget"):OnYou(string.format(L["msg_wrongTarget"], bulwarkMob, OtherGolem(bulwarkMob)), nil, "Personal", true)
 		self:Ability("wrongtarget"):WarningSign(icon.bulwark, timer.wrongSign, true, L["warn_wrongTarget"])
 		self:Ability("wrongtarget"):Sound("Alarm")
 	end

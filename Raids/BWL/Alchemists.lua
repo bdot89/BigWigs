@@ -179,7 +179,7 @@ function module:AlchemistsFire(player)
 	lastFire[player] = now
 
 	if player == UnitName("player") and self.db.profile.fire then
-		self:Ability("fire"):Say("runaway"):OnYou(L["msg_fire"], nil, "Important", true)
+		self:Ability("fire"):Say("runaway"):OnYou(L["msg_fire"], nil, "Important", true, "own")
 		self:Ability("fire"):Say("runaway"):Sound("RunAway")
 		self:Ability("fire"):DebuffBar("Alchemist's Fire", player, L["bar_fire"], timer.fire, icon.fire, true, "Red")
 		if self.db.profile.firesay then

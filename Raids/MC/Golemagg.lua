@@ -251,7 +251,11 @@ function module:ThreatDrop()
 end
 
 function module:MagmaSplash(rest)
-	self:Ability("magma"):Message(L["msg_magmaSplash"]..rest)
+	if math.mod(rest, 12) == 0 then -- in large letters at 12 stacks and every 12 more, not at each one
+		self:Ability("magma"):OnYou(L["msg_magmaSplash"]..rest)
+	else
+		self:Ability("magma"):Message(L["msg_magmaSplash"]..rest)
+	end
 	self:Ability("magma"):WarningSign(icon.magmaSplash, 0.7)
 end
 

@@ -477,19 +477,25 @@ function BigWigs:AuraLineFor(module, msg)
 	return clean
 end
 
--- Every module and plugin registers its spell lines through here.
+-- Every module and plugin registers its spell lines through here. On a client that is not in English,
+-- the lines of the combat log and the yells are put into English on the way (CombatLines.lua).
 local function registerEvent(self, event, method, once)
 	local handler = method
 	if type(method) ~= "string" and type(method) ~= "function" then handler = event end
-	if type(event) == "string" and string.find(event, "^CHAT_MSG_SPELL_") and not string.find(event, "_AURA_GONE_")
-		and (type(handler) == "function" or type(self[handler]) == "function") then
+	local aura = type(event) == "string" and string.find(event, "^CHAT_MSG_SPELL_") and not string.find(event, "_AURA_GONE_")
+	local kind = type(event) == "string" and BigWigs.CombatLineKind and BigWigs:CombatLineKind(event)
+	if (aura or kind) and (type(handler) == "function" or type(self[handler]) == "function") then
 		if type(method) == "boolean" or type(method) == "number" then once = method end
 		method = function(msg, a2, a3, a4, a5, a6, a7, a8, a9)
-			msg = BigWigs:AuraLineFor(self, msg)
+			if aura then msg = BigWigs:AuraLineFor(self, msg) end
+			local english
+			if kind then msg, english = BigWigs:EnglishLineFor(self, kind, msg) end
 			if type(handler) == "function" then
 				handler(msg, a2, a3, a4, a5, a6, a7, a8, a9)
+				if english then handler(english, a2, a3, a4, a5, a6, a7, a8, a9) end
 			elseif self[handler] then
 				self[handler](self, msg, a2, a3, a4, a5, a6, a7, a8, a9)
+				if english then self[handler](self, english, a2, a3, a4, a5, a6, a7, a8, a9) end
 			end
 		end
 	end
@@ -1461,7 +1467,7 @@ function BigWigs:CHAT_MSG_MONSTER_YELL(msg)
 	for i = 1, table.getn(yellTriggers) do
 		local yell = yellTriggers[i][1]
 		local mod = yellTriggers[i][2]
-		if string.find(msg, yell) then
+		if string.find(BigWigs.EnglishLineFor and self:EnglishLineFor(mod, "YELL", msg) or msg, yell) then
 			-- enable and engage
 			self:EnableModule(mod:ToString())
 			--self:TriggerEvent("BigWigs_SendSync", "BossEngaged "..self:ToString())
@@ -1669,6 +1675,7 @@ end
 local function isDeathLine(msg, mob)
 	for _, name in ipairs(BigWigs:MobNames(mob)) do
 		if msg == string.format(UNITDIESOTHER, name)
+			or msg == name .. " dies." or msg == "You have slain " .. name .. "!" -- (CombatLines.lua)
 			or msg == string.format(L["You have slain %s!"], name)
 			or (SELFKILLOTHER and msg == string.format(SELFKILLOTHER, name)) then
 			return true
@@ -2000,14 +2007,17 @@ end
 -- in the place of the Message, for everyone: the player it is about gets `you` in large letters and not the
 -- usual message; the others get `other` as a usual message (nil: nothing). UnderYou: the same with the sound
 -- of what is on the ground under them. Without a player given to Ability, it is about this one.
--- noRaidSay, sound: as for Message, of the usual message. Raid warnings say `other` (else `you`), as before.
+-- noRaidSay, sound: as for Message, of the usual message. sound = "own": the usual message had none but the
+-- voice the module plays beside it (Sound("RunAway")): with "Their own sound" off, that voice alone. Raid warnings say `other` (else `you`), as before.
 -- With the large text turned off the usual message comes back: `other`, else `you`.
 function BigWigs.modulePrototype:OnYou(you, other, priority, noRaidSay, sound, ability, under)
+	local alert = BigWigsOnYou
+	local own = alert and alert:HasSound()
+	if sound == "own" then sound = false elseif sound == false then own = nil end
 	if ability and ability.me == false then
 		if other then self:Message(other, priority, noRaidSay, sound, nil, ability) end
 		return
 	end
-	local alert = BigWigsOnYou
 	if not alert or ability and BigWigs:AbilitySetting(ability, "message") == false then
 		self:Message(other or you, priority, noRaidSay, sound, nil, ability)
 		return
@@ -2015,7 +2025,7 @@ function BigWigs.modulePrototype:OnYou(you, other, priority, noRaidSay, sound, a
 	local color = ability and BigWigs:AbilitySetting(ability, "color") or priority
 	-- (by events, so that Reload.lua can hold back what is too old to be told)
 	self:TriggerEvent("BigWigs_OnYouFlash", color)
-	if sound ~= false and alert:HasSound() then sound = under and "UnderYou" or "OnYou" end
+	if own then sound = under and "UnderYou" or "OnYou" end
 	if not alert:HasZone() then
 		self:Message(other or you, priority, noRaidSay, sound, nil, ability)
 		return

@@ -405,13 +405,13 @@ function module:SelfReflect()
 		self:Ability("selfreflect"):WarningSign(icon.reflection, 0.7)
 	end
 	
-	self:Ability("selfreflect"):Say("stopattacking"):Message(L["msg_reflectYou"], "Urgent", false, nil, false)
+	self:Ability("selfreflect"):Say("stopattacking"):OnYou(L["msg_reflectYou"], nil, "Urgent")
 	self:Ability("selfreflect"):Say("stopattacking"):Sound("Info")
 end
 
 function module:ManaStorm()
 	self:Ability("manastorm"):WarningSign(icon.manaStorm, timer.manaStormDur)
-	self:Ability("manastorm"):Say("move"):Message(L["msg_manaStorm"], "Important", false, nil, false)
+	self:Ability("manastorm"):Say("move"):UnderYou(L["msg_manaStorm"], nil, "Important")
 	self:Ability("manastorm"):Say("move"):Sound("Info")
 end
 
@@ -432,5 +432,5 @@ function module:FrostBreathYou()
 		return
 	end
 	
-	self:Ability("frostbreath"):Message(L["msg_frostBreath"], "Important", false, nil, false)
+	self:Ability("frostbreath"):OnYou(L["msg_frostBreath"], nil, "Important")
 end

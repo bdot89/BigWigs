@@ -21,6 +21,7 @@ end
 local m = BigWigs:GetModule("Lava Surger")
 local messages, sounds, signs = {}, 0, 0
 m.Message = function(self, text) table.insert(messages, text) end
+m.OnYou = m.Message -- (in large letters: Plugins/OnYou.lua)
 m.Sound = function() sounds = sounds + 1 end
 m.WarningSign = function() signs = signs + 1 end
 local sent = {}

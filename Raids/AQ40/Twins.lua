@@ -297,7 +297,7 @@ function module:Enrage()
 end
 
 function module:Blizzard()
-	self:Ability("blizzard"):Say("move"):Message(L["msg_blizzard"], "Personal", false, nil, false)
+	self:Ability("blizzard"):Say("move"):UnderYou(L["msg_blizzard"], nil, "Personal")
 	self:Ability("blizzard"):WarningSign(icon.blizzard, timer.blizzard)
 	self:Ability("blizzard"):Say("move"):Sound("Info")
 end

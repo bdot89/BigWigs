@@ -877,7 +877,7 @@ function module:CheckForEmerge()
 end
 
 function module:LavaYou()
-	self:Ability("lava"):Message(L["msg_lavaYou"])
+	self:Ability("lava"):UnderYou(L["msg_lavaYou"])
 	self:Ability("lava"):WarningSign(icon.lava, 0.7)
 	self:Ability("lava"):Sound("Info")
 end
@@ -964,7 +964,7 @@ function module:NewTank(newTank)
 			local _, FR = UnitResistance("player",2)
 
 			if FR < 200 then -- warn for aggro pull
-				self:Ability("tankalert", newTank):Message(L["msg_youTank"], "Important", true, "Beware")
+				self:Ability("tankalert", newTank):OnYou(L["msg_youTank"], nil, "Important", true, "Beware")
 			else -- player is tanking
 				self:Ability("tankalert", newTank):Message(L["msg_youTank"], "Positive", true, "Long")
 			end

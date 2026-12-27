@@ -76,7 +76,7 @@ end
 
 function module:Charge(target)
 	if target == UnitName("player") then
-		self:Ability("charge"):Message(L["msg_chargeYou"], "Personal", true, "Alarm")
+		self:Ability("charge"):OnYou(L["msg_chargeYou"], nil, "Personal", true, "Alarm")
 		self:Ability("charge"):WarningSign(icon.charge, 3, true)
 	end
 

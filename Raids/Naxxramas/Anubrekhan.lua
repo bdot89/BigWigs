@@ -290,7 +290,7 @@ end
 function module:LocustYou()
 	self:Ability("locust"):Sound("Info")
 	self:Ability("locust"):WarningSign(icon.locust, timer.locustAfflicted)
-	self:Ability("locust"):Message(L["msg_locustYou"], "Personal", false, nil, false)
+	self:Ability("locust"):OnYou(L["msg_locustYou"], nil, "Personal")
 end
 
 function module:LocustYouFade()

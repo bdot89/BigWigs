@@ -434,7 +434,7 @@ function module:NoxiousBreath(rest)
 		for i=1,GetNumRaidMembers() do
 			if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Taerar") then
 				if UnitName("raid"..i.."TargetTarget") ~= UnitName("Player") then
-					self:Ability("noxiousbreath"):Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
+					self:Ability("noxiousbreath"):OnYou(L["msg_noxiousBreathYou"], nil, "Urgent")
 					self:Ability("noxiousbreath"):Sound("Beware")
 					self:Ability("noxiousbreath"):WarningSign(icon.noxiousBreath, 1)
 				end
@@ -555,7 +555,7 @@ function module:TwentyFiveSoon()
 end
 
 function module:PoisonCloud()
-	self:Ability("poisoncloud"):Say("move"):Message(L["msg_poisonCloud"], "Attention", false, nil, false)
+	self:Ability("poisoncloud"):Say("move"):UnderYou(L["msg_poisonCloud"], nil, "Attention")
 	self:Ability("poisoncloud"):Say("move"):Sound("Info")
 	self:Ability("poisoncloud"):DebuffSign("Poison Cloud", UnitName("player"), icon.poisonCloud, timer.poisonCloud)
 end

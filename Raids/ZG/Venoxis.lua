@@ -477,7 +477,7 @@ function module:Phase2()
 end
 
 function module:PoisonCloudYou()
-	self:Ability("poisoncloud"):Say("move"):Message(L["msg_poisonCloudYou"], "Personal", false, nil, false)
+	self:Ability("poisoncloud"):Say("move"):UnderYou(L["msg_poisonCloudYou"], nil, "Personal")
 	self:Ability("poisoncloud"):Say("move"):Sound("Info")
 	self:Ability("poisoncloud"):DebuffSign("Poison Cloud", UnitName("player"), icon.poisonCloud, 10)	
 end

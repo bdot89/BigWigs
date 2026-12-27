@@ -438,7 +438,7 @@ function module:Subservience(player)
 		end
 
 		self.lastSubservience = GetTime()
-		self:Ability("subservience", player):Message(L["msg_subservienceYou"], "Important")
+		self:Ability("subservience", player):OnYou(L["msg_subservienceYou"], nil, "Important")
 		self:Ability("subservience", player):DebuffSign("Dark Subservience", player, icon.subservience, timer.subservience, true, L["warning_bow"])
 		self:Ability("subservience"):DebuffBar("Dark Subservience", player, L["bar_subservience"], timer.subservience, icon.subservience)
 

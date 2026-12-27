@@ -510,7 +510,11 @@ function module:Sunder(rest)
 	
 	if sunderPlayer == UnitName("Player") and sunderQty >= 5 then
 		self:Ability("sunder"):WarningSign(icon.sunder, 0.7)
-		self:Ability("sunder"):Message(sunderQty..L["msg_sunderHigh"], "Personal", false, nil, false)
+		if math.mod(sunderQty, 5) == 0 then -- in large letters at 5 stacks and every 5 more, not at each one
+			self:Ability("sunder"):OnYou(sunderQty..L["msg_sunderHigh"], nil, "Personal")
+		else
+			self:Ability("sunder"):Message(sunderQty..L["msg_sunderHigh"], "Personal", false, nil, false)
+		end
 	end
 end
 
