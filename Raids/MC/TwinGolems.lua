@@ -5,6 +5,13 @@ module.revision = 30000
 module.enabletrigger = { "Smoldaris", "Basalthar" }
 module.multipleMobs = true -- the second death is the victory (Core: CheckForBossDeath)
 module.toggleoptions = { "bulwark", "wrongtarget", "wrongnames", -1, "slam", "gout", "drawareas", "worldicons", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	bulwark = "bar message sound countdown",
+	wrongtarget = "message sound sign",
+	wrongnames = "message sound",
+	slam = "bar message sound me",
+	gout = "bar",
+}
 
 -- module defaults
 module.defaultDB = {
@@ -214,10 +221,10 @@ function module:OnEngage()
 	self:KeepArea("backhand", "Basalthar", backhandArea)
 
 	if self.db.profile.slam then
-		self:IntervalBar(L["bar_slamCd"], timer.slamFirstCd[1], timer.slamFirstCd[2], icon.slam, true, color.slamCd)
+		self:Ability("slam"):IntervalBar(L["bar_slamCd"], timer.slamFirstCd[1], timer.slamFirstCd[2], icon.slam, true, color.slamCd)
 	end
 	if self.db.profile.gout then
-		self:IntervalBar(L["bar_goutCd"], timer.goutFirstCd[1], timer.goutFirstCd[2], icon.gout, true, color.goutCd)
+		self:Ability("gout"):IntervalBar(L["bar_goutCd"], timer.goutFirstCd[1], timer.goutFirstCd[2], icon.gout, true, color.goutCd)
 	end
 end
 
@@ -253,9 +260,9 @@ function module:TargetCheck()
 	if self.db.profile.wrongtarget and mine and myTarget == bulwarkMob and not iTank
 		and now - lastWrongAlert >= timer.wrongRepeat then
 		lastWrongAlert = now
-		self:Message(string.format(L["msg_wrongTarget"], bulwarkMob, OtherGolem(bulwarkMob)), "Personal", true, nil, false)
-		self:WarningSign(icon.bulwark, timer.wrongSign, true, L["warn_wrongTarget"])
-		self:Sound("Alarm")
+		self:Ability("wrongtarget"):Message(string.format(L["msg_wrongTarget"], bulwarkMob, OtherGolem(bulwarkMob)), "Personal", true, nil, false)
+		self:Ability("wrongtarget"):WarningSign(icon.bulwark, timer.wrongSign, true, L["warn_wrongTarget"])
+		self:Ability("wrongtarget"):Sound("Alarm")
 	end
 
 	if self.db.profile.wrongnames and now - lastNamesAlert >= timer.namesRepeat then
@@ -278,7 +285,7 @@ function module:TargetCheck()
 			if count > shown then
 				text = text .. " +" .. (count - shown)
 			end
-			self:Message(string.format(L["msg_wrongNames"], bulwarkMob, text), "Attention", false, nil, false)
+			self:Ability("wrongnames"):Message(string.format(L["msg_wrongNames"], bulwarkMob, text), "Attention", false, nil, false)
 		end
 	end
 end
@@ -343,19 +350,19 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:CrushingSlam(player)
-	self:IntervalBar(L["bar_slamCd"], timer.slamCd[1], timer.slamCd[2], icon.slam, true, color.slamCd)
-	self:DebuffBar("Crushing Slam", player, string.format(L["bar_slam"], player), timer.slamDur, icon.slam, true, color.slam)
-	self:Message(string.format(L["msg_slam"], player), "Urgent", false, nil, false)
+	self:Ability("slam"):IntervalBar(L["bar_slamCd"], timer.slamCd[1], timer.slamCd[2], icon.slam, true, color.slamCd)
+	self:Ability("slam", player):DebuffBar("Crushing Slam", player, string.format(L["bar_slam"], player), timer.slamDur, icon.slam, true, color.slam)
+	self:Ability("slam", player):Message(string.format(L["msg_slam"], player), "Urgent", false, nil, false)
 end
 
 -- the Slam was cast but did not land: only the cooldown restarts
 function module:CrushingSlamMiss()
-	self:IntervalBar(L["bar_slamCd"], timer.slamCd[1], timer.slamCd[2], icon.slam, true, color.slamCd)
+	self:Ability("slam"):IntervalBar(L["bar_slamCd"], timer.slamCd[1], timer.slamCd[2], icon.slam, true, color.slamCd)
 end
 
 function module:GoutOfFlame()
-	self:Bar(L["bar_gout"], timer.goutDur, icon.gout, true, color.gout)
-	self:IntervalBar(L["bar_goutCd"], timer.goutCd[1], timer.goutCd[2], icon.gout, true, color.goutCd)
+	self:Ability("gout"):Bar(L["bar_gout"], timer.goutDur, icon.gout, true, color.gout)
+	self:Ability("gout"):IntervalBar(L["bar_goutCd"], timer.goutCd[1], timer.goutCd[2], icon.gout, true, color.goutCd)
 end
 
 function module:BulwarkGain(mob)
@@ -370,7 +377,8 @@ function module:BulwarkGain(mob)
 
 	-- display timer bar with mob name
 	if self.db.profile.bulwark then
-		self:Bar(string.format(L["bar_bulwark"], mob), timer.bulwark, icon.bulwark, true, color.bulwark)
+		self:Ability("bulwark"):Bar(string.format(L["bar_bulwark"], mob), timer.bulwark, icon.bulwark, true, color.bulwark)
+		self:Ability("bulwark"):Countdown(string.format(L["bar_bulwark"], mob), timer.bulwark)
 	end
 end
 
@@ -384,7 +392,7 @@ function module:BulwarkFade(mob)
 
 	-- tell people to switch targets: the other golem gets Bulwark within 1.5 sec
 	if self.db.profile.bulwark then
-		self:Message(string.format(L["msg_switch"], mob), "Attention", true, "Alert")
+		self:Ability("bulwark"):Message(string.format(L["msg_switch"], mob), "Attention", true, "Alert")
 	end
 end
 
@@ -462,9 +470,19 @@ function module:Test()
 		self:ScheduleEvent("TwinGolemsTest" .. i, event.func, event.time)
 	end
 
-	self:Message("Twin Golems test started", "Positive")
+	self:Message("Twin Golems test started", "Positive") -- no ability: the test
 	return true
 end
 
 -- Test command:
 -- /run local m=BigWigs:GetModule("Twin Golems"); BigWigs:SetupModule("Twin Golems");m:Test();
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	bulwarkMob = keep("bulwarkMob", bulwarkMob)
+	bulwarkTime = keep("bulwarkTime", bulwarkTime)
+	lastWrongAlert = keep("lastWrongAlert", lastWrongAlert)
+	lastNamesAlert = keep("lastNamesAlert", lastNamesAlert)
+	tankSeen = keep("tankSeen", tankSeen)
+	wrongNames = keep("wrongNames", wrongNames)
+end)

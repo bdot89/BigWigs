@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Ursol", "Timbermaw Hold")
 module.revision = 30000
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"transition", "roarofterror", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	transition = "bar countdown",
+	roarofterror = "bar message sound sign countdown",
+}
 module.zonename = AceLibrary("Babble-Zone-2.2")["Timbermaw Hold"]
 
 L:RegisterTranslations("enUS", function() return {
@@ -96,14 +100,17 @@ end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.transition and self.db.profile.transition then
-		self:Bar(L["bar_presenceOfWildGod"], timer.presenceOfWildGod, icon.presenceOfWildGod, true, color.presenceOfWildGod)
+		self:Ability("transition"):Bar(L["bar_presenceOfWildGod"], timer.presenceOfWildGod, icon.presenceOfWildGod, true, color.presenceOfWildGod)
+		self:Ability("transition"):Countdown(L["bar_presenceOfWildGod"], timer.presenceOfWildGod)
 	elseif sync == syncName.blessingOfBearGod and self.db.profile.transition then
-		self:Bar(L["bar_blessingOfBearGod"], timer.blessingOfBearGod, icon.blessingOfBearGod, true, color.blessingOfBearGod)
+		self:Ability("transition"):Bar(L["bar_blessingOfBearGod"], timer.blessingOfBearGod, icon.blessingOfBearGod, true, color.blessingOfBearGod)
+		self:Ability("transition"):Countdown(L["bar_blessingOfBearGod"], timer.blessingOfBearGod)
 	elseif sync == syncName.roarOfTerror and self.db.profile.roarofterror then
-		self:Message(L["msg_roarOfTerror"], "Urgent")
-		self:Bar(L["bar_roarOfTerror"], timer.roarOfTerror, icon.roarOfTerror, true, color.roarOfTerror)
+		self:Ability("roarofterror"):Message(L["msg_roarOfTerror"], "Urgent")
+		self:Ability("roarofterror"):Bar(L["bar_roarOfTerror"], timer.roarOfTerror, icon.roarOfTerror, true, color.roarOfTerror)
+		self:Ability("roarofterror"):Countdown(L["bar_roarOfTerror"], timer.roarOfTerror)
 		if UnitClass("Player") == "Shaman" then
-			self:WarningSign(icon.tremorTotem, 2)
+			self:Ability("roarofterror"):WarningSign(icon.tremorTotem, 2)
 		end
 	elseif sync == syncName.presenceFadeUrsol and self.db.profile.transition then
 		self:RemoveBar(L["bar_blessingOfBearGod"])
@@ -119,7 +126,7 @@ function module:TestTransition()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Ursol transition test started", "Positive")
+	self:Message("Ursol transition test started", "Positive") -- no ability: the test
 
 	-- t=2: Roar of Terror begins (pre-transition, normal combat)
 	self:ScheduleEvent("UrsolTestRoar1", self.CastEvent, 2, self,
@@ -138,7 +145,7 @@ function module:TestTransition()
 		"Presence of the Wild God fades from Ursol.")
 
 	self:ScheduleEvent("UrsolTestTransitionEnd", function()
-		module:Message("Ursol transition test complete", "Positive")
+		module:Message("Ursol transition test complete", "Positive") -- no ability: the test
 		module:SendBossDeathSync()
 	end, 19)
 	return true
@@ -151,7 +158,7 @@ function module:TestRoar()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Ursol Roar of Terror test started", "Positive")
+	self:Message("Ursol Roar of Terror test started", "Positive") -- no ability: the test
 
 	-- t=2: first cast
 	self:ScheduleEvent("UrsolTestRoar1", self.CastEvent, 2, self,
@@ -162,7 +169,7 @@ function module:TestRoar()
 		"Ursol begins to cast Roar of Terror(37087) on Ursol.")
 
 	self:ScheduleEvent("UrsolTestRoarEnd", function()
-		module:Message("Ursol Roar of Terror test complete", "Positive")
+		module:Message("Ursol Roar of Terror test complete", "Positive") -- no ability: the test
 		module:SendBossDeathSync()
 	end, 16)
 	return true
@@ -176,7 +183,7 @@ function module:TestOutOfOrder()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Ursol out-of-order test started", "Positive")
+	self:Message("Ursol out-of-order test started", "Positive") -- no ability: the test
 
 	-- t=2: Bear God arrives first (before transition yell)
 	self:ScheduleEvent("UrsolTestOOOBearGod", self.BuffEvent, 2, self,
@@ -191,7 +198,7 @@ function module:TestOutOfOrder()
 		"Presence of the Wild God fades from Ursol.")
 
 	self:ScheduleEvent("UrsolTestOOOEnd", function()
-		module:Message("Ursol out-of-order test complete", "Positive")
+		module:Message("Ursol out-of-order test complete", "Positive") -- no ability: the test
 		module:SendBossDeathSync()
 	end, 12)
 	return true
@@ -206,7 +213,7 @@ function module:TestNoFade()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Ursol no-fade test started (grace bar runs full duration)", "Positive")
+	self:Message("Ursol no-fade test started (grace bar runs full duration)", "Positive") -- no ability: the test
 
 	-- t=2: transition yell
 	self:ScheduleEvent("UrsolTestNFTransition", self.CHAT_MSG_MONSTER_YELL, 2, self,
@@ -222,7 +229,7 @@ function module:TestNoFade()
 
 	-- No Presence fade — grace bar should expire naturally
 	self:ScheduleEvent("UrsolTestNFEnd", function()
-		module:Message("Ursol no-fade test complete", "Positive")
+		module:Message("Ursol no-fade test complete", "Positive") -- no ability: the test
 		module:SendBossDeathSync()
 	end, 15)
 	return true
@@ -235,7 +242,7 @@ function module:TestThrottle()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Ursol throttle test started", "Positive")
+	self:Message("Ursol throttle test started", "Positive") -- no ability: the test
 
 	-- t=2: transition yell fired 3 times in 0.5s (only first should create bar)
 	self:ScheduleEvent("UrsolTestThr1", self.CHAT_MSG_MONSTER_YELL, 2, self,
@@ -266,7 +273,7 @@ function module:TestThrottle()
 		"Presence of the Wild God fades from Ursol.")
 
 	self:ScheduleEvent("UrsolTestThrEnd", function()
-		module:Message("Ursol throttle test complete", "Positive")
+		module:Message("Ursol throttle test complete", "Positive") -- no ability: the test
 		module:SendBossDeathSync()
 	end, 13)
 	return true

@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Captain Kromcrush", "Dire Maul")
 module.revision = 30002
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"retaliation", "adds", "fear", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	retaliation = "message sound sign",
+	adds = "message sound sign",
+	fear = "bar message sound sign countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Dire Maul"],
 	AceLibrary("Babble-Zone-2.2")["Dire Maul"],
@@ -31,6 +36,7 @@ L:RegisterTranslations("enUS", function() return {
 	
 	retaliationUpTrigger = "Captain Kromcrush gains Retaliation",
 	retaliationUpMessage = "Retaliation! Stop damage!",
+	retaliationYouMessage = "You are hitting Retaliation - STOP!",
 	
 	retaliationDownTrigger = "Retaliation fades from Captain Kromcrush",
 	retaliationDownMessage = "Retaliation faded! Go!",
@@ -67,6 +73,7 @@ L:RegisterTranslations("zhCN", function() return {
 
     retaliationUpTrigger = "Captain Kromcrush gains Retaliation",
     retaliationUpMessage = "反击风暴！停止输出！",
+    retaliationYouMessage = "你正在被反击风暴反击，停手！",
 
     retaliationDownTrigger = "Retaliation fades from Captain Kromcrush",
     retaliationDownMessage = "反击风暴结束！上！",
@@ -114,12 +121,13 @@ end
 function module:OnEngage()
 	if self.db.profile.fear then
 		if playerClass == "SHAMAN" then
-			self:WarningSign(icon.tremor, 0.7)
-			self:Sound("Beware")
+			self:Ability("fear"):WarningSign(icon.tremor, 0.7)
+			self:Ability("fear"):Sound("Beware")
 		end
-		self:Bar(L["fearBar"], timer.firstFear, icon.fear, true, "white")
+		self:Ability("fear"):Bar(L["fearBar"], timer.firstFear, icon.fear, true, "white")
+		self:Ability("fear"):Countdown(L["fearBar"], timer.firstFear)
 	end
-	if klhtm and klhtm.net and BigWigs:IsMob(UnitName("target"), "Captain Kromcrush") and (IsRaidLeader() or IsRaidOfficer()) then
+	if not self.restoring and klhtm and klhtm.net and BigWigs:IsMob(UnitName("target"), "Captain Kromcrush") and (IsRaidLeader() or IsRaidOfficer()) then
 		klhtm.net.sendmessage("target " .. "Captain Kromcrush")
 	end
 end
@@ -149,43 +157,50 @@ end
 function module:AddsUp()
 	if not self.db.profile.adds then return end
 	if playerClass == "PRIEST" or playerClass == "WARLOCK" then
-		self:WarningSign(icon.fear, 0.7)
+		self:Ability("adds"):WarningSign(icon.fear, 0.7)
 	end
 	if playerClass == "MAGE" then
-		self:WarningSign(icon.sheep, 0.7)
+		self:Ability("adds"):WarningSign(icon.sheep, 0.7)
 	end
 	if playerClass == "HUNTER" then
-		self:WarningSign(icon.trap, 0.7)
+		self:Ability("adds"):WarningSign(icon.trap, 0.7)
 	end
-	self:Message(L["addsUpMessage"], "Urgent", false, "Beware", false)
+	self:Ability("adds"):Message(L["addsUpMessage"], "Urgent", false, "Beware", false)
 end
 
 function module:Fear()
 	if not self.db.profile.fear then return end
 	if GetTime() > lastFear + 2 then
 		lastFear = GetTime()
-		self:Message(L["fearMessage"], "Attention", false, "Long", false)
-		self:IntervalBar(L["fearBar"], timer.fear[1], timer.fear[2], icon.fear, true, "white")
+		self:Ability("fear"):Message(L["fearMessage"], "Attention", false, "Long", false)
+		self:Ability("fear"):IntervalBar(L["fearBar"], timer.fear[1], timer.fear[2], icon.fear, true, "white")
 	end
 end
 
 function module:RetaliationUp()
 	if not self.db.profile.retaliation then return end
-	if playerClass == "WARRIOR" or playerClass == "ROGUE" then
-		self:Message(L["retaliationUpMessage"], "Important", false, "Beware", false)
-		self:WarningSign(icon.retaliation, 15)
-	end
+	local close = playerClass == "WARRIOR" or playerClass == "ROGUE"
+	self:AbilityFor("retaliation", nil, close):Say("stopattacking"):Message(L["retaliationUpMessage"], "Important", false, "Beware", false)
+	self:AbilityFor("retaliation", nil, close):WarningSign(icon.retaliation, 15)
 end
 
 function module:RetaliationDown()
 	if not self.db.profile.retaliation then return end
-	if playerClass == "WARRIOR" or playerClass == "ROGUE" then
-		self:Message(L["retaliationDownMessage"], "Important", false, "gogogo", false)
-		self:RemoveWarningSign(icon.retaliation)
-	end
+	local close = playerClass == "WARRIOR" or playerClass == "ROGUE"
+	self:AbilityFor("retaliation", nil, close):Message(L["retaliationDownMessage"], "Important", false, "gogogo", false)
+	self:RemoveWarningSign(icon.retaliation)
 end
 
 function module:RetaliationHurt()
 	if not self.db.profile.retaliation then return end
 	self:Say(L["retaliationHurtMessage"])
+	-- (each blow says it)
+	if GetTime() - (self.toldOfHurt or -10) < 3 then return end
+	self.toldOfHurt = GetTime()
+	self:Ability("retaliation"):Say("stopattacking"):OnYou(L["retaliationYouMessage"], nil, "Personal", true)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lastFear = keep("lastFear", lastFear)
+end)

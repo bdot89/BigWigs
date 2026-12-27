@@ -6,6 +6,10 @@ local guardian = AceLibrary("Babble-Boss-2.2")["Rookery Guardian"]
 module.revision = 30025
 module.enabletrigger = {module.translatedName, hatcher, guardian}
 module.toggleoptions = {"waves", "warstomp", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	waves = "bar message sound",
+	warstomp = "bar countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Blackrock Spire"],
 	AceLibrary("Babble-Zone-2.2")["Blackrock Spire"],
@@ -125,16 +129,16 @@ function module:OnEngage()
 	if not self.db.profile.waves then
 		return
 	end
-	self:Message(L["msg_wave1"])
+	self:Ability("waves"):Message(L["msg_wave1"])
 	local earliest, latest = timer.nextWave[1], timer.nextWave[2]
-	self:IntervalBar(L["bar_timeToWave2"], timer.firstWave + earliest, timer.firstWave + latest, icon.waves, true, color.waves)
+	self:Ability("waves"):IntervalBar(L["bar_timeToWave2"], timer.firstWave + earliest, timer.firstWave + latest, icon.waves, true, color.waves)
 
 	-- nothing tells that a wave comes: each one is counted in the middle of its interval
 	local names = { "bar_timeToWave3", "bar_timeToWave4", "bar_timeToWave5", "bar_timeToBoss" }
 	for i = 1, 4 do
 		local at = timer.firstWave + i * (earliest + latest) / 2
-		self:DelayedMessage(at, L["msg_wave"..(i + 1)])
-		self:DelayedIntervalBar(at, L[names[i]], earliest, latest, icon.waves, true, color.waves)
+		self:Ability("waves"):DelayedMessage(at, L["msg_wave"..(i + 1)])
+		self:Ability("waves"):DelayedIntervalBar(at, L[names[i]], earliest, latest, icon.waves, true, color.waves)
 	end
 end
 
@@ -208,9 +212,15 @@ function module:BossSpawn()
 	self:RemoveBar(L["bar_timeToWave5"])
 	self:RemoveBar(L["bar_timeToBoss"])
 	
-	self:Message(L["msg_bossSpawn"], "Urgent", false, nil, false)
+	self:Message(L["msg_bossSpawn"], "Urgent", false, nil, false) -- no ability: it has no option
 end
 
 function module:Warstomp()
-	self:Bar(L["bar_warstomp"], timer.warstomp, icon.warstomp, true, color.warstomp)
+	self:Ability("warstomp"):Bar(L["bar_warstomp"], timer.warstomp, icon.warstomp, true, color.warstomp)
+	self:Ability("warstomp"):Countdown(L["bar_warstomp"], timer.warstomp)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	engagedAt = keep("engagedAt", engagedAt)
+end)

@@ -5,6 +5,9 @@ local isImmune -- was an accidental global
 module.revision = 30029
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"transitions", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	transitions = "bar message sound countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Emerald Sanctum"],
 	AceLibrary("Babble-Zone-2.2")["Emerald Sanctum"],
@@ -191,26 +194,36 @@ end
 
 function module:HardMode()
 	bwSolniusHardMode = true
-	self:Message(L["msg_hardModeOn"], "Urgent", false, nil, false)
+	self:Message(L["msg_hardModeOn"], "Urgent", false, nil, false) -- no ability: it has no option
 end
 
 function module:HardModeOff()
 	bwSolniusHardMode = false
-	self:Message(L["msg_hardModeOff"], "Urgent", false, nil, false)
+	self:Message(L["msg_hardModeOff"], "Urgent", false, nil, false) -- no ability: it has no option
 end
 
 function module:IsImmune()
-	self:Bar(L["bar_isImmune"], timer.isImmune, icon.isImmune, true, color.isImmune)
-	self:Message(L["msg_isImmune"], "Urgent", false, nil, false)
+	self:Ability("transitions"):Bar(L["bar_isImmune"], timer.isImmune, icon.isImmune, true, color.isImmune)
+	self:Ability("transitions"):Countdown(L["bar_isImmune"], timer.isImmune)
+	self:Ability("transitions"):Message(L["msg_isImmune"], "Urgent", false, nil, false)
 end
 
 function module:IsSleeping()
 	self:RemoveBar(L["bar_isImmune"])
-	self:Bar(L["bar_isSleeping"], timer.isSleeping, icon.isSleeping, true, color.isSleeping)
-	self:Message(L["msg_isSleeping"], "Urgent", false, nil, false)
+	self:Ability("transitions"):Bar(L["bar_isSleeping"], timer.isSleeping, icon.isSleeping, true, color.isSleeping)
+	self:Ability("transitions"):Countdown(L["bar_isSleeping"], timer.isSleeping)
+	self:Ability("transitions"):Message(L["msg_isSleeping"], "Urgent", false, nil, false)
 end
 
 function module:IsSleepingFade()
 	self:RemoveBar(L["bar_isSleeping"])
-	self:Message(L["msg_isSleepingFade"], "Urgent", false, nil, false)
+	self:Ability("transitions"):Message(L["msg_isSleepingFade"], "Urgent", false, nil, false)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	isImmune = keep("isImmune", isImmune)
+	bwSolniusEngaged = keep("bwSolniusEngaged", bwSolniusEngaged)
+	bwSolniusHardMode = keep("bwSolniusHardMode", bwSolniusHardMode)
+	bwSolniusHardModeHardOn = keep("bwSolniusHardModeHardOn", bwSolniusHardModeHardOn)
+end)

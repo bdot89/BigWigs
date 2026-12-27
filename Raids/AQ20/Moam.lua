@@ -3,6 +3,11 @@ local module, L = BigWigs:ModuleDeclaration("Moam", "Ruins of Ahn'Qiraj")
 module.revision = 30076
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"adds", "paralyze", "eruption", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	adds = "bar message sound countdown",
+	paralyze = "bar message sound countdown",
+	eruption = "message sound",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Moam",
@@ -123,15 +128,15 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Unparalyze()
 	elseif sync == syncName.eruption and self.db.profile.eruption then
 		-- the server casts it in the same moment as the emote: it can't be told before
-		self:Message(L["msg_eruption"], "Important")
+		self:Ability("eruption"):Message(L["msg_eruption"], "Important")
 	end
 end
 
 
 local countdownSteps = { 60, 30, 15, 5 }
 
--- drops the countdown messages still pending from the previous phase
-function module:CancelCountdown(text)
+-- drops the "in N seconds" messages still pending from the previous phase
+function module:CancelSoonMessages(text)
 	for i = 1, table.getn(countdownSteps) do
 		self:CancelDelayedMessage(format(L[text], countdownSteps[i]))
 	end
@@ -140,37 +145,44 @@ end
 function module:Paralyze()
 	self:RemoveBar(L["bar_paralyse"])
 	self:RemoveBar(L["bar_adds"])
-	self:CancelCountdown("msg_incoming")
+	self:CancelSoonMessages("msg_incoming")
 	
 	if self.db.profile.adds then
-		self:Message(L["msg_adds"], "Important")
+		self:Ability("adds"):Message(L["msg_adds"], "Important")
 	end
 	
 	if self.db.profile.paralyze then
-		self:DelayedMessage(timer.paralyze - 60, format(L["msg_energizeFadeSoon"], 60), "Attention", nil, nil, true)
-		self:DelayedMessage(timer.paralyze - 30, format(L["msg_energizeFadeSoon"], 30), "Attention", nil, nil, true)
-		self:DelayedMessage(timer.paralyze - 15, format(L["msg_energizeFadeSoon"], 15), "Urgent", nil, nil, true)
-		self:DelayedMessage(timer.paralyze - 5, format(L["msg_energizeFadeSoon"], 5), "Important", nil, nil, true)
-		self:Bar(L["bar_paralyse"], timer.paralyze, icon.paralyze)
+		self:Ability("paralyze"):DelayedMessage(timer.paralyze - 60, format(L["msg_energizeFadeSoon"], 60), "Attention", nil, nil, true)
+		self:Ability("paralyze"):DelayedMessage(timer.paralyze - 30, format(L["msg_energizeFadeSoon"], 30), "Attention", nil, nil, true)
+		self:Ability("paralyze"):DelayedMessage(timer.paralyze - 15, format(L["msg_energizeFadeSoon"], 15), "Urgent", nil, nil, true)
+		self:Ability("paralyze"):DelayedMessage(timer.paralyze - 5, format(L["msg_energizeFadeSoon"], 5), "Important", nil, nil, true)
+		self:Ability("paralyze"):Bar(L["bar_paralyse"], timer.paralyze, icon.paralyze)
+		self:Ability("paralyze"):Countdown(L["bar_paralyse"], timer.paralyze)
 	end
 end
 
 function module:Unparalyze()
 	self:RemoveBar(L["bar_paralyse"])
 	self:RemoveBar(L["bar_adds"])
-	self:CancelCountdown("msg_energizeFadeSoon")
+	self:CancelSoonMessages("msg_energizeFadeSoon")
 	
 	if firstunparalyze then
 		firstunparalyze = false
 	elseif self.db.profile.paralyze then
-		self:Message(L["msg_energizeFade"], "Important")
+		self:Ability("paralyze"):Message(L["msg_energizeFade"], "Important")
 	end
 
 	if self.db.profile.adds then
-		self:DelayedMessage(timer.unparalyze - 60, format(L["msg_incoming"], 60), "Attention", nil, nil, true)
-		self:DelayedMessage(timer.unparalyze - 30, format(L["msg_incoming"], 30), "Attention", nil, nil, true)
-		self:DelayedMessage(timer.unparalyze - 15, format(L["msg_incoming"], 15), "Urgent", nil, nil, true)
-		self:DelayedMessage(timer.unparalyze - 5, format(L["msg_incoming"], 5), "Important", nil, nil, true)
-		self:Bar(L["bar_adds"], timer.unparalyze, icon.unparalyze)
+		self:Ability("adds"):DelayedMessage(timer.unparalyze - 60, format(L["msg_incoming"], 60), "Attention", nil, nil, true)
+		self:Ability("adds"):DelayedMessage(timer.unparalyze - 30, format(L["msg_incoming"], 30), "Attention", nil, nil, true)
+		self:Ability("adds"):DelayedMessage(timer.unparalyze - 15, format(L["msg_incoming"], 15), "Urgent", nil, nil, true)
+		self:Ability("adds"):DelayedMessage(timer.unparalyze - 5, format(L["msg_incoming"], 5), "Important", nil, nil, true)
+		self:Ability("adds"):Bar(L["bar_adds"], timer.unparalyze, icon.unparalyze)
+		self:Ability("adds"):Countdown(L["bar_adds"], timer.unparalyze)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	firstunparalyze = keep("firstunparalyze", firstunparalyze)
+end)

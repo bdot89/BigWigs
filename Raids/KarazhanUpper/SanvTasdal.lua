@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Sanv Tas'dal", "Karazhan")
 module.revision = 30001
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "phaseshifted", "overflowinghatred", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	phaseshifted = "bar message sound sign me",
+	overflowinghatred = "bar message sound",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -136,12 +140,12 @@ end
 function module:PhaseShifted(player)
 	if self.db.profile.phaseshifted then
 		if player == UnitName("player") then
-			self:Message(L["msg_phaseShiftedYou"], "Important", true, "Alarm")
-			self:WarningSign(icon.phaseShifted, 5, true, "KILL NetherWalkers")
+			self:Ability("phaseshifted", player):Message(L["msg_phaseShiftedYou"], "Important", true, "Alarm")
+			self:Ability("phaseshifted", player):WarningSign(icon.phaseShifted, 5, true, "KILL NetherWalkers")
 			-- Add personal expiration bar with yellow color
-			self:DebuffBar("Phase Shifted", player, L["bar_phaseShiftedExpires"], timer.phaseShiftedDuration, icon.phaseShifted, true, "yellow")
+			self:Ability("phaseshifted"):DebuffBar("Phase Shifted", player, L["bar_phaseShiftedExpires"], timer.phaseShiftedDuration, icon.phaseShifted, true, "yellow")
 		else
-			self:Message(string.format(L["msg_phaseShiftedOther"], player), "Important")
+			self:Ability("phaseshifted", player):Message(string.format(L["msg_phaseShiftedOther"], player), "Important")
 		end
 	end
 end
@@ -152,8 +156,8 @@ end
 
 function module:OverflowingHatred()
 	if self.db.profile.overflowinghatred then
-		self:Message(L["msg_overflowingHatred"], "Important", nil, "Alarm")
-		self:Bar(L["bar_overflowingHatredCast"], timer.overflowingHatredCast, icon.overflowingHatred, true, color.red)
+		self:Ability("overflowinghatred"):Message(L["msg_overflowingHatred"], "Important", nil, "Alarm")
+		self:Ability("overflowinghatred"):Bar(L["bar_overflowingHatredCast"], timer.overflowingHatredCast, icon.overflowingHatred, true, color.red)
 	end
 end
 
@@ -228,7 +232,7 @@ function module:Test()
 		self:ScheduleEvent("SanvTasdalTest" .. i, event.func, event.time)
 	end
 
-	self:Message("Sanv Tasdal test started", "Positive")
+	self:Message("Sanv Tasdal test started", "Positive") -- no ability: the test
 	return true
 end
 

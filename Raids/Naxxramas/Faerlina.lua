@@ -4,6 +4,16 @@ local module, L = BigWigs:ModuleDeclaration("Grand Widow Faerlina", "Naxxramas")
 module.revision = 30090
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"mc", "sounds", "bigicon", "raidSilence", "poison", "silence", "enrage", "rain", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	mc = "bar countdown me",
+	sounds = "sound",
+	bigicon = "sign",
+	raidSilence = "bar countdown",
+	poison = "sign",
+	silence = "bar message sound countdown",
+	enrage = "bar message sound countdown",
+	rain = "sound sign",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Faerlina",
@@ -254,8 +264,8 @@ end
 
 function module:Event(msg)
 	if (msg == L["trigger_rain2"] or string.find(msg, L["trigger_rain"])) and self.db.profile.rain then
-		self:Sound("Info")
-		self:WarningSign(icon.rain, 2, true, "Move!")
+		self:Ability("rain"):Sound("Info")
+		self:Ability("rain"):WarningSign(icon.rain, 2, true, "Move!")
 	elseif string.find(msg, L["trigger_poison"]) then
 		self:Sync(syncName.poison)
 	elseif string.find(msg, L["trigger_raidSilence"]) then
@@ -309,16 +319,18 @@ end
 
 function module:Poison()
 	if UnitClass("player") == "Shaman" then
-		self:WarningSign(icon.poison, 0.7)
+		self:Ability("poison"):WarningSign(icon.poison, 0.7)
 	end
 end
 
 function module:RaidSilence()
-	self:Bar(L["bar_raidSilence"], timer.raidSilence, icon.silence, true, "blue")
+	self:Ability("raidSilence"):Bar(L["bar_raidSilence"], timer.raidSilence, icon.silence, true, "blue")
+	self:Ability("raidSilence"):Countdown(L["bar_raidSilence"], timer.raidSilence)
 end
 
 function module:Mc(rest)
-	self:Bar(rest..L["mc_bar"], timer.mc, icon.mc, true, "black")
+	self:Ability("mc"):Bar(rest..L["mc_bar"], timer.mc, icon.mc, true, "black")
+	self:Ability("mc", rest):Countdown(rest..L["mc_bar"], timer.mc)
 end
 
 function module:McEnd(rest)
@@ -348,14 +360,15 @@ function module:ScheduleEnrage(left, priestLead)
 	self:CancelDelayedSound("Info")
 	
 	if self.db.profile.enrage then
-		self:Bar(L["bar_enrageCD"], left, icon.enrage, true, "red")
-		self:DelayedMessage(left - 10, L["msg_enrageSoon"], "Urgent", nil, nil)
+		self:Ability("enrage"):Bar(L["bar_enrageCD"], left, icon.enrage, true, "red")
+		self:Ability("enrage"):Countdown(L["bar_enrageCD"], left)
+		self:Ability("enrage"):DelayedMessage(left - 10, L["msg_enrageSoon"], "Urgent", nil, nil)
 	end
 	if UnitClass("player") == "Priest" and self.db.profile.bigicon then
-		self:DelayedWarningSign(left - (priestLead or 10), icon.mc, 0.7)
+		self:Ability("bigicon"):DelayedWarningSign(left - (priestLead or 10), icon.mc, 0.7)
 	end
 	if UnitClass("player") == "Priest" and self.db.profile.sounds then
-		self:DelayedSound(left - (priestLead or 10), "Info")
+		self:Ability("sounds"):DelayedSound(left - (priestLead or 10), "Info")
 	end
 end
 
@@ -383,14 +396,15 @@ function module:Embrace(enrageFaded)
 	self:RemoveBar(L["bar_silence"])
 	
 	if self.db.profile.silence then
-		self:Bar(L["bar_silence"], timer.silence, icon.silence, true, "white")
+		self:Ability("silence"):Bar(L["bar_silence"], timer.silence, icon.silence, true, "white")
+		self:Ability("silence"):Countdown(L["bar_silence"], timer.silence)
 		if wasEnraged then
-			self:Message(string.format(L["msg_silencedEnrageFull"], math.floor(left + 0.5)), "Urgent")
+			self:Ability("silence"):Message(string.format(L["msg_silencedEnrageFull"], math.floor(left + 0.5)), "Urgent")
 		elseif delayed then
-			self:Message(L["msg_silencedHalf"], "Urgent")
+			self:Ability("silence"):Message(L["msg_silencedHalf"], "Urgent")
 		else
 			--WAY too soon: time to enrage is not changed
-			self:Message(L["msg_silenceZero"], "Urgent")
+			self:Ability("silence"):Message(L["msg_silenceZero"], "Urgent")
 		end
 	end
 	
@@ -410,14 +424,14 @@ function module:Enrage()
 	nextEnrageTime = GetTime() + timer.enrage
 	
 	if self.db.profile.enrage then
-		self:Message(L["msg_enrageGain"], nil, nil, false)
-		self:Bar(L["bar_enrageGain"], timer.enrage, icon.enrage, true, "red")
+		self:Ability("enrage"):Message(L["msg_enrageGain"], nil, nil, false)
+		self:Ability("enrage"):Bar(L["bar_enrageGain"], timer.enrage, icon.enrage, true, "red")
 	end
 	if (UnitClass("player") == "Warrior" or UnitClass("player") == "Priest") and self.db.profile.bigicon then
-		self:WarningSign(icon.enrage, 0.7)
+		self:Ability("bigicon"):WarningSign(icon.enrage, 0.7)
 	end
 	if (UnitClass("player") == "Warrior" or UnitClass("player") == "Priest") and self.db.profile.sounds then
-		self:Sound("Info")
+		self:Ability("sounds"):Sound("Info")
 	end
 end
 
@@ -427,5 +441,14 @@ function module:EnrageFade()
 end
 
 function module:Dispel(rest)
-	self:Message(rest..L["msg_dispelCast"], "Urgent")
+	self:Message(rest..L["msg_dispelCast"], "Urgent") -- no ability: it has no option
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	bwWorshipperDiesTime = keep("bwWorshipperDiesTime", bwWorshipperDiesTime)
+	bwFaerlinaMcEndTime = keep("bwFaerlinaMcEndTime", bwFaerlinaMcEndTime)
+	bwFaerlinaIsEnraged = keep("bwFaerlinaIsEnraged", bwFaerlinaIsEnraged)
+	nextEnrageTime = keep("nextEnrageTime", nextEnrageTime)
+	lastSilenceTime = keep("lastSilenceTime", lastSilenceTime)
+end)

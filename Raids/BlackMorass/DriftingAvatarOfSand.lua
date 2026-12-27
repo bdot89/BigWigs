@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Drifting Avatar of Sand", "The Blac
 module.revision = 30029
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"blindingsand", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	blindingsand = "bar",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["The Black Morass"],
 	AceLibrary("Babble-Zone-2.2")["The Black Morass"],
@@ -99,7 +102,7 @@ end
 
 
 function module:BlindingSand(rest)
-	self:DebuffBar("Blinding Sand", rest, rest..L["bar_blindingSand"], timer.blindingSand, icon.blindingSand, true, color.blindingSand)
+	self:Ability("blindingsand"):DebuffBar("Blinding Sand", rest, rest..L["bar_blindingSand"], timer.blindingSand, icon.blindingSand, true, color.blindingSand)
 end
 
 function module:BlindingSandFade(rest)

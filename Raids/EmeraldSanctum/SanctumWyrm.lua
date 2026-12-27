@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Sanctum Wyrm", "Emerald Sanctum")
 module.revision = 30020
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"volley"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	volley = "bar message sound sign",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.zonename = {
@@ -85,16 +88,16 @@ function module:Event(msg)
 		self:Sync(syncName.volley)
 	end
 	
-	if string.find(msg, L["trigger_volleyYou"]) then
+	if self.db.profile.volley and string.find(msg, L["trigger_volleyYou"]) then
 		if UnitClass("Player") == "Mage" then
-			self:Message(L["msg_volley"], "Urgent", false, nil, false)
-			self:Sound("Info")
+			self:Ability("volley"):Message(L["msg_volley"], "Urgent", false, nil, false)
+			self:Ability("volley"):Sound("Info")
 		elseif UnitClass("Player") == "Warlock" then
-			self:Message(L["msg_volley"], "Urgent", false, nil, false)
-			self:Sound("Info")
+			self:Ability("volley"):Message(L["msg_volley"], "Urgent", false, nil, false)
+			self:Ability("volley"):Sound("Info")
 		elseif UnitClass("Player") == "Priest" then
-			self:Message(L["msg_volley"], "Urgent", false, nil, false)
-			self:Sound("Info")
+			self:Ability("volley"):Message(L["msg_volley"], "Urgent", false, nil, false)
+			self:Ability("volley"):Sound("Info")
 		end
 	end
 end
@@ -110,9 +113,9 @@ end
 function module:Volley(guid, n, fresh)
 	local bar = self:MobLine(L["bar_volley"], guid, n)
 	self:RemoveBar(bar)
-	self:Bar(bar, timer.volley, icon.volley, true, color.volley)
+	self:Ability("volley"):Bar(bar, timer.volley, icon.volley, true, color.volley)
 	
 	if fresh and UnitClass("Player") == "Shaman" then
-		self:WarningSign(icon.volley, 0.7)
+		self:Ability("volley"):WarningSign(icon.volley, 0.7)
 	end
 end

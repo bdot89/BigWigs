@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Rotgrowl", "Timbermaw Hold")
 module.revision = 30000
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"flamingbolt", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	flamingbolt = "message sound sign",
+}
 module.zonename = AceLibrary("Babble-Zone-2.2")["Timbermaw Hold"]
 
 L:RegisterTranslations("enUS", function() return {
@@ -73,8 +76,8 @@ end
 
 function module:FlamingBolt(target)
 	if target == UnitName("player") then
-		self:Message(L["msg_boltYou"], "Personal", true, "Alarm")
-		self:WarningSign(icon.flamingBolt, 3, true)
+		self:Ability("flamingbolt"):Message(L["msg_boltYou"], "Personal", true, "Alarm")
+		self:Ability("flamingbolt"):WarningSign(icon.flamingBolt, 3, true)
 	end
 
 	if self.markedTarget and self.markedTarget ~= target then
@@ -92,7 +95,7 @@ function module:Test()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Rotgrowl test started", "Positive")
+	self:Message("Rotgrowl test started", "Positive") -- no ability: the test
 
 	local player = UnitName("player")
 

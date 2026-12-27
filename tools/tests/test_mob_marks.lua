@@ -398,6 +398,8 @@ end)
 
 ----------------------------------------------------------------- the boss modules
 local function text(m, key) return AceLibrary("AceLocale-2.2"):new("BigWigs" .. m)[key] end
+-- (what this class learns: Roles.lua reads the spellbook)
+table.insert(wow.spellTabs, { name = "Class", spells = { { name = "Pummel" } } })
 
 wow.test("a cast by one of several priests: its mark, none while two cast", function()
 	reset()

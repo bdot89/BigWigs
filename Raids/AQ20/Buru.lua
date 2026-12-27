@@ -3,6 +3,11 @@ local module, L = BigWigs:ModuleDeclaration("Buru the Gorger", "Ruins of Ahn'Qir
 module.revision = 30039
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"watch", "icon", "groundline", "dismember", "phase", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	watch = "message sound sign me",
+	dismember = "bar",
+	phase = "message sound",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Buru",
@@ -29,6 +34,7 @@ L:RegisterTranslations("enUS", function() return {
 
 	trigger_watch = "sets eyes on (.+)!",--CHAT_MSG_MONSTER_EMOTE
 	msg_watch = " is being watched!",
+	msg_watchYou = "Buru is chasing you - RUN!",
 	trigger_watchEnd = "Buru Egg's Explosion hits Buru the Gorger for",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	msg_watchEnd = "Buru stopped following you.",
 	
@@ -88,6 +94,7 @@ L:RegisterTranslations("zhCN", function() return {
 
 	trigger_watch = "sets eyes on (.+)!",--CHAT_MSG_MONSTER_EMOTE
 	msg_watch = " 被布鲁盯上了！",
+	msg_watchYou = "布鲁正在追你，快跑！",
 	trigger_watchEnd = "Buru Egg's Explosion hits Buru the Gorger for",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	msg_watchEnd = "布鲁不再跟踪你了。",
 	
@@ -241,12 +248,12 @@ function module:Watch(rest)
 	end
 	
 	if self.db.profile.watch then
-		self:Message(rest..L["msg_watch"], "Attention", false, nil, false)
+		self:Ability("watch", rest):Say("runaway"):OnYou(L["msg_watchYou"], rest..L["msg_watch"], "Attention")
 		
 		if rest == UnitName("Player") then
 			BigWigs:SendChat("Buru is chasing me!", "SAY")
-			self:WarningSign(icon.watch, 2)
-			self:Sound("RunAway")
+			self:Ability("watch", rest):WarningSign(icon.watch, 2)
+			self:Ability("watch", rest):Say("runaway"):Sound("RunAway")
 		end
 	end
 end
@@ -260,8 +267,8 @@ function module:WatchEnd()
 	
 	if self.db.profile.watch then
 		if watchedPlayer == UnitName("Player") then
-			self:Message(L["msg_watchEnd"], "Positive", false, nil, false)
-			self:Sound("Alert")
+			self:Ability("watch"):Message(L["msg_watchEnd"], "Positive", false, nil, false)
+			self:Ability("watch"):Sound("Alert")
 		end
 	end
 end
@@ -277,16 +284,22 @@ function module:Dismember(rest)
 	self:RemoveBar(dismemberPlayer.." ".."5"..L["bar_dismember"])
 
 
-	self:DebuffBar("Dismember", dismemberPlayer, dismemberPlayer.." "..dismemberQty..L["bar_dismember"], timer.dismember, icon.dismember, true, color.dismember)
+	self:Ability("dismember"):DebuffBar("Dismember", dismemberPlayer, dismemberPlayer.." "..dismemberQty..L["bar_dismember"], timer.dismember, icon.dismember, true, color.dismember)
 end
 
 function module:Phase2()
 	if self.db.profile.phase then
-		self:Message(L["msg_phase2"], "Attention", false, nil, false)
-		self:Sound("Long")
+		self:Ability("phase"):Message(L["msg_phase2"], "Attention", false, nil, false)
+		self:Ability("phase"):Sound("Long")
 	end
 	self:WatchEnd()
 	phase2 = true -- (he fights the raid as any boss from now on)
 	self:CancelScheduledEvent("BuruCheckChase")
 	self:CancelWatchCreature("boss")
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	phase2 = keep("phase2", phase2)
+	watchedPlayer = keep("watchedPlayer", watchedPlayer)
+end)

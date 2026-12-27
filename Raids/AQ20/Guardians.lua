@@ -4,6 +4,15 @@ module.revision = 30075
 module.enabletrigger = module.translatedName
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.toggleoptions = { "reflect", "plague", "icon", "thunderclap", "shadowstorm", "meteor", -1, "explode", "enrage" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	reflect = "bar message sound sign",
+	plague = "bar message sound sign me",
+	thunderclap = "bar message sound sign",
+	shadowstorm = "bar message sound sign",
+	meteor = "bar message sound sign",
+	explode = "bar message sound sign",
+	enrage = "message sound sign",
+}
 module.trashMod = true
 module.defaultDB = {
 	bosskill = false,
@@ -68,6 +77,7 @@ L:RegisterTranslations("enUS", function()
 		trigger_plagueOther = "^(.+) is afflicted by Plague.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 		bar_plague = " Plagued",
 		msg_plague = "Plague on ",
+		msg_plagueYou = "Plague on you - GET AWAY!",
 
 		trigger_thunderClap = "Anubisath Guardian's Thunderclap hits", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 		bar_thunderClap = "Thunder Clap CD",
@@ -150,6 +160,7 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_plagueOther = "^(.+)受到了瘟疫效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     bar_plague = "瘟疫",
     msg_plague = "瘟疫在 ",
+    msg_plagueYou = "瘟疫在你身上，远离人群！",
 	
 	trigger_thunderClap = "阿努比萨斯守卫者的雷霆震击", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_thunderClap = "雷霆一击",
@@ -363,10 +374,10 @@ function module:ArcaneReflect()
 		local guid = BigWigs:OnlyMobWithAura("Anubisath Guardian", FIRE_ARCANE_REFLECT)
 		local other = reflectMob.shadowFrostReflect
 		reflectMob.fireArcaneReflect = guid
-		self:Bar(self:MobLine(L["bar_fireArcaneReflect"], guid), timer.fireArcaneReflect, icon.fireArcaneReflect, true, color.fireArcaneReflect)
+		self:Ability("reflect"):Bar(self:MobLine(L["bar_fireArcaneReflect"], guid), timer.fireArcaneReflect, icon.fireArcaneReflect, true, color.fireArcaneReflect)
 
 		if UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" then
-			self:WarningSign(icon.fireArcaneReflect, 1)
+			self:Ability("reflect"):WarningSign(icon.fireArcaneReflect, 1)
 		end
 
 		if not (guid and other and guid ~= other) then
@@ -384,10 +395,10 @@ function module:ShadowReflect()
 		local guid = BigWigs:OnlyMobWithAura("Anubisath Guardian", SHADOW_FROST_REFLECT)
 		local other = reflectMob.fireArcaneReflect
 		reflectMob.shadowFrostReflect = guid
-		self:Bar(self:MobLine(L["bar_shadowFrostReflect"], guid), timer.shadowFrostReflect, icon.shadowFrostReflect, true, color.shadowFrostReflect)
+		self:Ability("reflect"):Bar(self:MobLine(L["bar_shadowFrostReflect"], guid), timer.shadowFrostReflect, icon.shadowFrostReflect, true, color.shadowFrostReflect)
 
 		if UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" then
-			self:WarningSign(icon.shadowFrostReflect, 1)
+			self:Ability("reflect"):WarningSign(icon.shadowFrostReflect, 1)
 		end
 
 		if not (guid and other and guid ~= other) then
@@ -400,13 +411,13 @@ function module:ShadowReflect()
 end
 
 function module:Plague(rest)
-	self:DebuffBar("Plague", rest, rest .. L["bar_plague"], timer.plague, icon.plague, true, color.plague)
-	self:Message(L["msg_plague"] .. rest, "Important", false, nil, false)
+	self:Ability("plague"):DebuffBar("Plague", rest, rest .. L["bar_plague"], timer.plague, icon.plague, true, color.plague)
+	self:Ability("plague", rest):Say("runaway"):OnYou(L["msg_plagueYou"], L["msg_plague"] .. rest, "Important")
 
 	if rest == UnitName("Player") then
-		self:WarningSign(icon.plague, 1)
+		self:Ability("plague", rest):WarningSign(icon.plague, 1)
 		BigWigs:SendChat("Plague on " .. rest .. "!", "SAY")
-		self:Sound("Plague")
+		self:Ability("plague", rest):Say("runaway"):Sound("Plague")
 	end
 
 	if self.db.profile.icon and self:SetRaidTargetForPlayer(rest, 8) then
@@ -420,13 +431,13 @@ end
 function module:Thunderclap(guid, n, fresh)
 	local known = toldOf(guid)
 	if not known.thunderClapBar then
-		self:Bar(self:MobLine(L["bar_thunderClap"], guid, n), timer.thunderClap, icon.thunderClap, true, color.thunderClap)
+		self:Ability("thunderclap"):Bar(self:MobLine(L["bar_thunderClap"], guid, n), timer.thunderClap, icon.thunderClap, true, color.thunderClap)
 		known.thunderClapBar = true
 	end
 	if fresh and not known.thunderClap then
-		self:Message(self:MobLine(L["msg_thunderClap"], guid), "Urgent", false, nil, false)
-		self:WarningSign(icon.thunderClap, 1)
-		self:Sound("Beware")
+		self:Ability("thunderclap"):Message(self:MobLine(L["msg_thunderClap"], guid), "Urgent", false, nil, false)
+		self:Ability("thunderclap"):WarningSign(icon.thunderClap, 1)
+		self:Ability("thunderclap"):Sound("Beware")
 		known.thunderClap = true
 	end
 
@@ -440,13 +451,13 @@ end
 function module:ShadowStorm(guid, n, fresh)
 	local known = toldOf(guid)
 	if not known.shadowStormBar then
-		self:Bar(self:MobLine(L["bar_shadowStorm"], guid, n), timer.shadowStorm, icon.shadowStorm, true, color.shadowStorm)
+		self:Ability("shadowstorm"):Bar(self:MobLine(L["bar_shadowStorm"], guid, n), timer.shadowStorm, icon.shadowStorm, true, color.shadowStorm)
 		known.shadowStormBar = true
 	end
 	if fresh and not known.shadowStorm then
-		self:Message(self:MobLine(L["msg_shadowStorm"], guid), "Attention", false, nil, false)
-		self:WarningSign(icon.shadowStorm, 1)
-		self:Sound("Beware")
+		self:Ability("shadowstorm"):Message(self:MobLine(L["msg_shadowStorm"], guid), "Attention", false, nil, false)
+		self:Ability("shadowstorm"):WarningSign(icon.shadowStorm, 1)
+		self:Ability("shadowstorm"):Sound("Beware")
 		known.shadowStorm = true
 	end
 
@@ -460,32 +471,40 @@ end
 function module:Meteor(guid, n, fresh)
 	local known = toldOf(guid)
 	if not known.meteorBar then
-		self:Bar(self:MobLine(L["bar_meteor"], guid, n), timer.meteor, icon.meteor, true, color.meteor)
+		self:Ability("meteor"):Bar(self:MobLine(L["bar_meteor"], guid, n), timer.meteor, icon.meteor, true, color.meteor)
 		known.meteorBar = true
 	end
 	if fresh and not known.meteor then
-		self:Message(self:MobLine(L["msg_meteor"], guid), "Important", false, nil, false)
-		self:WarningSign(icon.meteor, 1)
+		self:Ability("meteor"):Message(self:MobLine(L["msg_meteor"], guid), "Important", false, nil, false)
+		self:Ability("meteor"):WarningSign(icon.meteor, 1)
 		known.meteor = true
 	end
 end
 
 function module:Explode(guid, n, fresh)
-	self:Bar(self:MobLine(L["bar_explode"], guid, n), timer.explode, icon.explode, true, color.explode)
+	self:Ability("explode"):Bar(self:MobLine(L["bar_explode"], guid, n), timer.explode, icon.explode, true, color.explode)
 	if fresh then
-		self:Message(self:MobLine(L["msg_explode"], guid), "Urgent", false, nil, false)
-		self:WarningSign(icon.explode, timer.explode)
-		self:Sound("RunAway")
+		self:Ability("explode"):Say("runaway"):Message(self:MobLine(L["msg_explode"], guid), "Urgent", false, nil, false)
+		self:Ability("explode"):WarningSign(icon.explode, timer.explode)
+		self:Ability("explode"):Say("runaway"):Sound("RunAway")
 	end
 end
 
 function module:Enrage(guid, n, fresh)
 	if not fresh then return end
-	self:Message(self:MobLine(L["msg_enrage"], guid), "Important", false, nil, false)
-	self:WarningSign(icon.enrage, 1)
+	self:Ability("enrage"):Message(self:MobLine(L["msg_enrage"], guid), "Important", false, nil, false)
+	self:Ability("enrage"):WarningSign(icon.enrage, 1)
 end
 
 function module:SelfReflect()
-	self:Message(L["msg_selfReflect"], "Personal", false, nil, false)
-	self:Sound("Info")
+	self:Ability("reflect"):Say("stopattacking"):Message(L["msg_selfReflect"], "Personal", false, nil, false)
+	self:Ability("reflect"):Say("stopattacking"):Sound("Info")
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	fireArcaneReflectFound = keep("fireArcaneReflectFound", fireArcaneReflectFound)
+	shadowFrostReflectFound = keep("shadowFrostReflectFound", shadowFrostReflectFound)
+	reflectMob = keep("reflectMob", reflectMob)
+	told = keep("told", told)
+end)

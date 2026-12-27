@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Deathknight Captain", "Naxxramas")
 module.revision = 30071
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"whirlwind"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	whirlwind = "bar sign",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
@@ -113,16 +116,16 @@ end
 
 function module:Whirlwind(guid, n, fresh)
 	if guid then
-		self:Bar(self:MobLine(nthBar("bar_whirlwind", n), guid), timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
+		self:Ability("whirlwind"):Bar(self:MobLine(nthBar("bar_whirlwind", n), guid), timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
 		self:ScheduleEvent("DkCapWWCd" .. guid, self.CaptainCooldown, timer.whirlwindDur, self, guid, n)
 	elseif (GetTime() - wwStartTime) > 8 then
-		self:Bar(self:MobLine(L["bar_whirlwind1"]), timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
+		self:Ability("whirlwind"):Bar(self:MobLine(L["bar_whirlwind1"]), timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
 	else
-		self:Bar(self:MobLine(L["bar_whirlwind2"]), timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
+		self:Ability("whirlwind"):Bar(self:MobLine(L["bar_whirlwind2"]), timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
 	end
 	
 	if fresh and BigWigs:IsMob(UnitName("Target"), "Deathknight Captain") and (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin") then
-		self:WarningSign(icon.whirlwind, 0.7)
+		self:Ability("whirlwind"):WarningSign(icon.whirlwind, 0.7)
 	end
 	
 	wwStartTime = GetTime()
@@ -130,14 +133,20 @@ end
 
 function module:CaptainCooldown(guid, n)
 	if UnitIsDead(guid) then return end
-	self:Bar(self:MobLine(nthBar("bar_whirlwindCd", n), guid), timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
+	self:Ability("whirlwind"):Bar(self:MobLine(nthBar("bar_whirlwindCd", n), guid), timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
 end
 
 function module:WhirlwindEnd()
 	if (GetTime() - wwEndTime) > 8 then
-		self:Bar(self:MobLine(L["bar_whirlwindCd1"]), timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
+		self:Ability("whirlwind"):Bar(self:MobLine(L["bar_whirlwindCd1"]), timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
 	else
-		self:Bar(self:MobLine(L["bar_whirlwindCd2"]), timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
+		self:Ability("whirlwind"):Bar(self:MobLine(L["bar_whirlwindCd2"]), timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
 	end
 	wwEndTime = GetTime()
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	wwStartTime = keep("wwStartTime", wwStartTime)
+	wwEndTime = keep("wwEndTime", wwEndTime)
+end)

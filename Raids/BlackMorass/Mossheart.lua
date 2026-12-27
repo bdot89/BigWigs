@@ -4,6 +4,12 @@ local module, L = BigWigs:ModuleDeclaration("Mossheart", "The Black Morass")
 module.revision = 30029
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"mosscoveredhands", "entanglingroots", "dredgesickness", "rejuvenation", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	mosscoveredhands = "bar sound sign me for:magic",
+	entanglingroots = "bar sound sign countdown for:magic",
+	dredgesickness = "message sound sign for:disease",
+	rejuvenation = "bar message sound sign countdown for:purge",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["The Black Morass"],
 	AceLibrary("Babble-Zone-2.2")["The Black Morass"],
@@ -161,7 +167,8 @@ function module:OnEngage()
 	dredgeWarned = {}
 
 	if self.db.profile.entanglingroots then
-		self:Bar(L["bar_entanglingRootsCd"], timer.entanglingRootsCd, icon.entanglingRootsCd, true, color.entanglingRootsCd)
+		self:Ability("entanglingroots"):Bar(L["bar_entanglingRootsCd"], timer.entanglingRootsCd, icon.entanglingRootsCd, true, color.entanglingRootsCd)
+		self:Ability("entanglingroots"):Countdown(L["bar_entanglingRootsCd"], timer.entanglingRootsCd)
 		self:ScheduleEvent("MossheartRootsArea", self.RootsArea, timer.entanglingRootsCd - 3, self)
 	end
 end
@@ -176,7 +183,7 @@ function module:UNIT_HEALTH(unit)
 		if health > step and health <= step + 5 and not dredgeWarned[step] then
 			dredgeWarned[step] = true
 			if self.db.profile.dredgesickness then
-				self:Message(L["msg_dredgeSickness"], "Attention", false, nil, false)
+				self:Ability("dredgesickness"):Message(L["msg_dredgeSickness"], "Attention", false, nil, false)
 			end
 		end
 	end
@@ -239,12 +246,10 @@ end
 
 
 function module:MossCoveredHands(rest)
-	self:DebuffBar("Moss Covered Hands", rest, rest..L["bar_mossCoveredHands"], timer.mossCoveredHands, icon.mossCoveredHands, true, color.mossCoveredHands)
+	self:Ability("mosscoveredhands"):DebuffBar("Moss Covered Hands", rest, rest..L["bar_mossCoveredHands"], timer.mossCoveredHands, icon.mossCoveredHands, true, color.mossCoveredHands)
 	
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" then
-		self:WarningSign(icon.mossCoveredHands, 0.7)
-		self:Sound("Info")
-	end
+	self:AbilityFor("mosscoveredhands", rest, "magic"):WarningSign(icon.mossCoveredHands, 0.7)
+	self:AbilityFor("mosscoveredhands", rest, "magic"):Say("dispel"):Sound("Info")
 end
 
 function module:MossCoveredHandsFade(rest)
@@ -253,35 +258,36 @@ end
 
 function module:EntanglingRoots()
 	self:RemoveBar(L["bar_entanglingRootsCd"])
-	self:Bar(L["bar_entanglingRootsCd"], timer.entanglingRootsCd, icon.entanglingRootsCd, true, color.entanglingRootsCd)
+	self:Ability("entanglingroots"):Bar(L["bar_entanglingRootsCd"], timer.entanglingRootsCd, icon.entanglingRootsCd, true, color.entanglingRootsCd)
+	self:Ability("entanglingroots"):Countdown(L["bar_entanglingRootsCd"], timer.entanglingRootsCd)
 
 	self:CancelScheduledEvent("MossheartRootsArea")
 	self:RemoveArea("roots")
 	self:ScheduleEvent("MossheartRootsArea", self.RootsArea, timer.entanglingRootsCd - 3, self)
 
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" then
-		self:WarningSign(icon.entanglingRootsCd, 0.7)
-		self:Sound("Info")
-	end
+	self:AbilityFor("entanglingroots", nil, "magic"):WarningSign(icon.entanglingRootsCd, 0.7)
+	self:AbilityFor("entanglingroots", nil, "magic"):Say("dispel"):Sound("Info")
 end
 
 function module:DredgeSickness()
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" then
-		self:WarningSign(icon.dredgeSickness, 0.7)
-		self:Sound("Info")
-	end
+	self:AbilityFor("dredgesickness", nil, "disease"):WarningSign(icon.dredgeSickness, 0.7)
+	self:AbilityFor("dredgesickness", nil, "disease"):Say("dispel"):Sound("Info")
 end
 
 function module:Rejuvenation()
-	self:Bar(L["bar_rejuvenation"], timer.rejuvenation, icon.rejuvenation, true, color.rejuvenation)
-	if UnitClass("Player") == "Shaman" or UnitClass("Player") == "Priest" then
-		self:WarningSign(icon.rejuvenation, timer.rejuvenation)
-		self:Sound("Info")
-		self:Message(L["msg_rejuvenation"], "Urgent", false, nil, false)
-	end
+	self:Ability("rejuvenation"):Bar(L["bar_rejuvenation"], timer.rejuvenation, icon.rejuvenation, true, color.rejuvenation)
+	self:Ability("rejuvenation"):Countdown(L["bar_rejuvenation"], timer.rejuvenation)
+	self:AbilityFor("rejuvenation", nil, "purge"):WarningSign(icon.rejuvenation, timer.rejuvenation)
+	self:AbilityFor("rejuvenation", nil, "purge"):Say("dispel"):Sound("Info")
+	self:AbilityFor("rejuvenation", nil, "purge"):Say("dispel"):Message(L["msg_rejuvenation"], "Urgent", false, nil, false)
 end
 
 function module:RejuvenationFade()
 	self:RemoveBar(L["bar_rejuvenation"])
 	self:RemoveWarningSign(icon.rejuvenation)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	dredgeWarned = keep("dredgeWarned", dredgeWarned)
+end)

@@ -3,6 +3,10 @@ local module, L = BigWigs:ModuleDeclaration("Qiraji Brainwasher", "Ahn'Qiraj")
 module.revision = 30075
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "mc", "mindflay" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	mc = "bar",
+	mindflay = "bar",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
@@ -159,7 +163,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Mc(rest)
-	self:Bar(rest .. L["bar_mc"] .. " >Click Me<", timer.mc, icon.mc, true, color.mc)
+	self:Ability("mc"):Bar(rest .. L["bar_mc"] .. " >Click Me<", timer.mc, icon.mc, true, color.mc)
 	self:SetCandyBarOnClick("BigWigsBar " .. rest .. L["bar_mc"] .. " >Click Me<", function(name, button, extra)
 		TargetByName(extra, true)
 	end, rest)
@@ -174,7 +178,7 @@ function module:McFade(rest)
 end
 
 function module:MindFlay(rest)
-	self:Bar(rest .. L["bar_mindFlay"], timer.mindFlay, icon.mindFlay, true, color.mindFlay)
+	self:Ability("mindflay"):Bar(rest .. L["bar_mindFlay"], timer.mindFlay, icon.mindFlay, true, color.mindFlay)
 end
 
 function module:MindFlayFade(rest)

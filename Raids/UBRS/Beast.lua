@@ -3,6 +3,9 @@ local module, L = BigWigs:ModuleDeclaration("The Beast", "Blackrock Spire")
 module.revision = 30025
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"fear","bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	fear = "bar countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Blackrock Spire"],
 	AceLibrary("Babble-Zone-2.2")["Blackrock Spire"],
@@ -67,7 +70,8 @@ end
 
 function module:OnEngage()
 	if self.db.profile.fear then
-		self:Bar(L["bar_fearCd"], timer.firstFear, icon.fear, true, color.fearCd)
+		self:Ability("fear"):Bar(L["bar_fearCd"], timer.firstFear, icon.fear, true, color.fearCd)
+		self:Ability("fear"):Countdown(L["bar_fearCd"], timer.firstFear)
 	end
 end
 
@@ -88,6 +92,6 @@ end
 
 function module:Fear()
 	self:RemoveBar(L["bar_fearCd"])
-	self:Bar(L["bar_fearDuration"], timer.fearDuration, icon.fear, true, color.fearDuration)
-	self:DelayedIntervalBar(timer.fearDuration, L["bar_fearCd"], timer.fearCd[1], timer.fearCd[2], icon.fear, true, color.fearCd)
+	self:Ability("fear"):Bar(L["bar_fearDuration"], timer.fearDuration, icon.fear, true, color.fearDuration)
+	self:Ability("fear"):DelayedIntervalBar(timer.fearDuration, L["bar_fearCd"], timer.fearCd[1], timer.fearCd[2], icon.fear, true, color.fearCd)
 end

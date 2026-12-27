@@ -3,6 +3,13 @@ local module, L = BigWigs:ModuleDeclaration("Maexxna", "Naxxramas")
 module.revision = 30071
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "cocoon", "webspray", "poison", "enrage", "spiderlings", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	cocoon = "bar countdown",
+	webspray = "bar countdown",
+	poison = "bar sign countdown for:poison",
+	enrage = "message sound sign",
+	spiderlings = "bar countdown",
+}
 
 L:RegisterTranslations("enUS", function()
 	return {
@@ -182,19 +189,23 @@ function module:OnEngage()
 	lowHp = nil
 
 	if self.db.profile.poison then
-		self:Bar(L["bar_poisonCD"], timer.firstPoison, icon.poison, true, color.poison)
+		self:Ability("poison"):Bar(L["bar_poisonCD"], timer.firstPoison, icon.poison, true, color.poison)
+		self:Ability("poison"):Countdown(L["bar_poisonCD"], timer.firstPoison)
 	end
 
 	if self.db.profile.cocoon then
-		self:Bar(L["bar_cocoonCD"], timer.cocoonCD, icon.cocoon, true, color.cocoon)
+		self:Ability("cocoon"):Bar(L["bar_cocoonCD"], timer.cocoonCD, icon.cocoon, true, color.cocoon)
+		self:Ability("cocoon"):Countdown(L["bar_cocoonCD"], timer.cocoonCD)
 	end
 
 	if self.db.profile.spiderlings then
-		self:Bar(L["bar_spiderlings"], timer.spiderlings, icon.spiderlings, true, color.spiderlings)
+		self:Ability("spiderlings"):Bar(L["bar_spiderlings"], timer.spiderlings, icon.spiderlings, true, color.spiderlings)
+		self:Ability("spiderlings"):Countdown(L["bar_spiderlings"], timer.spiderlings)
 	end
 
 	if self.db.profile.webspray then
-		self:Bar(L["bar_webSprayCD"], timer.websprayCD, icon.webspray, true, color.webspray)
+		self:Ability("webspray"):Bar(L["bar_webSprayCD"], timer.websprayCD, icon.webspray, true, color.webspray)
+		self:Ability("webspray"):Countdown(L["bar_webSprayCD"], timer.websprayCD)
 	end
 end
 
@@ -264,7 +275,7 @@ end
 
 function module:Cocoon(rest)
 	self:RemoveBar(L["bar_cocoonCD"])
-	self:DebuffBar("Web Wrap", rest, L["bar_cocoonGain"] .. rest, timer.cocoonDuration, icon.cocoon, true, color.cocoon)
+	self:Ability("cocoon"):DebuffBar("Web Wrap", rest, L["bar_cocoonGain"] .. rest, timer.cocoonDuration, icon.cocoon, true, color.cocoon)
 end
 
 function module:CocoonFade(rest)
@@ -274,29 +285,30 @@ end
 function module:Webspray()
 	self:RemoveBar(L["bar_webSprayCD"])
 	self:RemoveBar(L["bar_spiderlings"])
-	self:Bar(L["bar_webSprayGain"], timer.websprayDuration, icon.webspray, true, color.webspray)
+	self:Ability("webspray"):Bar(L["bar_webSprayGain"], timer.websprayDuration, icon.webspray, true, color.webspray)
 end
 
 function module:WebsprayFade()
 	self:RemoveBar(L["bar_webSprayGain"])
 
 	if self.db.profile.webspray then
-		self:Bar(L["bar_webSprayCD"], timer.websprayCD - timer.websprayDuration, icon.webspray, true, color.webspray)
+		self:Ability("webspray"):Bar(L["bar_webSprayCD"], timer.websprayCD - timer.websprayDuration, icon.webspray, true, color.webspray)
+		self:Ability("webspray"):Countdown(L["bar_webSprayCD"], timer.websprayCD - timer.websprayDuration)
 	end
 	if self.db.profile.cocoon then
-		self:Bar(L["bar_cocoonCD"], timer.cocoonCD - timer.websprayDuration, icon.cocoon, true, color.cocoon)
+		self:Ability("cocoon"):Bar(L["bar_cocoonCD"], timer.cocoonCD - timer.websprayDuration, icon.cocoon, true, color.cocoon)
+		self:Ability("cocoon"):Countdown(L["bar_cocoonCD"], timer.cocoonCD - timer.websprayDuration)
 	end
 	if self.db.profile.spiderlings then
-		self:Bar(L["bar_spiderlings"], timer.spiderlings - timer.websprayDuration, icon.spiderlings, true, color.spiderlings)
+		self:Ability("spiderlings"):Bar(L["bar_spiderlings"], timer.spiderlings - timer.websprayDuration, icon.spiderlings, true, color.spiderlings)
+		self:Ability("spiderlings"):Countdown(L["bar_spiderlings"], timer.spiderlings - timer.websprayDuration)
 	end
 end
 
 function module:Poison()
 	self:RemoveBar(L["bar_poisonCD"])
-	self:Bar(L["bar_poisonGain"], timer.poisonDuration, icon.poison, true, "Green")
-	if UnitClass("Player") == "Shaman" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Druid" then
-		self:WarningSign(icon.poison, 0.7)
-	end
+	self:Ability("poison"):Bar(L["bar_poisonGain"], timer.poisonDuration, icon.poison, true, "Green")
+	self:AbilityFor("poison", nil, "poison"):WarningSign(icon.poison, 0.7)
 end
 
 function module:PoisonFade()
@@ -304,13 +316,18 @@ function module:PoisonFade()
 end
 
 function module:Enrage()
-	self:Sound("Beware")
-	self:Message(L["msg_enrageGain"], "Urgent", false, nil, false)
-	self:WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Sound("Beware")
+	self:Ability("enrage"):Message(L["msg_enrageGain"], "Urgent", false, nil, false)
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 end
 
 function module:LowHp()
 	lowHp = true
-	self:Sound("Alarm")
-	self:Message(L["msg_enrageSoon"], "Attention", false, nil, false)
+	self:Ability("enrage"):Sound("Alarm")
+	self:Ability("enrage"):Message(L["msg_enrageSoon"], "Attention", false, nil, false)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lowHp = keep("lowHp", lowHp)
+end)

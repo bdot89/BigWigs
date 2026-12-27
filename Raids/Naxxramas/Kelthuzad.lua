@@ -28,6 +28,21 @@ module.toggleoptions = {
 	"proximity",
 	"bosskill",
 }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	phase = "bar message sound countdown",
+	p1adds = "bar message sound",
+	mc = "bar message sound sign countdown",
+	mcbars = "bar countdown me",
+	fissure = "bar message sound sign",
+	frostblast = "bar countdown",
+	frostblastframe = "message sound sign",
+	detonate = "bar message sound me",
+	frostbolt = "bar message sound sign for:interrupt",
+	volley = "bar countdown",
+	guardian = "bar countdown",
+	shackle = "bar sound",
+	bloodtap = "bar countdown",
+}
 
 local isPriest = UnitClass("Player") == "Priest"
 local isWarrior = UnitClass("Player") == "Warrior"
@@ -52,6 +67,9 @@ module.defaultDB = {
 	guardian = isPriest or isWarrior, -- only show for priests and tanks by default
 	shackle = isPriest or isWarrior, -- only show for priests and tanks by default
 }
+module.leaderOn = { frostblastframe = true, volley = true, frostbolt = true, guardian = true, shackle = true }
+-- the others turned the Frostbolt alert on themselves: shown to them whatever they can do
+module.everyoneOn = { frostbolt = not isInterrupter }
 
 L:RegisterTranslations("enUS", function()
 	return {
@@ -175,6 +193,7 @@ L:RegisterTranslations("enUS", function()
 		trigger_detonateFade = "Detonate Mana fades from (.+).", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 		bar_detonateAfflic = " Detonate",
 		msg_detonate = "Detonate Mana on ",
+		msg_detonateYou = "Detonate Mana on you - GET AWAY!",
 
 		trigger_frostbolt = "Kel'Thuzad begins to cast Frostbolt.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 		bar_frostbolt = "Frostbolt",
@@ -331,6 +350,7 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_detonateFade = "自爆法力效果从(.+)身上消失。", --CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_detonateAfflic = " 法力爆炸",
 	msg_detonate = "法力爆炸在 ",
+	msg_detonateYou = "法力爆炸在你身上，远离人群！",
 
 	trigger_frostbolt = "克尔苏加德开始施放冰霜箭。", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 	bar_frostbolt = "冰霜箭",
@@ -561,7 +581,7 @@ function module:OnEnable()
 
 	-- check if spellEffectLevel is set to 0 and warn
 	if GetCVar("spellEffectLevel") == "0" then
-		self:Message(L["spellEffectWarning"], "Attention")
+		self:Message(L["spellEffectWarning"], "Attention") -- no ability: about the settings of the game
 		DEFAULT_CHAT_FRAME:AddMessage(L["spellEffectWarning"], 1, 1, 0)
 	end
 end
@@ -631,12 +651,13 @@ function module:OnEngage()
 	bloodTapCounter = 0
 
 	if self.db.profile.phase then
-		self:Bar(L["bar_phase1"], timer.phase1, icon.phase, true, color.phase)
+		self:Ability("phase"):Bar(L["bar_phase1"], timer.phase1, icon.phase, true, color.phase)
+		self:Ability("phase"):Countdown(L["bar_phase1"], timer.phase1)
 	end
 
 	if self.db.profile.p1adds then
-		self:Bar(numAbomDead .. L["bar_abom"], timer.p1adds, icon.abomination, true, color.abomination)
-		self:Bar(numWeaverDead .. L["bar_weaver"], timer.p1adds, icon.soulWeaver, true, color.soulWeaver)
+		self:Ability("p1adds"):Bar(numAbomDead .. L["bar_abom"], timer.p1adds, icon.abomination, true, color.abomination)
+		self:Ability("p1adds"):Bar(numWeaverDead .. L["bar_weaver"], timer.p1adds, icon.soulWeaver, true, color.soulWeaver)
 
 		self:ScheduleEvent("abom1", self.AbominationSpawns, 44, self, "1")
 		self:ScheduleEvent("abom2", self.AbominationSpawns, 72, self, "2")
@@ -880,7 +901,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 
 	elseif sync == syncName.frostBlastYell and self.db.profile.frostblast then
 		self:FrostBlastYell()
-	elseif sync == syncName.frostBlast and rest and (self.db.profile.frostblast or self.db.profile.frostblastframe) then
+	elseif sync == syncName.frostBlast and rest and (self.db.profile.frostblast or self:IsOn("frostblastframe")) then
 		self:FrostBlast(rest)
 
 	elseif sync == syncName.detonate and rest then
@@ -891,15 +912,15 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.fissure and self.db.profile.fissure then
 		self:Fissure()
 
-	elseif sync == syncName.frostbolt and self.db.profile.frostbolt then
+	elseif sync == syncName.frostbolt and self:IsOn("frostbolt") then
 		self:Frostbolt()
-	elseif sync == syncName.frostboltOver and self.db.profile.frostbolt then
+	elseif sync == syncName.frostboltOver and self:IsOn("frostbolt") then
 		self:FrostboltOver()
 
-	elseif sync == syncName.volley and self.db.profile.volley then
+	elseif sync == syncName.volley and self:IsOn("volley") then
 		self:Volley()
 
-	elseif sync == syncName.shackle and rest and self.db.profile.shackle then
+	elseif sync == syncName.shackle and rest and self:IsOn("shackle") then
 		self:Shackle(rest)
 
 	elseif sync == syncName.bloodTap and rest and self.db.profile.bloodtap then
@@ -951,38 +972,44 @@ function module:Phase2()
 	self:CancelScheduledEvent("weaver14")
 
 	if self.db.profile.phase then
-		self:Bar(L["bar_phase2"], timer.phase2, icon.phase, true, color.phase)
-		self:Message(L["msg_phase2"], "Important", false, nil, false)
+		self:Ability("phase"):Bar(L["bar_phase2"], timer.phase2, icon.phase, true, color.phase)
+		self:Ability("phase"):Countdown(L["bar_phase2"], timer.phase2)
+		self:Ability("phase"):Message(L["msg_phase2"], "Important", false, nil, false)
 	end
 
 	if self.db.profile.mc then
-		self:DelayedBar(timer.phase2, L["bar_mcCd"], timer.firstMc, icon.mc, true, color.mc)
+		self:Ability("mc"):DelayedBar(timer.phase2, L["bar_mcCd"], timer.firstMc, icon.mc, true, color.mc)
+		self:Ability("mc"):Countdown(L["bar_mcCd"], timer.phase2 + timer.firstMc)
 	end
 
 	if self.db.profile.frostblast then
-		self:DelayedBar(timer.phase2, L["bar_frostBlastCd"], timer.firstFrostBlast, icon.frostBlast, true, color.frostBlast)
+		self:Ability("frostblast"):DelayedBar(timer.phase2, L["bar_frostBlastCd"], timer.firstFrostBlast, icon.frostBlast, true, color.frostBlast)
+		self:Ability("frostblast"):Countdown(L["bar_frostBlastCd"], timer.phase2 + timer.firstFrostBlast)
 	end
 
-	if self.db.profile.volley then
-		self:DelayedBar(timer.phase2, L["bar_volley"], timer.firstVolley, icon.volley, true, color.volley)
+	if self:IsOn("volley") then
+		self:Ability("volley"):DelayedBar(timer.phase2, L["bar_volley"], timer.firstVolley, icon.volley, true, color.volley)
+		self:Ability("volley"):Countdown(L["bar_volley"], timer.phase2 + timer.firstVolley)
 	end
 
 	if self.db.profile.proximity then
 		self:ScheduleEvent("bwShowProximity", self.Proximity, timer.phase2, self)
 	end
 
-	if self.db.profile.frostblastframe then
-		self:ScheduleEvent("bwShowFBFrame", function()
-			BigWigsFrostBlast:FBShow(self)
-		end, timer.phase2, self)
+	if self:IsOn("frostblastframe") then
+		self:ScheduleEvent("bwShowFBFrame", self.ShowFrostBlastFrame, timer.phase2, self)
 	end
+end
+
+function module:ShowFrostBlastFrame()
+	BigWigsFrostBlast:FBShow(self)
 end
 
 function module:Phase3soon()
 	p3warn = true
 
 	if self.db.profile.phase then
-		self:Message(L["msg_phase3soon"], "Attention", false, nil, false)
+		self:Ability("phase"):Message(L["msg_phase3soon"], "Attention", false, nil, false)
 	end
 end
 
@@ -993,32 +1020,32 @@ function module:Phase3()
 	shackleCounter = 0
 	bloodTapCounter = 0
 
-	if self.db.profile.shackle then
-		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_shackle"], 5, "Interface\\Icons\\" .. icon.shackle, true, color.shackle)
+	if self:IsOn("shackle") then
+		self:Ability("shackle"):StartBar("BigWigs_StartCounterBar", L["bar_shackle"], 5, "Interface\\Icons\\" .. icon.shackle, true, color.shackle)
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_shackle"], (5 - 0.1))
 	end
 
 	if self.db.profile.phase then
-		self:Message(L["msg_phase3"], "Urgent", false, nil, false)
+		self:Ability("phase"):Message(L["msg_phase3"], "Urgent", false, nil, false)
 		if UnitClass("Player") == "Warrior" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" then
-			self:Sound("Beware")
+			self:Ability("phase"):Sound("Beware")
 		end
 	end
 
-	if self.db.profile.guardian then
+	if self:IsOn("guardian") then
 		self:Guardian()
 	end
 end
 
 function module:AbominationSpawns(count)
 	if count then
-		self:Message(L["msg_abom"] .. count .. "/14", "Personal", false, nil, false)
+		self:Ability("p1adds"):Message(L["msg_abom"] .. count .. "/14", "Personal", false, nil, false)
 	end
 end
 
 function module:WeaverSpawns(count)
 	if count then
-		self:Message(L["msg_weaver"] .. count .. "/14", "Personal", false, nil, false)
+		self:Ability("p1adds"):Message(L["msg_weaver"] .. count .. "/14", "Personal", false, nil, false)
 	end
 end
 
@@ -1027,7 +1054,7 @@ function module:AbominationDies()
 
 	numAbomDead = numAbomDead + 1
 	if phase == "p1" then
-		self:Bar(numAbomDead .. L["bar_abom"], timer.p1adds, icon.abomination, true, color.abomination)
+		self:Ability("p1adds"):Bar(numAbomDead .. L["bar_abom"], timer.p1adds, icon.abomination, true, color.abomination)
 	end
 end
 
@@ -1036,7 +1063,7 @@ function module:WeaverDies()
 
 	numWeaverDead = numWeaverDead + 1
 	if phase == "p1" then
-		self:Bar(numWeaverDead .. L["bar_weaver"], timer.p1adds, icon.soulWeaver, true, color.soulWeaver)
+		self:Ability("p1adds"):Bar(numWeaverDead .. L["bar_weaver"], timer.p1adds, icon.soulWeaver, true, color.soulWeaver)
 	end
 end
 
@@ -1045,11 +1072,11 @@ function module:McYell()
 
 	self:RemoveBar(L["bar_mcCd"])
 
-	self:DelayedIntervalBar(timer.mcAfflic, L["bar_mcCd"], timer.mcCd[1], timer.mcCd[2], icon.mc, true, color.mc)
+	self:Ability("mc"):DelayedIntervalBar(timer.mcAfflic, L["bar_mcCd"], timer.mcCd[1], timer.mcCd[2], icon.mc, true, color.mc)
 
-	self:Message(L["msg_mc"], "Urgent", false, nil, false)
-	self:WarningSign(icon.mc, 1)
-	self:Sound("MindControl")
+	self:Ability("mc"):Message(L["msg_mc"], "Urgent", false, nil, false)
+	self:Ability("mc"):WarningSign(icon.mc, 1)
+	self:Ability("mc"):Sound("MindControl")
 end
 
 function module:Mc(rest)
@@ -1081,7 +1108,8 @@ function module:Mc(rest)
 	end
 
 	if self.db.profile.mcbars then
-		self:Bar(rest .. L["bar_mcAfflic"] .. " >Click Me<", timer.mcAfflic, icon.mc, true, color.mc)
+		self:Ability("mcbars"):Bar(rest .. L["bar_mcAfflic"] .. " >Click Me<", timer.mcAfflic, icon.mc, true, color.mc)
+		self:Ability("mcbars", rest):Countdown(rest .. L["bar_mcAfflic"] .. " >Click Me<", timer.mcAfflic)
 		self:SetCandyBarOnClick("BigWigsBar " .. rest .. L["bar_mcAfflic"] .. " >Click Me<", function(name, button, extra)
 			TargetByName(extra, true)
 		end, rest)
@@ -1111,24 +1139,24 @@ function module:McFade(rest)
 end
 
 function module:Fissure()
-	self:Bar(L["bar_fissure"], timer.fissure, icon.fissure, true, color.fissure)
-	self:WarningSign(icon.fissure, 0.7)
-	self:Message(L["msg_fissure"], "Urgent", false, nil, false)
-	self:Sound("ShadowFissure")
+	self:Ability("fissure"):Bar(L["bar_fissure"], timer.fissure, icon.fissure, true, color.fissure)
+	self:Ability("fissure"):WarningSign(icon.fissure, 0.7)
+	self:Ability("fissure"):Message(L["msg_fissure"], "Urgent", false, nil, false)
+	self:Ability("fissure"):Sound("ShadowFissure")
 end
 
 function module:FrostBlastYell()
 	frostBlastYellTime = GetTime()
 
 	if self.db.profile.frostblast then
-		self:Bar(L["bar_frostBlastAfflic"], timer.frostBlastAfflic, icon.frostBlast, true, color.frostBlast)
-		self:DelayedIntervalBar(timer.frostBlastAfflic, L["bar_frostBlastCd"], timer.frostBlastCd[1], timer.frostBlastCd[2], icon.frostBlast, true, color.frostBlast)
+		self:Ability("frostblast"):Bar(L["bar_frostBlastAfflic"], timer.frostBlastAfflic, icon.frostBlast, true, color.frostBlast)
+		self:Ability("frostblast"):DelayedIntervalBar(timer.frostBlastAfflic, L["bar_frostBlastCd"], timer.frostBlastCd[1], timer.frostBlastCd[2], icon.frostBlast, true, color.frostBlast)
 	end
 
-	if self.db.profile.frostblastframe then
-		self:Message(L["msg_frostBlast"], "Urgent", false, nil, false)
-		self:WarningSign(icon.frostBlast, 1)
-		self:Sound("FrostBlast")
+	if self:IsOn("frostblastframe") then
+		self:Ability("frostblastframe"):Message(L["msg_frostBlast"], "Urgent", false, nil, false)
+		self:Ability("frostblastframe"):WarningSign(icon.frostBlast, 1)
+		self:Ability("frostblastframe"):Sound("FrostBlast")
 	end
 end
 
@@ -1137,8 +1165,12 @@ function module:FrostBlast(rest)
 		self:Sync(syncName.frostBlastYell)
 	end
 
-	if self.db.profile.frostblastframe then
+	if self:IsOn("frostblastframe") then
+		-- (someone who became the raid leader in the middle of the fight)
+		if not self.db.profile.frostblastframe then BigWigsFrostBlast:FBShow(self) end
 		BigWigsFrostBlast:AddFrostBlastTarget(rest)
+	else
+		BigWigsFrostBlast:FBClose(self)
 	end
 end
 
@@ -1151,10 +1183,12 @@ function module:Detonate(rest)
 		self:SetRaidTargetForPlayer(rest, 8)
 	end
 
-	if (UnitClass("Player") ~= "Warrior" and UnitClass("Player") ~= "Rogue") and self.db.profile.detonate then
-		self:Message(L["msg_detonate"] .. rest, "Attention", false, nil, false)
-
-		self:DebuffBar("Detonate Mana", rest, rest .. L["bar_detonateAfflic"], timer.detonateAfflic, icon.detonate, true, color.detonate)
+	local mana = UnitClass("Player") ~= "Warrior" and UnitClass("Player") ~= "Rogue"
+	if self.db.profile.detonate then
+		self:AbilityFor("detonate", rest, mana):Say("runaway"):OnYou(L["msg_detonateYou"], L["msg_detonate"] .. rest, "Attention")
+	end
+	if mana and self.db.profile.detonate then
+		self:Ability("detonate"):DebuffBar("Detonate Mana", rest, rest .. L["bar_detonateAfflic"], timer.detonateAfflic, icon.detonate, true, color.detonate)
 	end
 end
 
@@ -1167,10 +1201,10 @@ end
 function module:Frostbolt()
 	castingFrostbolt = true
 
-	self:Bar(L["bar_frostbolt"], timer.frostbolt, icon.frostbolt, true, color.frostbolt)
-	self:WarningSign(icon.frostbolt, timer.frostbolt)
-	self:Message(L["msg_frostbolt"], "Personal", false, nil, false)
-	self:Sound("Info")
+	self:Ability("frostbolt"):Bar(L["bar_frostbolt"], timer.frostbolt, icon.frostbolt, true, color.frostbolt)
+	self:Ability("frostbolt", nil, "interrupt"):WarningSign(icon.frostbolt, timer.frostbolt)
+	self:Ability("frostbolt", nil, "interrupt"):Say("interrupt"):Message(L["msg_frostbolt"], "Personal", false, nil, false)
+	self:Ability("frostbolt", nil, "interrupt"):Say("interrupt"):Sound("Info")
 end
 
 function module:FrostboltOver()
@@ -1180,13 +1214,14 @@ function module:FrostboltOver()
 end
 
 function module:Volley()
-	self:IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
+	self:Ability("volley"):IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
 end
 
 function module:Guardian()
-	self:Bar(string.format(L["bar_guardian"], 1), timer.firstGuardian, icon.guardian, true, color.guardian)
+	self:Ability("guardian"):Bar(string.format(L["bar_guardian"], 1), timer.firstGuardian, icon.guardian, true, color.guardian)
+	self:Ability("guardian"):Countdown(string.format(L["bar_guardian"], 1), timer.firstGuardian)
 	for i = 0, 3 do
-		self:DelayedBar(timer.firstGuardian + timer.guardian * i, string.format(L["bar_guardian"], i + 2), timer.guardian, icon.guardian, true, color.guardian)
+		self:Ability("guardian"):DelayedBar(timer.firstGuardian + timer.guardian * i, string.format(L["bar_guardian"], i + 2), timer.guardian, icon.guardian, true, color.guardian)
 	end
 end
 
@@ -1213,13 +1248,13 @@ function module:Shackle(rest)
 	end
 
 	if previousShackleCount > shackleCount then
-		self:Sound("ShackleBroke")
+		self:Ability("shackle"):Sound("ShackleBroke")
 	elseif shackleCount < 2 then
-		self:Sound("ShackleOne")
+		self:Ability("shackle"):Sound("ShackleOne")
 	elseif shackleCount == 2 then
-		self:Sound("ShackleTwo")
+		self:Ability("shackle"):Sound("ShackleTwo")
 	elseif shackleCount > 2 then
-		self:Sound("ShackleThree")
+		self:Ability("shackle"):Sound("ShackleThree")
 	end
 
 	previousShackleCount = shackleCount
@@ -1230,6 +1265,32 @@ function module:BloodTap(rest)
 		self:RemoveBar(L["bar_bloodTapA"] .. bloodTapCounter .. L["bar_bloodTapB"], timer.bloodTap, icon.bloodTap, true, color.bloodTap)
 
 		bloodTapCounter = tonumber(rest) * 10
-		self:Bar(L["bar_bloodTapA"] .. bloodTapCounter .. L["bar_bloodTapB"], timer.bloodTap, icon.bloodTap, true, color.bloodTap)
+		self:Ability("bloodtap"):Bar(L["bar_bloodTapA"] .. bloodTapCounter .. L["bar_bloodTapB"], timer.bloodTap, icon.bloodTap, true, color.bloodTap)
+		self:Ability("bloodtap"):Countdown(L["bar_bloodTapA"] .. bloodTapCounter .. L["bar_bloodTapB"], timer.bloodTap)
 	end
+end
+
+-- after a /reload in the fight (Reload.lua)
+-- not kept: savedRanges, given back at the logout, raised again by OnEngage
+module:KeepOnReload(function(keep)
+	p3warn = keep("p3warn", p3warn)
+	mcYellTime = keep("mcYellTime", mcYellTime)
+	frostBlastYellTime = keep("frostBlastYellTime", frostBlastYellTime)
+	mc1 = keep("mc1", mc1)
+	mc2 = keep("mc2", mc2)
+	mc3 = keep("mc3", mc3)
+	mc4 = keep("mc4", mc4)
+	castingFrostbolt = keep("castingFrostbolt", castingFrostbolt)
+	previousShackleCount = keep("previousShackleCount", previousShackleCount)
+	shackleCount = keep("shackleCount", shackleCount)
+	shackleCounter = keep("shackleCounter", shackleCounter)
+	phase = keep("phase", phase)
+	numAbomDead = keep("numAbomDead", numAbomDead)
+	numWeaverDead = keep("numWeaverDead", numWeaverDead)
+	timeLastVolley = keep("timeLastVolley", timeLastVolley)
+	numVolleyHits = keep("numVolleyHits", numVolleyHits)
+	bloodTapCounter = keep("bloodTapCounter", bloodTapCounter)
+end)
+function module:OnReloaded()
+	if phase ~= "p1" and self:IsOn("frostblastframe") and not self:IsEventScheduled("bwShowFBFrame") then self:ShowFrostBlastFrame() end
 end

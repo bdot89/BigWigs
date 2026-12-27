@@ -4,6 +4,13 @@ local module, L = BigWigs:ModuleDeclaration("Ebonroc", "Blackwing Lair")
 module.revision = 30146
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"wingbuffet", "shadowflame", "curse", "sparks", "sparksyou", "sparkmarks", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	wingbuffet = "bar message sound countdown for:taunt",
+	shadowflame = "bar message sound countdown",
+	curse = "bar message sound sign countdown me for:taunt",
+	sparks = "bar message sound countdown",
+	sparksyou = "message sound sign",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Ebonroc",
@@ -177,22 +184,25 @@ function module:OnEngage()
 		self:StartTargetMarks("sparks", "Shadowflame Spark", { 6, 5, 4, 3, 2, 1 }, 0.3)
 	end
 	if self.db.profile.wingbuffet then
-		self:Bar(L["bar_wingBuffetCd"], timer.wingBuffetFirstCd, icon.wingBuffet, true, color.wingBuffetCd)
-		self:DelayedMessage(timer.wingBuffetFirstCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
+		self:Ability("wingbuffet"):Bar(L["bar_wingBuffetCd"], timer.wingBuffetFirstCd, icon.wingBuffet, true, color.wingBuffetCd)
+		self:Ability("wingbuffet"):Countdown(L["bar_wingBuffetCd"], timer.wingBuffetFirstCd)
+		self:Ability("wingbuffet", nil, "taunt"):Say("taunt"):DelayedMessage(timer.wingBuffetFirstCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
 	end
 	
 	if self.db.profile.shadowflame then
-		self:Bar(L["bar_shadowFlameCd"], timer.shadowFlameFirstCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):Bar(L["bar_shadowFlameCd"], timer.shadowFlameFirstCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):Countdown(L["bar_shadowFlameCd"], timer.shadowFlameFirstCd)
 	end
 	
 	if self.db.profile.curse then
-		self:Bar(L["bar_shadowOfEbonrocCd"], timer.shadowOfEbonrocCd, icon.shadowOfEbonroc, true, color.shadowOfEbonrocCd)
+		self:Ability("curse"):Bar(L["bar_shadowOfEbonrocCd"], timer.shadowOfEbonrocCd, icon.shadowOfEbonroc, true, color.shadowOfEbonrocCd)
+		self:Ability("curse"):Countdown(L["bar_shadowOfEbonrocCd"], timer.shadowOfEbonrocCd)
 	end
 	
 	self.sparksWaveCount = 0
 	self.sparksWaveAt, self.sparksNextAt, self.sparksBuffetAt = nil, nil, nil
 	if self.db.profile.sparks then
-		self:Message(L["msg_sparks"], "Attention")
+		self:Ability("sparks"):Message(L["msg_sparks"], "Attention")
 		self:SparksNext(timer.sparksFirst)
 	end
 end
@@ -203,7 +213,8 @@ function module:SparksNext(delay)
 	self.sparksNextAt = GetTime() + delay
 	self:CancelScheduledEvent("EbonrocSparks")
 	self:RemoveBar(text)
-	self:Bar(text, delay, icon.sparks, true, color.sparks)
+	self:Ability("sparks"):Bar(text, delay, icon.sparks, true, color.sparks)
+	self:Ability("sparks"):Countdown(text, delay)
 	self:ScheduleEvent("EbonrocSparks", self.SparksSpawn, delay, self)
 end
 
@@ -215,7 +226,7 @@ function module:SparksSpawn()
 	self:RemoveBar(string.format(L["bar_sparksCdCount"], self.sparksWaveCount))
 	self:RemoveBar(L["bar_sparksCd"])
 	
-	self:Message(string.format(L["msg_sparksSpawnCount"], self.sparksWaveCount), "Attention", false, nil, false)
+	self:Ability("sparks"):Message(string.format(L["msg_sparksSpawnCount"], self.sparksWaveCount), "Attention", false, nil, false)
 
 	local now = GetTime()
 	-- counted from when this wave was due: a late frame must not add up wave after wave
@@ -276,8 +287,8 @@ function module:Event(msg)
 		local warnYou = self.db.profile.sparksyou
 		if warnYou == nil then warnYou = self.db.profile.sparks end
 		if warnYou and (string.find(msg, " hits you") or string.find(msg, " crits you") or string.find(msg, " you for ") or string.find(msg, "attacks. You")) then
-			self:Message(L["msg_sparksYou"], "Personal", true, "Alarm")
-			self:WarningSign(icon.sparks, 2)
+			self:Ability("sparksyou"):Message(L["msg_sparksYou"], "Personal", true, "Alarm")
+			self:Ability("sparksyou"):WarningSign(icon.sparks, 2)
 		end
 	end
 end
@@ -294,8 +305,8 @@ function module:UNIT_CASTEVENT(caster,target,action,spell,castTime)
 		local warnYou = self.db.profile.sparksyou
 		if warnYou == nil then warnYou = self.db.profile.sparks end
 		if warnYou and target and (target == playerGuid or target == UnitName("player") or UnitIsUnit(target, "player")) then
-			self:Message(L["msg_sparksYou"], "Personal", true, "Alarm")
-			self:WarningSign(icon.sparks, 2)
+			self:Ability("sparksyou"):Message(L["msg_sparksYou"], "Personal", true, "Alarm")
+			self:Ability("sparksyou"):WarningSign(icon.sparks, 2)
 		end
 		return
 	end
@@ -310,11 +321,12 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		end
 	elseif sync == syncName.shadowFlameCast and self.db.profile.shadowflame then
 		self:RemoveBar(L["bar_shadowFlameCd"])
-		self:Bar(L["bar_shadowFlameCast"], timer.shadowFlameCast, icon.shadowFlame, true, color.shadowFlameCast)
-		self:Message(L["msg_shadowFlameCast"], "Urgent", false, nil, false)
+		self:Ability("shadowflame"):Bar(L["bar_shadowFlameCast"], timer.shadowFlameCast, icon.shadowFlame, true, color.shadowFlameCast)
+		self:Ability("shadowflame"):Message(L["msg_shadowFlameCast"], "Urgent", false, nil, false)
 	elseif sync == syncName.shadowFlameHit and self.db.profile.shadowflame then
 		self:RemoveBar(L["bar_shadowFlameCd"])
-		self:Bar(L["bar_shadowFlameCd"], timer.shadowFlameCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):Bar(L["bar_shadowFlameCd"], timer.shadowFlameCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):Countdown(L["bar_shadowFlameCd"], timer.shadowFlameCd)
 	elseif sync == syncName.shadowOfEbonroc and rest and self.db.profile.curse then
 		self:ShadowOfEbonroc(rest)
 	elseif sync == syncName.shadowOfEbonrocFade and rest and self.db.profile.curse then
@@ -327,10 +339,11 @@ function module:WingBuffet()
 	self:CancelDelayedMessage(L["msg_wingBuffetSoon"])
 	self:RemoveBar(L["bar_wingBuffetCd"])
 	
-	self:Bar(L["bar_wingBuffetCast"], timer.wingBuffetCast, icon.wingBuffet, true, color.wingBuffetCast)
+	self:Ability("wingbuffet"):Bar(L["bar_wingBuffetCast"], timer.wingBuffetCast, icon.wingBuffet, true, color.wingBuffetCast)
 	
-	self:DelayedBar(timer.wingBuffetCast, L["bar_wingBuffetCd"], timer.wingBuffetCd, icon.wingBuffet, true, color.wingBuffetCd)
-	self:DelayedMessage(timer.wingBuffetCast + timer.wingBuffetCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
+	self:Ability("wingbuffet"):DelayedBar(timer.wingBuffetCast, L["bar_wingBuffetCd"], timer.wingBuffetCd, icon.wingBuffet, true, color.wingBuffetCd)
+	self:Ability("wingbuffet"):Countdown(L["bar_wingBuffetCd"], timer.wingBuffetCast + timer.wingBuffetCd)
+	self:Ability("wingbuffet", nil, "taunt"):Say("taunt"):DelayedMessage(timer.wingBuffetCast + timer.wingBuffetCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
 end
 
 function module:ShadowOfEbonroc(rest)
@@ -340,13 +353,14 @@ function module:ShadowOfEbonroc(rest)
 		cd = timer.shadowOfEbonrocSecondCd
 	end
 	self:RemoveBar(L["bar_shadowOfEbonrocCd"])
-	self:Bar(L["bar_shadowOfEbonrocCd"], cd, icon.shadowOfEbonroc, true, color.shadowOfEbonrocCd)
+	self:Ability("curse"):Bar(L["bar_shadowOfEbonrocCd"], cd, icon.shadowOfEbonroc, true, color.shadowOfEbonrocCd)
+	self:Ability("curse", rest):Countdown(L["bar_shadowOfEbonrocCd"], cd)
 	
-	self:DebuffBar("Shadow of Ebonroc", rest, rest..L["bar_shadowOfEbonrocDur"], timer.shadowOfEbonrocDur, icon.shadowOfEbonroc, true, color.shadowOfEbonrocDur)
-	self:Message(rest..L["msg_shadowOfEbonroc"], "Important", false, nil, false)
+	self:Ability("curse"):DebuffBar("Shadow of Ebonroc", rest, rest..L["bar_shadowOfEbonrocDur"], timer.shadowOfEbonrocDur, icon.shadowOfEbonroc, true, color.shadowOfEbonrocDur)
+	self:Ability("curse", rest, "taunt"):Say("taunt"):Message(rest..L["msg_shadowOfEbonroc"], "Important", false, nil, false)
 	
 	if rest == UnitName("Player") then
-		self:DebuffSign("Shadow of Ebonroc", rest, icon.shadowOfEbonroc, timer.shadowOfEbonrocDur)
+		self:Ability("curse", rest):DebuffSign("Shadow of Ebonroc", rest, icon.shadowOfEbonroc, timer.shadowOfEbonrocDur)
 	end
 end
 
@@ -357,3 +371,8 @@ function module:ShadowOfEbonrocFade(rest)
 		self:RemoveWarningSign(icon.shadowOfEbonroc)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	engageTime = keep("engageTime", engageTime)
+end)

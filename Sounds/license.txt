@@ -1,2 +1,6 @@
 The sounds for voice "Corsica" ("1"-"10") are also created by Corsica_S (http://www.freesound.org/samplesViewSingle.php?id=83033). It is a free sound licensed under a Creative Commons Sampling Plus 1.0 License (http://creativecommons.org/licenses/sampling+/1.0/). The full text of the license can be found in the file "Creative Commons Sampling Plus 1.0.txt".
 
+
+OnYou.mp3 ("Short Ping!", https://freesound.org/people/unfa/sounds/215416/) and UnderYou.mp3 ("Anime jump / Loud Short SMS signal", https://freesound.org/people/unfa/sounds/240875/) are by unfa, under CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/). Files: the MP3 previews of Freesound, unchanged. License read on both pages on 2026-12-24.
+
+SayRunAway.wav, SayMove.wav, SayInterrupt.wav, SayDispel.wav, SayStopAttacking.wav and SayTaunt.wav were generated with the text to speech engine Piper (https://github.com/rhasspy/piper, MIT license), voice en_US-ljspeech-high (https://huggingface.co/rhasspy/piper-voices, MIT repository; model card: trained from scratch, dataset license "public domain"). The dataset is LJ Speech (https://keithito.com/LJ-Speech-Dataset/), public domain. The voice model is by Bryce Beattie (https://brycebeattie.com/files/tts/). Silence trimmed and volume levelled. Licenses read on 2026-12-24.

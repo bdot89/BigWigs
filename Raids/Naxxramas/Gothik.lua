@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Gothik the Harvester", "Naxxramas")
 module.revision = 30084
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"room", -1, "add", "adddeath", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	room = "bar message sound countdown",
+	add = "bar message sound countdown",
+	adddeath = "message sound",
+}
 module.wipemobs = {
 	"Unrelenting Rider",
 	"Unrelenting Deathknight",
@@ -152,19 +157,23 @@ function module:OnEngage()
 	numRiders = 1
 	
 	if self.db.profile.room then
-		self:Bar(L["bar_inRoom"], timer.inroom, icon.inroom, true, color.inroom)
+		self:Ability("room"):Bar(L["bar_inRoom"], timer.inroom, icon.inroom, true, color.inroom)
+		self:Ability("room"):Countdown(L["bar_inRoom"], timer.inroom)
 		
-		self:DelayedMessage(timer.inroom - 10, L["msg_inRoom10"], "Important", false, nil, false)
+		self:Ability("room"):DelayedMessage(timer.inroom - 10, L["msg_inRoom10"], "Important", false, nil, false)
 	end
 
 	if self.db.profile.add then
-		self:Bar(L["bar_trainee"]..numTrainees, timer.firstTrainee, icon.trainee, true, color.trainee)
-		self:Bar(L["bar_dk"]..numDeathknights, timer.firstDeathknight, icon.deathknight, true, color.deathknight)
-		self:Bar(L["bar_rider"]..numRiders, timer.firstRider, icon.rider, true, color.rider)
+		self:Ability("add"):Bar(L["bar_trainee"]..numTrainees, timer.firstTrainee, icon.trainee, true, color.trainee)
+		self:Ability("add"):Countdown(L["bar_trainee"]..numTrainees, timer.firstTrainee)
+		self:Ability("add"):Bar(L["bar_dk"]..numDeathknights, timer.firstDeathknight, icon.deathknight, true, color.deathknight)
+		self:Ability("add"):Countdown(L["bar_dk"]..numDeathknights, timer.firstDeathknight)
+		self:Ability("add"):Bar(L["bar_rider"]..numRiders, timer.firstRider, icon.rider, true, color.rider)
+		self:Ability("add"):Countdown(L["bar_rider"]..numRiders, timer.firstRider)
 		
-		self:DelayedMessage(timer.firstTrainee - 3, numTrainees..L["msg_traineeSoon"], "Attention", false, nil, false)
-		self:DelayedMessage(timer.firstDeathknight - 3, numDeathknights..L["msg_dkSoon"], "Urgent", false, nil, false)
-		self:DelayedMessage(timer.firstRider - 3, numRiders..L["msg_riderSoon"], "Important", false, nil, false)
+		self:Ability("add"):DelayedMessage(timer.firstTrainee - 3, numTrainees..L["msg_traineeSoon"], "Attention", false, nil, false)
+		self:Ability("add"):DelayedMessage(timer.firstDeathknight - 3, numDeathknights..L["msg_dkSoon"], "Urgent", false, nil, false)
+		self:Ability("add"):DelayedMessage(timer.firstRider - 3, numRiders..L["msg_riderSoon"], "Important", false, nil, false)
 
 		self:ScheduleEvent("GothikTraineeRepop1", self.Trainee, timer.firstTrainee, self)
 		self:ScheduleEvent("GothikDkRepop1", self.DeathKnight, timer.firstDeathknight, self)
@@ -208,7 +217,8 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	elseif msg == L["trigger_inRoom"] then
 		self:Sync(syncName.inRoom)
 		if self.db.profile.room then
-			self:Bar(L["teleporttext"], timer.sideteleport, icon.inroom)
+			self:Ability("room"):Bar(L["teleporttext"], timer.sideteleport, icon.inroom)
+			self:Ability("room"):Countdown(L["teleporttext"], timer.sideteleport)
 		end
 	elseif string.find(msg, L["trigger_bossDead"]) then
 		self:SendBossDeathSync()
@@ -219,10 +229,10 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	BigWigs:CheckForBossDeath(msg, self)
 
 	if BigWigs:IsMobDeath(msg, "Unrelenting Rider") and self.db.profile.adddeath then
-		self:Message(L["msg_riderDead"], "Important", false, nil, false)
+		self:Ability("adddeath"):Message(L["msg_riderDead"], "Important", false, nil, false)
 	
 	elseif BigWigs:IsMobDeath(msg, "Unrelenting Deathknight") and self.db.profile.adddeath then
-		self:Message(L["msg_dkDead"], "Important", false, nil, false)
+		self:Ability("adddeath"):Message(L["msg_dkDead"], "Important", false, nil, false)
 	end
 end
 
@@ -264,8 +274,9 @@ function module:Trainee()
 	
 	numTrainees = numTrainees + 1
 	
-	self:Bar(L["bar_trainee"]..numTrainees, timer.trainee, icon.trainee, true, color.trainee)
-	self:DelayedMessage(timer.trainee - 3, numTrainees..L["msg_traineeSoon"], "Attention", false, nil, false)
+	self:Ability("add"):Bar(L["bar_trainee"]..numTrainees, timer.trainee, icon.trainee, true, color.trainee)
+	self:Ability("add"):Countdown(L["bar_trainee"]..numTrainees, timer.trainee)
+	self:Ability("add"):DelayedMessage(timer.trainee - 3, numTrainees..L["msg_traineeSoon"], "Attention", false, nil, false)
 	
 	if numTrainees >= 11 then
 		self:CancelScheduledEvent("GothikTraineeRepop")
@@ -279,8 +290,9 @@ function module:DeathKnight()
 	
 	numDeathknights = numDeathknights + 1
 	
-	self:Bar(L["bar_dk"]..numDeathknights, timer.deathknight, icon.deathknight, true, color.deathknight)
-	self:DelayedMessage(timer.deathknight - 3, numDeathknights..L["msg_dkSoon"], "Urgent", false, nil, false)
+	self:Ability("add"):Bar(L["bar_dk"]..numDeathknights, timer.deathknight, icon.deathknight, true, color.deathknight)
+	self:Ability("add"):Countdown(L["bar_dk"]..numDeathknights, timer.deathknight)
+	self:Ability("add"):DelayedMessage(timer.deathknight - 3, numDeathknights..L["msg_dkSoon"], "Urgent", false, nil, false)
 	
 	if numDeathknights >= 7 then
 		self:CancelScheduledEvent("GothikDkRepop")
@@ -294,10 +306,19 @@ function module:Rider()
 	
 	numRiders = numRiders + 1
 	
-	self:Bar(L["bar_rider"]..numRiders, timer.rider, icon.rider, true, color.rider)
-	self:DelayedMessage(timer.rider - 3, numRiders..L["msg_riderSoon"], "Important", false, nil, false)
+	self:Ability("add"):Bar(L["bar_rider"]..numRiders, timer.rider, icon.rider, true, color.rider)
+	self:Ability("add"):Countdown(L["bar_rider"]..numRiders, timer.rider)
+	self:Ability("add"):DelayedMessage(timer.rider - 3, numRiders..L["msg_riderSoon"], "Important", false, nil, false)
 	
 	if numRiders >= 4 then
 		self:CancelScheduledEvent("GothikRiderRepop")
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	numTrainees = keep("numTrainees", numTrainees)
+	numDeathknights = keep("numDeathknights", numDeathknights)
+	numRiders = keep("numRiders", numRiders)
+	gateOpen = keep("gateOpen", gateOpen)
+end)

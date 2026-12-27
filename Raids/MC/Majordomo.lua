@@ -3,6 +3,13 @@ local module, L = BigWigs:ModuleDeclaration("Majordomo Executus", "Molten Core")
 module.revision = 30075
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "magicreflect", "physicalreflect", "teleport", "adds", "firepit", "worldicons", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	magicreflect = "bar message sound sign countdown",
+	physicalreflect = "bar message sound sign countdown",
+	teleport = "bar message sound",
+	adds = "message sound",
+	firepit = "sound sign",
+}
 module.wipemobs = { "Flamewaker Elite", "Flamewaker Healer" }
 
 L:RegisterTranslations("enUS", function()
@@ -155,12 +162,13 @@ function module:OnEngage()
 
 	if self.db.profile.teleport then
 		for i = 1, 2 do
-			self:IntervalBar(L["bar_teleport" .. i], timer.teleportFirst[1], timer.teleportFirst[2], icon.teleport, true, color.teleport)
+			self:Ability("teleport"):IntervalBar(L["bar_teleport" .. i], timer.teleportFirst[1], timer.teleportFirst[2], icon.teleport, true, color.teleport)
 		end
 	end
 
 	if self.db.profile.magicreflect or self.db.profile.physicalreflect then
-		self:Bar(L["bar_reflectCd"], timer.reflectFirstCd, icon.noReflect, true, color.noReflect)
+		self:Ability("magicreflect+physicalreflect"):Bar(L["bar_reflectCd"], timer.reflectFirstCd, icon.noReflect, true, color.noReflect)
+		self:Ability("magicreflect+physicalreflect"):Countdown(L["bar_reflectCd"], timer.reflectFirstCd)
 	end
 end
 
@@ -259,11 +267,11 @@ function module:Teleport(casts, ago)
 		local i = teleportAt[2] < teleportAt[1] and 2 or 1
 		teleportAt[i] = GetTime()
 		if self.db.profile.teleport then
-			self:IntervalBar(L["bar_teleport" .. i], timer.teleport[1] - ago, timer.teleport[2] - ago, icon.teleport, true, color.teleport)
+			self:Ability("teleport"):IntervalBar(L["bar_teleport" .. i], timer.teleport[1] - ago, timer.teleport[2] - ago, icon.teleport, true, color.teleport)
 		end
 	end
 	if self.db.profile.teleport then
-		self:Message(L["msg_teleport"], "Attention", false, nil, false)
+		self:Ability("teleport"):Message(L["msg_teleport"], "Attention", false, nil, false)
 	end
 end
 
@@ -321,46 +329,58 @@ end
 function module:MagicReflect()
 	self:RemoveBar(L["bar_reflectCd"])
 
-	self:Bar(L["bar_magicReflect"], timer.reflectDur, icon.magicReflect, true, color.magicReflect)
+	self:Ability("magicreflect"):Bar(L["bar_magicReflect"], timer.reflectDur, icon.magicReflect, true, color.magicReflect)
+	self:Ability("magicreflect"):Countdown(L["bar_magicReflect"], timer.reflectDur)
 
-	if not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Hunter") then
-		self:Message(L["msg_magicReflect"], "Attention", false, nil, false)
-		self:Sound("Beware")
-		self:WarningSign(icon.magicReflect, 1)
-	end
+	local casts = not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Hunter")
+	self:AbilityFor("magicreflect", nil, casts):Message(L["msg_magicReflect"], "Attention", false, nil, false)
+	self:AbilityFor("magicreflect", nil, casts):Sound("Beware")
+	self:AbilityFor("magicreflect", nil, casts):WarningSign(icon.magicReflect, 1)
 end
 
 function module:MagicReflectFade()
 	self:RemoveBar(L["bar_magicReflect"])
-	self:Bar(L["bar_reflectCd"], timer.reflectCd, icon.noReflect, true, color.noReflect)
+	self:Ability("magicreflect+physicalreflect"):Bar(L["bar_reflectCd"], timer.reflectCd, icon.noReflect, true, color.noReflect)
+	self:Ability("magicreflect+physicalreflect"):Countdown(L["bar_reflectCd"], timer.reflectCd)
 end
 
 function module:PhysicalReflect()
 	self:RemoveBar(L["bar_reflectCd"])
 
-	self:Bar(L["bar_physicalReflect"], timer.reflectDur, icon.physicalReflect, true, color.physicalReflect)
+	self:Ability("physicalreflect"):Bar(L["bar_physicalReflect"], timer.reflectDur, icon.physicalReflect, true, color.physicalReflect)
+	self:Ability("physicalreflect"):Countdown(L["bar_physicalReflect"], timer.reflectDur)
 
-	if not (UnitClass("Player") == "Priest" or UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock") then
-		self:Message(L["msg_physicalReflect"], "Attention", false, nil, false)
-		self:Sound("Beware")
-		self:WarningSign(icon.physicalReflect, 1)
-	end
+	local hits = not (UnitClass("Player") == "Priest" or UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock")
+	self:AbilityFor("physicalreflect", nil, hits):Say("stopattacking"):Message(L["msg_physicalReflect"], "Attention", false, nil, false)
+	self:AbilityFor("physicalreflect", nil, hits):Say("stopattacking"):Sound("Beware")
+	self:AbilityFor("physicalreflect", nil, hits):WarningSign(icon.physicalReflect, 1)
 end
 
 function module:PhysicalReflectFade()
 	self:RemoveBar(L["bar_physicalReflect"])
-	self:Bar(L["bar_reflectCd"], timer.reflectCd, icon.noReflect, true, color.noReflect)
+	self:Ability("magicreflect+physicalreflect"):Bar(L["bar_reflectCd"], timer.reflectCd, icon.noReflect, true, color.noReflect)
+	self:Ability("magicreflect+physicalreflect"):Countdown(L["bar_reflectCd"], timer.reflectCd)
 end
 
 function module:EliteDead(rest)
-	self:Message(rest .. L["msg_eliteDead"], "Positive", false, nil, false)
+	self:Ability("adds"):Message(rest .. L["msg_eliteDead"], "Positive", false, nil, false)
 end
 
 function module:HealerDead(rest)
-	self:Message(rest .. L["msg_healerDead"], "Positive", false, nil, false)
+	self:Ability("adds"):Message(rest .. L["msg_healerDead"], "Positive", false, nil, false)
 end
 
 function module:FirePit()
-	self:WarningSign(icon.firePit, 0.7)
-	self:Sound("Info")
+	self:Ability("firepit"):WarningSign(icon.firePit, 0.7)
+	self:Ability("firepit"):Sound("Info")
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	eliteDead = keep("eliteDead", eliteDead)
+	healerDead = keep("healerDead", healerDead)
+	teleportAt = keep("teleportAt", teleportAt)
+	teleportLines = keep("teleportLines", teleportLines)
+	lastTeleportSync = keep("lastTeleportSync", lastTeleportSync)
+	castAt = keep("castAt", castAt)
+end)

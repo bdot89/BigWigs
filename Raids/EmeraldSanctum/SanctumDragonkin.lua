@@ -3,6 +3,9 @@ local module, L = BigWigs:ModuleDeclaration("Sanctum Dragonkin", "Emerald Sanctu
 module.revision = 30021
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "reflect" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	reflect = "bar message sound sign",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.zonename = {
@@ -90,23 +93,22 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Reflect(guid, n, fresh)
-	self:Bar(self:MobLine(L["bar_reflect"], guid, n), timer.reflect, icon.reflect, true, color.reflect)
-	if (UnitClass("Player") ~= "Warrior") and (UnitClass("Player") ~= "Rogue") then
-		self:DelayedBar(timer.reflect, self:MobLine(L["next_reflect"], guid, n), timer.reflect, icon.reflect, true, color.reflect)
+	self:Ability("reflect"):Bar(self:MobLine(L["bar_reflect"], guid, n), timer.reflect, icon.reflect, true, color.reflect)
+	local caster = UnitClass("Player") ~= "Warrior" and UnitClass("Player") ~= "Rogue"
+	if caster then
+		self:Ability("reflect"):DelayedBar(timer.reflect, self:MobLine(L["next_reflect"], guid, n), timer.reflect, icon.reflect, true, color.reflect)
 	end
 
 	if fresh and UnitName("Target") ~= nil then
 		if BigWigs:IsMob(UnitName("Target"), "Sanctum Dragonkin") then
 			if UnitClass("Player") == "Mage" then
-				self:WarningSign(icon.reflect, 2)
+				self:Ability("reflect"):WarningSign(icon.reflect, 2)
 			elseif UnitClass("Player") == "Warlock" then
-				self:WarningSign(icon.reflect, 2)
+				self:Ability("reflect"):WarningSign(icon.reflect, 2)
 			end
 
-			if (UnitClass("Player") ~= "Warrior") and (UnitClass("Player") ~= "Rogue") then
-				self:Message(self:MobLine(L["msg_reflect"], guid), "Important", false, nil, false)
-				self:Sound("Long")
-			end
+			self:AbilityFor("reflect", nil, caster):Message(self:MobLine(L["msg_reflect"], guid), "Important", false, nil, false)
+			self:AbilityFor("reflect", nil, caster):Sound("Long")
 		end
 	end
 end

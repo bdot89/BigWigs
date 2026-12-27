@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Sanctum Dreamer", "Emerald Sanctum"
 module.revision = 30020
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"dreamstate"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	dreamstate = "bar",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.zonename = {
@@ -98,6 +101,6 @@ end
 
 
 function module:SleepOn(rest)
-	self:Bar(L["bar_dreamstate"], timer.dreamstate, icon.dreamstate, true, color.dreamstate)
+	self:Ability("dreamstate"):Bar(L["bar_dreamstate"], timer.dreamstate, icon.dreamstate, true, color.dreamstate)
 	--self:Bar(rest..L["bar_dreamstate"], timer.dreamstate, icon.dreamstate, true, color.dreamstate)
 end

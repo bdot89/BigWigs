@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Dark Rider Champion", "Karazhan")
 module.revision = 30026
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"reaverstorm"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	reaverstorm = "bar",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.zonename = {
@@ -93,6 +96,6 @@ end
 function module:Reaverstorm(guid, n)
 	local cast, cd = self:MobLine(L["bar_reaverstormCast"], guid, n), self:MobLine(L["bar_reaverstormCd"], guid, n)
 	self:RemoveBar(cd)
-	self:Bar(cast, timer.reaverstormCast, icon.reaverstorm, true, color.reaverstormCast)
-	self:DelayedBar(timer.reaverstormCast, cd, timer.reaverstormCd, icon.reaverstorm, true, color.reaverstormCd)
+	self:Ability("reaverstorm"):Bar(cast, timer.reaverstormCast, icon.reaverstorm, true, color.reaverstormCast)
+	self:Ability("reaverstorm"):DelayedBar(timer.reaverstormCast, cd, timer.reaverstormCd, icon.reaverstorm, true, color.reaverstormCd)
 end

@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Patchwerk", "Naxxramas")
 module.revision = 30077
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"enrage", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	enrage = "bar message sound sign countdown",
+}
 
 module.defaultDB = {
 	enrage = false,
@@ -73,9 +76,10 @@ end
 
 function module:OnEngage()
 	if self.db.profile.enrage then
-		self:Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, "White")
-		self:DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Urgent")
-		self:DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Important")
+		self:Ability("enrage"):Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, "White")
+		self:Ability("enrage"):Countdown(L["bar_enrage"], timer.enrage)
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Urgent")
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Important")
 	end
 end
 
@@ -99,6 +103,6 @@ function module:Enrage()
 	self:CancelDelayedMessage(L["msg_enrage60"])
 	self:CancelDelayedMessage(L["msg_enrage10"])
 	
-	self:Message(L["msg_enrage"], "Important", nil, "Beware")
-	self:WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Important", nil, "Beware")
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 end

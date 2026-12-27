@@ -35,6 +35,42 @@ guid = BigWigs:OnlyMobWithAura(name, spellId)
 true/false/nil = BigWigs:HasAura(guid, spellId)       -- nil: its auras can't be read (nampower)
 module:MobCastMessage(text, color, noRaidSay, sound, broadcastOnly) -- the message of such a cast: 0.05 s later with SuperWoW, as the chat line comes before UNIT_CASTEVENT
 
+-- Settings of each ability (Abilities.lua): what the player chose for it beyond its option - bar, message, sound,
+-- big icon, color, countdown, only when it is on me. Shown under its line in the options window.
+module.abilities = { bomb = "bar message sound sign countdown me" } -- by option: only what the module really shows (tools/tests/test_ability_links.lua checks it)
+module.countdownOn = { counterspell = true }          -- its countdown is on by default (off otherwise)
+module:Ability("bomb"):Message(...)                   -- Message, Bar, IntervalBar, ClickBar, CounterBar, MonitorBar, DebuffBar, Sound, WarningSign, DebuffSign, MobCastMessage and their
+                                                      -- Delayed forms, with the same arguments. Without Ability: no setting applies. The option is still for the module to check
+module:Ability("bomb", player):Bar(...)               -- on whom it is, for "only when it is on me": someone else's keeps its bar and loses the rest. Not known: leave it out, nothing is held back
+module:Ability("bomb", player):Say("runaway"):Sound(...)  -- the alert asks for something to be done now: "runaway", "move", "stopattacking" (by who it is on), "interrupt", "dispel", "taunt"
+                                                      -- (by who can: the need is then required, or Say(word, need) for an alert that everyone sees). With the spoken words turned on, the word takes the place of the alert's sound. Put it on every
+                                                      -- call of the alert that makes a sound (message and sound), so that it is said once. Not on warnings of what comes later.
+module:Ability("bomb", player):OnYou(you, other, color, noRaidSay, sound) -- an alert about the player themselves (Plugins/OnYou.lua): large text, frame around the screen, a sound of its own, in the place of Message. No "if" around when
+                                                      -- everyone is told: the player it is on reads `you` ("You are the bomb!"), the others get `other` as a usual message (nil: nothing). `other`, else `you`, is also what the raid warnings say and
+                                                      -- what comes back when the player turned the large text off. color, noRaidSay, sound: as for Message. Never add the same sentence in a Message beside it; a big icon with the same text loses it by itself.
+                                                      -- The bars, the /say, the big icon, the voices (Sound("RunAway")) stay calls of their own
+module:Ability("cloud"):UnderYou(you, other, color, noRaidSay, sound) -- the same with another sound: what is on the ground under them
+module:Ability("chainsyou"):HasOnYou()                -- does the large text take the place of the message now? To hold back another message that says the same thing
+module:Ability("magicreflect+physicalreflect"):Bar(...) -- about either of two options: shown while one that is on wants it. Two options that must both be on: name the one it tells about
+module:Ability("bomb"):Countdown(barText, time)       -- "3, 2, 1" by voice before the end of that bar, if the player asked for it; RemoveBar(barText) and CancelDelayedBar(barText) stop it
+module:CancelCountdown(barText)
+-- Who an alert is for (Roles.lua): interrupt, magic, curse, poison, disease (on a friend), purge (an enemy's magic), tranq, mindcontrol, taunt (who tanks); "interrupt+magic": either. Never test the class for that.
+module.abilities = { heal = "bar message sound sign for:interrupt" } -- the need goes in what the ability offers: "Even when I can't answer it" in its settings
+module:Ability("heal", nil, "interrupt"):Message(...)  -- for the others: no message, sound, big icon nor countdown; its bar and its raid warning stay. Second argument: who it is on, always shown to them
+module:AbilityFor("curse", player, "curse"):Message(...) -- the same, but who it is on is told only if they can answer it. The need may also be true or false, the module's own answer (a class: casters, for a reflection)
+                                                      -- The raid leader gets the messages, sounds and countdowns of both, never the big icon of what they can't answer. No "if" around: it would hide it from them and from the raid warnings
+module.everyoneOn = { frostbolt = true }               -- shown whatever they can do unless turned off: an option they had to turn on themselves
+module.leaderOn = { frostbolt = true }                 -- its default (defaultDB) is off for some classes only: on for the raid leader unless they turned it off. An option left out says why on its line of defaultDB ("not in leaderOn: ...")
+module:IsOn("frostbolt")                               -- to be asked in the place of self.db.profile.frostbolt for those (it works for any option)
+module:SetOption("frostbolt", false)                   -- as its box does: keeps apart what the player turned off by hand
+module:OnOptionSet(key)                                -- optional, called after it: to take off or show at once what the option is about (the circle of Axelus)
+BigWigs:PlayerRole()                                   -- "tank", "healer", "melee", "ranged" or nil (not known), then "setting", "group", "talents" or "unknown"
+BigWigs:Can("interrupt")                               -- true (interrupts: and ready), false, nil when there is no telling: treat nil as yes
+
+module:Ability("melt"):Wants("bar")                   -- for an alert shown by other means
+module:Ability("eggs"):StartBar("BigWigs_StartCounterBar", text, max, icon, true, "Red") -- a bar started by its event (counter, health): TriggerEvent(event, module, text...) with the settings. The updates need nothing: no bar, no effect
+-- an alert under no option: "-- no ability: <reason>" at the end of its line, else tools/tests/test_ability_links.lua fails
+
 module:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
 module:RemoveBar(text)
 module:DelayedBar(delay, text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
@@ -78,7 +114,7 @@ BigWigs:CanMarkRaid() -- raid leader or assistant
 
 module:WarningSign(icon, duration, force, text) -- forced overwrites existing signs (but cannot overwrite forced signs)
 module:RemoveWarningSign(icon, forceHide) -- forceHide clears everything
-module:DelayedWarningSign(delay, icon, duration, id)
+module:DelayedWarningSign(delay, icon, duration, id, force, text)
 module:CancelDelayedWarningSign(icon, id)
 
 module:Say(msg)
@@ -99,6 +135,16 @@ module:RestoreInitialRaidTargetForPlayer(player)
 module:OnEnemyDeath(msg) -- do not register CHAT_MSG_COMBAT_HOSTILE_DEATH
 module:OnFriendlyDeath(msg) -- do not register CHAT_MSG_COMBAT_FRIENDLY_DEATH
 
+
+-- After a /reload in the fight (Reload.lua): bars, scheduled events and fields (self.phase) come back by themselves. A module
+-- names the variables of its file that the fight changes, at the end of the file:
+module:KeepOnReload(function(keep)
+	phase = keep("phase", phase)
+end)
+-- one that is not to come back: a line "-- not kept: phase, reason". tools/tests/test_reload_state.lua refuses a forgotten one.
+-- Schedule methods (self:ScheduleEvent("id", self.Phase2, 10, self)), never function() ... end: it could not be found again.
+module:OnReloaded() -- optional, called last: to show again what a later phase shows by its own means (a frame)
+module.restoring -- true while OnEngage is called again, without its bars, alerts, syncs and scheduled events: send nothing by other means
 
 ----------------
 Helper Functions

@@ -239,6 +239,25 @@ function BigWigsBossRecords:StartBossfight(module)
 	end
 end
 
+-- the fight being followed, and the same one after a /reload (Reload.lua): it goes on
+local FIGHT = { "name", "startTime", "pullTime", "lastFight" }
+function BigWigsBossRecords:GetFight(module)
+	if c.name ~= module:ToString() or not c.startTime then return nil end
+	local out = { health = {}, followed = c.module == module }
+	for _, key in ipairs(FIGHT) do out[key] = c[key] end
+	for i, health in ipairs(c.health or {}) do out.health[i] = health end
+	return out
+end
+function BigWigsBossRecords:SetFight(module, saved)
+	if type(saved) ~= "table" then return end
+	for _, key in ipairs(FIGHT) do c[key] = saved[key] end
+	if not saved.followed then return end
+	c.module = module
+	followMobs(module)
+	for i in ipairs(c.health) do c.health[i] = saved.health[i] or 100 end
+	self:ScheduleRepeatingEvent("BigWigsBossRecordsFollow", self.Follow, 1, self)
+end
+
 function BigWigsBossRecords:EndBossfight(module)
 	if c.module == module then c.module = nil end
 	if c.name == module:ToString() then

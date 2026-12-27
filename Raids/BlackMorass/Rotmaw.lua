@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Rotmaw", "The Black Morass")
 module.revision = 30029
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"contagionofrot", "consume", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	contagionofrot = "bar sign me for:disease",
+	consume = "bar",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["The Black Morass"],
 	AceLibrary("Babble-Zone-2.2")["The Black Morass"],
@@ -143,11 +147,9 @@ end
 
 
 function module:ContagionOfRot(rest)
-	self:DebuffBar("Contagion of Rot", rest, rest..L["bar_contagionOfRot"], timer.contagionOfRot, icon.contagionOfRot, true, color.contagionOfRot)
+	self:Ability("contagionofrot"):DebuffBar("Contagion of Rot", rest, rest..L["bar_contagionOfRot"], timer.contagionOfRot, icon.contagionOfRot, true, color.contagionOfRot)
 	
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" then
-		self:WarningSign(icon.contagionOfRot, 0.7)
-	end
+	self:AbilityFor("contagionofrot", rest, "disease"):WarningSign(icon.contagionOfRot, 0.7)
 end
 
 function module:ContagionOfRotFade(rest)
@@ -155,7 +157,7 @@ function module:ContagionOfRotFade(rest)
 end
 
 function module:Consume(rest)
-	self:DebuffBar("Consume", rest, rest..L["bar_consume"], timer.consume, icon.consume, true, color.consume)
+	self:Ability("consume"):DebuffBar("Consume", rest, rest..L["bar_consume"], timer.consume, icon.consume, true, color.consume)
 end
 
 function module:ConsumeFade(rest)

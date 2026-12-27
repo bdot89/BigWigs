@@ -2,7 +2,22 @@ local module, L = BigWigs:ModuleDeclaration("Ostarius", "Tanaris")
 
 module.revision = 30049
 module.enabletrigger = module.translatedName
-module.toggleoptions = { "conflagbar", "conflagyou", -1, "chainlightning", -1, "blizzard", "rainoffire", "sonicburst", -1, "traps", "eq", "stomp", -1, "activation", -1, "phase", "portals", "bosskill" }
+module.toggleoptions = { "conflagbar", "conflagyou", -1, "chainlightning", -1, "blizzard", "rainoffire", "frostbreath", "sonicburst", -1, "traps", "eq", "stomp", -1, "activation", -1, "phase", "portals", -1, "drawareas", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	conflagbar = "bar",
+	conflagyou = "message sound sign",
+	chainlightning = "bar countdown",
+	blizzard = "message sound sign",
+	rainoffire = "message sound sign",
+	frostbreath = "message sound sign",
+	sonicburst = "bar message sound sign",
+	traps = "message sound sign",
+	eq = "message sound sign",
+	stomp = "bar",
+	activation = "bar message sound countdown",
+	phase = "message sound",
+	portals = "bar message sound countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Tanaris"],
@@ -32,9 +47,17 @@ L:RegisterTranslations("enUS", function()
 		rainoffire_name = "Rain of Fire Alert",
 		rainoffire_desc = "Warn for Rain of Fire",
 
+		frostbreath_cmd = "frostbreath",
+		frostbreath_name = "Frost Breath Alert",
+		frostbreath_desc = "Warn when you stand in front of a Defense Sentry about to breathe frost (120 degrees, 20 yards, about 3 seconds after its Blizzard). Only you are warned. Needs SuperWoW and the DucielPerf DLL.",
+
+		drawareas_cmd = "drawareas",
+		drawareas_name = "Draw Danger Areas",
+		drawareas_desc = "Draw the Defensive Storm around Ostarius (silence and slow within 15 yd, damage within 10) until he loses it at 30%, the reach of his Earthquake (18 yd) shortly before each one, and the Frost Breath cone (20 yd) of a Defense Sentry from its Blizzard until it breathes, about 3 seconds later. Needs SuperWoW and the DucielPerf DLL; does nothing without them.",
+
 		sonicburst_cmd = "sonicburst",
 		sonicburst_name = "Sonic Burst Alert",
-		sonicburst_desc = "Warn for Sonic Burst",
+		sonicburst_desc = "Below 30%: bar until the next Sonic Burst is possible (10s after the start of the last phase, then 25 to 53s after each one), and a warning just before for a healer or a caster damage dealer within its 30 yards. It silences for 10 seconds.",
 
 		activation_cmd = "activation",
 		activation_name = "Activation timer",
@@ -54,7 +77,7 @@ L:RegisterTranslations("enUS", function()
 
 		eq_cmd = "eq",
 		eq_name = "Earthquake Alert",
-		eq_desc = "Warn for Earthquake",
+		eq_desc = "Warn for Earthquake: at the start of the last phase, then each time Ostarius is about to have lost 10% of his health since the last one",
 
 		stomp_cmd = "stomp",
 		stomp_name = "Stomp on tank Alert",
@@ -68,6 +91,7 @@ L:RegisterTranslations("enUS", function()
 
 		trigger_conflagHitYou = "'s Conflagration hits you for", --CHAT_MSG_SPELL_SELF_DAMAGE
 		msg_conflagHitYou = "Move away from Conflagration!",
+		msg_conflagYou = "Conflagration on you - RUN AWAY!",
 
 		trigger_chainLightning = "Ostarius's Chain Lightning", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 		bar_chainLightning = "Next Chain Lightning",
@@ -84,8 +108,12 @@ L:RegisterTranslations("enUS", function()
 		msg_rainOfFireYou = "Move away from Rain of Fire!",
 		trigger_rainOfFireYouFade = "Rain of Fire fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
 
+		msg_frostBreathSoon = "Frost Breath on you soon - Leave the cone!",
+
 		trigger_sonicBurstYou = "You are afflicted by Sonic Burst.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-		msg_sonicBurstYou = "Sonic Burst is 20 yards...",
+		bar_sonicBurst = "Possible Sonic Burst",
+		msg_sonicBurstSoon = "Sonic Burst possible soon - out of 30 yards!",
+		msg_sonicBurstYou = "Sonic Burst reaches 30 yards...",
 
 
 		bar_activeX = "Ostarius Activates",
@@ -162,9 +190,17 @@ L:RegisterTranslations("zhCN", function() return {
     rainoffire_name = "火焰之雨警告",
     rainoffire_desc = "火焰之雨出现时进行警告",
 
+    frostbreath_cmd = "frostbreath",
+    frostbreath_name = "冰霜吐息警告",
+    frostbreath_desc = "当你站在即将施放冰霜吐息的防御哨兵前方时警告你（120度，20码，其暴风雪之后约3秒）。只警告你自己。需要SuperWoW和DucielPerf DLL。",
+
+    drawareas_cmd = "drawareas",
+    drawareas_name = "绘制危险区域",
+    drawareas_desc = "绘制奥兹塔里亚斯周围的防御风暴（15码内沉默并减速，10码内受到伤害），直到其生命值降至30%；每次地震前不久的范围（18码）；并从防御哨兵施放暴风雪开始，绘制其冰霜吐息的锥形范围（20码），直到约3秒后吐息为止。需要SuperWoW和DucielPerf DLL；没有时不起作用。",
+
     sonicburst_cmd = "sonicburst",
     sonicburst_name = "音爆警告",
-    sonicburst_desc = "音爆出现时进行警告",
+    sonicburst_desc = "30%以下：显示下一次音爆可能出现的计时条（最终阶段开始后10秒，之后每次间隔25到53秒），并在此之前警告30码内的治疗者和施法者。音爆会沉默10秒。",
 
     activation_cmd = "activation",
     activation_name = "激活计时",
@@ -198,6 +234,7 @@ L:RegisterTranslations("zhCN", function() return {
 	
 	trigger_conflagHitYou = "'s Conflagration hits you for", --CHAT_MSG_SPELL_SELF_DAMAGE
     msg_conflagHitYou = "远离燃烧效果！",
+    msg_conflagYou = "你中了燃烧，快跑开！",
 	
 	trigger_chainLightning = "Ostarius's Chain Lightning",--CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE // CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_chainLightning = "下一次闪电链",
@@ -213,9 +250,13 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_rainOfFireYou = "You are afflicted by Rain of Fire.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
     msg_rainOfFireYou = "远离火焰之雨区域！",
 	trigger_rainOfFireYouFade = "Rain of Fire fades from you.", --CHAT_MSG_SPELL_AURA_GONE_SELF
-	
+
+    msg_frostBreathSoon = "冰霜吐息即将命中你 - 离开锥形范围！",
+
 	trigger_sonicBurstYou = "You are afflicted by Sonic Burst.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
-    msg_sonicBurstYou = "音爆影响范围为20码...",
+    bar_sonicBurst = "可能的音爆",
+    msg_sonicBurstSoon = "音爆即将可能出现 - 离开30码范围！",
+    msg_sonicBurstYou = "音爆影响范围为30码...",
 	
 	
     bar_activeX = "奥兹塔里亚斯 激活",
@@ -278,6 +319,15 @@ local timer = {
 	chainLightning = 15,
 
 	stomp = 12,
+
+	-- from the start of the last phase (its yell), then from each one (server script; same recording:
+	-- 10.0 s, then 29.4)
+	sonicFirst = 10,
+	sonicMin = 25,
+	sonicMax = 53,
+	sonicWarning = 2, -- before it is possible
+
+	quakeMissed = 30,
 }
 local icon = {
 	activeX = "inv_misc_pocketwatch_01",
@@ -286,6 +336,7 @@ local icon = {
 	conflag = "spell_fire_incinerate",
 	blizzard = "spell_frost_icestorm",
 	rainOfFire = "spell_shadow_rainoffire",
+	frostBreath = "spell_frost_frostnova",
 	sonicBurst = "spell_shadow_teleport",
 
 	traps = "spell_shadow_grimward",
@@ -301,6 +352,7 @@ local color = {
 	conflag = "Red",
 	chainLightning = "Blue",
 	stomp = "Yellow",
+	sonicBurst = "Magenta",
 }
 local syncName = {
 	active33 = "OstariusActive33" .. module.revision,
@@ -324,10 +376,9 @@ local syncName = {
 	traps = "OstariusTraps" .. module.revision,
 	trapsFade = "OstariusTrapsFade" .. module.revision,
 
-	eq30 = "OstariusEq30" .. module.revision,
-	eq20 = "OstariusEq20" .. module.revision,
-	eq10 = "OstariusEq10" .. module.revision,
+	eqSoon = "OstariusEqSoon" .. module.revision,
 	eq = "OstariusEq" .. module.revision,
+	sonicBurst = "OstariusSonicBurst" .. module.revision,
 	stomp = "OstariusStomp" .. module.revision,
 	stompFade = "OstariusStompFade" .. module.revision,
 
@@ -335,12 +386,59 @@ local syncName = {
 	blizzardPhase = "OstariusBlizzardPhase" .. module.revision,
 }
 
+-- Defense Sentries (4, from 70% to 30% and again from 15%). Kill of 26 Dec 2026 (DucielReplay): Rain
+-- of Fire (24669) then, from 50%, Blizzard (21367) every 16.1-25.0 s each, drawn by Plugins/Areas.lua;
+-- 2.8-3.7 s after its Blizzard (15 of 15) the same sentry breathes frost, with no cast to see. They
+-- breathe the way they faced when they appeared, whoever they aim at: 15 players hit up to 50 degrees
+-- off it and 18.5 yd, those missed at 68 degrees or from 20.3 yd. Server script: 120 degrees, 20 yd
+-- between centers. Their model does turn in the client: its facing is not to be read, so the four
+-- places and facings are kept here.
+local spellId = {
+	blizzard = 21367,
+	frostBreath = 22479,
+	harshWinds = 57001,
+	sonicBurst = 23918,
+	earthquake = 19798,
+}
+local BREATH_LATEST = 4 -- s after the Blizzard
+local BREATH_RANGE = 20
+local BREATH_HALF_ANGLE = math.pi / 3
+local breathCone = { shape = "cone", radius = BREATH_RANGE, angle = 120, r = 0.2, g = 0.85, b = 1, fill = 0.25 }
+local sentries = { -- x, y, facing
+	{ -9613.08, -2828.02, 1.145 },
+	{ -9617.70, -2743.98, 5.265 },
+	{ -9572.84, -2840.13, 1.410 },
+	{ -9581.63, -2728.22, 4.910 },
+}
+local SENTRY_NEAR = 3 -- yd
+
+-- Defensive Storm (57002), on him until 30%, not from 15% on: Harsh Winds (57001) every second, from
+-- his center (same recording, 530 of them): silence and slow within 15 yd, 2000 damage within 10.
+-- Drawn as long as the winds blow: right too for who arrives in the fight, and after a /reload.
+-- Almost no fill: the melee stand in it all along. Pink: his portals light the floor violet.
+local STORM_GAP = 3
+local stormEdge = { shape = "circle", radius = 15, r = 1, g = 0.15, b = 0.5, fill = 0.02, edge = 1 }
+local stormCore = { shape = "circle", radius = 10, r = 1, g = 0.15, b = 0.5, fill = 0.03, edge = 0.6 }
+
+-- Earthquake (19798), below 30%: 18 yd from his center, with the Stomp (27993, 10 yd). Not at fixed
+-- healths: the first within 5 s of the yell of the last phase, whatever his health, then each time he
+-- has lost 10% since the last one, its decimals dropped. Same recording: 27.6%, 17.0%, 6.2%; in
+-- game 29.3% then 19.0%, a player 17.5 yd away hit.
+local QUAKE_AHEAD = 2 -- % before it, 4 to 5 s in that raid
+local quakeArea = { shape = "circle", radius = 18, r = 1, g = 0.85, b = 0.2, fill = 0.1 }
+
+-- Sonic Burst (23918): 30 yd from his center (hit up to 27.5 yd, missed from 31.2), silence for 10 s
+local SONIC_RANGE = 30
+local notCasters = { WARRIOR = true, ROGUE = true, HUNTER = true }
+
+local cones = {} -- sentry about to breathe -> { ends, told, x, y, z, facing }
+
 local phase = 1
 local traps = nil
-local eq30 = nil
-local eq20 = nil
-local eq10 = nil
 local portalsOver = nil
+local lastHealth = nil  -- his health, last seen (percent)
+local quakeHealth = nil -- his health at the last earthquake (percent)
+local quakeTold = nil   -- the next earthquake was told
 
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
@@ -348,6 +446,10 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --trigger_active33, trigger_active27, trigger_active17, trigger_active13, trigger_active6, trigger_activeNow, trigger_p3, trigger_p4, trigger_blizzardPhase, trigger_rainOfFirePhase
 
 	self:RegisterEvent("UNIT_HEALTH")
+
+	if SUPERWOW_VERSION or SetAutoloot then
+		self:RegisterEvent("UNIT_CASTEVENT") --Harsh Winds of Ostarius, Frost Breath of the Defense Sentries
+	end
 
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Event") --trigger_earthquake, trigger_chainLightning
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "Event") --trigger_earthquake, trigger_chainLightning
@@ -387,10 +489,9 @@ function module:OnEnable()
 	self:ThrottleSync(10, syncName.traps)
 	self:ThrottleSync(10, syncName.trapsFade)
 
-	self:ThrottleSync(10, syncName.eq30)
-	self:ThrottleSync(10, syncName.eq20)
-	self:ThrottleSync(10, syncName.eq10)
+	self:ThrottleSync(10, syncName.eqSoon)
 	self:ThrottleSync(10, syncName.eq)
+	self:ThrottleSync(10, syncName.sonicBurst)
 	self:ThrottleSync(5, syncName.stomp)
 	self:ThrottleSync(0, syncName.stompFade)
 
@@ -401,13 +502,118 @@ end
 function module:OnEngage()
 	phase = 1
 	traps = nil
-	eq30 = nil
-	eq20 = nil
-	eq10 = nil
 	portalsOver = nil
+	lastHealth, quakeHealth, quakeTold = nil, nil, nil
+	self:BreathsOver()
 end
 
 function module:OnDisengage()
+	self:BreathsOver()
+	self:StormOver()
+	self:QuakeOver()
+	self:CancelScheduledEvent("OstariusSonic")
+end
+
+function module:UNIT_CASTEVENT(caster, target, action, spell)
+	if action ~= "CAST" or not caster then return end
+	if spell == spellId.blizzard then
+		self:BreathSoon(caster)
+	elseif spell == spellId.frostBreath then
+		self:BreathOver(caster)
+	elseif spell == spellId.harshWinds then
+		self:StormBlows(caster)
+	elseif spell == spellId.sonicBurst and BigWigs:IsMob(UnitName(caster), module.translatedName) then
+		self:Sync(syncName.sonicBurst)
+	elseif spell == spellId.earthquake and BigWigs:IsMob(UnitName(caster), module.translatedName) then
+		self:Sync(syncName.eq)
+	end
+end
+
+function module:StormBlows(boss)
+	self:CancelScheduledEvent("OstariusStorm")
+	self:ScheduleEvent("OstariusStorm", self.StormOver, STORM_GAP, self)
+	if not self:CanDrawAreas() then return end
+	local kept = BigWigsAreas:Of(self)
+	if kept and kept.storm then return end
+	self:KeepArea("storm", boss, stormEdge)
+	self:KeepArea("stormcore", boss, stormCore)
+end
+
+function module:StormOver()
+	self:CancelScheduledEvent("OstariusStorm")
+	self:RemoveArea("storm")
+	self:RemoveArea("stormcore")
+end
+
+function module:OnOptionSet(key)
+	-- (back on: drawn again at the next winds, or the next breath)
+	if key == "drawareas" and not self.db.profile.drawareas then
+		self:RemoveAreas()
+	end
+end
+
+local function SentryAt(guid)
+	local ok, x, y, z = pcall(DP_UnitWorldPosition, guid)
+	if not (ok and x and y and z) then return nil end
+	for _, s in ipairs(sentries) do
+		if math.abs(x - s[1]) <= SENTRY_NEAR and math.abs(y - s[2]) <= SENTRY_NEAR then
+			return { ends = GetTime() + BREATH_LATEST, x = x, y = y, z = z, facing = s[3] }
+		end
+	end
+	return nil
+end
+
+function module:BreathSoon(sentry)
+	-- (not where the four stand: which way it breathes is not known, and a wrong cone is worse than none)
+	local cone = type(DP_UnitWorldPosition) == "function" and SentryAt(sentry)
+	if not cone then return end
+	cones[sentry] = cone
+	self:DrawAreaAt("breath" .. sentry, cone.x, cone.y, cone.z, cone.facing, breathCone, BREATH_LATEST, sentry)
+	if not self:IsEventScheduled("OstariusBreath") then
+		self:ScheduleRepeatingEvent("OstariusBreath", self.CheckBreaths, 0.2, self)
+	end
+	self:CheckBreaths()
+end
+
+function module:BreathOver(sentry)
+	if not cones[sentry] then return end
+	cones[sentry] = nil
+	self:RemoveArea("breath" .. sentry)
+	if not next(cones) then
+		self:CancelScheduledEvent("OstariusBreath")
+		self:RemoveWarningSign(icon.frostBreath)
+	end
+end
+
+function module:BreathsOver()
+	for sentry in pairs(cones) do self:BreathOver(sentry) end
+end
+
+local function InCone(cone)
+	if UnitIsDeadOrGhost("player") then return false end
+	local ok, x, y, z = pcall(DP_UnitWorldPosition, "player")
+	if not (ok and x and y and z) then return false end
+	x, y, z = x - cone.x, y - cone.y, z - cone.z
+	if x * x + y * y + z * z > BREATH_RANGE * BREATH_RANGE then return false end
+	local off = math.mod(math.abs(math.atan2(y, x) - cone.facing), 2 * math.pi)
+	if off > math.pi then off = 2 * math.pi - off end
+	return off <= BREATH_HALF_ANGLE
+end
+
+-- also for who walks into a cone before the breath; once for each breath; never for the raid warnings
+function module:CheckBreaths()
+	local now = GetTime()
+	for sentry, cone in pairs(cones) do
+		if now >= cone.ends then
+			self:BreathOver(sentry)
+		elseif not cone.told and self.db.profile.frostbreath and InCone(cone) then
+			cone.told = true
+			self:Ability("frostbreath"):Say("move"):UnderYou(L["msg_frostBreathSoon"], nil, "Urgent", true)
+			self:Ability("frostbreath"):WarningSign(icon.frostBreath, cone.ends - now)
+			self:Ability("frostbreath"):Say("move"):Sound("RunAway")
+		end
+	end
+	if not next(cones) then self:CancelScheduledEvent("OstariusBreath") end
 end
 
 function module:CHAT_MSG_MONSTER_YELL(msg, sender)
@@ -438,28 +644,23 @@ end
 
 function module:UNIT_HEALTH(msg)
 	if BigWigs:IsMob(UnitName(msg), module.translatedName) then
-		local health = UnitHealth(msg)
+		-- (in points for him, not in percent)
+		local health = BigWigs:GetHealthPercent(msg)
+		if not health then return end
+		lastHealth = health
 		if health >= 71 and phase ~= 1 then
 			phase = 1
 			if traps ~= nil then
 				traps = nil
 			end
-		elseif phase == 1 and health <= 70 and health >= 31 then
+		elseif phase == 1 and health < 70 and health >= 31 then
 			self:Sync(syncName.phase2)
-		elseif traps == nil and health <= 50 and health >= 31 then
+		elseif traps == nil and health < 50 and health >= 31 then
 			self:Sync(syncName.traps)
-		elseif eq30 == nil and health <= 32 then
-			self:Sync(syncName.eq30)
-			--elseif phase == 2 and health <= 30 then
-			--	self:Sync(syncName.phase3)
 		elseif traps == true and health <= 30 then
 			self:Sync(syncName.trapsFade)
-		elseif eq20 == nil and health <= 22 then
-			self:Sync(syncName.eq20)
-			--elseif phase == 3 and health <=15 then
-			--	self:Sync(syncName.phase4)
-		elseif eq10 == nil and health <= 12 then
-			self:Sync(syncName.eq10)
+		elseif quakeHealth and not quakeTold and health > 0 and health <= quakeHealth - 10 + QUAKE_AHEAD then
+			self:Sync(syncName.eqSoon)
 		end
 	end
 end
@@ -472,15 +673,16 @@ function module:Event(msg)
 		self:Sync(syncName.conflag .. " " .. UnitName("Player"))
 		if self.db.profile.conflagyou then
 			BigWigs:SendChat(L["say_conflagYou"], "SAY")
+			self:Ability("conflagyou"):Say("runaway"):OnYou(L["msg_conflagYou"], nil, "Urgent", true)
 		end
 
 	elseif msg == L["trigger_conflagYouFade"] then
 		self:Sync(syncName.conflagFade .. " " .. UnitName("Player"))
 
 	elseif string.find(msg, L["trigger_conflagHitYou"]) and self.db.profile.conflagyou then
-		self:Message(L["msg_conflagHitYou"], "Urgent", false, nil, false)
-		self:WarningSign(icon.conflag, 0.7)
-		self:Sound("Info")
+		self:Ability("conflagyou"):Say("move"):UnderYou(L["msg_conflagHitYou"], nil, "Urgent")
+		self:Ability("conflagyou"):WarningSign(icon.conflag, 0.7)
+		self:Ability("conflagyou"):Say("move"):Sound("Info")
 
 
 	elseif string.find(msg, L["trigger_chainLightning"]) then
@@ -511,18 +713,18 @@ function module:Event(msg)
 
 
 	elseif msg == L["trigger_blizzardYou"] and self.db.profile.blizzard then
-		self:Message(L["msg_blizzardYou"], "Urgent", false, nil, false)
-		self:WarningSign(icon.blizzard, 10)
-		self:Sound("RunAway")
+		self:Ability("blizzard"):Say("move"):UnderYou(L["msg_blizzardYou"], nil, "Urgent")
+		self:Ability("blizzard"):WarningSign(icon.blizzard, 10)
+		self:Ability("blizzard"):Say("move"):Sound("RunAway")
 
 	elseif msg == L["trigger_blizzardYouFade"] and self.db.profile.blizzard then
 		self:RemoveWarningSign(icon.blizzard)
 
 
 	elseif msg == L["trigger_rainOfFireYou"] and self.db.profile.rainoffire then
-		self:Message(L["msg_rainOfFireYou"], "Urgent", false, nil, false)
-		self:WarningSign(icon.rainOfFire, 10)
-		self:Sound("RunAway")
+		self:Ability("rainoffire"):Say("move"):UnderYou(L["msg_rainOfFireYou"], nil, "Urgent")
+		self:Ability("rainoffire"):WarningSign(icon.rainOfFire, 10)
+		self:Ability("rainoffire"):Say("move"):Sound("RunAway")
 
 	elseif msg == L["trigger_rainOfFireYouFade"] and self.db.profile.rainoffire then
 		self:RemoveWarningSign(icon.rainOfFire)
@@ -530,8 +732,8 @@ function module:Event(msg)
 
 	elseif msg == L["trigger_sonicBurstYou"] and self.db.profile.sonicburst then
 		if UnitClass("Player") == "Priest" or UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock" or UnitClass("Player") == "Hunter" then
-			self:Message(L["msg_sonicBurstYou"], "Urgent", false, nil, false)
-			self:WarningSign(icon.sonicBurst, 1)
+			self:Ability("sonicburst"):Message(L["msg_sonicBurstYou"], "Urgent", false, nil, false)
+			self:Ability("sonicburst"):WarningSign(icon.sonicBurst, 1)
 		end
 
 	elseif string.find(msg, L["trigger_earthquake"]) then
@@ -583,14 +785,13 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.trapsFade then
 		self:TrapsFade()
 
-	elseif sync == syncName.eq30 then
-		self:EQ30()
-	elseif sync == syncName.eq20 then
-		self:EQ20()
-	elseif sync == syncName.eq10 then
-		self:EQ10()
+	elseif sync == syncName.eqSoon then
+		self:QuakeSoon()
 	elseif sync == syncName.eq then
 		self:EQ()
+
+	elseif sync == syncName.sonicBurst then
+		self:SonicBurst()
 
 	elseif sync == syncName.stomp and rest and self.db.profile.stomp then
 		self:Stomp(rest)
@@ -601,39 +802,44 @@ end
 
 function module:Active33()
 	self:RemoveBar(L["bar_activeX"])
-	self:Bar(L["bar_activeX"], timer.active33, icon.activeX, true, color.activeX)
-	self:Message(L["msg_active33"], "Attention", false, nil, false)
+	self:Ability("activation"):Bar(L["bar_activeX"], timer.active33, icon.activeX, true, color.activeX)
+	self:Ability("activation"):Countdown(L["bar_activeX"], timer.active33)
+	self:Ability("activation"):Message(L["msg_active33"], "Attention", false, nil, false)
 end
 
 function module:Active27()
 	self:RemoveBar(L["bar_activeX"])
-	self:Bar(L["bar_activeX"], timer.active27, icon.activeX, true, color.activeX)
-	self:Message(L["msg_active27"], "Attention", false, nil, false)
+	self:Ability("activation"):Bar(L["bar_activeX"], timer.active27, icon.activeX, true, color.activeX)
+	self:Ability("activation"):Countdown(L["bar_activeX"], timer.active27)
+	self:Ability("activation"):Message(L["msg_active27"], "Attention", false, nil, false)
 end
 
 function module:Active17()
 	self:RemoveBar(L["bar_activeX"])
-	self:Bar(L["bar_activeX"], timer.active17, icon.activeX, true, color.activeX)
-	self:Message(L["msg_active17"], "Attention", false, nil, false)
+	self:Ability("activation"):Bar(L["bar_activeX"], timer.active17, icon.activeX, true, color.activeX)
+	self:Ability("activation"):Countdown(L["bar_activeX"], timer.active17)
+	self:Ability("activation"):Message(L["msg_active17"], "Attention", false, nil, false)
 end
 
 function module:Active13()
 	self:RemoveBar(L["bar_activeX"])
-	self:Bar(L["bar_activeX"], timer.active13, icon.activeX, true, color.activeX)
-	self:Message(L["msg_active13"], "Attention", false, nil, false)
+	self:Ability("activation"):Bar(L["bar_activeX"], timer.active13, icon.activeX, true, color.activeX)
+	self:Ability("activation"):Countdown(L["bar_activeX"], timer.active13)
+	self:Ability("activation"):Message(L["msg_active13"], "Attention", false, nil, false)
 end
 
 function module:Active6()
 	self:RemoveBar(L["bar_activeX"])
-	self:Bar(L["bar_activeX"], timer.active6, icon.activeX, true, color.activeX)
-	self:Message(L["msg_active6"], "Attention", false, nil, false)
+	self:Ability("activation"):Bar(L["bar_activeX"], timer.active6, icon.activeX, true, color.activeX)
+	self:Ability("activation"):Countdown(L["bar_activeX"], timer.active6)
+	self:Ability("activation"):Message(L["msg_active6"], "Attention", false, nil, false)
 end
 
 function module:ActiveNow()
 	if self.db.profile.activation then
 		self:RemoveBar(L["bar_activeX"])
-		self:Message(L["msg_activeNow"], "Attention", false, nil, false)
-		self:Sound("Alarm")
+		self:Ability("activation"):Message(L["msg_activeNow"], "Attention", false, nil, false)
+		self:Ability("activation"):Sound("Alarm")
 	end
 
 	portalsOver = nil
@@ -645,13 +851,14 @@ function module:Portals()
 	if portalsOver then
 		return
 	end
-	self:Message(L["msg_portals"], "Urgent", false, nil, false)
-	self:Bar(L["bar_portals"], timer.portals, icon.portals, true, color.portals)
+	self:Ability("portals"):Message(L["msg_portals"], "Urgent", false, nil, false)
+	self:Ability("portals"):Bar(L["bar_portals"], timer.portals, icon.portals, true, color.portals)
+	self:Ability("portals"):Countdown(L["bar_portals"], timer.portals)
 	self:DelayedSync(timer.portals, syncName.portals)
 end
 
 function module:Conflag(rest)
-	self:DebuffBar("Conflagration", rest, rest .. L["bar_conflag"], timer.conflag, icon.conflag, true, color.conflag)
+	self:Ability("conflagbar"):DebuffBar("Conflagration", rest, rest .. L["bar_conflag"], timer.conflag, icon.conflag, true, color.conflag)
 end
 
 function module:ConflagFade(rest)
@@ -660,20 +867,25 @@ end
 
 function module:ChainLightning()
 	self:RemoveBar(L["bar_chainLightning"])
-	self:Bar(L["bar_chainLightning"], timer.chainLightning, icon.chainLightning, true, color.chainLightning)
+	self:Ability("chainlightning"):Bar(L["bar_chainLightning"], timer.chainLightning, icon.chainLightning, true, color.chainLightning)
+	self:Ability("chainlightning"):Countdown(L["bar_chainLightning"], timer.chainLightning)
 end
 
 function module:Phase2()
 	phase = 2
 	if self.db.profile.phase then
-		self:Message(L["msg_phase2"], "Important", false, nil, false)
+		self:Ability("phase"):Message(L["msg_phase2"], "Important", false, nil, false)
 	end
 end
 
 function module:Phase3()
 	phase = 3
+	self:BreathsOver() -- the sentries leave, and his storm
+	self:StormOver()
+	self:QuakeSoon()
+	self:WaitForSonic(timer.sonicFirst)
 	if self.db.profile.phase then
-		self:Message(L["msg_phase3"], "Important", false, nil, false)
+		self:Ability("phase"):Message(L["msg_phase3"], "Important", false, nil, false)
 	end
 
 	if self.db.profile.chainlightning then
@@ -681,10 +893,42 @@ function module:Phase3()
 	end
 end
 
+-- `longest`: seconds until the latest it was seen or can be; nil: only the first is known
+function module:WaitForSonic(first, longest)
+	self:RemoveBar(L["bar_sonicBurst"])
+	self:ScheduleEvent("OstariusSonic", self.WarnOfSonic, first - timer.sonicWarning, self)
+	if not self.db.profile.sonicburst then return end
+	if longest then
+		self:Ability("sonicburst"):IntervalBar(L["bar_sonicBurst"], first, longest, icon.sonicBurst, true, color.sonicBurst)
+	else
+		self:Ability("sonicburst"):Bar(L["bar_sonicBurst"], first, icon.sonicBurst, true, color.sonicBurst)
+	end
+end
+
+function module:SonicBurst()
+	self:WaitForSonic(timer.sonicMin, timer.sonicMax)
+end
+
+-- (about where this player stands: not for the raid warnings)
+function module:WarnOfSonic()
+	if not self.db.profile.sonicburst or UnitIsDeadOrGhost("player") or not self:PlaysCaster() then return end
+	local boss = BigWigsAreas and BigWigsAreas:FindNearbyCreature("Ostarius")
+	local distance = boss and BigWigs:GetCenterDistance(boss)
+	if not distance or distance > SONIC_RANGE then return end
+	self:Ability("sonicburst"):OnYou(L["msg_sonicBurstSoon"], nil, "Urgent", true, "Info")
+end
+
+function module:PlaysCaster()
+	local _, class = UnitClass("player")
+	if notCasters[class] then return false end
+	local role = BigWigs:PlayerRole()
+	return role ~= "melee" and role ~= "tank" -- (not known: yes)
+end
+
 function module:Phase4()
 	phase = 4
 	if self.db.profile.phase then
-		self:Message(L["msg_phase4"], "Important", false, nil, false)
+		self:Ability("phase"):Message(L["msg_phase4"], "Important", false, nil, false)
 	end
 end
 
@@ -694,81 +938,100 @@ function module:RainOfFirePhase()
 	self:CancelDelayedSync(syncName.portals)
 
 	if self.db.profile.phase then
-		self:Message(L["msg_rainOfFirePhase"], "Important", false, nil, false)
+		self:Ability("phase"):Message(L["msg_rainOfFirePhase"], "Important", false, nil, false)
 	end
 end
 
 function module:BlizzardPhase()
 	if self.db.profile.phase then
-		self:Message(L["msg_blizzardPhase"], "Important", false, nil, false)
+		self:Ability("phase"):Message(L["msg_blizzardPhase"], "Important", false, nil, false)
 	end
 end
 
 function module:Traps()
-	if traps == nil and UnitClass("Player") == "Rogue" and self.db.profile.traps then
-		self:Message(L["msg_traps"], "Personal", false, nil, false)
-		self:Sound("Beware")
-		self:WarningSign(icon.traps, 1)
+	if traps == nil and self.db.profile.traps then
+		local disarms = UnitClass("Player") == "Rogue"
+		self:AbilityFor("traps", nil, disarms):Message(L["msg_traps"], "Personal", false, nil, false)
+		self:AbilityFor("traps", nil, disarms):Sound("Beware")
+		self:AbilityFor("traps", nil, disarms):WarningSign(icon.traps, 1)
 	end
 	traps = true
 end
 
 function module:TrapsFade()
-	if traps == true and UnitClass("Player") == "Rogue" and self.db.profile.traps then
-		self:Message(L["msg_trapsFade"], "Personal", false, nil, false)
-		self:Sound("Beware")
-		self:WarningSign(icon.traps, 1)
+	if traps == true and self.db.profile.traps then
+		local disarms = UnitClass("Player") == "Rogue"
+		self:AbilityFor("traps", nil, disarms):Message(L["msg_trapsFade"], "Personal", false, nil, false)
+		self:AbilityFor("traps", nil, disarms):Sound("Beware")
+		self:AbilityFor("traps", nil, disarms):WarningSign(icon.traps, 1)
 	end
 	traps = nil
 end
 
-function module:EQ30()
-	if self.db.profile.eq then
-		if UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin" then
-			self:Message(L["msg_earthquakeSoon"], "Urgent", false, nil, false)
-			self:Sound("RunAway")
-			self:WarningSign(icon.earthquake, 1)
-		end
-	end
-	eq30 = true
+-- who is near him: the earthquake reaches them
+local function Close()
+	return UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin"
 end
 
-function module:EQ20()
+-- told when the next one is near: at the start of the last phase, then by his health
+function module:QuakeSoon()
+	if quakeTold then return end
+	quakeTold = true
+	self:KeepArea("quake", module.translatedName, quakeArea)
+	self:ScheduleEvent("OstariusQuake", self.QuakeMissed, timer.quakeMissed, self)
 	if self.db.profile.eq then
-		if UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin" then
-			self:Message(L["msg_earthquakeSoon"], "Urgent", false, nil, false)
-			self:Sound("RunAway")
-			self:WarningSign(icon.earthquake, 1)
-		end
+		local close = Close()
+		self:AbilityFor("eq", nil, close):Say("runaway"):Message(L["msg_earthquakeSoon"], "Urgent", false, nil, false)
+		self:AbilityFor("eq", nil, close):Say("runaway"):Sound("RunAway")
+		self:AbilityFor("eq", nil, close):WarningSign(icon.earthquake, 1)
 	end
-	eq20 = true
 end
 
-function module:EQ10()
-	if self.db.profile.eq then
-		if UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin" then
-			self:Message(L["msg_earthquakeSoon"], "Urgent", false, nil, false)
-			self:Sound("RunAway")
-			self:WarningSign(icon.earthquake, 1)
-		end
-	end
-	eq10 = true
+-- (the raid stopped hitting him, or nobody saw it: the circle does not stay)
+function module:QuakeMissed()
+	self:RemoveArea("quake")
+end
+
+function module:QuakeOver()
+	self:CancelScheduledEvent("OstariusQuake")
+	self:RemoveArea("quake")
+end
+
+-- his health in percent: UnitHealth gives points for him
+function module:Health()
+	local boss = BigWigsAreas and BigWigsAreas:FindNearbyCreature("Ostarius")
+	return boss and BigWigs:GetHealthPercent(boss) or lastHealth
 end
 
 function module:EQ()
+	self:QuakeOver()
+	-- (the server drops the decimals too)
+	local health = self:Health()
+	quakeHealth = health and math.floor(health) or nil
+	quakeTold = nil
 	if self.db.profile.eq then
-		if UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin" then
-			self:Message(L["msg_earthquakeDone"], "Positive", false, nil, false)
-			self:WarningSign(icon.earthquake, 1)
-			self:Sound("Info")
-		end
+		local close = Close()
+		self:AbilityFor("eq", nil, close):Message(L["msg_earthquakeDone"], "Positive", false, nil, false)
+		self:AbilityFor("eq", nil, close):WarningSign(icon.earthquake, 1)
+		self:AbilityFor("eq", nil, close):Sound("Info")
 	end
 end
 
 function module:Stomp(rest)
-	self:DebuffBar("Stomp", rest, rest .. L["bar_stomp"], timer.stomp, icon.stomp, true, color.stomp)
+	self:Ability("stomp"):DebuffBar("Stomp", rest, rest .. L["bar_stomp"], timer.stomp, icon.stomp, true, color.stomp)
 end
 
 function module:StompFade(rest)
 	self:RemoveBar(rest .. L["bar_stomp"])
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	phase = keep("phase", phase)
+	traps = keep("traps", traps)
+	portalsOver = keep("portalsOver", portalsOver)
+	lastHealth = keep("lastHealth", lastHealth)
+	quakeHealth = keep("quakeHealth", quakeHealth)
+	quakeTold = keep("quakeTold", quakeTold)
+end)
+-- not kept: cones, over before the end of a loading screen

@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Kruul", "Karazhan")
 module.revision = 30001
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "markofthelord", "markofthelordmark", "remorsestrikes", "proximity", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	markofthelord = "bar message sound sign countdown me",
+	remorsestrikes = "bar",
+}
 module.zonename = {
  AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
  AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -18,8 +22,9 @@ module.defaultDB = {
  markofthelord = true,
  markofthelordmark = true,
  remorsestrikes = playerClass ~= "MAGE" and playerClass ~= "WARLOCK" and playerClass ~= "HUNTER",
- proximity = playerClass ~= "WARRIOR" and playerClass ~= "ROGUE",
+ proximity = playerClass ~= "WARRIOR" and playerClass ~= "ROGUE", -- (not in leaderOn: it is about the player's own distance)
 }
+module.leaderOn = { remorsestrikes = true }
 
 local syncName = {
  markofthelord = "KruulMarkOfTheLord" .. module.revision,
@@ -131,12 +136,13 @@ function module:OnEngage()
 
  -- Start Next Curses timer when fight starts
  if self.db.profile.markofthelord then
-  self:Bar(L["bar_nextCurses"], timer.nextCurses, icon.nextCurses)
+  self:Ability("markofthelord"):Bar(L["bar_nextCurses"], timer.nextCurses, icon.nextCurses)
+  self:Ability("markofthelord"):Countdown(L["bar_nextCurses"], timer.nextCurses)
  end
 
  -- Start first Remorseless Strikes timer
- if self.db.profile.remorsestrikes then
-  self:Bar(L["bar_nextRemorselessStrikes"], timer.firstRemorselessStrikes, icon.remorselessStrikes)
+ if self:IsOn("remorsestrikes") then
+  self:Ability("remorsestrikes"):Bar(L["bar_nextRemorselessStrikes"], timer.firstRemorselessStrikes, icon.remorselessStrikes)
  end
 
  -- Enable proximity warning
@@ -156,8 +162,8 @@ function module:DamageEvent(msg)
 end
 
 function module:RemorselessStrikes()
- if self.db.profile.remorsestrikes then
-  self:Bar(L["bar_nextRemorselessStrikes"], timer.remorselessStrikes, icon.remorselessStrikes)
+ if self:IsOn("remorsestrikes") then
+  self:Ability("remorsestrikes"):Bar(L["bar_nextRemorselessStrikes"], timer.remorselessStrikes, icon.remorselessStrikes)
  end
 end
 
@@ -165,7 +171,7 @@ function module:CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS(msg)
  if string.find(msg, L["trigger_wrathOfTheHighlord"]) then
   self.enragePhase = true
   if self.db.profile.markofthelord then
-   self:Message(L["msg_wrathOfTheHighlord"], "Important", true, "Alarm")
+   self:Ability("markofthelord"):Message(L["msg_wrathOfTheHighlord"], "Important", true, "Alarm")
   end
  end
 end
@@ -233,20 +239,22 @@ end
 function module:MarkOfTheLord(player)
  if self.db.profile.markofthelord then
   if player == UnitName("player") then
-   self:Sound("Beware")
-   self:Message(L["msg_markofthelordYou"], "Important", true, "Alarm")
-   self:DebuffSign("Mark of the Highlord", player, icon.markofthelord, 5, true, "GET OUT")
-   self:DebuffBar("Mark of the Highlord", player, L["bar_markofthelordExpires"], timer.markofthelordDuration, icon.markofthelord, true, color.red)
+   self:Ability("markofthelord", player):Say("runaway"):Sound("Beware")
+   self:Ability("markofthelord", player):Say("runaway"):Message(L["msg_markofthelordYou"], "Important", true, "Alarm")
+   self:Ability("markofthelord", player):DebuffSign("Mark of the Highlord", player, icon.markofthelord, 5, true, "GET OUT")
+   self:Ability("markofthelord"):DebuffBar("Mark of the Highlord", player, L["bar_markofthelordExpires"], timer.markofthelordDuration, icon.markofthelord, true, color.red)
   else
-   self:Message(string.format(L["msg_markofthelordOther"], player), "Important", nil, "Alert")
+   self:Ability("markofthelord", player):Message(string.format(L["msg_markofthelordOther"], player), "Important", nil, "Alert")
   end
 
   -- Reset the next curses timer
   self:RemoveBar(L["bar_nextCurses"])
   if self.enragePhase then
-   self:Bar(L["bar_nextCurses"], timer.nextCursesEnraged, icon.nextCurses)
+   self:Ability("markofthelord"):Bar(L["bar_nextCurses"], timer.nextCursesEnraged, icon.nextCurses)
+   self:Ability("markofthelord", player):Countdown(L["bar_nextCurses"], timer.nextCursesEnraged)
   else
-   self:Bar(L["bar_nextCurses"], timer.nextCurses, icon.nextCurses)
+   self:Ability("markofthelord"):Bar(L["bar_nextCurses"], timer.nextCurses, icon.nextCurses)
+   self:Ability("markofthelord", player):Countdown(L["bar_nextCurses"], timer.nextCurses)
   end
  end
 
@@ -438,7 +446,7 @@ function module:Test()
   self:ScheduleEvent("KruulTest" .. i, event.func, event.time)
  end
 
- self:Message("Kruul test started", "Positive")
+ self:Message("Kruul test started", "Positive") -- no ability: the test
  return true
 end
 

@@ -4,6 +4,13 @@ local module, L = BigWigs:ModuleDeclaration("Noth the Plaguebringer", "Naxxramas
 module.revision = 30017
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"blink", "teleport", "curse", "cripple", -1, "wave", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	blink = "bar message sound",
+	teleport = "bar message sound",
+	curse = "bar message sound sign for:curse",
+	cripple = "bar message sound sign for:magic",
+	wave = "bar countdown",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Noth",
@@ -192,19 +199,20 @@ end
 
 function module:OnEngage()
 	if self.db.profile.curse then
-		self:IntervalBar(L["bar_curse"], timer.firstCurse[1], timer.firstCurse[2], icon.curse, true, "Red")
+		self:Ability("curse"):IntervalBar(L["bar_curse"], timer.firstCurse[1], timer.firstCurse[2], icon.curse, true, "Red")
 	end
 	if self.db.profile.cripple then
-		self:IntervalBar(L["bar_cripple"], timer.firstCripple[1], timer.firstCripple[2], icon.cripple, true, "Cyan")
+		self:Ability("cripple"):IntervalBar(L["bar_cripple"], timer.firstCripple[1], timer.firstCripple[2], icon.cripple, true, "Cyan")
 	end
 	if self.db.profile.blink then
-		self:IntervalBar(L["bar_blink"], timer.firstBlink[1], timer.firstBlink[2], icon.blink, true, "Blue")
+		self:Ability("blink"):IntervalBar(L["bar_blink"], timer.firstBlink[1], timer.firstBlink[2], icon.blink, true, "Blue")
 	end
 	if self.db.profile.teleport then
-		self:Bar(L["bar_teleport"], timer.room, icon.teleport, true, "White")
+		self:Ability("teleport"):Bar(L["bar_teleport"], timer.room, icon.teleport, true, "White")
 	end
 	if self.db.profile.wave then
-		self:Bar(L["bar_roomWave"], timer.firstWarriorWave, icon.add, true, "Black")
+		self:Ability("wave"):Bar(L["bar_roomWave"], timer.firstWarriorWave, icon.add, true, "Black")
+		self:Ability("wave"):Countdown(L["bar_roomWave"], timer.firstWarriorWave)
 	end
 
 	balconyPhase = 0
@@ -250,39 +258,36 @@ end
 function module:Curse()
 	self:RemoveBar(L["bar_curse"])
 	if GetTime() < (bwTimeInRoom + timer.room - timer.curse[1]) then
-		self:IntervalBar(L["bar_curse"], timer.curse[1], timer.curse[2], icon.curse, true, "Red")
+		self:Ability("curse"):IntervalBar(L["bar_curse"], timer.curse[1], timer.curse[2], icon.curse, true, "Red")
 	end
 	
-	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
-		self:WarningSign(icon.curse, 0.7)
-		self:Message(L["msg_curse"], "Important", nil, "Beware")
-	end
+	self:AbilityFor("curse", nil, "curse"):WarningSign(icon.curse, 0.7)
+	self:AbilityFor("curse", nil, "curse"):Say("dispel"):Message(L["msg_curse"], "Important", nil, "Beware")
 end
 
 function module:Cripple()
 	self:RemoveBar(L["bar_cripple"])
 	if GetTime() < (bwTimeInRoom + timer.room - timer.cripple[1]) then
-		self:IntervalBar(L["bar_cripple"], timer.cripple[1], timer.cripple[2], icon.cripple, true, "Cyan")
+		self:Ability("cripple"):IntervalBar(L["bar_cripple"], timer.cripple[1], timer.cripple[2], icon.cripple, true, "Cyan")
 	end
 	
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" then
-		self:WarningSign(icon.cripple, 0.7)
-		self:Message(L["msg_cripple"], "Important", nil, "Beware")
-	end
+	self:AbilityFor("cripple", nil, "magic"):WarningSign(icon.cripple, 0.7)
+	self:AbilityFor("cripple", nil, "magic"):Say("dispel"):Message(L["msg_cripple"], "Important", nil, "Beware")
 end
 
 function module:Blink()
 	self:RemoveBar(L["bar_blink"])
-	self:Message(L["msg_blink"], "Important")
+	self:Ability("blink"):Message(L["msg_blink"], "Important")
 	if GetTime() < (bwTimeInRoom + timer.room - timer.regularBlink[1]) then
-		self:IntervalBar(L["bar_blink"], timer.regularBlink[1], timer.regularBlink[2], icon.blink, true, "Blue")
+		self:Ability("blink"):IntervalBar(L["bar_blink"], timer.regularBlink[1], timer.regularBlink[2], icon.blink, true, "Blue")
 	end
 end
 
 function module:NextRoomWave()
 	self:RemoveBar(L["bar_roomWave"])
 	if GetTime() < (bwTimeInRoom + timer.room - timer.nextWarriorWave) then
-		self:Bar(L["bar_roomWave"], timer.nextWarriorWave, icon.add, true, "Black")
+		self:Ability("wave"):Bar(L["bar_roomWave"], timer.nextWarriorWave, icon.add, true, "Black")
+		self:Ability("wave"):Countdown(L["bar_roomWave"], timer.nextWarriorWave)
 	end
 end
 
@@ -314,12 +319,12 @@ function module:TeleportToBalcony()
 	end
 
 	if self.db.profile.teleport then
-		self:Message(L["msg_tpToBalcony"], "Important")
-		self:Bar(L["bar_teleport"], timer.balcony, icon.teleport, true, "White")
+		self:Ability("teleport"):Message(L["msg_tpToBalcony"], "Important")
+		self:Ability("teleport"):Bar(L["bar_teleport"], timer.balcony, icon.teleport, true, "White")
 	end
 	if self.db.profile.wave then
-		self:IntervalBar(L["bar_wave1"] .. waveText, timer.wave1[1], timer.wave1[2], icon.wave, true, "Black")
-		self:IntervalBar(L["bar_wave2"] .. waveText, timer.wave2[1], timer.wave2[2], icon.wave, true, "Black")
+		self:Ability("wave"):IntervalBar(L["bar_wave1"] .. waveText, timer.wave1[1], timer.wave1[2], icon.wave, true, "Black")
+		self:Ability("wave"):IntervalBar(L["bar_wave2"] .. waveText, timer.wave2[1], timer.wave2[2], icon.wave, true, "Black")
 	end
 	self:ScheduleEvent("bwnothtoroom", self.TeleportToRoom, timer.balcony, self)
 end
@@ -340,20 +345,29 @@ function module:TeleportToRoom()
 	end
 
 	if self.db.profile.curse then
-		self:IntervalBar(L["bar_curse"], timer.curseAfterTeleport[1], timer.curseAfterTeleport[2], icon.curse, true, "Red")
+		self:Ability("curse"):IntervalBar(L["bar_curse"], timer.curseAfterTeleport[1], timer.curseAfterTeleport[2], icon.curse, true, "Red")
 	end
 	if self.db.profile.cripple then
-		self:IntervalBar(L["bar_cripple"], timer.crippleAfterTeleport[1], timer.crippleAfterTeleport[2], icon.cripple, true, "Cyan")
+		self:Ability("cripple"):IntervalBar(L["bar_cripple"], timer.crippleAfterTeleport[1], timer.crippleAfterTeleport[2], icon.cripple, true, "Cyan")
 	end
 	if self.db.profile.blink then
-		self:IntervalBar(L["bar_blink"], timer.blinkAfterTeleport[1], timer.blinkAfterTeleport[2], icon.blink, true, "Blue")
+		self:Ability("blink"):IntervalBar(L["bar_blink"], timer.blinkAfterTeleport[1], timer.blinkAfterTeleport[2], icon.blink, true, "Blue")
 	end
 	if self.db.profile.wave then
-		self:Bar(L["bar_roomWave"], timer.waveAfterTeleport, icon.add, true, "Black")
+		self:Ability("wave"):Bar(L["bar_roomWave"], timer.waveAfterTeleport, icon.add, true, "Black")
+		self:Ability("wave"):Countdown(L["bar_roomWave"], timer.waveAfterTeleport)
 	end
 	if self.db.profile.teleport then
-		self:Message(L["msg_tpToRoom"], "Important")
-		self:Bar(L["bar_teleport"], timer.room, icon.teleport, true, "White")
+		self:Ability("teleport"):Message(L["msg_tpToRoom"], "Important")
+		self:Ability("teleport"):Bar(L["bar_teleport"], timer.room, icon.teleport, true, "White")
 	end
 	self:ScheduleEvent("bwnothtobalcony", self.TeleportToBalcony, timer.room, self)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	timer = keep("timer", timer)
+	balconyPhase = keep("balconyPhase", balconyPhase)
+	bossPos = keep("bossPos", bossPos)
+	bwTimeInRoom = keep("bwTimeInRoom", bwTimeInRoom)
+end)

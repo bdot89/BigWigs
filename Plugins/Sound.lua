@@ -16,6 +16,9 @@ local sounds = {
 
 	Beware = "Interface\\AddOns\\BigWigs\\Sounds\\Beware.wav",
 	RunAway = "Interface\\AddOns\\BigWigs\\Sounds\\RunAway.wav",
+	-- the alerts about the player (Plugins/OnYou.lua)
+	OnYou = "Interface\\AddOns\\BigWigs\\Sounds\\OnYou.mp3",
+	UnderYou = "Interface\\AddOns\\BigWigs\\Sounds\\UnderYou.mp3",
 
 	One = "Interface\\AddOns\\BigWigs\\Sounds\\1.ogg",
 	Two = "Interface\\AddOns\\BigWigs\\Sounds\\2.ogg",
@@ -78,6 +81,14 @@ local sounds = {
 	IgniteDanger = "Interface\\AddOns\\BigWigs\\Sounds\\IgniteDanger.mp3",
 	Pyro = "Interface\\AddOns\\BigWigs\\Sounds\\Pyro.mp3",
 	DropIgnite = "Interface\\AddOns\\BigWigs\\Sounds\\DropIgnite.mp3",
+
+	-- the spoken words (issue #208): asked for by Ability:Say (Abilities.lua), credits in Sounds/license.txt
+	SayRunAway = "Interface\\AddOns\\BigWigs\\Sounds\\SayRunAway.wav",
+	SayMove = "Interface\\AddOns\\BigWigs\\Sounds\\SayMove.wav",
+	SayInterrupt = "Interface\\AddOns\\BigWigs\\Sounds\\SayInterrupt.wav",
+	SayDispel = "Interface\\AddOns\\BigWigs\\Sounds\\SayDispel.wav",
+	SayStopAttacking = "Interface\\AddOns\\BigWigs\\Sounds\\SayStopAttacking.wav",
+	SayTaunt = "Interface\\AddOns\\BigWigs\\Sounds\\SayTaunt.wav",
 }
 
 -- The game's raid warning: a module that wants it asks for "RaidWarning". It is also what is heard
@@ -100,6 +111,9 @@ L:RegisterTranslations("enUS", function()
 		["default"] = true,
 		["Default only"] = true,
 		["Use only the default sound."] = true,
+		["words"] = true,
+		["Spoken words"] = true,
+		["On the alerts that ask you to act, say what to do (run away, move, interrupt, dispel, stop attacking, taunt) in the place of the usual sound. A sound chosen for an ability stays."] = true,
 	}
 end)
 
@@ -148,6 +162,9 @@ L:RegisterTranslations("zhCN", function()
 		["default"] = "默认",
 		["Default only"] = "仅默认音效",
 		["Use only the default sound."] = "仅使用默认报警音。",
+		["words"] = "语音指令",
+		["Spoken words"] = "语音指令",
+		["On the alerts that ask you to act, say what to do (run away, move, interrupt, dispel, stop attacking, taunt) in the place of the usual sound. A sound chosen for an ability stays."] = "在需要你行动的警报上，用英语说出要做什么（run away、move、interrupt、dispel、stop attacking、taunt），代替原来的声音。为技能单独选择的声音保持不变。",
 	}
 end)
 
@@ -159,6 +176,7 @@ BigWigsSound = BigWigs:NewModule(L["Sounds"])
 BigWigsSound.defaultDB = {
 	defaultonly = false,
 	sound = true,
+	words = false,
 }
 BigWigsSound.consoleCmd = L["sounds"]
 BigWigsSound.consoleOptions = {
@@ -187,6 +205,19 @@ BigWigsSound.consoleOptions = {
 			end,
 			set = function(v)
 				BigWigsSound.db.profile.defaultonly = v
+			end,
+		},
+		[L["words"]] = {
+			type = "toggle",
+			name = L["Spoken words"],
+			desc = L["On the alerts that ask you to act, say what to do (run away, move, interrupt, dispel, stop attacking, taunt) in the place of the usual sound. A sound chosen for an ability stays."],
+			get = function()
+				return BigWigsSound.db.profile.words
+			end,
+			set = function(v)
+				BigWigsSound.db.profile.words = v
+				-- (a sample, so that its choice is heard)
+				if v then BigWigs:TriggerEvent("BigWigs_Sound", "SayRunAway") end
 			end,
 		},
 	}

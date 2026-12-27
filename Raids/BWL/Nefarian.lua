@@ -29,6 +29,23 @@ module.toggleoptions = {
 	"drawareas",
 	"bosskill"
 }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	mc = "bar message sound sign me",
+	mcdamage = "message sound sign",
+	drakonidcolor = "message sound",
+	drakonidcounter = "bar",
+	landingparty = "message sound sign",
+	volley = "bar countdown",
+	shadowflame = "bar message sound",
+	fear = "bar message sound sign",
+	curse = "bar message sound sign me for:curse",
+	classcall = "bar message sound sign countdown",
+	wildpolymorph = "bar message sound sign me for:magic",
+	corruptedhealing = "message sound",
+	boneconstructs = "message sound sign",
+	taillash = "message sound sign",
+	parry = "message sound sign",
+}
 
 local _, playerClass = UnitClass("player")
 
@@ -527,11 +544,11 @@ function module:OnEngage()
 	self:McDamageReset()
 	self:WatchLandingCast(true)
 
-	self:Bar(L["bar_mobsSpawn"], timer.mobSpawn, icon.phase, true, color.phase)
+	self:Bar(L["bar_mobsSpawn"], timer.mobSpawn, icon.phase, true, color.phase) -- no ability: it has no option
 	self:VolleyBar()
 
 	if self.db.profile.drakonidcounter then
-		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_addCounter"], drakonidsDeadMax, "Interface\\Icons\\"..icon.addCounter, true, color.addCounter)
+		self:Ability("drakonidcounter"):StartBar("BigWigs_StartCounterBar", L["bar_addCounter"], drakonidsDeadMax, "Interface\\Icons\\"..icon.addCounter, true, color.addCounter)
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_addCounter"], drakonidsDead)
 	end
 end
@@ -701,9 +718,9 @@ function module:McDamage(msg)
 	if now - lastMcDamage < 3 then return end
 	lastMcDamage = now
 
-	self:Message(string.format(L["msg_mcDamage"], name), "Personal", true, nil, false)
-	self:WarningSign(icon.mc, 2, true, L["sign_mcDamage"])
-	self:Sound("Beware")
+	self:Ability("mcdamage"):Say("stopattacking"):Message(string.format(L["msg_mcDamage"], name), "Personal", true, nil, false)
+	self:Ability("mcdamage"):WarningSign(icon.mc, 2, true, L["sign_mcDamage"])
+	self:Ability("mcdamage"):Say("stopattacking"):Sound("Beware")
 end
 
 function module:Event(msg)
@@ -877,11 +894,11 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 
 	elseif sync == syncName.shadowFlameCast and self.db.profile.shadowflame then
 		self:RemoveBar(L["bar_shadowFlameCd"])
-		self:Bar(L["bar_shadowFlameCast"], timer.shadowFlameCast, icon.shadowFlame, true, color.shadowFlameCast)
-		self:Message(L["msg_shadowFlameCast"], "Urgent", false, nil, false)
+		self:Ability("shadowflame"):Bar(L["bar_shadowFlameCast"], timer.shadowFlameCast, icon.shadowFlame, true, color.shadowFlameCast)
+		self:Ability("shadowflame"):Message(L["msg_shadowFlameCast"], "Urgent", false, nil, false)
 	elseif sync == syncName.shadowFlameHit and self.db.profile.shadowflame then
 		self:RemoveBar(L["bar_shadowFlameCd"])
-		self:IntervalBar(L["bar_shadowFlameCd"], timer.shadowFlameCd[1], timer.shadowFlameCd[2], icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):IntervalBar(L["bar_shadowFlameCd"], timer.shadowFlameCd[1], timer.shadowFlameCd[2], icon.shadowFlame, true, color.shadowFlameCd)
 
 	elseif sync == syncName.fear and self.db.profile.fear then
 		self:Fear()
@@ -915,12 +932,12 @@ end
 
 --Phase 1
 function module:Mc(rest)
-	self:ClickBar(rest..L["bar_mc"], timer.mcDur, icon.mc, rest, L["spell_mc"], true, color.mc)
-	self:Message(rest..L["msg_mc"], "Urgent", false, nil, false)
+	self:Ability("mc"):ClickBar(rest..L["bar_mc"], timer.mcDur, icon.mc, rest, L["spell_mc"], true, color.mc)
+	self:Ability("mc", rest):Message(rest..L["msg_mc"], "Urgent", false, nil, false)
 
 	if playerClass == "MAGE" or playerClass == "WARLOCK" then
-		self:WarningSign(icon.mc, 1)
-		self:Sound("Info")
+		self:Ability("mc", rest):WarningSign(icon.mc, 1)
+		self:Ability("mc", rest):Sound("Info")
 	end
 
 	if self.db.profile.icon and self:SetRaidTargetForPlayer(rest, 4) then
@@ -958,46 +975,47 @@ end
 function module:DrakonidColor(rest)
 	if rest == "Red" and not redFound then
 		redFound = true
-		self:Message(L["msg_red"], "Red", false, nil, false)
+		self:Ability("drakonidcolor"):Message(L["msg_red"], "Red", false, nil, false)
 
 	elseif rest == "Blue" and not blueFound then
 		blueFound = true
-		self:Message(L["msg_blue"], "Blue", false, nil, false)
+		self:Ability("drakonidcolor"):Message(L["msg_blue"], "Blue", false, nil, false)
 
 	elseif rest == "Green" and not greenFound then
 		greenFound = true
-		self:Message(L["msg_green"], "Green", false, nil, false)
+		self:Ability("drakonidcolor"):Message(L["msg_green"], "Green", false, nil, false)
 
 	elseif rest == "Black" and not blackFound then
 		blackFound = true
-		self:Message(L["msg_black"], "Magenta", false, nil, false)
+		self:Ability("drakonidcolor"):Message(L["msg_black"], "Magenta", false, nil, false)
 
 	elseif rest == "Bronze" and not bronzeFound then
 		bronzeFound = true
-		self:Message(L["msg_bronze"], "Yellow", false, nil, false)
+		self:Ability("drakonidcolor"):Message(L["msg_bronze"], "Yellow", false, nil, false)
 	end
 end
 
 function module:LandingWarn(rest)
-	self:Message(L["msg_landingParty"], "Important", false, nil, false)
-	self:WarningSign(icon.phase, 1)
-	self:Sound("Beware")
+	self:Ability("landingparty"):Message(L["msg_landingParty"], "Important", false, nil, false)
+	self:Ability("landingparty"):WarningSign(icon.phase, 1)
+	self:Ability("landingparty"):Sound("Beware")
 end
 
 --Phase 2
 -- from the start of a cast (or the pull) to the start of the next one
 function module:VolleyBar()
 	if phase ~= "phase1" or not self.db.profile.volley then return end
-	self:Bar(L["bar_volley"], timer.volley, icon.volley, true, color.volley)
+	self:Ability("volley"):Bar(L["bar_volley"], timer.volley, icon.volley, true, color.volley)
+	self:Ability("volley"):Countdown(L["bar_volley"], timer.volley)
 end
 
 function module:LandingStart()
 	phase = "phase2"
 	self:RemoveBar(L["bar_volley"])
-	self:Bar(L["bar_landingStart"], timer.landing, icon.phase, true, color.phase)
-	self:Message(L["msg_landingStart"], "Important", false, nil, false)
-	self:WarningSign(icon.phase, 1)
-	self:Sound("Beware")
+	self:Bar(L["bar_landingStart"], timer.landing, icon.phase, true, color.phase) -- no ability: it has no option
+	self:Message(L["msg_landingStart"], "Important", false, nil, false) -- no ability: it has no option
+	self:WarningSign(icon.phase, 1) -- no ability: it has no option
+	self:Sound("Beware") -- no ability: it has no option
 end
 
 -- Bellowing Roar (22686): Spell.dbc 35 yd; BWL logs (802 feared) fear players up to
@@ -1063,39 +1081,39 @@ function module:LandingNow()
 end
 
 -- an interval bar for a range, a plain bar for an exact time
-function module:RangeBar(text, range, ico, c)
+function module:RangeBar(key, text, range, ico, c)
 	if range[1] == range[2] then
-		self:Bar(text, range[1], ico, true, c)
+		self:Ability(key):Bar(text, range[1], ico, true, c)
 	else
-		self:IntervalBar(text, range[1], range[2], ico, true, c)
+		self:Ability(key):IntervalBar(text, range[1], range[2], ico, true, c)
 	end
 end
 
 -- each argument is {min, max} seconds from now
 function module:LandingTimers(shadowFlame, fear, curse, classCall)
 	if self.db.profile.shadowflame then
-		self:RangeBar(L["bar_shadowFlameCd"], shadowFlame, icon.shadowFlame, color.shadowFlameCd)
+		self:RangeBar("shadowflame", L["bar_shadowFlameCd"], shadowFlame, icon.shadowFlame, color.shadowFlameCd)
 	end
 
 	if self.db.profile.fear then
-		self:RangeBar(L["bar_fearCd"], fear, icon.fear, color.fearCd)
+		self:RangeBar("fear", L["bar_fearCd"], fear, icon.fear, color.fearCd)
 		if fear[1] == fear[2] then
-			self:DelayedBar(math.max(0, fear[1] - timer.fearSoon), L["bar_fearSoon"], timer.fearSoon, icon.fear, true, color.fearSoon)
+			self:Ability("fear"):DelayedBar(math.max(0, fear[1] - timer.fearSoon), L["bar_fearSoon"], timer.fearSoon, icon.fear, true, color.fearSoon)
 		end
 
 		if playerClass == "WARRIOR" then
-			self:DelayedWarningSign(math.max(0, fear[1] - 3.5), icon.berserker, 1)
-			self:DelayedSound(math.max(0, fear[1] - 3.5), "RaidWarning")
+			self:Ability("fear"):DelayedWarningSign(math.max(0, fear[1] - 3.5), icon.berserker, 1)
+			self:Ability("fear"):DelayedSound(math.max(0, fear[1] - 3.5), "RaidWarning")
 		end
 	end
 
 	if self.db.profile.curse then
-		self:RangeBar(L["bar_curseCd"], curse, icon.curse, color.curseCd)
+		self:RangeBar("curse", L["bar_curseCd"], curse, icon.curse, color.curseCd)
 	end
 
 	if self.db.profile.classcall then
-		self:RangeBar(L["bar_classCallFirst"], classCall, icon.classCall, color.classCallCd)
-		self:DelayedMessage(classCall[1] - 3, L["msg_classCall_soon3"], "Personal", false, nil, false)
+		self:RangeBar("classcall", L["bar_classCallFirst"], classCall, icon.classCall, color.classCallCd)
+		self:Ability("classcall"):DelayedMessage(classCall[1] - 3, L["msg_classCall_soon3"], "Personal", false, nil, false)
 	end
 end
 
@@ -1104,12 +1122,12 @@ function module:FearWard()
 		self:CancelDelayedWarningSign(icon.berserker)
 		self:CancelDelayedSound("RaidWarning")
 
-		self:Message(L["msg_fearWard"], "Positive", false, nil, false)
-		self:WarningSign(icon.fearWard, 1)
+		self:Message(L["msg_fearWard"], "Positive", false, nil, false) -- no ability: it has no option
+		self:WarningSign(icon.fearWard, 1) -- no ability: it has no option
 	end
 end
 function module:FearWardFade()
-	self:Message(L["msg_fearWardFade"])
+	self:Message(L["msg_fearWardFade"]) -- no ability: it has no option
 end
 
 function module:Fear()
@@ -1120,34 +1138,32 @@ function module:Fear()
 	self:CancelDelayedWarningSign(icon.berserker)
 	self:CancelDelayedSound("RaidWarning")
 
-	self:Bar(L["bar_fearCast"], timer.fearCast, icon.fear, true, color.fearCast)
-	self:Message(L["msg_fearCast"], "Urgent", false, nil, false)
-	self:WarningSign(icon.fear, 0.7)
-	self:Sound("Alarm")
+	self:Ability("fear"):Bar(L["bar_fearCast"], timer.fearCast, icon.fear, true, color.fearCast)
+	self:Ability("fear"):Message(L["msg_fearCast"], "Urgent", false, nil, false)
+	self:Ability("fear"):WarningSign(icon.fear, 0.7)
+	self:Ability("fear"):Sound("Alarm")
 
 	-- 9/4 calibration: fearCd is now a {min,max} range; use IntervalBar for the CD
-	self:DelayedIntervalBar(timer.fearCast, L["bar_fearCd"], timer.fearCd[1], timer.fearCd[2], icon.fear, true, color.fearCd)
-	self:DelayedBar(timer.fearCast + timer.fearCd[2], L["bar_fearSoon"], timer.fearSoon, icon.fear, true, color.fearSoon)
+	self:Ability("fear"):DelayedIntervalBar(timer.fearCast, L["bar_fearCd"], timer.fearCd[1], timer.fearCd[2], icon.fear, true, color.fearCd)
+	self:Ability("fear"):DelayedBar(timer.fearCast + timer.fearCd[2], L["bar_fearSoon"], timer.fearSoon, icon.fear, true, color.fearSoon)
 
 	if playerClass == "WARRIOR" then
-		self:DelayedWarningSign(timer.fearCast + timer.fearCd[2] - 3.5, icon.berserker, 1)
-		self:DelayedSound(timer.fearCast + timer.fearCd[2] - 3.5, "RaidWarning")
+		self:Ability("fear"):DelayedWarningSign(timer.fearCast + timer.fearCd[2] - 3.5, icon.berserker, 1)
+		self:Ability("fear"):DelayedSound(timer.fearCast + timer.fearCd[2] - 3.5, "RaidWarning")
 	end
 end
 
 function module:Curse(rest)
 	self:RemoveBar(L["bar_curseCd"])
 
-	self:DebuffBar("Veil of Shadow", rest, rest..L["bar_curseDur"], timer.curseDur, icon.curse, true, color.curseDur)
+	self:Ability("curse"):DebuffBar("Veil of Shadow", rest, rest..L["bar_curseDur"], timer.curseDur, icon.curse, true, color.curseDur)
 
-	if playerClass == "MAGE" or playerClass == "DRUID" then
-		self:Message(rest..L["msg_curse"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:DebuffSign("Veil of Shadow", rest, icon.curse, timer.curseDur)
-	end
+	self:AbilityFor("curse", rest, "curse"):Say("dispel"):Message(rest..L["msg_curse"], "Urgent", false, nil, false)
+	self:AbilityFor("curse", rest, "curse"):Say("dispel"):Sound("Info")
+	self:AbilityFor("curse", rest, "curse"):DebuffSign("Veil of Shadow", rest, icon.curse, timer.curseDur)
 
 	--just delay the bar by 5sec to not clutter the screen
-	self:DelayedIntervalBar(5, L["bar_curseCd"], timer.curseCd[1] - 5, timer.curseCd[2] - 5, icon.curse, true, color.curseCd)
+	self:Ability("curse"):DelayedIntervalBar(5, L["bar_curseCd"], timer.curseCd[1] - 5, timer.curseCd[2] - 5, icon.curse, true, color.curseCd)
 end
 function module:CurseFade(rest)
 	self:RemoveBar(rest..L["bar_curseDur"])
@@ -1221,7 +1237,7 @@ function module:ClassCall(class)
 		currentClassB = class
 
 		if L["msg_classCall_" .. currentClassB] then
-			self:Message(L["msg_classCall_" .. currentClassB], "Positive", false, nil, false)
+			self:Ability("classcall"):Message(L["msg_classCall_" .. currentClassB], "Positive", false, nil, false)
 		end
 
 		self:RemoveBar(string.format(L["bar_classCallSingle"], L[currentClassA]))
@@ -1235,7 +1251,8 @@ function module:ClassCall(class)
 			self:YourClassCall(remaining)
 		end
 
-		self:Bar(string.format(L["bar_classCallPair"], L[currentClassA], L[currentClassB]), remaining, icon.classCall, true, color.classCallDur)
+		self:Ability("classcall"):Bar(string.format(L["bar_classCallPair"], L[currentClassA], L[currentClassB]), remaining, icon.classCall, true, color.classCallDur)
+		self:Ability("classcall"):Countdown(string.format(L["bar_classCallPair"], L[currentClassA], L[currentClassB]), remaining)
 	else
 		-- If previous call was still active, clean up its bars
 		if currentClassA then
@@ -1253,20 +1270,21 @@ function module:ClassCall(class)
 		self:CancelDelayedMessage(L["msg_classCall_soon3"])
 
 		if L["msg_classCall_" .. currentClassA] then
-			self:Message(L["msg_classCall_" .. currentClassA], "Positive", false, nil, false)
+			self:Ability("classcall"):Message(L["msg_classCall_" .. currentClassA], "Positive", false, nil, false)
 		end
 
 		if playerClass == currentClassA then
 			self:YourClassCall(timer.classCallDur)
 		end
 
-		self:Bar(string.format(L["bar_classCallSingle"], L[currentClassA]), timer.classCallDur, icon.classCall, true, color.classCallDur)
+		self:Ability("classcall"):Bar(string.format(L["bar_classCallSingle"], L[currentClassA]), timer.classCallDur, icon.classCall, true, color.classCallDur)
+		self:Ability("classcall"):Countdown(string.format(L["bar_classCallSingle"], L[currentClassA]), timer.classCallDur)
 
 		-- The next call comes 24-35 s after this one, before this one's 30 s are over in 40 % of
 		-- the gaps: its window bar starts now (a "Soon" bar from +30 s came too late).
 		self:RemoveBar(L["bar_classCallCd"])
-		self:IntervalBar(L["bar_classCallCd"], timer.classCallCd[1], timer.classCallCd[2], icon.classCall, true, color.classCallCd)
-		self:DelayedMessage(timer.classCallCd[1] - 3, L["msg_classCall_soon3"], "Personal", false, nil, false)
+		self:Ability("classcall"):IntervalBar(L["bar_classCallCd"], timer.classCallCd[1], timer.classCallCd[2], icon.classCall, true, color.classCallCd)
+		self:Ability("classcall"):DelayedMessage(timer.classCallCd[1] - 3, L["msg_classCall_soon3"], "Personal", false, nil, false)
 	end
 end
 
@@ -1277,60 +1295,58 @@ local dangerousClassCall = { PRIEST = true, SHAMAN = true, MAGE = true, WARRIOR 
 function module:YourClassCall(duration)
 	local you = L["you_classCall_" .. playerClass]
 	if not you then
-		self:Sound("Beware")
-		self:WarningSign(icon[playerClass] or icon.classCall, 2, true, L["warn_classCall"])
+		self:Ability("classcall"):Sound("Beware")
+		self:Ability("classcall"):WarningSign(icon[playerClass] or icon.classCall, 2, true, L["warn_classCall"])
 		return
 	end
-	self:Message(you, "Personal", false, nil, false)
-	self:Bar(string.format(L["bar_youClassCall"], you), duration, icon[playerClass] or icon.classCall, true, "Red")
+	self:Ability("classcall"):Message(you, "Personal", false, nil, false)
+	self:Ability("classcall"):Bar(string.format(L["bar_youClassCall"], you), duration, icon[playerClass] or icon.classCall, true, "Red")
 	if dangerousClassCall[playerClass] then
-		self:WarningSign(icon[playerClass] or icon.classCall, 6, true, you)
-		self:Sound("Alarm")
+		self:Ability("classcall"):WarningSign(icon[playerClass] or icon.classCall, 6, true, you)
+		self:Ability("classcall"):Sound("Alarm")
 	else
-		self:WarningSign(icon[playerClass] or icon.classCall, 3, true, you)
-		self:Sound("Beware")
+		self:Ability("classcall"):WarningSign(icon[playerClass] or icon.classCall, 3, true, you)
+		self:Ability("classcall"):Sound("Beware")
 	end
 end
 
 function module:WildPolymorph(rest)
-	self:DebuffBar("Wild Polymorph", rest, rest..L["bar_wildPolymorph"], timer.wildPolymorph, icon.wildPolymorph, true, color.wildPolymorph)
+	self:Ability("wildpolymorph"):DebuffBar("Wild Polymorph", rest, rest..L["bar_wildPolymorph"], timer.wildPolymorph, icon.wildPolymorph, true, color.wildPolymorph)
 	
-	if playerClass == "PRIEST" or playerClass == "PALADIN" then
-		self:Message(rest..L["msg_wildPolymorph"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.wildPolymorph, 0.7)
-	end
+	self:AbilityFor("wildpolymorph", rest, "magic"):Say("dispel"):Message(rest..L["msg_wildPolymorph"], "Urgent", false, nil, false)
+	self:AbilityFor("wildpolymorph", rest, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("wildpolymorph", rest, "magic"):WarningSign(icon.wildPolymorph, 0.7)
 end
 function module:WildPolymorphFade(rest)
 	self:RemoveBar(rest..L["bar_wildPolymorph"])
 end
 
 function module:CorruptedHealing()
-	self:Message(L["msg_corruptedHealing"])
+	self:Ability("corruptedhealing"):Message(L["msg_corruptedHealing"])
 end
 
 function module:LowHp()
 	lowHp = true
 	
-	self:Message(L["msg_lowHp"], "Attention", false, nil, false)
-	self:Sound("Alert")
+	self:Ability("boneconstructs"):Message(L["msg_lowHp"], "Attention", false, nil, false)
+	self:Ability("boneconstructs"):Sound("Alert")
 end
 
 function module:BoneConstructs()
-	self:Message(L["msg_boneConstructs"], "Attention", false, nil, false)
-	self:WarningSign(icon.boneConstructs, 1)
-	self:Sound("Beware")
+	self:Ability("boneconstructs"):Message(L["msg_boneConstructs"], "Attention", false, nil, false)
+	self:Ability("boneconstructs"):WarningSign(icon.boneConstructs, 1)
+	self:Ability("boneconstructs"):Sound("Beware")
 end
 
 function module:TailLash()
-	self:Message(L["msg_tailLash"], "Personal", false, nil, false)
-	self:WarningSign(icon.tailLash, timer.tailLash)
+	self:Ability("taillash"):Message(L["msg_tailLash"], "Personal", false, nil, false)
+	self:Ability("taillash"):WarningSign(icon.tailLash, timer.tailLash)
 end
 
 function module:ParryYou()
-	self:WarningSign(icon.parry, 0.7)
-	self:Message(L["msg_parryYou"], "Personal", false, nil, false)
-	self:Sound("Info")
+	self:Ability("parry"):WarningSign(icon.parry, 0.7)
+	self:Ability("parry"):Message(L["msg_parryYou"], "Personal", false, nil, false)
+	self:Ability("parry"):Sound("Info")
 end
 
 function module:Test()
@@ -1444,6 +1460,27 @@ function module:Test()
 		self:ScheduleEvent("NefarianTest" .. i, event.func, event.time)
 	end
 
-	self:Message(module.translatedName .. " test started", "Positive")
+	self:Message(module.translatedName .. " test started", "Positive") -- no ability: the test
 	return true
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	drakonidsSelfCount = keep("drakonidsSelfCount", drakonidsSelfCount)
+	drakonidsDead = keep("drakonidsDead", drakonidsDead)
+	lowHp = keep("lowHp", lowHp)
+	phase = keep("phase", phase)
+	redFound = keep("redFound", redFound)
+	blueFound = keep("blueFound", blueFound)
+	greenFound = keep("greenFound", greenFound)
+	blackFound = keep("blackFound", blackFound)
+	bronzeFound = keep("bronzeFound", bronzeFound)
+	currentClassA = keep("currentClassA", currentClassA)
+	currentClassB = keep("currentClassB", currentClassB)
+	classCallTime = keep("classCallTime", classCallTime)
+	landedAt = keep("landedAt", landedAt)
+	mcNames = keep("mcNames", mcNames)
+	lastMcDamage = keep("lastMcDamage", lastMcDamage)
+	markedTotems = keep("markedTotems", markedTotems)
+	usedTotemMarks = keep("usedTotemMarks", usedTotemMarks)
+end)

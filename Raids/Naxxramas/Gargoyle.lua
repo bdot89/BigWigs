@@ -63,8 +63,8 @@ end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.stoneskin then
-		self:Message(L["stoneskinwarn"], "Important", nil, "Beware")
-		self:Bar(L["stoneskinwarn"], timer.stoneskin, icon.stoneskin)
+		self:Message(L["stoneskinwarn"], "Important", nil, "Beware") -- no ability: it has no option
+		self:Bar(L["stoneskinwarn"], timer.stoneskin, icon.stoneskin) -- no ability: it has no option
 	end
 end
 

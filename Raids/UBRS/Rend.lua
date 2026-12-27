@@ -6,6 +6,14 @@ local rend = AceLibrary("Babble-Boss-2.2")["Warchief Rend Blackhand"]
 module.revision = 30041
 module.enabletrigger = {gyth, rend}
 module.toggleoptions = {"flamebreath", "freeze", "dismount", "whirlwind", "enrage", -1, "waves", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	flamebreath = "bar countdown",
+	freeze = "message sound sign for:magic",
+	dismount = "message sound",
+	whirlwind = "bar countdown",
+	enrage = "message sound sign",
+	waves = "bar countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Blackrock Spire"],
 	AceLibrary("Babble-Zone-2.2")["Blackrock Spire"],
@@ -255,7 +263,7 @@ function module:OnEngage()
 	bwPlayerIsAttacking = nil
 
 	if self.db.profile.waves then
-		self:Bar(L["bar_beforeWave1"], timer.beforeWave1, icon.waves, true, color.waves)
+		self:Ability("waves"):Bar(L["bar_beforeWave1"], timer.beforeWave1, icon.waves, true, color.waves)
 		self:ScheduleEvent("RendNextWave", self.NextWave, timer.beforeWave1, self)
 	end
 end
@@ -333,7 +341,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 			self:Dismount()
 		end
 		if self.db.profile.whirlwind then
-			self:Bar(L["bar_whirlwindCd"], timer.firstWhirlwind, icon.whirlwind, true, color.whirlwindCd)
+			self:Ability("whirlwind"):Bar(L["bar_whirlwindCd"], timer.firstWhirlwind, icon.whirlwind, true, color.whirlwindCd)
+			self:Ability("whirlwind"):Countdown(L["bar_whirlwindCd"], timer.firstWhirlwind)
 		end
 
 	elseif sync == syncName.whirlwind and self.db.profile.whirlwind then
@@ -356,25 +365,20 @@ end
 
 function module:Flamebreath()
 	self:RemoveBar(L["bar_flamebreathCd"])
-	self:Bar(L["bar_flamebreathCast"], timer.flamebreathCast, icon.flamebreath, true, color.flameBreathCast)
-	self:DelayedIntervalBar(timer.flamebreathCast, L["bar_flamebreathCd"], timer.flamebreathCd[1], timer.flamebreathCd[2], icon.flamebreath, true, color.flameBreathCd)
+	self:Ability("flamebreath"):Bar(L["bar_flamebreathCast"], timer.flamebreathCast, icon.flamebreath, true, color.flameBreathCast)
+	self:Ability("flamebreath"):DelayedIntervalBar(timer.flamebreathCast, L["bar_flamebreathCd"], timer.flamebreathCd[1], timer.flamebreathCd[2], icon.flamebreath, true, color.flameBreathCd)
 end
 
 function module:Freeze()
-	self:Message(L["msg_freeze"], "Urgent", false, nil, false)
+	self:Ability("freeze", nil, "magic"):Say("dispel"):Message(L["msg_freeze"], "Urgent", false, nil, false)
 	
-	if UnitClass("Player") == "Priest" then
-		self:WarningSign(icon.freeze, 1)
-		self:Sound("Info")
-	elseif UnitClass("Player") == "Paladin" then
-		self:WarningSign(icon.freeze, 1)
-		self:Sound("Info")
-	end
+	self:Ability("freeze", nil, "magic"):WarningSign(icon.freeze, 1)
+	self:Ability("freeze", nil, "magic"):Say("dispel"):Sound("Info")
 end
 
 function module:Dismount()
-	self:Message(L["msg_dismount"], "Important", false, nil, false)
-	self:Sound("Beware")
+	self:Ability("dismount"):Message(L["msg_dismount"], "Important", false, nil, false)
+	self:Ability("dismount"):Sound("Beware")
 	
 	bwPlayerIsAttacking = nil
 	if IsRaidLeader() or IsRaidOfficer() then
@@ -397,13 +401,14 @@ end
 
 function module:Whirlwind()
 	self:RemoveBar(L["bar_whirlwindCd"])
-	self:Bar(L["bar_whirlwindCast"], timer.whirlwindCast, icon.whirlwind, true, color.whirlwindCast)
-	self:DelayedBar(timer.whirlwindCast, L["bar_whirlwindCd"], timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
+	self:Ability("whirlwind"):Bar(L["bar_whirlwindCast"], timer.whirlwindCast, icon.whirlwind, true, color.whirlwindCast)
+	self:Ability("whirlwind"):DelayedBar(timer.whirlwindCast, L["bar_whirlwindCd"], timer.whirlwindCd, icon.whirlwind, true, color.whirlwindCd)
+	self:Ability("whirlwind"):Countdown(L["bar_whirlwindCd"], timer.whirlwindCast + timer.whirlwindCd)
 end
 
 function module:Enrage()
-	self:Message(L["msg_enrage"], "Important", false, nil, false)
-	self:WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Important", false, nil, false)
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 end
 
 function module:GythDead()
@@ -434,9 +439,10 @@ function module:NextWave()
 	if bwRendWaves > 1 then
 		self:RemoveBar(L["bar_waves"..(bwRendWaves - 1)])
 	end
-	self:Bar(L["bar_waves"..bwRendWaves], timer.waves, icon.waves, true, color.waves)
+	self:Ability("waves"):Bar(L["bar_waves"..bwRendWaves], timer.waves, icon.waves, true, color.waves)
 	if bwRendWaves < 7 then
-		self:Bar(L["bar_beforeWave"..(bwRendWaves + 1)], timer.nextWave, icon.waves, true, color.waves)
+		self:Ability("waves"):Bar(L["bar_beforeWave"..(bwRendWaves + 1)], timer.nextWave, icon.waves, true, color.waves)
+		self:Ability("waves"):Countdown(L["bar_beforeWave"..(bwRendWaves + 1)], timer.nextWave)
 		self:ScheduleEvent("RendNextWave", self.NextWave, timer.nextWave, self)
 	end
 end
@@ -452,9 +458,19 @@ function module:Waves()
 	end
 	self:CancelScheduledEvent("RendNextWave")
 	if self.db.profile.waves then
-		self:Bar(L["bar_beforeWaveBoss"], timer.beforeWaveBoss, icon.waves, true, color.waves)
+		self:Ability("waves"):Bar(L["bar_beforeWaveBoss"], timer.beforeWaveBoss, icon.waves, true, color.waves)
 	end
 	if self.db.profile.flamebreath then
-		self:DelayedBar(timer.beforeWaveBoss, L["bar_flamebreathCd"], timer.firstFlamebreath, icon.flamebreath, true, color.flameBreathCd)
+		self:Ability("flamebreath"):DelayedBar(timer.beforeWaveBoss, L["bar_flamebreathCd"], timer.firstFlamebreath, icon.flamebreath, true, color.flameBreathCd)
+		self:Ability("flamebreath"):Countdown(L["bar_flamebreathCd"], timer.beforeWaveBoss + timer.firstFlamebreath)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	bwRendWaves = keep("bwRendWaves", bwRendWaves)
+	bwEngagedAt = keep("bwEngagedAt", bwEngagedAt)
+	rendDead = keep("rendDead", rendDead)
+	gythDead = keep("gythDead", gythDead)
+	bwPlayerIsAttacking = keep("bwPlayerIsAttacking", bwPlayerIsAttacking)
+end)

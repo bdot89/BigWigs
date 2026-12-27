@@ -4,6 +4,13 @@ local module, L = BigWigs:ModuleDeclaration("Flamegor", "Blackwing Lair")
 module.revision = 30141
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"wingbuffet", "shadowflame", "frenzy", -1, "mcalert", "mcbar", "mcmark", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	wingbuffet = "bar message sound countdown for:taunt",
+	shadowflame = "bar message sound countdown",
+	frenzy = "bar message sound sign countdown for:tranq",
+	mcalert = "message sound me",
+	mcbar = "bar",
+}
 module.defaultDB = {
 	mcbar = false,
 }
@@ -144,16 +151,18 @@ function module:OnEngage()
 	frenzyEndTime = 0
 	
 	if self.db.profile.wingbuffet then
-		self:Bar(L["bar_wingBuffetCd"], timer.wingBuffetFirstCd, icon.wingBuffet, true, color.wingBuffetCd)
-		self:DelayedMessage(timer.wingBuffetFirstCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
+		self:Ability("wingbuffet"):Bar(L["bar_wingBuffetCd"], timer.wingBuffetFirstCd, icon.wingBuffet, true, color.wingBuffetCd)
+		self:Ability("wingbuffet"):Countdown(L["bar_wingBuffetCd"], timer.wingBuffetFirstCd)
+		self:Ability("wingbuffet", nil, "taunt"):Say("taunt"):DelayedMessage(timer.wingBuffetFirstCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
 	end
 	
 	if self.db.profile.shadowflame then
-		self:IntervalBar(L["bar_shadowFlameCd"], timer.shadowFlameFirstMin, timer.shadowFlameFirstCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):IntervalBar(L["bar_shadowFlameCd"], timer.shadowFlameFirstMin, timer.shadowFlameFirstCd, icon.shadowFlame, true, color.shadowFlameCd)
 	end
 	
 	if self.db.profile.frenzy then
-		self:Bar(L["bar_frenzyCd"], timer.frenzyCd, icon.frenzy, true, color.frenzyCd)
+		self:Ability("frenzy"):Bar(L["bar_frenzyCd"], timer.frenzyCd, icon.frenzy, true, color.frenzyCd)
+		self:Ability("frenzy"):Countdown(L["bar_frenzyCd"], timer.frenzyCd)
 	end
 end
 
@@ -225,11 +234,12 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:WingBuffet()
 	elseif sync == syncName.shadowFlameCast and self.db.profile.shadowflame then
 		self:RemoveBar(L["bar_shadowFlameCd"])
-		self:Bar(L["bar_shadowFlameCast"], timer.shadowFlameCast, icon.shadowFlame, true, color.shadowFlameCast)
-		self:Message(L["msg_shadowFlameCast"], "Urgent", false, nil, false)
+		self:Ability("shadowflame"):Bar(L["bar_shadowFlameCast"], timer.shadowFlameCast, icon.shadowFlame, true, color.shadowFlameCast)
+		self:Ability("shadowflame"):Message(L["msg_shadowFlameCast"], "Urgent", false, nil, false)
 	elseif sync == syncName.shadowFlameHit and self.db.profile.shadowflame then
 		self:RemoveBar(L["bar_shadowFlameCd"])
-		self:Bar(L["bar_shadowFlameCd"], timer.shadowFlameCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):Bar(L["bar_shadowFlameCd"], timer.shadowFlameCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):Countdown(L["bar_shadowFlameCd"], timer.shadowFlameCd)
 	elseif sync == syncName.frenzy and self.db.profile.frenzy then
 		self:Frenzy()
 	elseif sync == syncName.frenzyFade and self.db.profile.frenzy then
@@ -246,22 +256,21 @@ function module:WingBuffet()
 	self:CancelDelayedMessage(L["msg_wingBuffetSoon"])
 	self:RemoveBar(L["bar_wingBuffetCd"])
 	
-	self:Bar(L["bar_wingBuffetCast"], timer.wingBuffetCast, icon.wingBuffet, true, color.wingBuffetCast)
+	self:Ability("wingbuffet"):Bar(L["bar_wingBuffetCast"], timer.wingBuffetCast, icon.wingBuffet, true, color.wingBuffetCast)
 	
-	self:DelayedBar(timer.wingBuffetCast, L["bar_wingBuffetCd"], timer.wingBuffetCd, icon.wingBuffet, true, color.wingBuffetCd)
-	self:DelayedMessage(timer.wingBuffetCast + timer.wingBuffetCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
+	self:Ability("wingbuffet"):DelayedBar(timer.wingBuffetCast, L["bar_wingBuffetCd"], timer.wingBuffetCd, icon.wingBuffet, true, color.wingBuffetCd)
+	self:Ability("wingbuffet"):Countdown(L["bar_wingBuffetCd"], timer.wingBuffetCast + timer.wingBuffetCd)
+	self:Ability("wingbuffet", nil, "taunt"):Say("taunt"):DelayedMessage(timer.wingBuffetCast + timer.wingBuffetCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
 end
 
 function module:Frenzy()
 	self:RemoveBar(L["bar_frenzyCd"])
 	
-	if UnitClass("Player") == "Hunter" then
-		self:Message(L["msg_frenzy"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.tranquil, 1)
-	end
+	self:AbilityFor("frenzy", nil, "tranq"):Message(L["msg_frenzy"], "Urgent", false, nil, false)
+	self:AbilityFor("frenzy", nil, "tranq"):Sound("Info")
+	self:AbilityFor("frenzy", nil, "tranq"):WarningSign(icon.tranquil, 1)
 	
-	self:Bar(L["bar_frenzyDur"], timer.frenzyDur, icon.frenzy, true, color.frenzyDur)
+	self:Ability("frenzy"):Bar(L["bar_frenzyDur"], timer.frenzyDur, icon.frenzy, true, color.frenzyDur)
 	frenzyStartTime = GetTime()
 end
 
@@ -271,16 +280,17 @@ function module:FrenzyFade()
 	
 	frenzyEndTime = GetTime()
 	
-	self:Bar(L["bar_frenzyCd"], timer.frenzyCd - (frenzyEndTime - frenzyStartTime), icon.frenzy, true, color.frenzyCd)
+	self:Ability("frenzy"):Bar(L["bar_frenzyCd"], timer.frenzyCd - (frenzyEndTime - frenzyStartTime), icon.frenzy, true, color.frenzyCd)
+	self:Ability("frenzy"):Countdown(L["bar_frenzyCd"], timer.frenzyCd - (frenzyEndTime - frenzyStartTime))
 end
 
 function module:OverbearingRage(player)
 	if self.db.profile.mcalert then
-		self:Message(string.format(L["msg_mc"],player), "Attention", false, "Alert")
+		self:Ability("mcalert", player):Message(string.format(L["msg_mc"],player), "Attention", false, "Alert")
 	end
 
 	if self.db.profile.mcbar then
-		self:MonitorBar(string.format(L["bar_mc"],player), icon.mc, BigWigs:GetGUIDByName(player, 0))
+		self:Ability("mcbar"):MonitorBar(string.format(L["bar_mc"],player), icon.mc, BigWigs:GetGUIDByName(player, 0))
 	end
 
 	if self.db.profile.mcmark then
@@ -292,3 +302,9 @@ function module:OverbearingRageFade(player)
 	self:RestorePreviousRaidTargetForPlayer(player)
 	self:RemoveBar(string.format(L["bar_mc"],player))
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	frenzyStartTime = keep("frenzyStartTime", frenzyStartTime)
+	frenzyEndTime = keep("frenzyEndTime", frenzyEndTime)
+end)

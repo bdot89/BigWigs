@@ -63,6 +63,66 @@ L:RegisterTranslations("enUS", function()
 		["Close"] = true,
 		["Options window"] = true,
 		["Open or close the options window."] = true,
+		["Customize"] = true,
+		["Customized: %s"] = true,
+		["Bar"] = true,
+		["Message"] = true,
+		["Sound"] = true,
+		["Big icon"] = true,
+		["Countdown 3, 2, 1"] = true,
+		["Only when it is on me"] = true,
+		["Even when I can't answer it"] = true,
+		["Color"] = true,
+		["Default"] = true,
+		["No sound"] = true,
+		["Reset this ability"] = true,
+		["Show the timer bars of this ability."] = true,
+		["Show its messages on your screen. The raid warnings you send to the others are still sent."] = true,
+		["Show its icon in the middle of your screen."] = true,
+		["A voice counts the last three seconds."] = true,
+		["When it is on someone else: no message, no sound, no big icon, no countdown. Its bar stays."] = true,
+		["For an interrupt, a dispel or a taunt: shown even when your role or your spells can't answer it."] = true,
+		["Off: its messages, sounds and big icon are only for those who can %s. Right now you can."] = true,
+		["Off: its messages, sounds and big icon are only for those who can %s. Right now you can't."] = true,
+		["Off: its messages, sounds and big icon are only for those who can %s. You can't, but you lead the raid: all but the big icon."] = true,
+		["%s or %s"] = true,
+		["even when I can't answer it"] = true,
+		["interrupt"] = true,
+		["dispel magic"] = true,
+		["remove a curse"] = true,
+		["cure a poison"] = true,
+		["cure a disease"] = true,
+		["dispel an enemy's magic"] = true,
+		["calm an enraged enemy"] = true,
+		["use Mind Control"] = true,
+		["tank"] = true,
+		["The sound played with it. It is played when you choose it."] = true,
+		["Color of its bars and messages."] = true,
+		["no bar"] = true,
+		["no message"] = true,
+		["no big icon"] = true,
+		["no sound"] = true,
+		["sound: %s"] = true,
+		["countdown"] = true,
+		["no countdown"] = true,
+		["only on me"] = true,
+		["White"] = true,
+		["Yellow"] = true,
+		["Orange"] = true,
+		["Red"] = true,
+		["Magenta"] = true,
+		["Blue"] = true,
+		["Cyan"] = true,
+		["Green"] = true,
+		["Long"] = true,
+		["Info"] = true,
+		["Alert"] = true,
+		["Alarm"] = true,
+		["On you"] = true,
+		["Under you"] = true,
+		["Victory"] = true,
+		["Beware"] = true,
+		["Run Away"] = true,
 	}
 end)
 
@@ -106,6 +166,66 @@ L:RegisterTranslations("zhCN", function()
 		["Close"] = "关闭",
 		["Options window"] = "选项窗口",
 		["Open or close the options window."] = "打开或关闭选项窗口。",
+		["Customize"] = "自定义",
+		["Customized: %s"] = "已自定义：%s",
+		["Bar"] = "计时条",
+		["Message"] = "信息",
+		["Sound"] = "声音",
+		["Big icon"] = "大图标",
+		["Countdown 3, 2, 1"] = "倒数 3、2、1",
+		["Only when it is on me"] = "仅当目标是我时",
+		["Color"] = "颜色",
+		["Even when I can't answer it"] = "即使我无法应对",
+		["For an interrupt, a dispel or a taunt: shown even when your role or your spells can't answer it."] = "用于打断、驱散或嘲讽：即使你的职责或法术无法应对也会显示。",
+		["Off: its messages, sounds and big icon are only for those who can %s. Right now you can."] = "关闭时：信息、声音和大图标仅提供给能够%s的玩家。你现在可以。",
+		["Off: its messages, sounds and big icon are only for those who can %s. Right now you can't."] = "关闭时：信息、声音和大图标仅提供给能够%s的玩家。你现在不可以。",
+		["Off: its messages, sounds and big icon are only for those who can %s. You can't, but you lead the raid: all but the big icon."] = "关闭时：信息、声音和大图标仅提供给能够%s的玩家。你不可以，但你是团队领袖：除大图标外都会显示。",
+		["%s or %s"] = "%s或%s",
+		["even when I can't answer it"] = "即使我无法应对",
+		["interrupt"] = "打断施法",
+		["dispel magic"] = "驱散魔法",
+		["remove a curse"] = "解除诅咒",
+		["cure a poison"] = "解毒",
+		["cure a disease"] = "祛除疾病",
+		["dispel an enemy's magic"] = "驱散敌人的魔法",
+		["calm an enraged enemy"] = "安抚激怒的敌人",
+		["use Mind Control"] = "使用精神控制",
+		["tank"] = "担任坦克",
+		["Default"] = "默认",
+		["No sound"] = "无声音",
+		["Reset this ability"] = "重置此技能",
+		["Show the timer bars of this ability."] = "显示此技能的计时条。",
+		["Show its messages on your screen. The raid warnings you send to the others are still sent."] = "在你的屏幕上显示此技能的信息。你发送给他人的团队警报仍会发送。",
+		["Show its icon in the middle of your screen."] = "在屏幕中央显示此技能的图标。",
+		["A voice counts the last three seconds."] = "语音倒数最后三秒。",
+		["When it is on someone else: no message, no sound, no big icon, no countdown. Its bar stays."] = "目标是其他人时：没有信息、声音、大图标和倒数，但保留计时条。",
+		["The sound played with it. It is played when you choose it."] = "此技能播放的声音。选择时会试听。",
+		["Color of its bars and messages."] = "计时条和信息的颜色。",
+		["no bar"] = "无计时条",
+		["no message"] = "无信息",
+		["no big icon"] = "无大图标",
+		["no sound"] = "无声音",
+		["sound: %s"] = "声音：%s",
+		["countdown"] = "倒数",
+		["no countdown"] = "无倒数",
+		["only on me"] = "仅限自己",
+		["White"] = "白色",
+		["Yellow"] = "黄色",
+		["Orange"] = "橙色",
+		["Red"] = "红色",
+		["Magenta"] = "品红",
+		["Blue"] = "蓝色",
+		["Cyan"] = "青色",
+		["Green"] = "绿色",
+		["Long"] = "长音",
+		["Info"] = "提示",
+		["Alert"] = "警示",
+		["Alarm"] = "警报",
+		["On you"] = "针对你",
+		["Under you"] = "在你脚下",
+		["Victory"] = "胜利",
+		["Beware"] = "当心",
+		["Run Away"] = "快跑",
 	}
 end)
 
@@ -127,7 +247,7 @@ local RAIDS = {
 -- Where each plugin's options go in "General settings", by the plugin's global (a plugin's
 -- name is translated). Any other is in "Other".
 local SECTIONS = {
-	{ "On your screen", { "BigWigsBars", "BigWigsMessages", "BigWigsMobMarks", "BigWigsWarningSign", "BigWigsProximity", "BigWigsFrostBlast", "BigWigsMageTools" } },
+	{ "On your screen", { "BigWigsBars", "BigWigsMessages", "BigWigsOnYou", "BigWigsMobMarks", "BigWigsWarningSign", "BigWigsProximity", "BigWigsFrostBlast", "BigWigsMageTools" } },
 	{ "Sounds and colors", { "BigWigsSound", "BigWigsColors", "BigWigsBossBlock" } },
 	{ "In the world", { "BigWigsAreas", "BigWigsWorldIcons", "BigWigsTauntIcons", "BigWigsWorldMarkers", "BigWigsFarclip" } },
 	{ "Raid", { "BigWigsRaidIcon", "BigWigsRaidWarn", "BigWigsPulltimer", "BigWigsBreak", "BigWigsFlash", "BigWigsCustomBar", "BigWigsGearCheck", "BigWigsCommonAuras",
@@ -337,6 +457,19 @@ local function readRows(rows, group, handler, parents, skip, all)
 	return rows
 end
 
+-- The options of a boss with settings of their own (module.abilities, see Abilities.lua): their
+-- keys, by the entry of the option table
+local function abilitiesOf(module, group)
+	local keys = {}
+	if not module or not module.abilities then return keys end
+	local names = AceLibrary("AceLocale-2.2"):new("BigWigs" .. module:ToString())
+	for key in pairs(module.abilities) do
+		local opt = names:HasTranslation(key .. "_cmd") and group.args[names[key .. "_cmd"]]
+		if opt then keys[opt] = key end
+	end
+	return keys
+end
+
 function W:ReadPage(page)
 	local rows = {}
 	if page.boss then
@@ -347,7 +480,16 @@ function W:ReadPage(page)
 			tinsert(rows, { kind = "line" })
 		end
 	end
-	return readRows(rows, page.opt, BigWigs, page.parent and { page.parent } or {}, page.boss and BOSS_HEADER)
+	readRows(rows, page.opt, BigWigs, page.parent and { page.parent } or {}, page.boss and BOSS_HEADER)
+	if page.boss then
+		local module = page.boss.module
+		local keys = abilitiesOf(module, page.opt)
+		for _, row in ipairs(rows) do
+			local key = row.kind == "toggle" and keys[row.opt]
+			if key then row.module, row.key = module, key end
+		end
+	end
+	return rows
 end
 
 local function isOff(row)
@@ -371,7 +513,8 @@ function W:CountOptions(module)
 	for _, key in pairs(module.toggleoptions or {}) do
 		if key ~= -1 then
 			total = total + 1
-			if (module.db.profile[key] or false) ~= defaultOf(module, key) then changed = changed + 1 end
+			local off = module.db.profile.offByHand
+			if (module.db.profile[key] or false) ~= defaultOf(module, key) or off and off[key] or BigWigs:IsAbilityChanged(module, key) then changed = changed + 1 end
 		end
 	end
 	return total, changed
@@ -381,6 +524,8 @@ function W:ResetBoss(module)
 	for _, key in pairs(module.toggleoptions or {}) do
 		if key ~= -1 then module.db.profile[key] = defaultOf(module, key) end
 	end
+	module.db.profile.offByHand = nil
+	BigWigs:ResetAbility(module)
 end
 
 ------------------------------
@@ -609,6 +754,7 @@ end
 
 -- the choices of a "text" option with a validate table: value to set, text to show
 local function choicesOf(opt)
+	if opt.choices then return opt.choices end
 	local list, isList = {}, true
 	for key in pairs(opt.validate) do
 		if type(key) ~= "number" then isList = false end
@@ -660,24 +806,41 @@ KINDS.info = {
 	fill = function() return 15 end,
 }
 
+local function checkBox(f)
+	f.box = f:CreateTexture(nil, "ARTWORK")
+	f.box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
+	f.box:SetWidth(24)
+	f.box:SetHeight(24)
+	f.box:SetPoint("TOPLEFT", f, "TOPLEFT", 1, 1)
+	f.check = f:CreateTexture(nil, "OVERLAY")
+	f.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+	f.check:SetAllPoints(f.box)
+	f.text:SetPoint("TOPLEFT", f, "TOPLEFT", 28, -4)
+	highlight(f)
+	f:SetScript("OnClick", function()
+		if not this.off then setValue(this.row, not valueOf(this.row)) end
+	end)
+end
+
 KINDS.toggle = {
 	indent = 28,
 	create = function(f)
-		f.box = f:CreateTexture(nil, "ARTWORK")
-		f.box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
-		f.box:SetWidth(24)
-		f.box:SetHeight(24)
-		f.box:SetPoint("TOPLEFT", f, "TOPLEFT", 1, 1)
-		f.check = f:CreateTexture(nil, "OVERLAY")
-		f.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-		f.check:SetAllPoints(f.box)
-		f.text:SetPoint("TOPLEFT", f, "TOPLEFT", 28, -4)
-		highlight(f)
-		f:SetScript("OnClick", function()
-			if not this.off then setValue(this.row, not valueOf(this.row)) end
-		end)
+		checkBox(f)
+		-- for an ability with settings of its own (Abilities.lua): opens them under the line
+		f.more = button(f, function() W:OpenAbility(this:GetParent().row) end)
+		f.more:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -3)
+		f.custom = label(f, "GameFontNormalSmall")
 	end,
-	fill = function() return 22 end,
+	fill = function(f, row)
+		if row.key then
+			setButton(f.more, W:IsAbilityOpen(row) and L["Close"] or L["Customize"], 84)
+			f.more:Show()
+		else
+			f.more:Hide()
+		end
+		f.text:SetWidth(PAGE_WIDTH - (row.key and 130 or 40))
+		return 22
+	end,
 	value = function(f, v)
 		if v then f.check:Show() else f.check:Hide() end
 	end,
@@ -751,34 +914,38 @@ KINDS.range = {
 	enable = function(f, on) f.slider:EnableMouse(on) end,
 }
 
+local function choiceButton(f, width, x)
+	local b = CreateFrame("Button", nil, f)
+	b:SetWidth(width)
+	b:SetHeight(24)
+	b:SetPoint("TOPLEFT", f, "TOPLEFT", x, -2)
+	backdrop(b, .9)
+	highlight(b)
+	f.chosen = label(b, "GameFontHighlight", width - 38, 14)
+	f.chosen:SetPoint("LEFT", b, "LEFT", 8, 0)
+	local arrow = b:CreateTexture(nil, "ARTWORK")
+	arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
+	arrow:SetWidth(22)
+	arrow:SetHeight(22)
+	arrow:SetPoint("RIGHT", b, "RIGHT", -2, 0)
+	b:SetScript("OnClick", function() W:OpenChoices(this:GetParent()) end)
+	f.button = b
+end
+
 KINDS.choice = {
 	create = function(f)
 		f.text:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -7)
 		f.text:SetWidth(210)
 		f.text:SetHeight(14)
-		local b = CreateFrame("Button", nil, f)
-		b:SetWidth(200)
-		b:SetHeight(24)
-		b:SetPoint("TOPLEFT", f, "TOPLEFT", 220, -2)
-		backdrop(b, .9)
-		highlight(b)
-		f.chosen = label(b, "GameFontHighlight", 162, 14)
-		f.chosen:SetPoint("LEFT", b, "LEFT", 8, 0)
-		local arrow = b:CreateTexture(nil, "ARTWORK")
-		arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
-		arrow:SetWidth(22)
-		arrow:SetHeight(22)
-		arrow:SetPoint("RIGHT", b, "RIGHT", -2, 0)
-		b:SetScript("OnClick", function() W:OpenChoices(this:GetParent()) end)
-		f.button = b
+		choiceButton(f, 200, 220)
 	end,
 	fill = function() return 28 end,
 	value = function(f, v)
-		local text = v
+		local text, color = v, nil
 		for _, choice in ipairs(choicesOf(f.row.opt)) do
-			if choice.value == v then text = choice.name end
+			if choice.value == v then text, color = choice.name, choice.color end
 		end
-		setText(f.chosen, text ~= nil and tostring(text) or "")
+		setText(f.chosen, text ~= nil and tostring(text) or "", color or WHITE)
 	end,
 	enable = function(f, on) f.button:EnableMouse(on) end,
 }
@@ -868,6 +1035,231 @@ KINDS.color = {
 	end,
 }
 
+------------------------------
+--  Settings of an ability  --
+------------------------------
+
+-- What each setting is called, and what it does (its tooltip; under the line for "me")
+local FIELDS = {
+	bar = { L["Bar"], L["Show the timer bars of this ability."], off = L["no bar"] },
+	message = { L["Message"], L["Show its messages on your screen. The raid warnings you send to the others are still sent."], off = L["no message"] },
+	sign = { L["Big icon"], L["Show its icon in the middle of your screen."], off = L["no big icon"] },
+	countdown = { L["Countdown 3, 2, 1"], L["A voice counts the last three seconds."], on = L["countdown"], off = L["no countdown"] },
+	me = { L["Only when it is on me"], L["When it is on someone else: no message, no sound, no big icon, no countdown. Its bar stays."], on = L["only on me"] },
+	everyone = { L["Even when I can't answer it"], L["For an interrupt, a dispel or a taunt: shown even when your role or your spells can't answer it."], on = L["even when I can't answer it"] },
+	sound = { L["Sound"], L["The sound played with it. It is played when you choose it."] },
+	color = { L["Color"], L["Color of its bars and messages."] },
+}
+-- The lines of the panel: one or two settings each, those the ability doesn't have left out
+local LAYOUT = { { "bar", "message", "sign", "countdown" }, { "me" }, { "everyone" }, { "sound", "color" } }
+-- those alone on their line, with their help under it
+local WIDE = { me = true, everyone = true }
+
+-- The needs of Roles.lua, after "those who can"
+local NEEDS = {
+	interrupt = L["interrupt"], magic = L["dispel magic"], curse = L["remove a curse"], poison = L["cure a poison"], disease = L["cure a disease"],
+	purge = L["dispel an enemy's magic"], tranq = L["calm an enraged enemy"], mindcontrol = L["use Mind Control"], taunt = L["tank"],
+}
+local function needHelp(module, key)
+	local needs, text = BigWigs:AbilityNeed(module, key), nil
+	for need in string.gfind(needs, "[^+]+") do
+		text = text and format(L["%s or %s"], text, NEEDS[need]) or NEEDS[need]
+	end
+	if BigWigs:LeadsRaid() and not BigWigs:CanAnswer(needs) then
+		return format(L["Off: its messages, sounds and big icon are only for those who can %s. You can't, but you lead the raid: all but the big icon."], text)
+	end
+	return format(BigWigs:CanAnswer(needs) and L["Off: its messages, sounds and big icon are only for those who can %s. Right now you can."]
+		or L["Off: its messages, sounds and big icon are only for those who can %s. Right now you can't."], text)
+end
+
+-- (values: what Abilities.lua keeps; "default" stands for nothing chosen)
+local SOUNDS = {
+	{ value = "default", name = L["Default"] }, { value = "none", name = L["No sound"] },
+	{ value = "Long", name = L["Long"] }, { value = "Info", name = L["Info"] }, { value = "Alert", name = L["Alert"] },
+	{ value = "Alarm", name = L["Alarm"] }, { value = "Victory", name = L["Victory"] }, { value = "Beware", name = L["Beware"] },
+	{ value = "RunAway", name = L["Run Away"] }, { value = "OnYou", name = L["On you"] }, { value = "UnderYou", name = L["Under you"] },
+}
+local COLORS = {
+	{ value = "default", name = L["Default"] },
+	{ value = "white", name = L["White"], color = { 1, 1, 1 } }, { value = "yellow", name = L["Yellow"], color = { 1, 1, 0 } },
+	{ value = "orange", name = L["Orange"], color = { 1, .5, 0 } }, { value = "red", name = L["Red"], color = { 1, 0, 0 } },
+	{ value = "magenta", name = L["Magenta"], color = { 1, 0, 1 } }, { value = "blue", name = L["Blue"], color = { .2, .4, 1 } },
+	{ value = "cyan", name = L["Cyan"], color = { 0, 1, 1 } }, { value = "green", name = L["Green"], color = { 0, 1, 0 } },
+}
+
+local function nameIn(choices, value)
+	for _, choice in ipairs(choices) do
+		if choice.value == value then return choice.name end
+	end
+	return tostring(value)
+end
+
+-- An entry like those of the option table, so that the lines and the list of choices work alike
+local function fieldOption(module, key, field)
+	local opt = { disabled = function() return not module:IsOn(key) end }
+	if field == "sound" then
+		opt.choices = SOUNDS
+		opt.get = function()
+			local v = BigWigs:GetAbilitySetting(module, key, "sound")
+			if v == true then return "default" end
+			return v or "none"
+		end
+		opt.set = function(v)
+			local sound = v
+			if v == "default" then sound = true elseif v == "none" then sound = false end
+			BigWigs:SetAbilitySetting(module, key, "sound", sound)
+			if type(sound) == "string" then BigWigs:TriggerEvent("BigWigs_Sound", sound) end
+		end
+	elseif field == "color" then
+		opt.choices = COLORS
+		opt.get = function() return BigWigs:GetAbilitySetting(module, key, "color") or "default" end
+		opt.set = function(v)
+			if v == "default" then v = nil end
+			BigWigs:SetAbilitySetting(module, key, "color", v)
+		end
+	else
+		opt.get = function() return BigWigs:GetAbilitySetting(module, key, field) end
+		opt.set = function(v) BigWigs:SetAbilitySetting(module, key, field, v and true or false) end
+	end
+	return opt
+end
+
+-- What was changed, in a few words ("" when nothing was)
+function W:AbilitySummary(module, key)
+	if not BigWigs:IsAbilityChanged(module, key) then return "" end
+	local set, text = module.db.profile.abilitySettings[key], nil
+	for _, line in ipairs(LAYOUT) do
+		for _, field in ipairs(line) do
+			local v, word = set[field], nil
+			if v ~= nil and BigWigs:HasAbilitySetting(module, key, field) then
+				if field == "color" then
+					word = nameIn(COLORS, v)
+				elseif field == "sound" then
+					word = v and format(L["sound: %s"], nameIn(SOUNDS, v)) or L["no sound"]
+				else
+					word = v and FIELDS[field].on or not v and FIELDS[field].off
+				end
+			end
+			if word then text = text and text .. ", " .. word or word end
+		end
+	end
+	return text and format(L["Customized: %s"], text) or ""
+end
+
+function W:IsAbilityOpen(row)
+	return self.ability and self.ability.module == row.module and self.ability.key == row.key and true or false
+end
+
+-- One at a time: opening one closes the other
+function W:OpenAbility(row)
+	if self:IsAbilityOpen(row) then
+		self.ability = nil
+	else
+		self.ability = { module = row.module, key = row.key, show = true }
+	end
+	self:Refresh()
+end
+
+local function showHelp()
+	local field = FIELDS[this.field]
+	GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+	GameTooltip:SetText(field[1], 1, .82, 0)
+	GameTooltip:AddLine(field[2], 1, 1, 1, 1)
+	GameTooltip:Show()
+end
+local function hideHelp() GameTooltip:Hide() end
+
+-- The panel under the line of an ability. A setting to add: FIELDS, LAYOUT and fieldOption; the
+-- panel gets as many lines as the ability needs.
+local HALF = 232
+local function createField(f, name)
+	local field = CreateFrame("Button", nil, f.box)
+	field.field = name
+	field.text = label(field, "GameFontHighlight", nil, 14)
+	field.text:SetText(FIELDS[name][1])
+	if name == "sound" or name == "color" then
+		field:SetWidth(HALF)
+		field:SetHeight(26)
+		field.kind = KINDS.choice
+		field.text:SetPoint("TOPLEFT", field, "TOPLEFT", 6, -7)
+		choiceButton(field, 160, 64)
+	else
+		field:SetWidth(WIDE[name] and 2 * HALF or HALF)
+		field:SetHeight(22)
+		field.kind = KINDS.toggle
+		checkBox(field)
+		if WIDE[name] then
+			field.help = label(field, "GameFontNormalSmall", 2 * HALF - 34)
+			field.help:SetPoint("TOPLEFT", field, "TOPLEFT", 28, -18)
+			setText(field.help, FIELDS[name][2], GREY)
+		end
+	end
+	field:SetScript("OnEnter", showHelp)
+	field:SetScript("OnLeave", hideHelp)
+	field:SetScript("OnHide", hideHelp)
+	return field
+end
+
+KINDS.ability = {
+	create = function(f)
+		f.box = CreateFrame("Frame", nil, f)
+		f.box:SetPoint("TOPLEFT", f, "TOPLEFT", 28, 0)
+		f.box:SetWidth(2 * HALF + 16)
+		backdrop(f.box, .9)
+		f.fields = {}
+		for _, line in ipairs(LAYOUT) do
+			for _, name in ipairs(line) do f.fields[name] = createField(f, name) end
+		end
+		f.reset = button(f.box, function()
+			local row = this:GetParent():GetParent().row
+			BigWigs:ResetAbility(row.module, row.key)
+			W:Refresh()
+		end)
+		setButton(f.reset, L["Reset this ability"], 110)
+		f.reset:SetPoint("BOTTOMRIGHT", f.box, "BOTTOMRIGHT", -8, 7)
+	end,
+	fill = function(f, row)
+		local y = 8
+		for _, line in ipairs(LAYOUT) do
+			local column, tall = 0, 0
+			for _, name in ipairs(line) do
+				local field = f.fields[name]
+				if BigWigs:HasAbilitySetting(row.module, row.key, name) then
+					if column == 2 then column, y = 0, y + tall end
+					field.row = { opt = fieldOption(row.module, row.key, name), handler = row.module, parents = {} }
+					if name == "everyone" then setText(field.help, needHelp(row.module, row.key), GREY) end
+					field:ClearAllPoints()
+					field:SetPoint("TOPLEFT", f.box, "TOPLEFT", 8 + column * HALF, -y)
+					tall = field:GetHeight() + 2 + (field.help and math.max(field.help:GetHeight(), 11) or 0)
+					column = column + 1
+					field:Show()
+				else
+					field.row = nil
+					field:Hide()
+				end
+			end
+			y = y + tall
+		end
+		f.box:SetHeight(y + 34)
+		return y + 38
+	end,
+	value = function(f)
+		for _, field in pairs(f.fields) do
+			if field.row then
+				field.off = f.off
+				field.kind.value(field, valueOf(field.row))
+			end
+		end
+		setEnabled(f.reset, not f.off and BigWigs:IsAbilityChanged(f.row.module, f.row.key))
+	end,
+	enable = function(f, on)
+		for name, field in pairs(f.fields) do
+			field:EnableMouse(on)
+			if field.button then field.button:EnableMouse(on) end
+		end
+	end,
+}
+
 -- The lines' frames are kept per kind and used again by the next page
 function W:TakeLine(kind)
 	local pool = self.pools[kind]
@@ -895,6 +1287,8 @@ end
 local function descriptionOf(row)
 	local desc = row.opt and row.opt.desc
 	if desc == row.text or type(desc) ~= "string" then desc = nil end
+	local now = desc and row.opt.now and row.opt.now()
+	if now then desc = desc .. " " .. now end
 	if row.opt and row.opt.usage and row.kind == "edit" then
 		desc = (desc and desc .. " " or "") .. row.opt.usage
 	end
@@ -907,8 +1301,17 @@ function W:DrawPage(page, fromTop)
 		for _, f in ipairs(pool) do f:Hide() end
 	end
 	self.shown = {}
-	local y, hit = 0, nil
-	for _, row in ipairs(page and self:ReadPage(page) or {}) do
+	local y, hit, panel = 0, nil, nil
+	local rows = page and self:ReadPage(page) or {}
+	for i, row in ipairs(rows) do
+		if row.key and self:IsAbilityOpen(row) then
+			local module, key = row.module, row.key
+			tinsert(rows, i + 1, { kind = "ability", module = module, key = key, handler = module, parents = row.parents,
+				opt = { disabled = function() return not module:IsOn(key) end } })
+			break
+		end
+	end
+	for _, row in ipairs(rows) do
 		local kind = KINDS[row.kind]
 		local f = self:TakeLine(row.kind)
 		f.row, f.kind = row, kind
@@ -925,7 +1328,7 @@ function W:DrawPage(page, fromTop)
 			else
 				f.desc:SetPoint("TOPLEFT", f, "TOPLEFT", x, 4 - height)
 			end
-			f.desc:SetWidth(PAGE_WIDTH - x - 6)
+			f.desc:SetWidth(PAGE_WIDTH - x - (row.kind == "toggle" and row.key and 102 or 6))
 			setText(f.desc, desc, GREY)
 			f.desc:Show()
 			local tall = math.max(f.desc:GetHeight(), 11)
@@ -933,12 +1336,25 @@ function W:DrawPage(page, fromTop)
 		else
 			f.desc:Hide()
 		end
+		if row.kind == "toggle" then
+			local summary = row.key and self:AbilitySummary(row.module, row.key) or ""
+			f.custom:ClearAllPoints()
+			f.custom:SetPoint("TOPLEFT", f, "TOPLEFT", 28, 3 - height)
+			f.custom:SetWidth(PAGE_WIDTH - 130)
+			setText(f.custom, summary, ORANGE)
+			if summary ~= "" then height = height + math.max(f.custom:GetHeight(), 11) + 1 end
+			if row.key then height = math.max(height, 28) end
+		elseif row.kind == "ability" then
+			panel = y + height
+		end
 		f:SetHeight(height)
 		f:ClearAllPoints()
 		f:SetPoint("TOPLEFT", self.page, "TOPLEFT", 0, -y)
 		if self.hit and self.hit == row.opt then
 			f.back:Show()
 			hit = y
+		elseif row.kind == "toggle" and row.key and self:IsAbilityOpen(row) then
+			f.back:Show()
 		else
 			f.back:Hide()
 		end
@@ -953,7 +1369,16 @@ function W:DrawPage(page, fromTop)
 		self.scroll:SetVerticalScroll(0)
 		getglobal("BigWigsOptionsFramePageScrollBar"):SetMinMaxValues(0, top)
 		getglobal("BigWigsOptionsFramePageScrollBar"):SetValue(hit and math.min(top, math.max(0, hit - 60)) or 0)
+	elseif panel and self.ability.show then
+		-- just opened: the whole panel in sight
+		local hidden = panel - self.scroll:GetHeight()
+		if hidden > self.scroll:GetVerticalScroll() then
+			local bar = getglobal("BigWigsOptionsFramePageScrollBar")
+			bar:SetMinMaxValues(0, math.max(0, y - self.scroll:GetHeight()))
+			bar:SetValue(hidden)
+		end
 	end
+	if self.ability then self.ability.show = nil end
 	self:ShowValues()
 end
 
@@ -986,7 +1411,7 @@ function W:OpenChoices(line)
 	local items = {}
 	for _, choice in ipairs(choicesOf(row.opt)) do
 		local value = choice.value
-		tinsert(items, { text = choice.name, selected = value == current, click = function()
+		tinsert(items, { text = choice.name, color = choice.color, selected = value == current, click = function()
 			menu:Hide()
 			setValue(row, value)
 		end })
@@ -994,7 +1419,12 @@ function W:OpenChoices(line)
 	menu.row = row
 	menu:SetHeight(math.min(getn(items), 10) * LIST_LINE + 10)
 	menu:ClearAllPoints()
-	menu:SetPoint("TOPLEFT", line.button, "BOTTOMLEFT", 0, 2)
+	local bottom, limit = line.button:GetBottom(), self.frame:GetBottom()
+	if bottom and limit and bottom - menu:GetHeight() < limit then
+		menu:SetPoint("BOTTOMLEFT", line.button, "TOPLEFT", 0, -2) -- (no room under it)
+	else
+		menu:SetPoint("TOPLEFT", line.button, "BOTTOMLEFT", 0, 2)
+	end
 	menu:Show()
 	menu:Set(items, true)
 end
@@ -1004,7 +1434,7 @@ end
 ------------------------------
 
 function W:SelectBoss(boss, hit)
-	self.tab, self.hit = "boss", hit
+	self.tab, self.hit, self.ability = "boss", hit, nil
 	self.boss = { raid = boss.raid.key, name = boss.name }
 	self.open[boss.raid.key] = true
 	self:LoadRaid(boss.raid)
@@ -1132,7 +1562,7 @@ function W:State()
 		_, changed = self:CountOptions(module)
 		pulls = BigWigsBossRecords:GetStatistics(module)
 	end
-	return changed .. "/" .. pulls .. "/" .. (BigWigs:IsActive() and "1" or "0") .. (module and BigWigs:IsModuleActive(module) and "1" or "0")
+	return changed .. "/" .. pulls .. "/" .. (BigWigs:LeadsRaid() and "1" or "0") .. (BigWigs:IsActive() and "1" or "0") .. (module and BigWigs:IsModuleActive(module) and "1" or "0")
 		.. (BigWigsTest and BigWigsTest.testRunning and "1" or "0") .. (target and target.name or "")
 end
 
@@ -1512,6 +1942,8 @@ function W:MoveDisplays()
 			BigWigsBars:ResetAnchor()
 			BigWigsMessages:ResetAnchor()
 			BigWigsWarningSign:ResetPosition()
+			BigWigsOnYou:ResetPosition()
+			BigWigsPullMedallion:ResetPosition()
 			if self.proximity then BigWigsProximity:ResetAnchor() end
 		end)
 		setButton(reset, L["Reset all"], 90)
@@ -1531,6 +1963,8 @@ function W:StopMoving()
 	BigWigsBars:BigWigs_HideAnchors()
 	BigWigsMessages:BigWigs_HideAnchors()
 	BigWigsWarningSign:HideAnchor()
+	BigWigsOnYou:HideAnchor()
+	BigWigsPullMedallion:HideAnchor()
 	local _, class = UnitClass("player")
 	if class == "MAGE" and BigWigsMageTools.HideAnchors then BigWigsMageTools:HideAnchors() end
 	if self.proximity and not UnitAffectingCombat("player") then BigWigsProximity:BigWigs_HideProximity() end

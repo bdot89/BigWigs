@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Mad Servant", "Zul'Gurub")
 module.revision = 30059
 module.enabletrigger = {}--module.translatedName
 module.toggleoptions = {"portal"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	portal = "bar message sound sign countdown",
+}
 module.trashMod = true
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Zul'Gurub"],
@@ -95,10 +98,11 @@ function module:Portal()
 		self:ResetCount()
 	end
 	
-	self:Bar(L["bar_portal"]..portalNum, timer.portal, icon.portal, true, color.portal)
-	self:Message(L["msg_portal"], "Urgent", false, nil, false)
-	self:WarningSign(icon.portal, 1)
-	self:Sound("Info")
+	self:Ability("portal"):Bar(L["bar_portal"]..portalNum, timer.portal, icon.portal, true, color.portal)
+	self:Ability("portal"):Countdown(L["bar_portal"]..portalNum, timer.portal)
+	self:Ability("portal"):Message(L["msg_portal"], "Urgent", false, nil, false)
+	self:Ability("portal"):WarningSign(icon.portal, 1)
+	self:Ability("portal"):Sound("Info")
 	
 	portalNum = portalNum + 1
 	
@@ -108,3 +112,9 @@ end
 function module:ResetCount()
 	portalNum = 1
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	portalNum = keep("portalNum", portalNum)
+	lastPortalTime = keep("lastPortalTime", lastPortalTime)
+end)

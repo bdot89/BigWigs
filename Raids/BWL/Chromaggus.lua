@@ -4,6 +4,15 @@ local module, L = BigWigs:ModuleDeclaration("Chromaggus", "Blackwing Lair")
 module.revision = 30142
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"frenzy", "tranq", "enrage", -1, "breath", "shelter", "worldicons", "vulnerability", "affliction", "bosskill"}
+module.countdownOn = { breath = true } -- it always had one
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	frenzy = "bar message sound sign for:tranq",
+	tranq = "message sound sign for:tranq",
+	enrage = "message sound sign",
+	breath = "bar message sound countdown",
+	vulnerability = "bar message sound sign countdown",
+	affliction = "message sound sign",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Chromaggus",
@@ -230,11 +239,6 @@ local frenzyActive = nil
 local lastTranq = nil -- hunter who tranq'd last
 local tranqSeenAt = {} -- hunter -> GetTime() of their last tranq ping (dedupe)
 
--- class token, so non-English clients match too
-local function IsHunter()
-	local _, class = UnitClass("player")
-	return class == "HUNTER"
-end
 -- Chromaggus by his GUID's creature entry (14020 = 0x36C4), whatever the GUID's letter case
 local function IsChromaggus(guid)
 	return type(guid) == "string" and string.find(string.upper(guid), "^0XF1300036C4") and true or false
@@ -361,18 +365,13 @@ function module:FirstBreathBar(delay)
 	if not self.db.profile.breath then return end
 	self:CancelDelayedMessage(breath1..L["msg_breathSoon5"])
 	self:CancelDelayedMessage(HideWarning(breath1))
-	self:CancelDelayedSound("Three")
-	self:CancelDelayedSound("Two")
-	self:CancelDelayedSound("One")
 	self:RemoveBar(breath1..L["bar_breathCd"])
-	self:Bar(breath1..L["bar_breathCd"], delay, icon.breath1, true, color.breath1)
-	if delay > 5 then self:DelayedMessage(delay - 5, breath1..L["msg_breathSoon5"], "Attention", false, nil, false) end
+	self:Ability("breath"):Bar(breath1..L["bar_breathCd"], delay, icon.breath1, true, color.breath1)
+	self:Ability("breath"):Countdown(breath1..L["bar_breathCd"], delay)
+	if delay > 5 then self:Ability("breath"):DelayedMessage(delay - 5, breath1..L["msg_breathSoon5"], "Attention", false, nil, false) end
 	if delay > 3 then
-		self:DelayedMessage(delay - 3, HideWarning(breath1), "Urgent", false, nil, false)
-		self:DelayedSound(delay - 3, "Three")
+		self:Ability("breath"):DelayedMessage(delay - 3, HideWarning(breath1), "Urgent", false, nil, false)
 	end
-	if delay > 2 then self:DelayedSound(delay - 2, "Two") end
-	if delay > 1 then self:DelayedSound(delay - 1, "One") end
 	self:ScheduleBreathIcon(1, delay)
 end
 
@@ -631,25 +630,23 @@ function module:Frenzy()
 	frenzyActive = true
 	tranqSinceFrenzy = nil
 
-	-- Hunters only. No rotation guessing (the raid assigns tranqs in Discord): every hunter
+	-- Hunters only (and the raid leader). No rotation guessing (the raid assigns tranqs in Discord): every hunter
 	-- is told, and everyone sees who tranq'd (TranqFired). With the tranq option off a hunter
 	-- still gets the plain frenzy alert, as before.
-	if IsHunter() then
-		if self.db.profile.frenzy then
-			self:Message(L["msg_frenzy"], "Urgent", false, nil, false)
-		end
-		if self.db.profile.tranq then
-			self:WarningSign(icon.tranquil, timer.frenzyDur, true, L["sign_tranqNow"])
-			self:Sound("Alarm")
-			self:ScheduleEvent("ChromaggusTranqBackup", self.TranqBackup, timer.tranqBackup, self)
-		else
-			self:WarningSign(icon.tranquil, 1)
-			self:Sound("Info")
-		end
+	if self.db.profile.frenzy then
+		self:AbilityFor("frenzy", nil, "tranq"):Message(L["msg_frenzy"], "Urgent", false, nil, false)
+	end
+	if self.db.profile.tranq then
+		self:AbilityFor("tranq", nil, "tranq"):WarningSign(icon.tranquil, timer.frenzyDur, true, L["sign_tranqNow"])
+		self:AbilityFor("tranq", nil, "tranq"):Sound("Alarm")
+		self:ScheduleEvent("ChromaggusTranqBackup", self.TranqBackup, timer.tranqBackup, self)
+	else
+		self:AbilityFor("frenzy+tranq", nil, "tranq"):WarningSign(icon.tranquil, 1)
+		self:AbilityFor("frenzy+tranq", nil, "tranq"):Sound("Info")
 	end
 
 	if self.db.profile.frenzy then
-		self:Bar(L["bar_frenzyDur"], timer.frenzyDur, icon.frenzy, true, color.frenzyDur)
+		self:Ability("frenzy"):Bar(L["bar_frenzyDur"], timer.frenzyDur, icon.frenzy, true, color.frenzyDur)
 	end
 	frenzyStartTime = GetTime()
 
@@ -677,7 +674,7 @@ end
 function module:FrenzyCdBar(minTime, maxTime)
 	self:RemoveFrenzyCdBar()
 	if not self.db.profile.frenzy then return end
-	self:IntervalBar(L["bar_frenzyCd"], math.max(minTime, 0.1), math.max(maxTime, 0.2), icon.frenzy, true, color.frenzyCd)
+	self:Ability("frenzy"):IntervalBar(L["bar_frenzyCd"], math.max(minTime, 0.1), math.max(maxTime, 0.2), icon.frenzy, true, color.frenzyCd)
 end
 
 function module:RemoveFrenzyCdBar()
@@ -692,20 +689,20 @@ function module:ScheduleTranqWarn(delay)
 end
 
 function module:TranqWarn()
-	if not self.db.profile.tranq or not IsHunter() then return end
-	self:Message(L["msg_tranqSoon"], "Attention", false, nil, false)
+	if not self.db.profile.tranq then return end
+	self:AbilityFor("tranq", nil, "tranq"):Message(L["msg_tranqSoon"], "Attention", false, nil, false)
 end
 
--- Frenzy still up: nobody tranq'd in time, or the tranq missed. Hunters only.
+-- Frenzy still up: nobody tranq'd in time, or the tranq missed. Hunters only, and the raid leader.
 function module:TranqBackup()
-	if not frenzyActive or not self.db.profile.tranq or not IsHunter() then return end
+	if not frenzyActive or not self.db.profile.tranq then return end
 	if tranqSinceFrenzy then
-		self:Message(format(L["msg_tranqMissed"], lastTranq or "?"), "Important", false, nil, false)
+		self:AbilityFor("tranq", nil, "tranq"):Message(format(L["msg_tranqMissed"], lastTranq or "?"), "Important", false, nil, false)
 	else
-		self:Message(L["msg_tranqBackup"], "Important", false, nil, false)
+		self:AbilityFor("tranq", nil, "tranq"):Message(L["msg_tranqBackup"], "Important", false, nil, false)
 	end
-	self:WarningSign(icon.tranquil, timer.frenzyDur, true, L["sign_tranqBackup"])
-	self:Sound("Alarm")
+	self:AbilityFor("tranq", nil, "tranq"):WarningSign(icon.tranquil, timer.frenzyDur, true, L["sign_tranqBackup"])
+	self:AbilityFor("tranq", nil, "tranq"):Sound("Alarm")
 end
 
 -- Someone tranq'd: ping who, for everyone. nampower's SPELL_GO and the Tranq plugin's sync
@@ -718,7 +715,7 @@ function module:TranqFired(name)
 	tranqSeenAt[name] = now
 	lastTranq = name
 	if self.db.profile.tranq then
-		self:Message(format(L["msg_tranqd"], name), "Positive", false, nil, false)
+		self:Ability("tranq"):Message(format(L["msg_tranqd"], name), "Positive", false, nil, false)
 	end
 	if frenzyActive then
 		tranqSinceFrenzy = true
@@ -739,14 +736,14 @@ function module:LowHp()
 	lowHp = true
 	
 	if self.db.profile.enrage then
-		self:Message(L["msg_lowHp"], "Important", false, nil, false)
+		self:Ability("enrage"):Message(L["msg_lowHp"], "Important", false, nil, false)
 						end
 						end
 
 function module:Enrage()
-	self:Message(L["msg_enrage"], "Important", false, nil, false)
-	self:Sound("Beware")
-	self:WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Important", false, nil, false)
+	self:Ability("enrage"):Sound("Beware")
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 					end
 
 -- The breaths hit everyone Chromaggus sees, all around him, when the cast ends: tell the
@@ -773,9 +770,6 @@ function module:Breath(rest)
 	self:CancelDelayedMessage(HideWarning(breath1))
 	self:CancelDelayedMessage(breath2..L["msg_breathSoon5"])
 	self:CancelDelayedMessage(HideWarning(breath2))
-	self:CancelDelayedSound("Three")
-	self:CancelDelayedSound("Two")
-	self:CancelDelayedSound("One")
 	self:RemoveBar(breath1..L["bar_breathCd"])
 	self:RemoveBar(breath2..L["bar_breathCd"])
 	
@@ -819,33 +813,29 @@ function module:Breath(rest)
 					end
 	
 	if breathA then
-		self:Message(L["msg_breathCast"]..breath1, "Attention", false, nil, false)
+		self:Ability("breath"):Message(L["msg_breathCast"]..breath1, "Attention", false, nil, false)
 		
-		self:Bar(L["bar_breathCast"]..breath1, timer.breathCast, icon.breath1, true, color.breath1)
+		self:Ability("breath"):Bar(L["bar_breathCast"]..breath1, timer.breathCast, icon.breath1, true, color.breath1)
 		self:BreathIcon(1, timer.breathCast, true)
 		self:ScheduleBreathIcon(2, timer.breathCast + timer.breathCd)
 		
-		self:DelayedBar(timer.breathCast, breath2..L["bar_breathCd"], timer.breathCd, icon.breath2, true, color.breath2)
-		self:DelayedMessage(timer.breathCast + timer.breathCd - 5, breath2..L["msg_breathSoon5"], "Attention", false, nil, false)
-		self:DelayedMessage(timer.breathCast + timer.breathCd - 3, HideWarning(breath2), "Urgent", false, nil, false)
-		self:DelayedSound(timer.breathCast + timer.breathCd - 3, "Three")
-		self:DelayedSound(timer.breathCast + timer.breathCd - 2, "Two")
-		self:DelayedSound(timer.breathCast + timer.breathCd - 1, "One")
+		self:Ability("breath"):DelayedBar(timer.breathCast, breath2..L["bar_breathCd"], timer.breathCd, icon.breath2, true, color.breath2)
+		self:Ability("breath"):Countdown(breath2..L["bar_breathCd"], timer.breathCast + timer.breathCd)
+		self:Ability("breath"):DelayedMessage(timer.breathCast + timer.breathCd - 5, breath2..L["msg_breathSoon5"], "Attention", false, nil, false)
+		self:Ability("breath"):DelayedMessage(timer.breathCast + timer.breathCd - 3, HideWarning(breath2), "Urgent", false, nil, false)
 
 		breathA = nil
 				else
-		self:Message(L["msg_breathCast"]..breath2, "Attention", false, nil, false)
+		self:Ability("breath"):Message(L["msg_breathCast"]..breath2, "Attention", false, nil, false)
 		
-		self:Bar(L["bar_breathCast"]..breath2, timer.breathCast, icon.breath2, true, color.breath2)
+		self:Ability("breath"):Bar(L["bar_breathCast"]..breath2, timer.breathCast, icon.breath2, true, color.breath2)
 		self:BreathIcon(2, timer.breathCast, true)
 		self:ScheduleBreathIcon(1, timer.breathCast + timer.breathCd)
 		
-		self:DelayedBar(timer.breathCast, breath1..L["bar_breathCd"], timer.breathCd, icon.breath1, true, color.breath1)
-		self:DelayedMessage(timer.breathCast + timer.breathCd - 5, breath1..L["msg_breathSoon5"], "Attention", false, nil, false)
-		self:DelayedMessage(timer.breathCast + timer.breathCd - 3, HideWarning(breath1), "Urgent", false, nil, false)
-		self:DelayedSound(timer.breathCast + timer.breathCd - 3, "Three")
-		self:DelayedSound(timer.breathCast + timer.breathCd - 2, "Two")
-		self:DelayedSound(timer.breathCast + timer.breathCd - 1, "One")
+		self:Ability("breath"):DelayedBar(timer.breathCast, breath1..L["bar_breathCd"], timer.breathCd, icon.breath1, true, color.breath1)
+		self:Ability("breath"):Countdown(breath1..L["bar_breathCd"], timer.breathCast + timer.breathCd)
+		self:Ability("breath"):DelayedMessage(timer.breathCast + timer.breathCd - 5, breath1..L["msg_breathSoon5"], "Attention", false, nil, false)
+		self:Ability("breath"):DelayedMessage(timer.breathCast + timer.breathCd - 3, HideWarning(breath1), "Urgent", false, nil, false)
 		
 		breathA = true
 	end
@@ -877,46 +867,71 @@ function module:Vulnerability(rest, fromShield)
 			icon.vulnerability = icon.vulnerability_arcane
 			color.vulnerability = color.vulnerability_arcane
 			if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
-				self:WarningSign(icon.vulnerability, 1)
+				self:Ability("vulnerability"):WarningSign(icon.vulnerability, 1)
 		end
 
 		elseif currentVulnerability == "Fire" then
 			icon.vulnerability = icon.vulnerability_fire
 			color.vulnerability = color.vulnerability_fire
 			if UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock" then
-				self:WarningSign(icon.vulnerability, 1)
+				self:Ability("vulnerability"):WarningSign(icon.vulnerability, 1)
 			end
 
 		elseif currentVulnerability == "Frost" then
 			icon.vulnerability = icon.vulnerability_frost
 			color.vulnerability = color.vulnerability_frost
 			if UnitClass("Player") == "Mage" then
-				self:WarningSign(icon.vulnerability, 1)
+				self:Ability("vulnerability"):WarningSign(icon.vulnerability, 1)
 			end
 			
 		elseif currentVulnerability == "Nature" then
 			icon.vulnerability = icon.vulnerability_nature
 			color.vulnerability = color.vulnerability_nature
 			if UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" then
-				self:WarningSign(icon.vulnerability, 1)
+				self:Ability("vulnerability"):WarningSign(icon.vulnerability, 1)
 		end
 			
 		elseif currentVulnerability == "Shadow" then
 			icon.vulnerability = icon.vulnerability_shadow
 			color.vulnerability = color.vulnerability_shadow
 			if UnitClass("Player") == "Warlock" or UnitClass("Player") == "Priest" then
-				self:WarningSign(icon.vulnerability, 1)
+				self:Ability("vulnerability"):WarningSign(icon.vulnerability, 1)
 			end
 		end
 		
-		self:Bar(currentVulnerability..L["bar_vulnerability"], timer.vulnerability - (GetTime() - vulnerabilityResetTime), icon.vulnerability, true, color.vulnerability)
+		self:Ability("vulnerability"):Bar(currentVulnerability..L["bar_vulnerability"], timer.vulnerability - (GetTime() - vulnerabilityResetTime), icon.vulnerability, true, color.vulnerability)
+		self:Ability("vulnerability"):Countdown(currentVulnerability..L["bar_vulnerability"], timer.vulnerability - (GetTime() - vulnerabilityResetTime))
 		
-		self:Message(L["msg_vulnerability"]..currentVulnerability, "Positive", false, nil, false)
+		self:Ability("vulnerability"):Message(L["msg_vulnerability"]..currentVulnerability, "Positive", false, nil, false)
 	end
 end
 
 function module:BronzeYou()
-	self:WarningSign(icon.affliction_bronze, 1.5)
-	self:Message(L["msg_bronzeYou"], "Personal", false, nil, false)
-	self:Sound("Info")
+	self:Ability("affliction"):WarningSign(icon.affliction_bronze, 1.5)
+	self:Ability("affliction"):Message(L["msg_bronzeYou"], "Personal", false, nil, false)
+	self:Ability("affliction"):Sound("Info")
 end
+
+-- after a /reload in the fight (Reload.lua)
+-- not kept: BREATH_ICON_HEIGHT, a setting of the tests
+module:KeepOnReload(function(keep)
+	icon = keep("icon", icon)
+	color = keep("color", color)
+	frenzyStartTime = keep("frenzyStartTime", frenzyStartTime)
+	frenzyEndTime = keep("frenzyEndTime", frenzyEndTime)
+	lowHp = keep("lowHp", lowHp)
+	aggroTime = keep("aggroTime", aggroTime)
+	lastShieldCast = keep("lastShieldCast", lastShieldCast)
+	breathCount = keep("breathCount", breathCount)
+	frenzyCount = keep("frenzyCount", frenzyCount)
+	frenzyActive = keep("frenzyActive", frenzyActive)
+	lastTranq = keep("lastTranq", lastTranq)
+	tranqSeenAt = keep("tranqSeenAt", tranqSeenAt)
+	tranqSinceFrenzy = keep("tranqSinceFrenzy", tranqSinceFrenzy)
+	breath1 = keep("breath1", breath1)
+	breath2 = keep("breath2", breath2)
+	breathA = keep("breathA", breathA)
+	currentVulnerability = keep("currentVulnerability", currentVulnerability)
+	vulnerabilityResetTime = keep("vulnerabilityResetTime", vulnerabilityResetTime)
+	shieldKnownAt = keep("shieldKnownAt", shieldKnownAt)
+end)

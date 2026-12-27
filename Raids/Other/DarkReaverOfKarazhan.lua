@@ -4,6 +4,15 @@ local module, L = BigWigs:ModuleDeclaration("Dark Reaver of Karazhan", "Deadwind
 module.revision = 30051
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"forlornspirit", "lurkingshadow", "marklurking", "announcelurking", -1, "enrage", -1, "deterrence", "nimblereflexes", -1, "unbalancingstrike", "piercearmor", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	forlornspirit = "bar message sound countdown",
+	lurkingshadow = "bar message sound sign countdown",
+	enrage = "sign",
+	deterrence = "bar countdown",
+	nimblereflexes = "bar countdown",
+	unbalancingstrike = "bar",
+	piercearmor = "bar",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Deadwind Pass"],
@@ -240,7 +249,8 @@ end
 function module:OnEngage()
 	forlornCount = 0
 	if self.db.profile.forlornspirit then
-		self:Bar(L["bar_forlornSpiritSpawnCd"], 22, icon.forlornSpiritSpawnCd, true, color.forlornSpiritSpawnCd)
+		self:Ability("forlornspirit"):Bar(L["bar_forlornSpiritSpawnCd"], 22, icon.forlornSpiritSpawnCd, true, color.forlornSpiritSpawnCd)
+		self:Ability("forlornspirit"):Countdown(L["bar_forlornSpiritSpawnCd"], 22)
 	end
 end
 
@@ -346,24 +356,27 @@ function module:ForlornSpiritSpawn()
 	
 	forlornCount = forlornCount + 1
 	--on yell, 2 * forlornCount
-	self:Bar(L["bar_forlornSpiritSpawnCd"], 2 * forlornCount, icon.forlornSpiritSpawnCd, true, color.forlornSpiritSpawnCd)
+	self:Ability("forlornspirit"):Bar(L["bar_forlornSpiritSpawnCd"], 2 * forlornCount, icon.forlornSpiritSpawnCd, true, color.forlornSpiritSpawnCd)
+	self:Ability("forlornspirit"):Countdown(L["bar_forlornSpiritSpawnCd"], 2 * forlornCount)
 	
 	--2s delay & 22sec total, 4-24, 6-26, 8-28
-	self:DelayedBar(2 * forlornCount, L["bar_forlornSpiritSpawnCd"], 20, icon.forlornSpiritSpawnCd, true, color.forlornSpiritSpawnCd)
-	self:DelayedMessage(2 * forlornCount, L["msg_forlornSpiritSpawn"], "Positive", false, nil, false)
+	self:Ability("forlornspirit"):DelayedBar(2 * forlornCount, L["bar_forlornSpiritSpawnCd"], 20, icon.forlornSpiritSpawnCd, true, color.forlornSpiritSpawnCd)
+	self:Ability("forlornspirit"):Countdown(L["bar_forlornSpiritSpawnCd"], 2 * forlornCount + 20)
+	self:Ability("forlornspirit"):DelayedMessage(2 * forlornCount, L["msg_forlornSpiritSpawn"], "Positive", false, nil, false)
 end
 
 local function shadowBar(class) return class.." "..L["bar_lurkingShadowSpawn"].." >Click Me!<" end
 
 function module:LurkingShadowSpawn(rest)
-	self:Bar(shadowBar(rest), timer.lurkingShadowSpawn, icon.lurkingShadowSpawn, true, color.lurkingShadowSpawn)
+	self:Ability("lurkingshadow"):Bar(shadowBar(rest), timer.lurkingShadowSpawn, icon.lurkingShadowSpawn, true, color.lurkingShadowSpawn)
+	self:Ability("lurkingshadow"):Countdown(shadowBar(rest), timer.lurkingShadowSpawn)
 	self:SetCandyBarOnClick("BigWigsBar "..shadowBar(rest), function(name, button, class) self:LurkingShadowTarget(class) end, rest)
 	
-	self:Message(rest..L["msg_lurkingShadowSpawn"], "Attention", false, nil, false)
+	self:Ability("lurkingshadow"):Message(rest..L["msg_lurkingShadowSpawn"], "Attention", false, nil, false)
 	
 	if string.lower(UnitClass("Player")) == rest then
-		self:Sound("Beware")
-		self:WarningSign(icon.lurkingShadowSpawn, 1)
+		self:Ability("lurkingshadow"):Sound("Beware")
+		self:Ability("lurkingshadow"):WarningSign(icon.lurkingShadowSpawn, 1)
 	end
 end
 
@@ -625,11 +638,12 @@ function module:LurkingShadowPick(class)
 end
 
 function module:Enrage()
-	self:WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 end
 
 function module:Deterrence()
-	self:Bar(L["bar_deterrence"], timer.deterrence, icon.deterrence, true, color.deterrence)
+	self:Ability("deterrence"):Bar(L["bar_deterrence"], timer.deterrence, icon.deterrence, true, color.deterrence)
+	self:Ability("deterrence"):Countdown(L["bar_deterrence"], timer.deterrence)
 end
 
 function module:DeterrenceFade()
@@ -637,7 +651,8 @@ function module:DeterrenceFade()
 end
 
 function module:NimbleReflexes()
-	self:Bar(L["bar_nimbleReflexes"], timer.nimbleReflexes, icon.nimbleReflexes, true, color.nimbleReflexes)
+	self:Ability("nimblereflexes"):Bar(L["bar_nimbleReflexes"], timer.nimbleReflexes, icon.nimbleReflexes, true, color.nimbleReflexes)
+	self:Ability("nimblereflexes"):Countdown(L["bar_nimbleReflexes"], timer.nimbleReflexes)
 end
 
 function module:NimbleReflexesFade()
@@ -645,7 +660,7 @@ function module:NimbleReflexesFade()
 end
 
 function module:UnbalancingStrike(rest)
-	self:DebuffBar("Unbalancing Strike", rest, rest..L["bar_unbalancingStrike"], timer.unbalancingStrike, icon.unbalancingStrike, true, color.unbalancingStrike)
+	self:Ability("unbalancingstrike"):DebuffBar("Unbalancing Strike", rest, rest..L["bar_unbalancingStrike"], timer.unbalancingStrike, icon.unbalancingStrike, true, color.unbalancingStrike)
 end
 
 function module:UnbalancingStrikeFade(rest)
@@ -653,9 +668,22 @@ function module:UnbalancingStrikeFade(rest)
 end
 
 function module:PierceArmor(rest)
-	self:DebuffBar("Pierce Armor", rest, rest..L["bar_pierceArmor"], timer.pierceArmor, icon.pierceArmor, true, color.pierceArmor)
+	self:Ability("piercearmor"):DebuffBar("Pierce Armor", rest, rest..L["bar_pierceArmor"], timer.pierceArmor, icon.pierceArmor, true, color.pierceArmor)
 end
 
 function module:PierceArmorFade(rest)
 	self:RemoveBar(rest..L["bar_pierceArmor"])
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	forlornCount = keep("forlornCount", forlornCount)
+	shadowMarks = keep("shadowMarks", shadowMarks)
+	shadowsSeen = keep("shadowsSeen", shadowsSeen)
+	shadowSince = keep("shadowSince", shadowSince)
+	shadowAt = keep("shadowAt", shadowAt)
+	shadowClass = keep("shadowClass", shadowClass)
+	shadowOf = keep("shadowOf", shadowOf)
+	lurkingRecent = keep("lurkingRecent", lurkingRecent)
+	lurkingCount = keep("lurkingCount", lurkingCount)
+end)

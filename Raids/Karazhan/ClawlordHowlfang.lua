@@ -4,6 +4,13 @@ local module, L = BigWigs:ModuleDeclaration("Clawlord Howlfang", "Karazhan")
 module.revision = 30037
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"terrifyingpresence", "swap", "dpsstacks", "curse", "enrage", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	terrifyingpresence = "bar",
+	swap = "message sound me for:taunt",
+	dpsstacks = "bar message sound sign countdown",
+	curse = "bar message sound sign countdown for:curse",
+	enrage = "message sound sign",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -170,14 +177,15 @@ function module:MyStacks(qty)
 
 	dpsWarned = true
 	--a stack lands every second while in range, so this bar only runs down once I am out
-	self:Bar(L["bar_dpsStacks"], timer.terrifyingPresence, icon.terrifyingPresence, true, color.dpsStacks)
+	self:Ability("dpsstacks"):Bar(L["bar_dpsStacks"], timer.terrifyingPresence, icon.terrifyingPresence, true, color.dpsStacks)
+	self:Ability("dpsstacks"):Countdown(L["bar_dpsStacks"], timer.terrifyingPresence)
 
 	local now = GetTime()
 	if now - dpsLastAlert >= dpsRepeat then
 		dpsLastAlert = now
-		self:Message(string.format(L["msg_dpsStacks"], qty), "Personal", true, nil, false)
-		self:WarningSign(icon.terrifyingPresence, 3, true, L["warn_dpsStacks"])
-		self:Sound("Alert")
+		self:Ability("dpsstacks"):Message(string.format(L["msg_dpsStacks"], qty), "Personal", true, nil, false)
+		self:Ability("dpsstacks"):WarningSign(icon.terrifyingPresence, 3, true, L["warn_dpsStacks"])
+		self:Ability("dpsstacks"):Sound("Alert")
 	end
 end
 
@@ -185,8 +193,10 @@ function module:MyStacksGone()
 	self:RemoveBar(L["bar_dpsStacks"])
 	if dpsWarned then
 		dpsWarned = nil
-		self:Message(L["msg_dpsStacksGone"], "Positive", true, nil, false)
-		self:Sound("Info")
+		if self.db.profile.dpsstacks then -- (it can be turned off during the fight)
+			self:Ability("dpsstacks"):Message(L["msg_dpsStacksGone"], "Positive", true, nil, false)
+			self:Ability("dpsstacks"):Sound("Info")
+		end
 	end
 end
 
@@ -202,7 +212,8 @@ function module:OnEngage()
 	-- kept: drawn again whenever it is missing (not found yet, or lost to a scan)
 	self:KeepArea("terrifyingPresence", module.translatedName, presenceArea)
 	if self.db.profile.curse then
-		self:Bar(L["bar_curseCd"], timer.curseFirstCd, icon.curse, true, color.curse)
+		self:Ability("curse"):Bar(L["bar_curseCd"], timer.curseFirstCd, icon.curse, true, color.curse)
+		self:Ability("curse"):Countdown(L["bar_curseCd"], timer.curseFirstCd)
 	end
 end
 
@@ -273,7 +284,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Enrage()
 	elseif sync == syncName.enrageSoon and self.db.profile.enrage then
 		enrageSoon = true
-		self:Message(L["msg_enrageSoon"], "Attention", false, nil, false)
+		self:Ability("enrage"):Message(L["msg_enrageSoon"], "Attention", false, nil, false)
 	end
 end
 
@@ -291,33 +302,34 @@ function module:TerrifyingPresence(rest)
 
 	if self.db.profile.terrifyingpresence then
 		tpBars[tpPlayer] = tpPlayer.." "..currentReduction..L["bar_terrifyingPresence"]
-		self:DebuffBar("Terrifying Presence", tpPlayer, tpBars[tpPlayer], timer.terrifyingPresence, icon.terrifyingPresence, true, color.terrifyingPresence)
+		self:Ability("terrifyingpresence"):DebuffBar("Terrifying Presence", tpPlayer, tpBars[tpPlayer], timer.terrifyingPresence, icon.terrifyingPresence, true, color.terrifyingPresence)
 	end
 
 	if self.db.profile.swap and tpQty >= swapAt and math.mod(tpQty - swapAt, swapRepeat) == 0 then
 		local armor = currentReduction
 		if armor > 100 then armor = 100 end
-		self:Message(string.format(L["msg_swap"], tpPlayer, tpQty, armor), "Urgent", false, nil, false)
-		--the sound is for whoever can taunt
-		local class = UnitClass("Player")
-		if class == "Warrior" or class == "Druid" or class == "Paladin" then
-			self:Sound("Alarm")
-		end
+		self:Ability("swap", tpPlayer, "taunt"):Say("taunt"):Message(string.format(L["msg_swap"], tpPlayer, tpQty, armor), "Urgent", false, nil, false)
+		self:Ability("swap", tpPlayer, "taunt"):Say("taunt"):Sound("Alarm")
 	end
 end
 
 function module:Curse()
-	self:Bar(L["bar_curseCd"], timer.curseCd, icon.curse, true, color.curse)
-	self:Message(L["msg_curse"], "Urgent", false, nil, false)
+	self:Ability("curse"):Bar(L["bar_curseCd"], timer.curseCd, icon.curse, true, color.curse)
+	self:Ability("curse"):Countdown(L["bar_curseCd"], timer.curseCd)
+	self:Ability("curse", nil, "curse"):Say("dispel"):Message(L["msg_curse"], "Urgent", false, nil, false)
 
-	if UnitClass("Player") == "Mage" then
-		self:WarningSign(icon.curse, 0.7)
-	elseif UnitClass("Player") == "Druid" then
-		self:WarningSign(icon.curse, 0.7)
-	end
+	self:Ability("curse", nil, "curse"):WarningSign(icon.curse, 0.7)
 end
 
 function module:Enrage()
-	self:Message(L["msg_enrage"], "Attention", false, nil, false)
-	self:WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Attention", false, nil, false)
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	enrageSoon = keep("enrageSoon", enrageSoon)
+	tpBars = keep("tpBars", tpBars)
+	dpsLastAlert = keep("dpsLastAlert", dpsLastAlert)
+	dpsWarned = keep("dpsWarned", dpsWarned)
+end)

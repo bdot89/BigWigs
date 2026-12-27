@@ -4,10 +4,20 @@ local module, L = BigWigs:ModuleDeclaration("Shazzrah", "Molten Core")
 module.revision = 30075
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"counterspell", "curse", "deaden", "blink", "drawareas", "worldicons", "bosskill"}
+module.countdownOn = { counterspell = true } -- it always had one
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	counterspell = "bar message sound sign countdown",
+	curse = "bar message sound sign countdown for:curse",
+	deaden = "bar message sound sign for:purge",
+	blink = "bar message sound countdown",
+}
 -- on by default only for the classes that can remove Deaden Magic
 local _, playerClass = UnitClass("player")
+local function Casts()
+	return not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Hunter")
+end
 module.defaultDB = {
-	worldicons = playerClass == "PRIEST" or playerClass == "SHAMAN",
+	worldicons = playerClass == "PRIEST" or playerClass == "SHAMAN", -- (not in leaderOn: like a big icon, for who can remove it)
 }
 
 L:RegisterTranslations("enUS", function() return {
@@ -187,27 +197,29 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.counterspell then
-		self:Bar(L["bar_counterspellCd"], timer.counterspellFirstCd, icon.counterspell, true, color.counterspellCd)
+		self:Ability("counterspell"):Bar(L["bar_counterspellCd"], timer.counterspellFirstCd, icon.counterspell, true, color.counterspellCd)
 		
-		if not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Hunter") then
-			self:DelayedBar(timer.counterspellFirstCd, L["bar_counterspellSoon"], timer.counterspellSoon, icon.counterspell, true, color.counterspellSoon)
-			self:StopCastingWarning(timer.counterspellFirstCd)
+		if Casts() then
+			self:Ability("counterspell"):DelayedBar(timer.counterspellFirstCd, L["bar_counterspellSoon"], timer.counterspellSoon, icon.counterspell, true, color.counterspellSoon)
 		end
+		self:StopCastingWarning(timer.counterspellFirstCd)
 	end
 	
 	if self.db.profile.curse then
-		self:Bar(L["bar_curseCd"], timer.curseFirstCd, icon.curse, true, color.curseCd)
+		self:Ability("curse"):Bar(L["bar_curseCd"], timer.curseFirstCd, icon.curse, true, color.curseCd)
+		self:Ability("curse"):Countdown(L["bar_curseCd"], timer.curseFirstCd)
 	end
 	
 	if self.db.profile.deaden then
-		self:Bar(L["bar_deadenCd"], timer.deadenFirstCd, icon.deaden, true, color.deadenCd)
+		self:Ability("deaden"):Bar(L["bar_deadenCd"], timer.deadenFirstCd, icon.deaden, true, color.deadenCd)
 	end
 	
 	if self.db.profile.blink then
-		self:Bar(L["bar_blinkCd"], timer.blinkFirstCd, icon.blink, true, color.blinkCd)
+		self:Ability("blink"):Bar(L["bar_blinkCd"], timer.blinkFirstCd, icon.blink, true, color.blinkCd)
+		self:Ability("blink"):Countdown(L["bar_blinkCd"], timer.blinkFirstCd)
 		
 		self:DelayedSync(timer.blinkFirstCd - 5, syncName.enableCheckBlink)
-		self:DelayedBar(timer.blinkFirstCd, L["bar_blinkSoon"], timer.blinkSoon, icon.blink, true, color.blinkSoon)
+		self:Ability("blink"):DelayedBar(timer.blinkFirstCd, L["bar_blinkSoon"], timer.blinkSoon, icon.blink, true, color.blinkSoon)
 	end
 end
 
@@ -264,20 +276,17 @@ end
 -- red message and a forced STOP CASTING sign 3 s before, a 3-2-1 voice countdown, and the
 -- sign stays up through the Counterspell Soon window until the Counterspell lands.
 function module:StopCastingWarning(delay)
+	local casts = Casts()
 	local warn = delay - timer.counterspellWarn
-	self:DelayedMessage(warn, L["msg_counterspellSoon"], "Urgent", false, nil, false)
-	self:ScheduleEvent("ShazzrahStopCastingSign", "BigWigs_ShowWarningSign", warn, "Interface\\Icons\\" .. icon.counterspell, timer.counterspellWarn + timer.counterspellSoon + 1, true, L["sign_stopCasting"], self)
-	self:DelayedSound(warn, "Three")
-	self:DelayedSound(delay - 2, "Two")
-	self:DelayedSound(delay - 1, "One")
+	self:AbilityFor("counterspell", nil, casts):DelayedMessage(warn, L["msg_counterspellSoon"], "Urgent", false, nil, false)
+	self:AbilityFor("counterspell", nil, casts):DelayedWarningSign(warn, icon.counterspell, timer.counterspellWarn + timer.counterspellSoon + 1, "stop", true, L["sign_stopCasting"])
+	self:AbilityFor("counterspell", nil, casts):Countdown(L["bar_counterspellCd"], delay)
 end
 
 function module:CancelStopCastingWarning()
 	self:CancelDelayedMessage(L["msg_counterspellSoon"])
-	self:CancelScheduledEvent("ShazzrahStopCastingSign")
-	self:CancelDelayedSound("Three")
-	self:CancelDelayedSound("Two")
-	self:CancelDelayedSound("One")
+	self:CancelDelayedWarningSign(icon.counterspell, "stop")
+	self:CancelCountdown(L["bar_counterspellCd"])
 	self:RemoveWarningSign(icon.counterspell)
 end
 
@@ -287,37 +296,34 @@ function module:Counterspell()
 	
 	self:RemoveBar(L["bar_counterspellSoon"])
 	
-	self:Bar(L["bar_counterspellCd"], timer.counterspellCd, icon.counterspell, true, color.counterspellCd)
+	self:Ability("counterspell"):Bar(L["bar_counterspellCd"], timer.counterspellCd, icon.counterspell, true, color.counterspellCd)
 	
-	if not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Hunter") then
-		self:Message(L["msg_counterspell"], "Positive", false, nil, false)
-		self:Sound("RaidWarning")
-		
-		self:DelayedBar(timer.counterspellCd, L["bar_counterspellSoon"], timer.counterspellSoon, icon.counterspell, true, color.counterspellSoon)
-		self:StopCastingWarning(timer.counterspellCd)
+	local casts = Casts()
+	self:AbilityFor("counterspell", nil, casts):Message(L["msg_counterspell"], "Positive", false, nil, false)
+	self:AbilityFor("counterspell", nil, casts):Sound("RaidWarning")
+	if casts then
+		self:Ability("counterspell"):DelayedBar(timer.counterspellCd, L["bar_counterspellSoon"], timer.counterspellSoon, icon.counterspell, true, color.counterspellSoon)
 	end
+	self:StopCastingWarning(timer.counterspellCd)
 end
 
 function module:Curse()
-	self:Bar(L["bar_curseCd"], timer.curseCd, icon.curse, true, color.curseCd)
+	self:Ability("curse"):Bar(L["bar_curseCd"], timer.curseCd, icon.curse, true, color.curseCd)
+	self:Ability("curse"):Countdown(L["bar_curseCd"], timer.curseCd)
 	
-	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
-		self:Message(L["msg_curse"], "Important", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.curse, 0.7)
-	end
+	self:AbilityFor("curse", nil, "curse"):Say("dispel"):Message(L["msg_curse"], "Important", false, nil, false)
+	self:AbilityFor("curse", nil, "curse"):Say("dispel"):Sound("Info")
+	self:AbilityFor("curse", nil, "curse"):WarningSign(icon.curse, 0.7)
 end
 
 function module:Deaden()
 	self:RemoveBar(L["bar_deadenCd"])
 	
-	if UnitClass("Player") == "Shaman" or UnitClass("Player") == "Priest" then
-		self:Message(L["msg_deaden"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.deaden, timer.deadenDur)
-	end
+	self:AbilityFor("deaden", nil, "purge"):Say("dispel"):Message(L["msg_deaden"], "Urgent", false, nil, false)
+	self:AbilityFor("deaden", nil, "purge"):Say("dispel"):Sound("Info")
+	self:AbilityFor("deaden", nil, "purge"):WarningSign(icon.deaden, timer.deadenDur)
 	
-	self:Bar(L["bar_deadenDur"], timer.deadenDur, icon.deaden, true, color.deadenDur)
+	self:Ability("deaden"):Bar(L["bar_deadenDur"], timer.deadenDur, icon.deaden, true, color.deadenDur)
 	deadenStartTime = GetTime()
 end
 
@@ -332,9 +338,9 @@ function module:DeadenFade()
 	local cdMin = timer.deadenCd[1] - deadenUp
 	local cdMax = timer.deadenCd[2] - deadenUp
 	if cdMin > 0 then
-		self:IntervalBar(L["bar_deadenCd"], cdMin, cdMax, icon.deaden, true, color.deadenCd)
+		self:Ability("deaden"):IntervalBar(L["bar_deadenCd"], cdMin, cdMax, icon.deaden, true, color.deadenCd)
 	elseif cdMax > 0 then
-		self:Bar(L["bar_deadenCd"], cdMax, icon.deaden, true, color.deadenCd)
+		self:Ability("deaden"):Bar(L["bar_deadenCd"], cdMax, icon.deaden, true, color.deadenCd)
 	end
 end
 
@@ -361,12 +367,21 @@ function module:Blink()
 	self:CancelDelayedBar(L["bar_blinkSoon"])
 	self:RemoveBar(L["bar_blinkSoon"])
 	
-	self:Bar(L["bar_blinkCd"], timer.blinkCd, icon.blink, true, color.blinkCd)
-	self:Message(L["msg_blink"], "Important", false, nil, false)
-	self:Sound("Alarm")
+	self:Ability("blink"):Bar(L["bar_blinkCd"], timer.blinkCd, icon.blink, true, color.blinkCd)
+	self:Ability("blink"):Countdown(L["bar_blinkCd"], timer.blinkCd)
+	self:Ability("blink"):Message(L["msg_blink"], "Important", false, nil, false)
+	self:Ability("blink"):Sound("Alarm")
 		
 	self:DelayedSync(timer.blinkCd - 5, syncName.enableCheckBlink)
-	self:DelayedBar(timer.blinkCd, L["bar_blinkSoon"], timer.blinkSoon, icon.blink, true, color.blinkSoon)
+	self:Ability("blink"):DelayedBar(timer.blinkCd, L["bar_blinkSoon"], timer.blinkSoon, icon.blink, true, color.blinkSoon)
 	
 	shazzTarget = nil
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	deadenStartTime = keep("deadenStartTime", deadenStartTime)
+	deadenEndTime = keep("deadenEndTime", deadenEndTime)
+	shazzTarget = keep("shazzTarget", shazzTarget)
+	aeDrawn = keep("aeDrawn", aeDrawn)
+end)

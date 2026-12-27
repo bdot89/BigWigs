@@ -9,6 +9,8 @@
 local class, bossName = "Mage", nil
 GetNumRaidMembers = function() return 1 end
 UnitClass = function() return class, string.upper(class) end
+-- (the big icon of a curse is for who can remove it: test_roles.lua. Not Viscidus' volleys, whose icon would replace the other)
+BigWigs.CanAnswer = function(_, needs) return needs ~= "poison" end
 UnitName = function(unit)
 	unit = string.lower(unit or "")
 	if unit == "player" or unit == "raid1" then return "Tester" end

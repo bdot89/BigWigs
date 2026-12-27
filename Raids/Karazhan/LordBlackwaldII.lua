@@ -4,6 +4,12 @@ local module, L = BigWigs:ModuleDeclaration("Lord Blackwald II", "Karazhan")
 module.revision = 30029
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"reaverstorm", "boon", "empoweredsoul", "summon", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	reaverstorm = "bar",
+	boon = "bar message sound sign countdown me for:curse",
+	empoweredsoul = "bar",
+	summon = "bar message sound countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -158,13 +164,15 @@ end
 
 function module:OnEngage()
 	if self.db.profile.summon then
-		self:Bar(L["bar_summon"], timer.firstSummon, icon.summon, true, color.summon)
+		self:Ability("summon"):Bar(L["bar_summon"], timer.firstSummon, icon.summon, true, color.summon)
+		self:Ability("summon"):Countdown(L["bar_summon"], timer.firstSummon)
 	end
 	if self.db.profile.boon then
-		self:Bar(L["bar_boonCd"], timer.boonFirstCd, icon.boon, true, color.boonCd)
+		self:Ability("boon"):Bar(L["bar_boonCd"], timer.boonFirstCd, icon.boon, true, color.boonCd)
+		self:Ability("boon"):Countdown(L["bar_boonCd"], timer.boonFirstCd)
 	end
 	if self.db.profile.empoweredsoul then
-		self:IntervalBar(L["bar_empoweredSoulCd"], timer.empoweredSoulFirstCd[1], timer.empoweredSoulFirstCd[2], icon.empoweredSoul, true, color.empoweredSoulCd)
+		self:Ability("empoweredsoul"):IntervalBar(L["bar_empoweredSoulCd"], timer.empoweredSoulFirstCd[1], timer.empoweredSoulFirstCd[2], icon.empoweredSoul, true, color.empoweredSoulCd)
 	end
 end
 
@@ -228,40 +236,36 @@ end
 
 function module:Blessing(rest)
 	local stacks = tonumber(rest) or 1
-	self:IntervalBar(L["bar_boonCd"], timer.boonCd[1], timer.boonCd[2], icon.boon, true, color.boonCd)
-	self:Message(string.format(L["msg_blessing"], stacks, stacks * 11), "Attention", false, nil, false)
+	self:Ability("boon"):IntervalBar(L["bar_boonCd"], timer.boonCd[1], timer.boonCd[2], icon.boon, true, color.boonCd)
+	self:Ability("boon"):Message(string.format(L["msg_blessing"], stacks, stacks * 11), "Attention", false, nil, false)
 end
 
 
 function module:Reaverstorm()
 	self:RemoveBar(L["bar_reaverstormCd"])
-	self:Bar(L["bar_reaverstormCast"], timer.reaverstormCast, icon.reaverstorm, true, color.reaverstormCast)
-	self:DelayedBar(timer.reaverstormCast, L["bar_reaverstormCd"], timer.reaverstormCd, icon.reaverstorm, true, color.reaverstormCd)
+	self:Ability("reaverstorm"):Bar(L["bar_reaverstormCast"], timer.reaverstormCast, icon.reaverstorm, true, color.reaverstormCast)
+	self:Ability("reaverstorm"):DelayedBar(timer.reaverstormCast, L["bar_reaverstormCd"], timer.reaverstormCd, icon.reaverstorm, true, color.reaverstormCd)
 end
 
 function module:Boon(rest)
 	-- (no bar: the curse stays until someone removes it)
-	self:Message(L["msg_boon"]..rest, "Attention", false, nil, false)
+	self:Ability("boon", rest):Message(L["msg_boon"]..rest, "Attention", false, nil, false)
 	
-	if UnitClass("Player") == "Mage" then
-		self:WarningSign(icon.boon, 0.7)
-	elseif UnitClass("Player") == "Druid" then
-		self:WarningSign(icon.boon, 0.7)
-	end
+	self:AbilityFor("boon", rest, "curse"):WarningSign(icon.boon, 0.7)
 end
 
 function module:EmpoweredSoul(rest)
-	self:IntervalBar(L["bar_empoweredSoulCd"], timer.empoweredSoulCd[1], timer.empoweredSoulCd[2], icon.empoweredSoul, true, color.empoweredSoulCd)
+	self:Ability("empoweredsoul"):IntervalBar(L["bar_empoweredSoulCd"], timer.empoweredSoulCd[1], timer.empoweredSoulCd[2], icon.empoweredSoul, true, color.empoweredSoulCd)
 
 	if self:SetRaidTargetForPlayer(rest, 8) then
 		self:ScheduleEvent("BlackwaldSoulMark" .. rest, self.RestorePreviousRaidTargetForPlayer, timer.empoweredSoul + 1, self, rest)
 	end
 	
-	self:DebuffBar("Empowered Soul", rest, rest..L["bar_empoweredSoul"].. " >Click Me<", timer.empoweredSoul, icon.empoweredSoul, true, color.empoweredSoul)
+	self:Ability("empoweredsoul"):DebuffBar("Empowered Soul", rest, rest..L["bar_empoweredSoul"].. " >Click Me<", timer.empoweredSoul, icon.empoweredSoul, true, color.empoweredSoul)
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_empoweredSoul"].. " >Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)
 end
 
 function module:Summon()
-	self:Message(L["msg_yellSummon"], "Urgent", false, nil, false)
-	self:IntervalBar(L["bar_summon"], timer.summon[1], timer.summon[2], icon.summon, true, color.summon)
+	self:Ability("summon"):Message(L["msg_yellSummon"], "Urgent", false, nil, false)
+	self:Ability("summon"):IntervalBar(L["bar_summon"], timer.summon[1], timer.summon[2], icon.summon, true, color.summon)
 end

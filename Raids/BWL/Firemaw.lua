@@ -4,6 +4,15 @@ local module, L = BigWigs:ModuleDeclaration("Firemaw", "Blackwing Lair")
 module.revision = 30141
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"wingbuffet", "shadowflame", "sfzonealert", "sfzonebar", "sfexplosion", "jetmarkers", "flamebuffet", "stacks", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	wingbuffet = "bar message sound countdown for:taunt",
+	shadowflame = "bar message sound countdown",
+	sfzonealert = "message sound",
+	sfzonebar = "bar countdown",
+	sfexplosion = "sound sign",
+	flamebuffet = "bar",
+	stacks = "message sound sign",
+}
 
 -- module defaults
 module.defaultDB = {
@@ -163,16 +172,18 @@ function module:OnEngage()
 	zoneWarned = false
 
 	if self.db.profile.wingbuffet then
-		self:Bar(L["bar_wingBuffetCd"], timer.wingBuffetFirstCd, icon.wingBuffet, true, color.wingBuffetCd)
-		self:DelayedMessage(timer.wingBuffetFirstCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
+		self:Ability("wingbuffet"):Bar(L["bar_wingBuffetCd"], timer.wingBuffetFirstCd, icon.wingBuffet, true, color.wingBuffetCd)
+		self:Ability("wingbuffet"):Countdown(L["bar_wingBuffetCd"], timer.wingBuffetFirstCd)
+		self:Ability("wingbuffet", nil, "taunt"):Say("taunt"):DelayedMessage(timer.wingBuffetFirstCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
 	end
 	
 	if self.db.profile.shadowflame then
-		self:Bar(L["bar_shadowFlameCd"], timer.shadowFlameFirstCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):Bar(L["bar_shadowFlameCd"], timer.shadowFlameFirstCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):Countdown(L["bar_shadowFlameCd"], timer.shadowFlameFirstCd)
 	end
 	
 	if self.db.profile.flamebuffet then
-		self:IntervalBar(L["bar_flameBuffet"], timer.flameBuffet[1], timer.flameBuffet[2], icon.flameBuffet, true, color.flameBuffet)
+		self:Ability("flamebuffet"):IntervalBar(L["bar_flameBuffet"], timer.flameBuffet[1], timer.flameBuffet[2], icon.flameBuffet, true, color.flameBuffet)
 	end
 end
 
@@ -224,8 +235,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:WingBuffet()
 	elseif sync == syncName.shadowFlameCast and self.db.profile.shadowflame then
 		self:RemoveBar(L["bar_shadowFlameCd"])
-		self:Bar(L["bar_shadowFlameCast"], timer.shadowFlameCast, icon.shadowFlame, true, color.shadowFlameCast)
-		self:Message(L["msg_shadowFlameCast"], "Urgent", false, nil, false)
+		self:Ability("shadowflame"):Bar(L["bar_shadowFlameCast"], timer.shadowFlameCast, icon.shadowFlame, true, color.shadowFlameCast)
+		self:Ability("shadowflame"):Message(L["msg_shadowFlameCast"], "Urgent", false, nil, false)
 	elseif sync == syncName.shadowFlameHit then
 		self:ShadowFlameHit()
 	elseif sync == syncName.sfexplosion then
@@ -238,25 +249,28 @@ function module:WingBuffet()
 	self:CancelDelayedMessage(L["msg_wingBuffetSoon"])
 	self:RemoveBar(L["bar_wingBuffetCd"])
 	
-	self:Bar(L["bar_wingBuffetCast"], timer.wingBuffetCast, icon.wingBuffet, true, color.wingBuffetCast)
+	self:Ability("wingbuffet"):Bar(L["bar_wingBuffetCast"], timer.wingBuffetCast, icon.wingBuffet, true, color.wingBuffetCast)
 	
-	self:DelayedBar(timer.wingBuffetCast, L["bar_wingBuffetCd"], timer.wingBuffetCd, icon.wingBuffet, true, color.wingBuffetCd)
-	self:DelayedMessage(timer.wingBuffetCast + timer.wingBuffetCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
+	self:Ability("wingbuffet"):DelayedBar(timer.wingBuffetCast, L["bar_wingBuffetCd"], timer.wingBuffetCd, icon.wingBuffet, true, color.wingBuffetCd)
+	self:Ability("wingbuffet"):Countdown(L["bar_wingBuffetCd"], timer.wingBuffetCast + timer.wingBuffetCd)
+	self:Ability("wingbuffet", nil, "taunt"):Say("taunt"):DelayedMessage(timer.wingBuffetCast + timer.wingBuffetCd - 2, L["msg_wingBuffetSoon"], "Attention", false, nil, false)
 end
 
 function module:ShadowFlameHit()
 	if self.db.profile.shadowflame then
 		self:RemoveBar(L["bar_shadowFlameCd"])
 
-		self:Bar(L["bar_shadowFlameCd"], timer.shadowFlameCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):Bar(L["bar_shadowFlameCd"], timer.shadowFlameCd, icon.shadowFlame, true, color.shadowFlameCd)
+		self:Ability("shadowflame"):Countdown(L["bar_shadowFlameCd"], timer.shadowFlameCd)
 	end
 
 	if self.db.profile.sfzonealert then
-		self:Message(L["msg_sfzone"], "Core")
+		self:Ability("sfzonealert"):Message(L["msg_sfzone"], "Core")
 	end
 	if self.db.profile.sfzonebar then
-		self:Bar(L["bar_sfzoneFind"], timer.sfzonePre, icon.sfzone, true, color.sfzone)
-		self:DelayedBar(timer.sfzonePre, L["bar_sfzone"], timer.sfzoneDur, icon.sfzone, true, color.sfzone)
+		self:Ability("sfzonebar"):Bar(L["bar_sfzoneFind"], timer.sfzonePre, icon.sfzone, true, color.sfzone)
+		self:Ability("sfzonebar"):DelayedBar(timer.sfzonePre, L["bar_sfzone"], timer.sfzoneDur, icon.sfzone, true, color.sfzone)
+		self:Ability("sfzonebar"):Countdown(L["bar_sfzone"], timer.sfzonePre + timer.sfzoneDur)
 	end
 	zoneWarned = false
 end
@@ -266,25 +280,25 @@ end
 function module:FlameBuffet()
 	lastFlameBuffet = GetTime()
 	self:RemoveBar(L["bar_flameBuffet"])
-	self:IntervalBar(L["bar_flameBuffet"], timer.flameBuffet[1], timer.flameBuffet[2], icon.flameBuffet, true, color.flameBuffet)
+	self:Ability("flamebuffet"):IntervalBar(L["bar_flameBuffet"], timer.flameBuffet[1], timer.flameBuffet[2], icon.flameBuffet, true, color.flameBuffet)
 end
 
 function module:FlameBuffetStacks(stacksNum)
 	--don't bother if you are tanking
 	if BigWigs:IsMob(UnitName("Target"), "Firemaw") and UnitName("TargetTarget") == UnitName("Player") then return end
 	
-	self:Message(stacksNum..L["msg_flameBuffetYou"], "Personal", false, nil, false)
-	self:WarningSign(icon.flameBuffet, 0.7)
-	self:Sound("Info")
+	self:Ability("stacks"):Message(stacksNum..L["msg_flameBuffetYou"], "Personal", false, nil, false)
+	self:Ability("stacks"):WarningSign(icon.flameBuffet, 0.7)
+	self:Ability("stacks"):Sound("Info")
 end
 
 function module:ShadowflameExplosion()
 	if self.db.profile.sfexplosion then	 
-		self:WarningSign(icon.sfexplosion, 1, false, L["warn_sfexplosion"])
+		self:Ability("sfexplosion"):WarningSign(icon.sfexplosion, 1, false, L["warn_sfexplosion"])
 		if zoneWarned then
-			self:Sound("Alarm")
+			self:Ability("sfexplosion"):Sound("Alarm")
 		else
-			self:Sound("Beware")
+			self:Ability("sfexplosion"):Sound("Beware")
 			zoneWarned = true
 		end
 	end
@@ -368,7 +382,7 @@ function module:Test() -- missing Wing Buffet and Flame Buffet
 		self:ScheduleEvent("FiremawTest" .. i, event.func, event.time)
 	end
 
-	self:Message(module.translatedName .. " test started", "Positive")
+	self:Message(module.translatedName .. " test started", "Positive") -- no ability: the test
 	return true
 end
 
@@ -406,3 +420,11 @@ function module:JetGone(jet)
 	jetMarker[jet] = nil
 	jetIndexUsed[index] = nil
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lastFlameBuffet = keep("lastFlameBuffet", lastFlameBuffet)
+	zoneWarned = keep("zoneWarned", zoneWarned)
+	jetMarker = keep("jetMarker", jetMarker)
+	jetIndexUsed = keep("jetIndexUsed", jetIndexUsed)
+end)

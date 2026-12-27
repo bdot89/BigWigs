@@ -3,6 +3,9 @@ local module, L = BigWigs:ModuleDeclaration("Patchwork Golem", "Naxxramas")
 module.revision = 20003
 module.enabletrigger = { "Patchwork Golem" }
 module.toggleoptions = { "warstomp" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	warstomp = "bar countdown",
+}
 module.trashMod = true
 
 L:RegisterTranslations("enUS", function()
@@ -45,7 +48,8 @@ end
 
 function module:OnEngage()
 	if self.db.profile.warstomp then
-		self:Bar(L["bar_timeToStomp"], timer.warstomp, icon.warstomp, true, color.warstomp)
+		self:Ability("warstomp"):Bar(L["bar_timeToStomp"], timer.warstomp, icon.warstomp, true, color.warstomp)
+		self:Ability("warstomp"):Countdown(L["bar_timeToStomp"], timer.warstomp)
 	end
 end
 

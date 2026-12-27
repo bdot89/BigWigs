@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Echo of Medivh", "Karazhan")
 module.revision = 30001
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "corruption", "doom", "cancelrestopot", "corruptionmark", "corruptionyell", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	corruption = "bar message sound sign me",
+	doom = "bar",
+	cancelrestopot = "message sound",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -160,16 +165,16 @@ end
 function module:CorruptionOfMedivh(player)
 	if self.db.profile.corruption then
 		if player == UnitName("player") then
-			self:Message(L["msg_corruptionYou"], "Important", true, "Alarm")
-			self:DebuffSign("Corruption of Medivh", player, icon.corruption, 5, true, L["warning_corruptedGetAway"])
-			self:DebuffBar("Corruption of Medivh", player, L["bar_corruption"], timer.corruption, icon.corruption)
+			self:Ability("corruption", player):Say("runaway"):OnYou(L["msg_corruptionYou"], nil, "Important", true, "Alarm")
+			self:Ability("corruption", player):DebuffSign("Corruption of Medivh", player, icon.corruption, 5, true, L["warning_corruptedGetAway"])
+			self:Ability("corruption"):DebuffBar("Corruption of Medivh", player, L["bar_corruption"], timer.corruption, icon.corruption)
 
 			-- Yell in chat if enabled
 			if self.db.profile.corruptionyell then
 				BigWigs:SendChat(L["yell_corruption"], "SAY")
 			end
 		else
-			self:Message(string.format(L["msg_corruptionOther"], player), "Important")
+			self:Ability("corruption", player):Message(string.format(L["msg_corruptionOther"], player), "Important")
 		end
 	end
 
@@ -215,18 +220,18 @@ function module:DoomOfMedivh(count)
 		barColor = "yellow"
 	end
 
-	self:IntervalBar(string.format(L["bar_doom"], count), timer.doomMin, timer.doomMax, icon.doom, true, barColor)
+	self:Ability("doom"):IntervalBar(string.format(L["bar_doom"], count), timer.doomMin, timer.doomMax, icon.doom, true, barColor)
 end
 
 function module:CancelRestoPot()
 	if GetPlayerBuffID then
 		-- use spell id if superwow available to avoid potentially canceling the wrong buff
 		if BigWigs:CancelAuraId(11359) then
-			self:Message(L["resto_pot_cancelling"], "Positive")
+			self:Ability("cancelrestopot"):Message(L["resto_pot_cancelling"], "Positive")
 		end
 	else
 		if BigWigs:CancelAuraTexture("Spell_Holy_DispelMagic") then
-			self:Message(L["resto_pot_cancelling"], "Positive")
+			self:Ability("cancelrestopot"):Message(L["resto_pot_cancelling"], "Positive")
 		end
 	end
 end
@@ -338,9 +343,14 @@ function module:Test()
 		self:ScheduleEvent("EchoMedivhTest" .. i, event.func, event.time)
 	end
 
-	self:Message("Echo of Medivh test started", "Positive")
+	self:Message("Echo of Medivh test started", "Positive") -- no ability: the test
 	return true
 end
 
 -- Test command:
 -- /run local m=BigWigs:GetModule("Echo of Medivh"); BigWigs:SetupModule("Echo of Medivh");m:Test();
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	doomStackCount = keep("doomStackCount", doomStackCount)
+end)

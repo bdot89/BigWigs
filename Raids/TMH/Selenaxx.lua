@@ -5,6 +5,9 @@ local print = print or function(t) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME
 module.revision = 30141
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "rainoffire", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	rainoffire = "sound sign",
+}
 
 -- module defaults
 module.defaultDB = {
@@ -58,11 +61,11 @@ end
 function module:AfflictionEvent(msg)
 	if self.db.profile.rainoffire then
 		if string.find(msg, L["trigger_rainoffire"]) then
-			self:Sound("Info")
-			self:WarningSign(icon.rainoffire, timer.rainoffire, false, L["warn_rainoffire"])
+			self:Ability("rainoffire"):Sound("Info")
+			self:Ability("rainoffire"):WarningSign(icon.rainoffire, timer.rainoffire, false, L["warn_rainoffire"])
 			return
 		elseif string.find(msg, L["trigger_rainoffireTick"]) then
-			self:Sound("Info")
+			self:Ability("rainoffire"):Sound("Info")
 			return
 		end
 	end
@@ -71,7 +74,7 @@ end
 function module:FadesEvent(msg)
 	if self.db.profile.rainoffire and msg == L["trigger_rainoffireFade"] then
 		self:RemoveWarningSign(icon.rainoffire)
-		self:Sound("Long")
+		self:Ability("rainoffire"):Sound("Long")
 	end
 end
 
@@ -135,7 +138,7 @@ function module:Test()
 		self:ScheduleEvent("SelenaxxTest" .. i, event.func, event.time)
 	end
 
-	self:Message(module.translatedName .. " test started", "Positive")
+	self:Message(module.translatedName .. " test started", "Positive") -- no ability: the test
 	return true
 end
 

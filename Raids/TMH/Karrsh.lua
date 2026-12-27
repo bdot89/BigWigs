@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Karrsh the Sentinel", "Timbermaw Ho
 module.revision = 30000
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"roar", "seed", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	roar = "bar message sound countdown",
+	seed = "message sound sign",
+}
 module.zonename = AceLibrary("Babble-Zone-2.2")["Timbermaw Hold"]
 
 L:RegisterTranslations("enUS", function() return {
@@ -134,9 +138,10 @@ function module:StartRoarBar()
 	self:RemoveBar(L["bar_roar"])
 	self:CancelDelayedMessage(L["msg_roarSoon"])
 	-- pass otherc=nil so BigWigsColors drives the time-based gradient
-	self:Bar(L["bar_roar"], timer.roar, icon.roar)
+	self:Ability("roar"):Bar(L["bar_roar"], timer.roar, icon.roar)
+	self:Ability("roar"):Countdown(L["bar_roar"], timer.roar)
 	-- fire the warning only in the final 3 seconds
-	self:DelayedMessage(timer.roar - 4, L["msg_roarSoon"], "Important", false, "Alert")
+	self:Ability("roar"):DelayedMessage(timer.roar - 4, L["msg_roarSoon"], "Important", false, "Alert")
 end
 
 function module:SeedGain(target)
@@ -144,8 +149,8 @@ function module:SeedGain(target)
 	self.seedTargets[target] = true
 
 	if target == UnitName("player") then
-		self:Message(L["msg_seedYou"], "Personal", true, "Alarm")
-		self:WarningSign(icon.seed, 3, true)
+		self:Ability("seed"):Say("runaway"):Message(L["msg_seedYou"], "Personal", true, "Alarm")
+		self:Ability("seed"):WarningSign(icon.seed, 3, true)
 	end
 
 	local mark = self:GetAvailableRaidMark(nil, nil, target)
@@ -168,7 +173,7 @@ function module:Test()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Karrsh test started", "Positive")
+	self:Message("Karrsh test started", "Positive") -- no ability: the test
 
 	local spearGainMsg = "Karrsh the Sentinel gains Spear of Timbermaw (1)."
 	local roarMsg      = "Karrsh the Sentinel casts Furious Roar(33039) on Karrsh the Sentinel."
@@ -183,7 +188,7 @@ function module:Test()
 	-- gets cut off (not just expiring naturally).
 	self:ScheduleEvent("KarrshTestSpearFade", self.Event, 44, self, spearFadeMsg)
 	self:ScheduleEvent("KarrshTestDone", function()
-		module:Message("Karrsh test complete", "Positive")
+		module:Message("Karrsh test complete", "Positive") -- no ability: the test
 	end, 46)
 	return true
 end
@@ -217,7 +222,7 @@ function module:TestSeed()
 		table.remove(pool, idx)
 	end
 
-	self:Message("Seed test targets: "..table.concat(targets, ", "), "Positive")
+	self:Message("Seed test targets: "..table.concat(targets, ", "), "Positive") -- no ability: the test
 
 	for i, target in ipairs(targets) do
 		local gainMsg = target.." is afflicted by Seed of Corruption (1)."
@@ -227,7 +232,7 @@ function module:TestSeed()
 	end
 
 	self:ScheduleEvent("KarrshTestSeedEnd", function()
-		module:Message("Seed test complete", "Positive")
+		module:Message("Seed test complete", "Positive") -- no ability: the test
 	end, 10 + table.getn(targets) * 2 + 1)
 	return true
 end

@@ -5,6 +5,13 @@ local buffName -- was an accidental global
 module.revision = 30028
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"doom", "curse", "spore", "groups", "debuff", "corruptedmind", -1, "consumable", "graphic", "sound", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	doom = "bar message sound countdown",
+	curse = "bar message sound countdown",
+	spore = "bar countdown",
+	debuff = "sign",
+	corruptedmind = "bar sign countdown",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Loatheb",
@@ -318,21 +325,24 @@ end
 
 function module:OnEngage()
 	if self.db.profile.doom then
-		self:Bar(L["doomtimerbar"], timer.softEnrage, icon.softEnrage, true, "White")
-		self:DelayedMessage(timer.softEnrage - 60, string.format(L["doomtimerwarn"], 60), "Attention")
-		self:DelayedMessage(timer.softEnrage - 30, string.format(L["doomtimerwarn"], 30), "Attention")
-		self:DelayedMessage(timer.softEnrage - 10, string.format(L["doomtimerwarn"], 10), "Urgent")
-		self:DelayedMessage(timer.softEnrage - 5, string.format(L["doomtimerwarn"], 5), "Important")
-		self:DelayedMessage(timer.softEnrage, L["doomtimerwarnnow"], "Important")
+		self:Ability("doom"):Bar(L["doomtimerbar"], timer.softEnrage, icon.softEnrage, true, "White")
+		self:Ability("doom"):Countdown(L["doomtimerbar"], timer.softEnrage)
+		self:Ability("doom"):DelayedMessage(timer.softEnrage - 60, string.format(L["doomtimerwarn"], 60), "Attention")
+		self:Ability("doom"):DelayedMessage(timer.softEnrage - 30, string.format(L["doomtimerwarn"], 30), "Attention")
+		self:Ability("doom"):DelayedMessage(timer.softEnrage - 10, string.format(L["doomtimerwarn"], 10), "Urgent")
+		self:Ability("doom"):DelayedMessage(timer.softEnrage - 5, string.format(L["doomtimerwarn"], 5), "Important")
+		self:Ability("doom"):DelayedMessage(timer.softEnrage, L["doomtimerwarnnow"], "Important")
 
-		self:Bar(string.format(L["doombar"], numDoom + 1), timer.doom, icon.doom, true, "Red")
-		self:DelayedMessage(timer.doom - 5, string.format(L["doomwarn5sec"], numDoom + 1), "Urgent")
+		self:Ability("doom"):Bar(string.format(L["doombar"], numDoom + 1), timer.doom, icon.doom, true, "Red")
+		self:Ability("doom"):DelayedMessage(timer.doom - 5, string.format(L["doomwarn5sec"], numDoom + 1), "Urgent")
 	end
 	if self.db.profile.corruptedmind then
-		self:Bar("Corrupted Mind", 5, "spell_shadow_curseoftounges", true, "Black")
+		self:Ability("corruptedmind"):Bar("Corrupted Mind", 5, "spell_shadow_curseoftounges", true, "Black")
+		self:Ability("corruptedmind"):Countdown("Corrupted Mind", 5)
 	end
 	if self.db.profile.curse then
-		self:Bar(L["cursebar"], timer.firstCurse, icon.curse, true, "Blue")
+		self:Ability("curse"):Bar(L["cursebar"], timer.firstCurse, icon.curse, true, "Blue")
+		self:Ability("curse"):Countdown(L["cursebar"], timer.firstCurse)
 	end
 
 	self:Spore()
@@ -349,10 +359,11 @@ function module:Event( msg )
 	if string.find(msg, L["doomtrigger"]) then
 		self:Sync(syncName.doom .. " " .. tostring(numDoom + 1))
 	elseif msg == L["trigger_corruptedMind"] and self.db.profile.corruptedmind then
-		self:Bar(L["bar_corruptedMind"], timer.corruptedMind, icon.corruptedMind, true, color.corruptedMind)
+		self:Ability("corruptedmind"):Bar(L["bar_corruptedMind"], timer.corruptedMind, icon.corruptedMind, true, color.corruptedMind)
+		self:Ability("corruptedmind"):Countdown(L["bar_corruptedMind"], timer.corruptedMind)
 	elseif msg == L["trigger_corruptedMindFade"] and self.db.profile.corruptedmind then
 		self:RemoveBar(L["bar_corruptedMind"])
-		self:WarningSign(icon.corruptedMind, 0.7)
+		self:Ability("corruptedmind"):WarningSign(icon.corruptedMind, 0.7)
 	end
 end
 
@@ -383,11 +394,11 @@ function module:Doom(syncNumDoom)
 			-- 30 s to the next one, 15 s from the 7th on (soft enrage, about 5 min after the pull)
 			timer.doom = numDoom >= 7 and timer.doomShort or timer.doomLong
 			if self.db.profile.doom then
-				self:Message(string.format(L["doomwarn"], numDoom, timer.doom), "Important")
+				self:Ability("doom"):Message(string.format(L["doomwarn"], numDoom, timer.doom), "Important")
 			end
 			if self.db.profile.doom then
-				self:Bar(string.format(L["doombar"], numDoom + 1), timer.doom, icon.doom, true, "Red")
-				self:DelayedMessage(timer.doom - 5, string.format(L["doomwarn5sec"], numDoom + 1), "Urgent")
+				self:Ability("doom"):Bar(string.format(L["doombar"], numDoom + 1), timer.doom, icon.doom, true, "Red")
+				self:Ability("doom"):DelayedMessage(timer.doom - 5, string.format(L["doomwarn5sec"], numDoom + 1), "Urgent")
 			end
 		end
 	end
@@ -395,8 +406,9 @@ end
 
 function module:Curse()
 	if self.db.profile.curse then
-		self:Message(L["cursewarn"], "Important")
-		self:Bar(L["cursebar"], timer.curse, icon.curse, true, "Blue")
+		self:Ability("curse"):Message(L["cursewarn"], "Important")
+		self:Ability("curse"):Bar(L["cursebar"], timer.curse, icon.curse, true, "Blue")
+		self:Ability("curse"):Countdown(L["cursebar"], timer.curse)
 	end
 end
 
@@ -406,12 +418,14 @@ function module:Spore()
 	if self.db.profile.spore then
 		--self:Message(string.format(L["sporewarn"], numSpore), "Important")
 		if not self.db.profile.groups then
-			self:Bar(string.format(L["sporebar_group"], numSpore), timer.spore, icon.spore, true, "Green")
+			self:Ability("spore"):Bar(string.format(L["sporebar_group"], numSpore), timer.spore, icon.spore, true, "Green")
+			self:Ability("spore"):Countdown(string.format(L["sporebar_group"], numSpore), timer.spore)
 			if numSpore == 7 then
 				numSpore = 0
 			end
 		else
-			self:Bar(string.format(L["sporebar"], numSpore), timer.spore, icon.spore, true, "Green")
+			self:Ability("spore"):Bar(string.format(L["sporebar"], numSpore), timer.spore, icon.spore, true, "Green")
+			self:Ability("spore"):Countdown(string.format(L["sporebar"], numSpore), timer.spore)
 		end
 	end
 end
@@ -431,7 +445,9 @@ function module:CheckDebuff()
 			if ( buffName and strfind(strlower(buffName), debuff )) then
 				local timeleft = GetPlayerBuffTimeLeft(id)
 				if timeleft < timer.getNextSpore then
-					self:TriggerEvent("BigWigs_ShowWarningSign", icon.sieni, timer.getNextSpore, nil, nil, self)
+					if self:Ability("debuff"):Wants("sign") then
+						self:TriggerEvent("BigWigs_ShowWarningSign", icon.sieni, timer.getNextSpore, nil, nil, self) -- asked for just above (Wants)
+					end
 				elseif timeleft > timer.getNextSpore then
 					self:TriggerEvent("BigWigs_HideWarningSign", icon.sieni, nil, self)
 				end
@@ -475,7 +491,7 @@ function module:ConsumableWarning()
 			self.frameIcon2:SetPoint("CENTER",200,0)
 			self.frameIcon2:Show()
 
-			self:ScheduleEvent(function()
+			self:ScheduleEvent(function() -- not kept: they hide its two icons, gone with the interface
 				self.frameIcon:Hide()
 				self.frameIcon2:Hide()
 			end, 5)
@@ -493,3 +509,11 @@ function module:ConsumableWarning()
 		end
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+-- not kept: buffName, used within a call
+module:KeepOnReload(function(keep)
+	timer = keep("timer", timer)
+	numSpore = keep("numSpore", numSpore)
+	numDoom = keep("numDoom", numDoom)
+end)

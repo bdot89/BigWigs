@@ -5,6 +5,15 @@ local module, L = BigWigs:ModuleDeclaration("Taerar", "Ashenvale")
 module.revision = 30087
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"tailsweep", "dreamfog", "noxiousbreath", -1, "fear", "arcaneblast", "summon", "shademarks", -1, "poisoncloud", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	tailsweep = "message sound sign",
+	dreamfog = "message sound sign",
+	noxiousbreath = "bar message sound sign countdown",
+	fear = "bar sound sign countdown",
+	arcaneblast = "bar",
+	summon = "message sound sign",
+	poisoncloud = "message sound sign",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Ashenvale"],
@@ -281,15 +290,17 @@ function module:OnEngage()
 	shadeDead = 0
 	
 	if self.db.profile.noxiousbreath then
-		self:Bar(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd, icon.noxiousBreath, true, color.noxiousBreathCd)
+		self:Ability("noxiousbreath"):Bar(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd, icon.noxiousBreath, true, color.noxiousBreathCd)
+		self:Ability("noxiousbreath"):Countdown(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd)
 	end
 	
 	if self.db.profile.fear then
-		self:Bar(L["bar_fearCd"], timer.fearFirstCd, icon.fear, true, color.fearCd)
+		self:Ability("fear"):Bar(L["bar_fearCd"], timer.fearFirstCd, icon.fear, true, color.fearCd)
+		self:Ability("fear"):Countdown(L["bar_fearCd"], timer.fearFirstCd)
 	end
 	
 	if self.db.profile.arcaneblast then
-		self:IntervalBar(L["bar_arcaneBlast"], timer.arcaneBlast[1], timer.arcaneBlast[2], icon.arcaneBlast, true, color.arcaneBlast)
+		self:Ability("arcaneblast"):IntervalBar(L["bar_arcaneBlast"], timer.arcaneBlast[1], timer.arcaneBlast[2], icon.arcaneBlast, true, color.arcaneBlast)
 	end
 end
 
@@ -403,13 +414,13 @@ end
 
 
 function module:TailSweep()
-	self:Message(L["msg_tailSweepYou"], "Personal", false, nil, false)
-	self:WarningSign(icon.tailSweep, 1)
+	self:Ability("tailsweep"):Message(L["msg_tailSweepYou"], "Personal", false, nil, false)
+	self:Ability("tailsweep"):WarningSign(icon.tailSweep, 1)
 end
 
 function module:DreamFog()
-	self:Message(L["msg_dreamFogYou"], "Personal", false, nil, false)
-	self:DebuffSign("Sleep", UnitName("player"), icon.dreamFog, timer.dreamFog)
+	self:Ability("dreamfog"):Message(L["msg_dreamFogYou"], "Personal", false, nil, false)
+	self:Ability("dreamfog"):DebuffSign("Sleep", UnitName("player"), icon.dreamFog, timer.dreamFog)
 end
 
 function module:DreamFogFade()
@@ -417,15 +428,15 @@ function module:DreamFogFade()
 end
 
 function module:NoxiousBreath(rest)
-	self:IntervalBar(L["bar_noxiousBreathCd"], timer.noxiousBreathCd[1], timer.noxiousBreathCd[2], icon.noxiousBreath, true, color.noxiousBreathCd)
+	self:Ability("noxiousbreath"):IntervalBar(L["bar_noxiousBreathCd"], timer.noxiousBreathCd[1], timer.noxiousBreathCd[2], icon.noxiousBreath, true, color.noxiousBreathCd)
 	
 	if rest == UnitName("Player") then
 		for i=1,GetNumRaidMembers() do
 			if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Taerar") then
 				if UnitName("raid"..i.."TargetTarget") ~= UnitName("Player") then
-					self:Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
-					self:Sound("Beware")
-					self:WarningSign(icon.noxiousBreath, 1)
+					self:Ability("noxiousbreath"):Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
+					self:Ability("noxiousbreath"):Sound("Beware")
+					self:Ability("noxiousbreath"):WarningSign(icon.noxiousBreath, 1)
 				end
 				break
 			end
@@ -450,7 +461,7 @@ function module:NoxiousBreathStacks(rest)
 					self:RemoveBar(stacksPlayer.." ".."9"..L["bar_noxiousBreath"])
 					self:RemoveBar(stacksPlayer.." ".."10"..L["bar_noxiousBreath"])
 
-					self:DebuffBar("Noxious Breath", stacksPlayer, stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
+					self:Ability("noxiousbreath"):DebuffBar("Noxious Breath", stacksPlayer, stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
 					break
 				end
 			end
@@ -472,15 +483,16 @@ end
 function module:fear()
 	self:RemoveBar(L["bar_fearCd"])
 	
-	self:Bar(L["bar_fearCast"], timer.fearCast, icon.fear, true, color.fearCast)
-	self:WarningSign(icon.fear, timer.fearCast)
-	self:Sound("Beware")
+	self:Ability("fear"):Bar(L["bar_fearCast"], timer.fearCast, icon.fear, true, color.fearCast)
+	self:Ability("fear"):WarningSign(icon.fear, timer.fearCast)
+	self:Ability("fear"):Sound("Beware")
 	
-	self:DelayedBar(timer.fearCast, L["bar_fearCd"], timer.fearCd, icon.fear, true, color.fearCd)
+	self:Ability("fear"):DelayedBar(timer.fearCast, L["bar_fearCd"], timer.fearCd, icon.fear, true, color.fearCd)
+	self:Ability("fear"):Countdown(L["bar_fearCd"], timer.fearCast + timer.fearCd)
 end
 
 function module: ArcaneBlast()
-	self:IntervalBar(L["bar_arcaneBlast"], timer.arcaneBlast[1], timer.arcaneBlast[2], icon.arcaneBlast, true, color.arcaneBlast)
+	self:Ability("arcaneblast"):IntervalBar(L["bar_arcaneBlast"], timer.arcaneBlast[1], timer.arcaneBlast[2], icon.arcaneBlast, true, color.arcaneBlast)
 end
 
 -- At each split (75, 50, 25 %) Taerar becomes three Shades of Taerar: the raid
@@ -518,36 +530,46 @@ function module:Summon()
 	self:RemoveBar(L["bar_noxiousBreathCd"])
 	self:RemoveBar(L["bar_arcaneBlast"])
 	
-	self:Message(L["msg_summon"], "Urgent", false, nil, false)
-	self:Sound("Alarm")
-	self:WarningSign(icon.summon, 1)
+	self:Ability("summon"):Message(L["msg_summon"], "Urgent", false, nil, false)
+	self:Ability("summon"):Sound("Alarm")
+	self:Ability("summon"):WarningSign(icon.summon, 1)
 end
 
 function module:ShadeDead(rest)
-	self:Message(rest..L["msg_shadeDead"], "Positive", false, nil, false)
+	self:Ability("summon"):Message(rest..L["msg_shadeDead"], "Positive", false, nil, false)
 end
 
 function module:SeventyFiveSoon()
 	seventyFiveSoon = true
-	self:Message(L["msg_summonSoon"])
+	self:Ability("summon"):Message(L["msg_summonSoon"])
 end
 
 function module:FiftySoon()
 	fiftySoon = true
-	self:Message(L["msg_summonSoon"])
+	self:Ability("summon"):Message(L["msg_summonSoon"])
 end
 
 function module:TwentyFiveSoon()
 	twentyFiveSoon = true
-	self:Message(L["msg_summonSoon"])
+	self:Ability("summon"):Message(L["msg_summonSoon"])
 end
 
 function module:PoisonCloud()
-	self:Message(L["msg_poisonCloud"], "Attention", false, nil, false)
-	self:Sound("Info")
-	self:DebuffSign("Poison Cloud", UnitName("player"), icon.poisonCloud, timer.poisonCloud)
+	self:Ability("poisoncloud"):Say("move"):Message(L["msg_poisonCloud"], "Attention", false, nil, false)
+	self:Ability("poisoncloud"):Say("move"):Sound("Info")
+	self:Ability("poisoncloud"):DebuffSign("Poison Cloud", UnitName("player"), icon.poisonCloud, timer.poisonCloud)
 end
 
 function module:PoisonCloudFade()
 	self:RemoveWarningSign(icon.poisonCloud)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	seventyFiveSoon = keep("seventyFiveSoon", seventyFiveSoon)
+	fiftySoon = keep("fiftySoon", fiftySoon)
+	twentyFiveSoon = keep("twentyFiveSoon", twentyFiveSoon)
+	shadeDead = keep("shadeDead", shadeDead)
+	markedShades = keep("markedShades", markedShades)
+	shadeMarksUsed = keep("shadeMarksUsed", shadeMarksUsed)
+end)

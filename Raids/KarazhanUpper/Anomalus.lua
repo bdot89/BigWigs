@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Anomalus", "Karazhan")
 module.revision = 30001
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "arcaneoverload", "arcaneprison", "manaboundstrike", "manaboundframe", "markdampenedplayers", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	arcaneoverload = "bar message sound sign countdown me",
+	arcaneprison = "message sound me",
+	manaboundstrike = "bar",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -119,7 +124,7 @@ function module:OnEnable()
 
 	-- check if spellEffectLevel is set to 0 and warn
 	if GetCVar("spellEffectLevel") == "0" then
-		self:Message(L["spellEffectWarning"], "Attention")
+		self:Message(L["spellEffectWarning"], "Attention") -- no ability: about the settings of the game
 		DEFAULT_CHAT_FRAME:AddMessage(L["spellEffectWarning"], 1, 1, 0)
 	end
 end
@@ -129,7 +134,8 @@ function module:OnEngage()
 	manaboundStrikesPlayers = {}
 
 	if self.db.profile.arcaneoverload then
-		self:Bar(L["bar_arcaneOverload"], timer.arcaneOverload[arcaneOverloadCount], icon.arcaneOverload)
+		self:Ability("arcaneoverload"):Bar(L["bar_arcaneOverload"], timer.arcaneOverload[arcaneOverloadCount], icon.arcaneOverload)
+		self:Ability("arcaneoverload"):Countdown(L["bar_arcaneOverload"], timer.arcaneOverload[arcaneOverloadCount])
 	end
 
 	if self.db.profile.manaboundframe then
@@ -254,25 +260,26 @@ function module:ArcaneOverload(player)
 
 	if self.db.profile.arcaneoverload then
 		if player == UnitName("player") then
-			self:Message(L["msg_arcaneOverloadYou"], "Important", true, "Alarm")
-			self:DebuffSign("Arcane Overload", player, icon.arcaneOverload, 5, true, "BOMB ON YOU")
+			self:Ability("arcaneoverload", player):Message(L["msg_arcaneOverloadYou"], "Important", true, "Alarm")
+			self:Ability("arcaneoverload", player):DebuffSign("Arcane Overload", player, icon.arcaneOverload, 5, true, "BOMB ON YOU")
 			-- Add personal explosion bar with red color
-			self:DebuffBar("Arcane Overload", player, L["bar_arcaneOverloadExplosion"], timer.arcaneOverloadExplosion, icon.arcaneOverload, true, "red")
+			self:Ability("arcaneoverload"):DebuffBar("Arcane Overload", player, L["bar_arcaneOverloadExplosion"], timer.arcaneOverloadExplosion, icon.arcaneOverload, true, "red")
 		else
-			self:Message(string.format(L["msg_arcaneOverloadOther"], player), "Important")
+			self:Ability("arcaneoverload", player):Message(string.format(L["msg_arcaneOverloadOther"], player), "Important")
 		end
 
 		-- set latest bomb as skull
 		self:SetRaidTargetForPlayer(player, 8)
 
 		self:RemoveBar(L["bar_arcaneOverload"])
-		self:Bar(L["bar_arcaneOverload"], nextTimer, icon.arcaneOverload)
+		self:Ability("arcaneoverload"):Bar(L["bar_arcaneOverload"], nextTimer, icon.arcaneOverload)
+		self:Ability("arcaneoverload", player):Countdown(L["bar_arcaneOverload"], nextTimer)
 	end
 end
 
 function module:ArcanePrison(player)
 	if self.db.profile.arcaneprison then
-		self:Message(string.format(L["msg_arcanePrison"], player), "Attention")
+		self:Ability("arcaneprison", player):Message(string.format(L["msg_arcanePrison"], player), "Attention")
 	end
 end
 
@@ -287,7 +294,7 @@ function module:ManaboundStrike(player, count)
 		-- Only show bar for the player's own debuff
 		if player == UnitName("player") and self.db.profile.manaboundstrike then
 			self:RemoveBar(L["bar_manaboundExpire"])
-			self:DebuffBar("Manabound Strikes", player, L["bar_manaboundExpire"], timer.manaboundDuration, icon.manaboundExpire)
+			self:Ability("manaboundstrike"):DebuffBar("Manabound Strikes", player, L["bar_manaboundExpire"], timer.manaboundDuration, icon.manaboundExpire)
 		end
 
 		self:UpdateManaboundStatusFrame()
@@ -313,7 +320,7 @@ function module:ArcaneDampening(player)
 
 	-- Add bar for the player with Arcane Dampening
 	if player == UnitName("player") then
-		self:Bar("Arcane Dampening - Can Soak", timer.arcaneDampening, icon.arcaneDampening)
+		self:Bar("Arcane Dampening - Can Soak", timer.arcaneDampening, icon.arcaneDampening) -- no ability: it has no option
 	end
 end
 
@@ -600,9 +607,18 @@ function module:Test()
 		self:ScheduleEvent("AnomalusTest" .. i, event.func, event.time)
 	end
 
-	self:Message("Anomalus test started", "Positive")
+	self:Message("Anomalus test started", "Positive") -- no ability: the test
 	return true
 end
 
 -- Test command:
 -- /run local m=BigWigs:GetModule("Anomalus"); BigWigs:SetupModule("Anomalus");m:Test();
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	arcaneOverloadCount = keep("arcaneOverloadCount", arcaneOverloadCount)
+	manaboundStrikesPlayers = keep("manaboundStrikesPlayers", manaboundStrikesPlayers)
+end)
+function module:OnReloaded()
+	if next(manaboundStrikesPlayers) then self:UpdateManaboundStatusFrame() end
+end

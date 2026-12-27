@@ -4,6 +4,14 @@ local module, L = BigWigs:ModuleDeclaration("Gluth", "Naxxramas")
 module.revision = 30072
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"frenzy", "fear", "decimate", "enrage", "zombies", "wound", -1, "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	frenzy = "bar message sound sign countdown for:tranq",
+	fear = "bar countdown",
+	decimate = "bar message sound countdown",
+	enrage = "bar message sound sign countdown",
+	zombies = "bar countdown",
+	wound = "bar",
+}
 
 local _, englishClass = UnitClass("player");
 
@@ -11,6 +19,7 @@ module.defaultDB = {
 	enrage = false,
 	frenzy = englishClass == "HUNTER",
 }
+module.leaderOn = { frenzy = true }
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Gluth",
@@ -195,28 +204,33 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
-	if self.db.profile.frenzy then
-		self:Bar(L["bar_frenzyCD"], timer.frenzy, icon.frenzy, true, color.frenzyCd)
+	if self:IsOn("frenzy") then
+		self:Ability("frenzy"):Bar(L["bar_frenzyCD"], timer.frenzy, icon.frenzy, true, color.frenzyCd)
+		self:Ability("frenzy"):Countdown(L["bar_frenzyCD"], timer.frenzy)
 	end
 	
 	if self.db.profile.enrage then
-		self:Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
-		self:DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Important", false, nil, false)
-		self:DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Important", false, nil, false)
+		self:Ability("enrage"):Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
+		self:Ability("enrage"):Countdown(L["bar_enrage"], timer.enrage)
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Important", false, nil, false)
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Important", false, nil, false)
 	end
 	
 	if self.db.profile.decimate then
-		self:Bar(L["bar_decimate"], timer.decimate, icon.decimate, true, color.decimate)
-		self:DelayedMessage(timer.decimate - 5, L["msg_decimate5"], "Urgent", false, nil, false)
+		self:Ability("decimate"):Bar(L["bar_decimate"], timer.decimate, icon.decimate, true, color.decimate)
+		self:Ability("decimate"):Countdown(L["bar_decimate"], timer.decimate)
+		self:Ability("decimate"):DelayedMessage(timer.decimate - 5, L["msg_decimate5"], "Urgent", false, nil, false)
 	end
 	
 	if self.db.profile.fear then
-		self:Bar(L["bar_fearCD"], timer.firstfear, icon.fear, true, color.fear)
+		self:Ability("fear"):Bar(L["bar_fearCD"], timer.firstfear, icon.fear, true, color.fear)
+		self:Ability("fear"):Countdown(L["bar_fearCD"], timer.firstfear)
 	end
 	
 	if self.db.profile.zombies then
 		self.zomnum = 1
-		self:Bar(string.format(L["bar_zombies"],self.zomnum), timer.zombie, icon.zombie, true, color.zombie)
+		self:Ability("zombies"):Bar(string.format(L["bar_zombies"],self.zomnum), timer.zombie, icon.zombie, true, color.zombie)
+		self:Ability("zombies"):Countdown(string.format(L["bar_zombies"],self.zomnum), timer.zombie)
 		self.zomnum = self.zomnum + 1
 		self:Zombie()
 	end
@@ -263,9 +277,9 @@ end
 
 
 function module:BigWigs_RecvSync(sync, rest, nick)
-	if sync == syncName.frenzy and self.db.profile.frenzy then
+	if sync == syncName.frenzy and self:IsOn("frenzy") then
 		self:Frenzy()
-	elseif sync == syncName.frenzyOver and self.db.profile.frenzy then
+	elseif sync == syncName.frenzyOver and self:IsOn("frenzy") then
 		self:FrenzyOver()
 	elseif sync == syncName.enrage and self.db.profile.enrage then
 		self:Enrage()
@@ -280,14 +294,12 @@ end
 
 
 function module:Frenzy()
-	self:Message(L["msg_frenzy"], "Attention", false, nil, false)
-	self:Sound("Alert")
-	self:Bar(L["bar_frenzyGain"], timer.frenzy, icon.frenzy, true, color.frenzyGain)
+	self:Ability("frenzy"):Message(L["msg_frenzy"], "Attention", false, nil, false)
+	self:Ability("frenzy"):Sound("Alert")
+	self:Ability("frenzy"):Bar(L["bar_frenzyGain"], timer.frenzy, icon.frenzy, true, color.frenzyGain)
 	lastFrenzy = GetTime()
 	
-	if UnitClass("Player") == "Hunter" then
-		self:WarningSign(icon.tranquil, timer.frenzy)
-	end
+	self:AbilityFor("frenzy", nil, "tranq"):WarningSign(icon.tranquil, timer.frenzy)
 end
 
 function module:FrenzyOver()
@@ -296,7 +308,8 @@ function module:FrenzyOver()
 	
 	if lastFrenzy ~= 0 then
 		local NextTime = (lastFrenzy + timer.frenzy) - GetTime()
-		self:Bar(L["bar_frenzyCD"], NextTime, icon.frenzy, true, color.frenzyCd)
+		self:Ability("frenzy"):Bar(L["bar_frenzyCD"], NextTime, icon.frenzy, true, color.frenzyCd)
+		self:Ability("frenzy"):Countdown(L["bar_frenzyCD"], NextTime)
 	end
 end
 
@@ -305,33 +318,37 @@ function module:Enrage()
 	self:CancelDelayedMessage(L["msg_enrage60"])
 	self:CancelDelayedMessage(L["msg_enrage10"])
 	
-	self:Message(L["msg_enrage"], "Important", false, nil, false)
-	self:WarningSign(icon.enrage, 0.7)
-	self:Sound("Info")
+	self:Ability("enrage"):Message(L["msg_enrage"], "Important", false, nil, false)
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Sound("Info")
 end
 
 function module:Decimate()
 	if self.db.profile.decimate then
 		self:RemoveBar(L["bar_decimate"])
-		self:Bar(L["bar_decimate"], timer.decimate, icon.decimate, true, color.decimate)
-		self:DelayedMessage(timer.decimate - 5, L["msg_decimate5"], "Urgent", false, nil, false)
-		self:Sound("Beware")
+		self:Ability("decimate"):Bar(L["bar_decimate"], timer.decimate, icon.decimate, true, color.decimate)
+		self:Ability("decimate"):Countdown(L["bar_decimate"], timer.decimate)
+		self:Ability("decimate"):DelayedMessage(timer.decimate - 5, L["msg_decimate5"], "Urgent", false, nil, false)
+		self:Ability("decimate"):Sound("Beware")
 	end
 	
 	if self.db.profile.zombies then
 		self.zomnum = 1
-		self:Bar(string.format(L["bar_zombies"],self.zomnum), timer.zombie, icon.zombie, true, color.zombie)
+		self:Ability("zombies"):Bar(string.format(L["bar_zombies"],self.zomnum), timer.zombie, icon.zombie, true, color.zombie)
+		self:Ability("zombies"):Countdown(string.format(L["bar_zombies"],self.zomnum), timer.zombie)
 		self.zomnum = self.zomnum + 1
 		self:Zombie()
 	end
 end
 
 function module:Fear()
-	self:Bar(L["bar_fearCD"], timer.fear, icon.fear, true, color.fear)
+	self:Ability("fear"):Bar(L["bar_fearCD"], timer.fear, icon.fear, true, color.fear)
+	self:Ability("fear"):Countdown(L["bar_fearCD"], timer.fear)
 end
 
 function module:Zombies()
-	self:Bar(string.format(L["bar_zombies"],self.zomnum), timer.zombie, icon.zombie, true, color.zombie)
+	self:Ability("zombies"):Bar(string.format(L["bar_zombies"],self.zomnum), timer.zombie, icon.zombie, true, color.zombie)
+	self:Ability("zombies"):Countdown(string.format(L["bar_zombies"],self.zomnum), timer.zombie)
 
 	if self.zomnum <= 10 then
 		self.zomnum = self.zomnum + 1
@@ -358,5 +375,10 @@ function module:Wound(rest)
 		self:RemoveBar(woundPlayer.." "..i..L["bar_wound"])
 	end
 
-	self:DebuffBar("Mortal Wound", woundPlayer, woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
+	self:Ability("wound"):DebuffBar("Mortal Wound", woundPlayer, woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lastFrenzy = keep("lastFrenzy", lastFrenzy)
+end)

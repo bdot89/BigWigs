@@ -6,6 +6,9 @@ local boss = AceLibrary("Babble-Boss-2.2")["Pyroguard Emberseer"]
 module.revision = 30025
 module.enabletrigger = {adds, boss}
 module.toggleoptions = {"firenova", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	firenova = "bar countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Blackrock Spire"],
 	AceLibrary("Babble-Zone-2.2")["Blackrock Spire"],
@@ -100,7 +103,8 @@ function module:CHAT_MSG_MONSTER_SAY(msg)
 		-- first Fire Nova bar here, not in OnEngage: the Incarcerator adds are enable triggers too,
 		-- so OnEngage can already have run at the add pull, long before Emberseer is freed
 		if self.db.profile.firenova then
-			self:Bar(L["bar_firenova"], timer.firstFirenova, icon.firenova, true, color.firenova)
+			self:Ability("firenova"):Bar(L["bar_firenova"], timer.firstFirenova, icon.firenova, true, color.firenova)
+			self:Ability("firenova"):Countdown(L["bar_firenova"], timer.firstFirenova)
 		end
 	end
 end
@@ -110,7 +114,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 		self:SendBossDeathSync()
 	elseif BigWigs:IsMobDeath(msg, "Blackhand Incarcerator") then
 		bwIncarceratorDeadCount = bwIncarceratorDeadCount + 1
-		self:Message(bwIncarceratorDeadCount..L["msg_addDead"], "Important", false, nil, false)
+		self:Message(bwIncarceratorDeadCount..L["msg_addDead"], "Important", false, nil, false) -- no ability: it has no option
 	end
 end
 
@@ -128,5 +132,6 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Firenova()
-	self:Bar(L["bar_firenova"], timer.firenova, icon.firenova, true, color.firenova)
+	self:Ability("firenova"):Bar(L["bar_firenova"], timer.firenova, icon.firenova, true, color.firenova)
+	self:Ability("firenova"):Countdown(L["bar_firenova"], timer.firenova)
 end

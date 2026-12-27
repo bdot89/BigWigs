@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Gehennas", "Molten Core")
 module.revision = 30208
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"curse", "rain", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	curse = "bar message sound sign for:curse",
+	rain = "sound sign",
+}
 module.wipemobs = {"Flamewaker"}
 
 -- No log of him yet: everything here comes from the script of the test server (boss_gehennas.cpp)
@@ -70,7 +74,7 @@ end
 
 function module:OnEngage()
 	if self.db.profile.curse then
-		self:IntervalBar(L["bar_curseCd"], timer.curseFirstCd[1], timer.curseFirstCd[2], icon.curse, true, color.curse)
+		self:Ability("curse"):IntervalBar(L["bar_curseCd"], timer.curseFirstCd[1], timer.curseFirstCd[2], icon.curse, true, color.curse)
 	end
 end
 
@@ -103,16 +107,14 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Curse()
-	self:IntervalBar(L["bar_curseCd"], timer.curseCd[1], timer.curseCd[2], icon.curse, true, color.curse)
-	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
-		self:Message(L["msg_curse"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.curse, 1)
-	end
+	self:Ability("curse"):IntervalBar(L["bar_curseCd"], timer.curseCd[1], timer.curseCd[2], icon.curse, true, color.curse)
+	self:AbilityFor("curse", nil, "curse"):Say("dispel"):Message(L["msg_curse"], "Urgent", false, nil, false)
+	self:AbilityFor("curse", nil, "curse"):Say("dispel"):Sound("Info")
+	self:AbilityFor("curse", nil, "curse"):WarningSign(icon.curse, 1)
 end
 
 function module:Rain()
 	if not self.db.profile.rain then return end
-	self:WarningSign(icon.rain, 2, true, L["warn_rain"])
-	self:Sound("Info")
+	self:Ability("rain"):WarningSign(icon.rain, 2, true, L["warn_rain"])
+	self:Ability("rain"):Sound("Info")
 end

@@ -5,6 +5,15 @@ local module, L = BigWigs:ModuleDeclaration("Ysondre", "Ashenvale")
 module.revision = 30087
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"tailsweep", "dreamfog", "noxiousbreath", -1, "lightningwave", "summon", -1, "curseofthorns", "silence", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	tailsweep = "message sound sign",
+	dreamfog = "message sound sign",
+	noxiousbreath = "bar message sound sign countdown",
+	lightningwave = "bar",
+	summon = "message sound sign",
+	curseofthorns = "bar message sound sign me for:curse",
+	silence = "bar message sound sign me for:magic",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Ashenvale"],
@@ -292,11 +301,12 @@ function module:OnEngage()
 	twentyFiveSoon = nil
 	
 	if self.db.profile.noxiousbreath then
-		self:Bar(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd, icon.noxiousBreath, true, color.noxiousBreathCd)
+		self:Ability("noxiousbreath"):Bar(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd, icon.noxiousBreath, true, color.noxiousBreathCd)
+		self:Ability("noxiousbreath"):Countdown(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd)
 	end
 	
 	if self.db.profile.lightningwave then
-		self:IntervalBar(L["bar_lightningWave"], timer.lightningWaveCd[1], timer.lightningWaveCd[2], icon.lightningWave, true, color.lightningWaveCd)
+		self:Ability("lightningwave"):IntervalBar(L["bar_lightningWave"], timer.lightningWaveCd[1], timer.lightningWaveCd[2], icon.lightningWave, true, color.lightningWaveCd)
 	end
 end
 
@@ -418,13 +428,13 @@ end
 
 
 function module:TailSweep()
-	self:Message(L["msg_tailSweepYou"], "Personal", false, nil, false)
-	self:WarningSign(icon.tailSweep, 1)
+	self:Ability("tailsweep"):Message(L["msg_tailSweepYou"], "Personal", false, nil, false)
+	self:Ability("tailsweep"):WarningSign(icon.tailSweep, 1)
 end
 
 function module:DreamFog()
-	self:Message(L["msg_dreamFogYou"], "Personal", false, nil, false)
-	self:DebuffSign("Sleep", UnitName("player"), icon.dreamFog, timer.dreamFog)
+	self:Ability("dreamfog"):Message(L["msg_dreamFogYou"], "Personal", false, nil, false)
+	self:Ability("dreamfog"):DebuffSign("Sleep", UnitName("player"), icon.dreamFog, timer.dreamFog)
 end
 
 function module:DreamFogFade()
@@ -432,15 +442,15 @@ function module:DreamFogFade()
 end
 
 function module:NoxiousBreath(rest)
-	self:IntervalBar(L["bar_noxiousBreathCd"], timer.noxiousBreathCd[1], timer.noxiousBreathCd[2], icon.noxiousBreath, true, color.noxiousBreathCd)
+	self:Ability("noxiousbreath"):IntervalBar(L["bar_noxiousBreathCd"], timer.noxiousBreathCd[1], timer.noxiousBreathCd[2], icon.noxiousBreath, true, color.noxiousBreathCd)
 	
 	if rest == UnitName("Player") then
 		for i=1,GetNumRaidMembers() do
 			if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Ysondre") then
 				if UnitName("raid"..i.."TargetTarget") ~= UnitName("Player") then
-					self:Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
-					self:Sound("Beware")
-					self:WarningSign(icon.noxiousBreath, 1)
+					self:Ability("noxiousbreath"):Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
+					self:Ability("noxiousbreath"):Sound("Beware")
+					self:Ability("noxiousbreath"):WarningSign(icon.noxiousBreath, 1)
 				end
 				break
 			end
@@ -465,7 +475,7 @@ function module:NoxiousBreathStacks(rest)
 					self:RemoveBar(stacksPlayer.." ".."9"..L["bar_noxiousBreath"])
 					self:RemoveBar(stacksPlayer.." ".."10"..L["bar_noxiousBreath"])
 
-					self:DebuffBar("Noxious Breath", stacksPlayer, stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
+					self:Ability("noxiousbreath"):DebuffBar("Noxious Breath", stacksPlayer, stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
 					break
 				end
 			end
@@ -485,38 +495,36 @@ function module:NoxiousBreathStacksFade(rest)
 end
 
 function module:LightningWave()
-	self:IntervalBar(L["bar_lightningWave"], timer.lightningWaveCd[1], timer.lightningWaveCd[2], icon.lightningWave, true, color.lightningWaveCd)
+	self:Ability("lightningwave"):IntervalBar(L["bar_lightningWave"], timer.lightningWaveCd[1], timer.lightningWaveCd[2], icon.lightningWave, true, color.lightningWaveCd)
 end
 
 function module:Summon()
-	self:Message(L["msg_summon"], "Urgent", false, nil, false)
-	self:Sound("Alarm")
-	self:WarningSign(icon.summon, 1)
+	self:Ability("summon"):Message(L["msg_summon"], "Urgent", false, nil, false)
+	self:Ability("summon"):Sound("Alarm")
+	self:Ability("summon"):WarningSign(icon.summon, 1)
 end
 
 function module:SeventyFiveSoon()
 	seventyFiveSoon = true
-	self:Message(L["msg_summonSoon"])
+	self:Ability("summon"):Message(L["msg_summonSoon"])
 end
 
 function module:FiftySoon()
 	fiftySoon = true
-	self:Message(L["msg_summonSoon"])
+	self:Ability("summon"):Message(L["msg_summonSoon"])
 end
 
 function module:TwentyFiveSoon()
 	twentyFiveSoon = true
-	self:Message(L["msg_summonSoon"])
+	self:Ability("summon"):Message(L["msg_summonSoon"])
 end
 
 function module:CurseOfThorns(rest)
-	self:DebuffBar("Curse of Thorns", rest, rest..L["bar_curseOfThorns"], timer.curseOfThornsDur, icon.curseOfThorns, true, color.curseOfThornsDur)
+	self:Ability("curseofthorns"):DebuffBar("Curse of Thorns", rest, rest..L["bar_curseOfThorns"], timer.curseOfThornsDur, icon.curseOfThorns, true, color.curseOfThornsDur)
 	
-	if UnitClass("Player") == "Druid" or UnitClass("Player") == "Mage" then
-		self:Message(rest..L["msg_curseOfThorns"], "Important", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.curseOfThorns, 0.7)
-	end
+	self:AbilityFor("curseofthorns", rest, "curse"):Say("dispel"):Message(rest..L["msg_curseOfThorns"], "Important", false, nil, false)
+	self:AbilityFor("curseofthorns", rest, "curse"):Say("dispel"):Sound("Info")
+	self:AbilityFor("curseofthorns", rest, "curse"):WarningSign(icon.curseOfThorns, 0.7)
 end
 
 function module:CurseOfThornsFade(rest)
@@ -524,15 +532,20 @@ function module:CurseOfThornsFade(rest)
 end
 
 function module:Silence(rest)
-	self:DebuffBar("Silence", rest, rest..L["bar_silence"], timer.silenceDur, icon.silence, true, color.silenceDur)
+	self:Ability("silence"):DebuffBar("Silence", rest, rest..L["bar_silence"], timer.silenceDur, icon.silence, true, color.silenceDur)
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:Message(rest..L["msg_silence"], "Important", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.silence, 0.7)
-	end
+	self:AbilityFor("silence", rest, "magic"):Say("dispel"):Message(rest..L["msg_silence"], "Important", false, nil, false)
+	self:AbilityFor("silence", rest, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("silence", rest, "magic"):WarningSign(icon.silence, 0.7)
 end
 
 function module:SilenceFade(rest)
 	self:RemoveBar(rest..L["bar_silence"])
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	seventyFiveSoon = keep("seventyFiveSoon", seventyFiveSoon)
+	fiftySoon = keep("fiftySoon", fiftySoon)
+	twentyFiveSoon = keep("twentyFiveSoon", twentyFiveSoon)
+end)

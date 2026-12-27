@@ -71,6 +71,10 @@ L:RegisterTranslations("esES", function() return {
 module.revision = 20004 -- To be overridden by the module!
 module.enabletrigger = module.translatedName -- string or table {boss, add1, add2}
 module.toggleoptions = {"chainlightning", "lightningcloud", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	chainlightning = "bar message sound for:interrupt",
+	lightningcloud = "message sound",
+}
 
 
 -- locals
@@ -122,7 +126,7 @@ end
 
 function module:Event(msg)
 	if msg == L["lightningcloud_trigger"] and self.db.profile.lightningcloud then
-		self:Message(L["lightningcloud_message"], "Attention", false, "Alarm")
+		self:Ability("lightningcloud"):Say("move"):Message(L["lightningcloud_message"], "Attention", false, "Alarm")
 	elseif msg == L["chainlightning_trigger"] then
 		self:Sync(syncName.chainlightning)
 	end
@@ -134,7 +138,7 @@ end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.chainlightning and self.db.profile.chainlightning then
-		self:Message(L["chainlightning_message"], "Important")
-		self:Bar(L["chainlightning_bar"], timer.chainlightning, icon.chainlightning)
+		self:Ability("chainlightning", nil, "interrupt"):Say("interrupt"):Message(L["chainlightning_message"], "Important")
+		self:Ability("chainlightning"):Bar(L["chainlightning_bar"], timer.chainlightning, icon.chainlightning)
 	end
 end

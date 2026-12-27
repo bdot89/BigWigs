@@ -5,6 +5,14 @@ local vanished -- was an accidental global
 module.revision = 30078
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"phase", "mark", "whirlwind", "ravage", "gouge", "swp", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	phase = "bar message sound countdown",
+	mark = "bar message sound me",
+	whirlwind = "bar countdown",
+	ravage = "bar",
+	gouge = "bar",
+	swp = "bar message sound sign me for:magic",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Arlokk",
@@ -228,8 +236,9 @@ function module:OnEngage()
 	self:ScheduleRepeatingEvent("CheckVanish", self.CheckVanish, 1, self)
 	
 	if self.db.profile.phase then
-		self:Bar(L["bar_nextVanish"], timer.firstVanish, icon.vanish, true, color.phase)
-		self:Message(L["msg_trollPhase"], "Important", false, nil, false)
+		self:Ability("phase"):Bar(L["bar_nextVanish"], timer.firstVanish, icon.vanish, true, color.phase)
+		self:Ability("phase"):Countdown(L["bar_nextVanish"], timer.firstVanish)
+		self:Ability("phase"):Message(L["msg_trollPhase"], "Important", false, nil, false)
 	end
 end
 
@@ -335,8 +344,9 @@ function module:PantherPhase()
 		self:RemoveBar(L["bar_return"])
 		self:CancelDelayedBar(L["bar_returnSoon"])
 		self:RemoveBar(L["bar_returnSoon"])
-		self:Bar(L["bar_nextVanish"], timer.vanish, icon.vanish, true, color.phase)
-		self:Message(L["msg_pantherPhase"], "Attention", false, nil, false)
+		self:Ability("phase"):Bar(L["bar_nextVanish"], timer.vanish, icon.vanish, true, color.phase)
+		self:Ability("phase"):Countdown(L["bar_nextVanish"], timer.vanish)
+		self:Ability("phase"):Message(L["msg_pantherPhase"], "Attention", false, nil, false)
 		
 		--how long until she goes back to troll phase?
 		--is it the same after the 2nd vanish?
@@ -356,13 +366,13 @@ function module:VanishPhase()
 	self:RemoveBar(L["bar_ww"])
 	
 	if self.db.profile.phase then
-		self:Message(L["msg_vanishPhase"], "Attention")
+		self:Ability("phase"):Message(L["msg_vanishPhase"], "Attention")
 	end
 	
 	if self.db.profile.phase then
 		self:RemoveBar(L["bar_nextVanish"])
-		self:Bar(L["bar_return"], timer.unvanish, icon.vanish, true, color.phase)
-		self:DelayedBar(timer.unvanish, L["bar_returnSoon"], timer.unvanishSoon, icon.vanish, true, color.phase)
+		self:Ability("phase"):Bar(L["bar_return"], timer.unvanish, icon.vanish, true, color.phase)
+		self:Ability("phase"):DelayedBar(timer.unvanish, L["bar_returnSoon"], timer.unvanishSoon, icon.vanish, true, color.phase)
 	end
 	
 	self:ScheduleRepeatingEvent("checkunvanish", self.CheckUnvanish, 0.5, self)
@@ -393,9 +403,9 @@ end
 	end
 
 function module:Mark(rest)
-	self:Message(rest..L["msg_mark"], "Attention")
+	self:Ability("mark", rest):Message(rest..L["msg_mark"], "Attention")
 
-	self:DebuffBar("Mark of Arlokk", rest, rest..L["bar_mark"].. " >Click Me<", timer.mark, icon.mark, true, color.mark)
+	self:Ability("mark"):DebuffBar("Mark of Arlokk", rest, rest..L["bar_mark"].. " >Click Me<", timer.mark, icon.mark, true, color.mark)
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_mark"].. " >Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)
 
 	if (IsRaidLeader() or IsRaidOfficer()) then
@@ -420,11 +430,12 @@ function module:MarkFade(rest)
 end
 
 function module:Whirlwind()
-	self:Bar(L["bar_ww"], timer.ww, icon.ww, true, color.ww)
+	self:Ability("whirlwind"):Bar(L["bar_ww"], timer.ww, icon.ww, true, color.ww)
+	self:Ability("whirlwind"):Countdown(L["bar_ww"], timer.ww)
 end
 
 function module:Ravage(rest)
-	self:DebuffBar("Ravage", rest, rest..L["bar_ravage"], timer.ravage, icon.ravage, true, color.ravage)
+	self:Ability("ravage"):DebuffBar("Ravage", rest, rest..L["bar_ravage"], timer.ravage, icon.ravage, true, color.ravage)
 end
 
 function module:RavageFade(rest)
@@ -432,7 +443,7 @@ function module:RavageFade(rest)
 end
 
 function module:Gouge(rest)
-	self:DebuffBar("Gouge", rest, rest..L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)
+	self:Ability("gouge"):DebuffBar("Gouge", rest, rest..L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)
 end
 
 function module:GougeFade(rest)
@@ -440,15 +451,18 @@ function module:GougeFade(rest)
 end
 
 function module:Swp(rest)
-	self:DebuffBar("Shadow Word: Pain", rest, rest..L["bar_swp"], timer.swp, icon.swp, true, color.swp)
+	self:Ability("swp"):DebuffBar("Shadow Word: Pain", rest, rest..L["bar_swp"], timer.swp, icon.swp, true, color.swp)
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:Message(rest..L["msg_swp"], "Personal", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.swp, 0.7)
-	end
+	self:AbilityFor("swp", rest, "magic"):Say("dispel"):Message(rest..L["msg_swp"], "Personal", false, nil, false)
+	self:AbilityFor("swp", rest, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("swp", rest, "magic"):WarningSign(icon.swp, 0.7)
 end
 
 function module:SwpFade(rest)
 	self:RemoveBar(rest..L["bar_swp"])
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	vanished = keep("vanished", vanished)
+end)

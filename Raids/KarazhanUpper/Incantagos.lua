@@ -4,6 +4,14 @@ local module, L = BigWigs:ModuleDeclaration("Ley-Watcher Incantagos", "Karazhan"
 module.revision = 30002
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "leyline", "summonseeker", "summonwhelps", "affinity", "beam", "cursewarning", "proximity", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	leyline = "bar message sound countdown",
+	summonseeker = "message sound",
+	summonwhelps = "message sound",
+	affinity = "bar message sound sign countdown",
+	beam = "bar message sound sign countdown me",
+	cursewarning = "message sound",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -172,7 +180,8 @@ end
 
 function module:OnEngage()
 	if self.db.profile.leyline then
-		self:Bar(L["bar_leyLineCD"], timer.leyLineCD, icon.leyLine, true, color.leyLine)
+		self:Ability("leyline"):Bar(L["bar_leyLineCD"], timer.leyLineCD, icon.leyLine, true, color.leyLine)
+		self:Ability("leyline"):Countdown(L["bar_leyLineCD"], timer.leyLineCD)
 	end
 
 	if self.db.profile.proximity then
@@ -205,8 +214,10 @@ function module:BossHealth(boss)
 	self.bossHealth = math.ceil(boss.percent)
 
 	if self.bossHealth <= 38 and not self.curseWarned then
-		self:Message(L["msg_curseWarning"], "Important", nil, "Alarm")
 		self.curseWarned = true
+		if self.db.profile.cursewarning then -- (it can be turned off during the fight)
+			self:Ability("cursewarning"):Message(L["msg_curseWarning"], "Important", nil, "Alarm")
+		end
 	end
 end
 
@@ -244,7 +255,7 @@ end
 
 function module:CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE(msg)
 	if self.db.profile.beam and string.find(msg, L["trigger_leyBeamAfflicted"]) then
-		self:WarningSign(icon.beam, 5, true, L["warningSign_beam"])
+		self:Ability("beam"):WarningSign(icon.beam, 5, true, L["warningSign_beam"])
 	end
 end
 
@@ -274,73 +285,81 @@ end
 
 function module:SummonSeeker()
 	if self.db.profile.summonseeker then
-		self:Message(L["msg_summonSeeker"], "Attention")
+		self:Ability("summonseeker"):Message(L["msg_summonSeeker"], "Attention")
 	end
 end
 
 function module:SummonWhelps()
 	if self.db.profile.summonwhelps then
-		self:Message(L["msg_summonWhelps"], "Attention")
+		self:Ability("summonwhelps"):Message(L["msg_summonWhelps"], "Attention")
 	end
 end
 
 function module:LeyLine()
 	if self.db.profile.leyline then
-		self:Message(L["msg_leyLine"], "Important")
+		self:Ability("leyline"):Message(L["msg_leyLine"], "Important")
 		self:RemoveBar(L["bar_leyLineCD"])
-		self:Bar(L["bar_leyLineCast"], timer.leyLineCast, icon.leyLine, true, color.leyLine)
-		self:Bar(L["bar_leyLineCD"], timer.leyLineCD, icon.leyLine, true, color.leyLine)
+		self:Ability("leyline"):Bar(L["bar_leyLineCast"], timer.leyLineCast, icon.leyLine, true, color.leyLine)
+		self:Ability("leyline"):Bar(L["bar_leyLineCD"], timer.leyLineCD, icon.leyLine, true, color.leyLine)
+		self:Ability("leyline"):Countdown(L["bar_leyLineCD"], timer.leyLineCD)
 	end
 end
 
 function module:GreenAffinity()
-	self:Message(L["msg_greenAffinity"], "Important", true, "Alarm")
-	self:WarningSign(icon.greenAffinity, 5, true, "SHAMAN/DRUID")
-	self:Bar(L["bar_greenAffinity"], timer.affinity, icon.greenAffinity)
+	self:Ability("affinity"):Message(L["msg_greenAffinity"], "Important", true, "Alarm")
+	self:Ability("affinity"):WarningSign(icon.greenAffinity, 5, true, "SHAMAN/DRUID")
+	self:Ability("affinity"):Bar(L["bar_greenAffinity"], timer.affinity, icon.greenAffinity)
+	self:Ability("affinity"):Countdown(L["bar_greenAffinity"], timer.affinity)
 end
 
 function module:BlackAffinity()
-	self:Message(L["msg_blackAffinity"], "Important", true, "Alarm")
-	self:WarningSign(icon.blackAffinity, 5, true, "PRIEST/WARLOCK")
-	self:Bar(L["bar_blackAffinity"], timer.affinity, icon.blackAffinity)
+	self:Ability("affinity"):Message(L["msg_blackAffinity"], "Important", true, "Alarm")
+	self:Ability("affinity"):WarningSign(icon.blackAffinity, 5, true, "PRIEST/WARLOCK")
+	self:Ability("affinity"):Bar(L["bar_blackAffinity"], timer.affinity, icon.blackAffinity)
+	self:Ability("affinity"):Countdown(L["bar_blackAffinity"], timer.affinity)
 end
 
 function module:RedAffinity()
-	self:Message(L["msg_redAffinity"], "Important", true, "Alarm")
-	self:WarningSign(icon.redAffinity, 5, true, "MAGE/WARLOCK")
-	self:Bar(L["bar_redAffinity"], timer.affinity, icon.redAffinity)
+	self:Ability("affinity"):Message(L["msg_redAffinity"], "Important", true, "Alarm")
+	self:Ability("affinity"):WarningSign(icon.redAffinity, 5, true, "MAGE/WARLOCK")
+	self:Ability("affinity"):Bar(L["bar_redAffinity"], timer.affinity, icon.redAffinity)
+	self:Ability("affinity"):Countdown(L["bar_redAffinity"], timer.affinity)
 end
 
 function module:BlueAffinity()
-	self:Message(L["msg_blueAffinity"], "Important", true, "Alarm")
-	self:WarningSign(icon.blueAffinity, 5, true, "MAGE")
-	self:Bar(L["bar_blueAffinity"], timer.affinity, icon.blueAffinity)
+	self:Ability("affinity"):Message(L["msg_blueAffinity"], "Important", true, "Alarm")
+	self:Ability("affinity"):WarningSign(icon.blueAffinity, 5, true, "MAGE")
+	self:Ability("affinity"):Bar(L["bar_blueAffinity"], timer.affinity, icon.blueAffinity)
+	self:Ability("affinity"):Countdown(L["bar_blueAffinity"], timer.affinity)
 end
 
 function module:ManaAffinity()
-	self:Message(L["msg_manaAffinity"], "Important", true, "Alarm")
-	self:WarningSign(icon.manaAffinity, 5, true, "MAGE/DRUID")
-	self:Bar(L["bar_manaAffinity"], timer.affinity, icon.manaAffinity)
+	self:Ability("affinity"):Message(L["msg_manaAffinity"], "Important", true, "Alarm")
+	self:Ability("affinity"):WarningSign(icon.manaAffinity, 5, true, "MAGE/DRUID")
+	self:Ability("affinity"):Bar(L["bar_manaAffinity"], timer.affinity, icon.manaAffinity)
+	self:Ability("affinity"):Countdown(L["bar_manaAffinity"], timer.affinity)
 end
 
 function module:CrystalAffinity()
-	self:Message(L["msg_crystalAffinity"], "Important", true, "Alarm")
-	self:WarningSign(icon.crystalAffinity, 5, true, "MELEE")
-	self:Bar(L["bar_crystalAffinity"], timer.affinity, icon.crystalAffinity)
+	self:Ability("affinity"):Message(L["msg_crystalAffinity"], "Important", true, "Alarm")
+	self:Ability("affinity"):WarningSign(icon.crystalAffinity, 5, true, "MELEE")
+	self:Ability("affinity"):Bar(L["bar_crystalAffinity"], timer.affinity, icon.crystalAffinity)
+	self:Ability("affinity"):Countdown(L["bar_crystalAffinity"], timer.affinity)
 end
 
 function module:LeyBeamStarted(player)
 	-- Combined self and other beam handling into one function
 	if player == UnitName("player") then
-		self:Message(L["msg_leyBeamYou"], "Important", true, "Alarm")
-		self:WarningSign(icon.beam, 3, true, L["msg_leyBeamYou"])
+		self:Ability("beam", player):Say("runaway"):OnYou(L["msg_leyBeamYou"], nil, "Important", true, "Alarm")
+		self:Ability("beam", player):WarningSign(icon.beam, 3, true, L["msg_leyBeamYou"])
 		BigWigs:SendChat(L["msg_leyBeamSay"], "SAY")
 	else
-		self:Message(string.format(L["msg_leyBeam"], player), "Important")
+		self:Ability("beam", player):Message(string.format(L["msg_leyBeam"], player), "Important")
 	end
 
 	-- Add a timer bar for the beam duration
-	self:Bar(player .. ": " .. L["beam_name"], timer.beam, icon.beam)
+	self:Ability("beam"):Bar(player .. ": " .. L["beam_name"], timer.beam, icon.beam)
+	self:Ability("beam", player):Countdown(player .. ": " .. L["beam_name"], timer.beam)
 end
 
 function module:Test()
@@ -440,7 +459,7 @@ function module:Test()
 		self:ScheduleEvent("IncantagosTest" .. i, event.func, event.time)
 	end
 
-	self:Message("Ley-Watcher Incantagos test started", "Positive")
+	self:Message("Ley-Watcher Incantagos test started", "Positive") -- no ability: the test
 	return true
 end
 

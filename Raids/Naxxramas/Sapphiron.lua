@@ -4,6 +4,16 @@ local module, L = BigWigs:ModuleDeclaration("Sapphiron", "Naxxramas")
 module.revision = 30085
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"frostbreath", "lifedrain", "block", "enrage", "blizzard", "tailsweep", "phase", -1, "proximity", -1, "parry", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	frostbreath = "bar message sound sign countdown",
+	lifedrain = "bar message sound sign countdown for:curse",
+	block = "bar message sound me",
+	enrage = "bar message sound sign countdown",
+	blizzard = "sound sign",
+	tailsweep = "message sound sign",
+	phase = "bar message sound countdown",
+	parry = "message sound sign",
+}
 
 module.defaultDB = {
 	enrage = false,
@@ -61,6 +71,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_iceboltYou = "You are afflicted by Icebolt.", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_iceboltOther = "^(.+) is afflicted by Icebolt.", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
 	msg_iceBlock = "Ice Block on ",
+	msg_iceBlockYou = "You are in an Ice Block!",
 	
 		--unused
 	
@@ -153,6 +164,7 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_iceboltYou = "你受到了寒冰箭效果的影响。", --CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_iceboltOther = "^(.+)受到了寒冰箭效果的影响。", --CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE // CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE
     msg_iceBlock = "冰冻术在 ",
+    msg_iceBlockYou = "你被冰冻了！",
 	
 		--unused
 	
@@ -290,18 +302,21 @@ function module:OnEngage()
 	phase = "ground"
 	
 	if self.db.profile.enrage then
-		self:Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
-		self:DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Urgent", false, nil, false)
-		self:DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Urgent", false, nil, false)
+		self:Ability("enrage"):Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
+		self:Ability("enrage"):Countdown(L["bar_enrage"], timer.enrage)
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Urgent", false, nil, false)
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Urgent", false, nil, false)
 	end
 	
 	if self.db.profile.lifedrain then
-		self:Bar(L["bar_lifeDrain"], timer.firstLifeDrain, icon.lifeDrain, true, color.lifeDrain)
+		self:Ability("lifedrain"):Bar(L["bar_lifeDrain"], timer.firstLifeDrain, icon.lifeDrain, true, color.lifeDrain)
+		self:Ability("lifedrain"):Countdown(L["bar_lifeDrain"], timer.firstLifeDrain)
 	end
 	
 	if self.db.profile.phase then
-		self:Bar(L["bar_timeToAirPhase"], timer.firstGroundPhase, icon.phase, true, color.phase)
-		self:DelayedMessage(timer.firstGroundPhase, L["msg_airPhaseSoon"], "Important", false, nil, false)
+		self:Ability("phase"):Bar(L["bar_timeToAirPhase"], timer.firstGroundPhase, icon.phase, true, color.phase)
+		self:Ability("phase"):Countdown(L["bar_timeToAirPhase"], timer.firstGroundPhase)
+		self:Ability("phase"):DelayedMessage(timer.firstGroundPhase, L["msg_airPhaseSoon"], "Important", false, nil, false)
 	end
 	
 	self:DelayedSync(timer.firstGroundPhase, syncName.enableProximity)
@@ -433,14 +448,15 @@ function module:FrostBreath()
 	self:CancelDelayedBar(L["bar_iceBlock5"])
 	
 	if self.db.profile.frostbreath then
-		self:Bar(L["bar_frostBreath"], timer.frostBreath, icon.frostBreath, true, color.frostBreath)
-		self:Message(L["msg_frostBreath"], "Urgent", false, nil, false)
-		self:WarningSign(icon.frostBreath, 1)
-		self:Sound("Beware")
+		self:Ability("frostbreath"):Bar(L["bar_frostBreath"], timer.frostBreath, icon.frostBreath, true, color.frostBreath)
+		self:Ability("frostbreath"):Countdown(L["bar_frostBreath"], timer.frostBreath)
+		self:Ability("frostbreath"):Message(L["msg_frostBreath"], "Urgent", false, nil, false)
+		self:Ability("frostbreath"):WarningSign(icon.frostBreath, 1)
+		self:Ability("frostbreath"):Sound("Beware")
 	end
 	
 	if self.db.profile.phase then
-		self:Bar(L["bar_timeToGroundPhase"], timer.frostBreath + 1, icon.phase, true, color.phase)
+		self:Ability("phase"):Bar(L["bar_timeToGroundPhase"], timer.frostBreath + 1, icon.phase, true, color.phase)
 	end
 	
 	if self.db.profile.proximity then
@@ -452,18 +468,17 @@ end
 
 function module:LifeDrain()
 	--lastLifeDrainTime = GetTime()
-	self:Bar(L["bar_lifeDrain"], timer.lifeDrain, icon.lifeDrain, true, color.lifeDrain)
+	self:Ability("lifedrain"):Bar(L["bar_lifeDrain"], timer.lifeDrain, icon.lifeDrain, true, color.lifeDrain)
+	self:Ability("lifedrain"):Countdown(L["bar_lifeDrain"], timer.lifeDrain)
 	
-	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
-		self:Message(L["msg_lifeDrain"], "Personal", false, nil, false)
-		self:WarningSign(icon.lifeDrain, 0.7)
-		self:Sound("Long")
-	end
+	self:AbilityFor("lifedrain", nil, "curse"):Say("dispel"):Message(L["msg_lifeDrain"], "Personal", false, nil, false)
+	self:AbilityFor("lifedrain", nil, "curse"):WarningSign(icon.lifeDrain, 0.7)
+	self:AbilityFor("lifedrain", nil, "curse"):Say("dispel"):Sound("Long")
 end
 
 function module:IceBlock(rest)
 	if self.db.profile.block then
-		self:Message(L["msg_iceBlock"]..rest, "Important", false, nil, false)
+		self:Ability("block", rest):OnYou(L["msg_iceBlockYou"], L["msg_iceBlock"]..rest, "Important")
 	end
 	
 	if rest == UnitName("Player") then
@@ -475,9 +490,9 @@ function module:Enrage()
 	self:RemoveBar(L["bar_enrage"])
 	self:CancelDelayedMessage(L["msg_enrage60"])
 	self:CancelDelayedMessage(L["msg_enrage10"])
-	self:Message(L["msg_enrage"], "Important", false, nil, false)
-	self:WarningSign(icon.enrage, 1)
-	self:Sound("Beware")
+	self:Ability("enrage"):Message(L["msg_enrage"], "Important", false, nil, false)
+	self:Ability("enrage"):WarningSign(icon.enrage, 1)
+	self:Ability("enrage"):Sound("Beware")
 end
 
 function module:IceboltHits()
@@ -495,20 +510,20 @@ function module:IceboltHits()
 	end
 	
 	if self.db.profile.phase then
-		self:Bar(L["bar_timeToGroundPhase"], timer.airPhase - timer.iceBlock1, icon.phase, true, color.phase)
+		self:Ability("phase"):Bar(L["bar_timeToGroundPhase"], timer.airPhase - timer.iceBlock1, icon.phase, true, color.phase)
 	end
 	
 	if self.db.profile.block then
-		self:Bar(L["bar_iceBlock2"], timer.iceBlock2, icon.iceBlock, true, color.iceBlock)
-		self:DelayedBar(timer.iceBlock2, L["bar_iceBlock3"], timer.iceBlock3, icon.iceBlock, true, color.iceBlock)
-		self:DelayedBar(timer.iceBlock2 + timer.iceBlock3, L["bar_iceBlock4"], timer.iceBlock4, icon.iceBlock, true, color.iceBlock)
-		self:DelayedBar(timer.iceBlock2 + timer.iceBlock3 + timer.iceBlock4, L["bar_iceBlock5"], timer.iceBlock5, icon.iceBlock, true, color.iceBlock)
+		self:Ability("block"):Bar(L["bar_iceBlock2"], timer.iceBlock2, icon.iceBlock, true, color.iceBlock)
+		self:Ability("block"):DelayedBar(timer.iceBlock2, L["bar_iceBlock3"], timer.iceBlock3, icon.iceBlock, true, color.iceBlock)
+		self:Ability("block"):DelayedBar(timer.iceBlock2 + timer.iceBlock3, L["bar_iceBlock4"], timer.iceBlock4, icon.iceBlock, true, color.iceBlock)
+		self:Ability("block"):DelayedBar(timer.iceBlock2 + timer.iceBlock3 + timer.iceBlock4, L["bar_iceBlock5"], timer.iceBlock5, icon.iceBlock, true, color.iceBlock)
 	end
 end
 
 function module:Blizzard()
-	self:WarningSign(icon.blizzard, timer.blizzard)
-	self:Sound("Info")
+	self:Ability("blizzard"):WarningSign(icon.blizzard, timer.blizzard)
+	self:Ability("blizzard"):Sound("Info")
 end
 
 function module:BlizzardFade()
@@ -516,8 +531,8 @@ function module:BlizzardFade()
 end
 
 function module:TailSweep()
-	self:Message(L["msg_tailSweep"], "Personal", false, nil, false)
-	self:WarningSign(icon.tailSweep, timer.tailSweep)
+	self:Ability("tailsweep"):Message(L["msg_tailSweep"], "Personal", false, nil, false)
+	self:Ability("tailsweep"):WarningSign(icon.tailSweep, timer.tailSweep)
 end
 
 function module:GroundPhase()
@@ -546,13 +561,14 @@ function module:GroundPhase()
 	self:CancelDelayedSync(syncName.groundPhase)
 	
 	if self.db.profile.lifedrain then
-		self:Bar(L["bar_lifeDrain"], 6, icon.lifeDrain, true, color.lifeDrain)
+		self:Ability("lifedrain"):Bar(L["bar_lifeDrain"], 6, icon.lifeDrain, true, color.lifeDrain)
+		self:Ability("lifedrain"):Countdown(L["bar_lifeDrain"], 6)
 	end
 	
 	if lowHp == nil then
 		if self.db.profile.phase then
-			self:IntervalBar(L["bar_timeToAirPhase"], timer.groundPhaseMin, timer.groundPhaseMax, icon.phase, true, color.phase)
-			self:Message(L["msg_groundPhase"], "Important", false, nil, false)
+			self:Ability("phase"):IntervalBar(L["bar_timeToAirPhase"], timer.groundPhaseMin, timer.groundPhaseMax, icon.phase, true, color.phase)
+			self:Ability("phase"):Message(L["msg_groundPhase"], "Important", false, nil, false)
 		end
 	end
 end
@@ -568,11 +584,17 @@ function module:LowHp()
 		self:RemoveBar(L["bar_timeToAirPhase"])
 	end
 	
-	self:Message(L["msg_lowHp"], "Important", false, nil, false)
+	self:Message(L["msg_lowHp"], "Important", false, nil, false) -- no ability: it has no option
 end
 
 function module:ParryYou()
-	self:WarningSign(icon.parry, 0.7)
-	self:Message(L["msg_parryYou"], "Personal", false, nil, false)
-	self:Sound("Info")
+	self:Ability("parry"):WarningSign(icon.parry, 0.7)
+	self:Ability("parry"):Message(L["msg_parryYou"], "Personal", false, nil, false)
+	self:Ability("parry"):Sound("Info")
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lowHp = keep("lowHp", lowHp)
+	phase = keep("phase", phase)
+end)

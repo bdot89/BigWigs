@@ -4,6 +4,12 @@ local module, L = BigWigs:ModuleDeclaration("Broodlord Lashlayer", "Blackwing La
 module.revision = 30141
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"ms", "bw", "knock", "serrated", "drawareas", -1, "targeticon", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	ms = "bar message sound countdown me",
+	bw = "bar countdown",
+	knock = "bar countdown",
+	serrated = "bar",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Broodlord",
@@ -157,21 +163,24 @@ function module:OnEngage()
 	end
 
 	if self.db.profile.ms then
-		self:Bar(L["bar_msCd"], timer.msFirstCd, icon.ms, true, color.msCd)
+		self:Ability("ms"):Bar(L["bar_msCd"], timer.msFirstCd, icon.ms, true, color.msCd)
+		self:Ability("ms"):Countdown(L["bar_msCd"], timer.msFirstCd)
 	end
 	
 	if self.db.profile.bw then
-		self:Bar(L["bar_bwCd"], timer.bwCd, icon.bw, true, color.bwCd)
+		self:Ability("bw"):Bar(L["bar_bwCd"], timer.bwCd, icon.bw, true, color.bwCd)
+		self:Ability("bw"):Countdown(L["bar_bwCd"], timer.bwCd)
 	end
 	
 	if self.db.profile.knock then
-		self:Bar(L["bar_knockCd"], timer.knockFirstCd, icon.knock, true, color.knockCd)
-		self:DelayedBar(timer.knockFirstCd, L["bar_knockSoon"], timer.knockFirstSoon, icon.knock, true, color.knockSoon)
+		self:Ability("knock"):Bar(L["bar_knockCd"], timer.knockFirstCd, icon.knock, true, color.knockCd)
+		self:Ability("knock"):Countdown(L["bar_knockCd"], timer.knockFirstCd)
+		self:Ability("knock"):DelayedBar(timer.knockFirstCd, L["bar_knockSoon"], timer.knockFirstSoon, icon.knock, true, color.knockSoon)
 	end
 
 	lastSerrated = 0
 	if self.db.profile.serrated then
-		self:IntervalBar(L["bar_serratedCd"], timer.serratedFirstCd[1], timer.serratedFirstCd[2], icon.serrated, true, color.serratedCd)
+		self:Ability("serrated"):IntervalBar(L["bar_serratedCd"], timer.serratedFirstCd[1], timer.serratedFirstCd[2], icon.serrated, true, color.serratedCd)
 	end
 	
 	if self.db.profile.targeticon then
@@ -260,17 +269,19 @@ function module:Ms(rest)
 	self:RemoveBar(L["bar_msCd"])
 	
 	if rest ~= "msEvade" then
-		self:ClickBar(rest..L["bar_msDur"], timer.msDur, icon.ms, rest, nil, true, color.msDur)
+		self:Ability("ms"):ClickBar(rest..L["bar_msDur"], timer.msDur, icon.ms, rest, nil, true, color.msDur)
 		self:KeepDebuffBar("Mortal Strike", rest, rest..L["bar_msDur"], timer.msDur)
-		self:Message(rest..L["msg_ms"], "Urgent", false, nil, false)
+		self:Ability("ms", rest):Message(rest..L["msg_ms"], "Urgent", false, nil, false)
 	
-		self:DelayedBar(timer.msDur, L["bar_msCd"], timer.msCd, icon.ms, true, color.msCd)
-		self:DelayedBar(timer.msDur + timer.msCd, L["bar_msSoon"], timer.msSoon, icon.ms, true, color.msSoon)
+		self:Ability("ms"):DelayedBar(timer.msDur, L["bar_msCd"], timer.msCd, icon.ms, true, color.msCd)
+		self:Ability("ms", rest):Countdown(L["bar_msCd"], timer.msDur + timer.msCd)
+		self:Ability("ms"):DelayedBar(timer.msDur + timer.msCd, L["bar_msSoon"], timer.msSoon, icon.ms, true, color.msSoon)
 	else
-		self:Message(L["msg_msEvade"], "Urgent", false, nil, false)
+		self:Ability("ms"):Message(L["msg_msEvade"], "Urgent", false, nil, false)
 	
-		self:Bar(L["bar_msCd"], timer.msDur + timer.msCd, icon.ms, true, color.msCd)
-		self:DelayedBar(timer.msDur + timer.msCd, L["bar_msSoon"], timer.msSoon, icon.ms, true, color.msSoon)
+		self:Ability("ms"):Bar(L["bar_msCd"], timer.msDur + timer.msCd, icon.ms, true, color.msCd)
+		self:Ability("ms", rest):Countdown(L["bar_msCd"], timer.msDur + timer.msCd)
+		self:Ability("ms"):DelayedBar(timer.msDur + timer.msCd, L["bar_msSoon"], timer.msSoon, icon.ms, true, color.msSoon)
 	end
 end
 
@@ -282,8 +293,9 @@ function module:BW()
 	self:CancelDelayedBar(L["bar_bwSoon"])
 	self:RemoveBar(L["bar_bwSoon"])
 	
-	self:Bar(L["bar_bwCd"], timer.bwCd, icon.bw, true, color.bwCd)
-	self:DelayedBar(timer.bwCd, L["bar_bwSoon"], timer.bwSoon, icon.bw, true, color.bwSoon)
+	self:Ability("bw"):Bar(L["bar_bwCd"], timer.bwCd, icon.bw, true, color.bwCd)
+	self:Ability("bw"):Countdown(L["bar_bwCd"], timer.bwCd)
+	self:Ability("bw"):DelayedBar(timer.bwCd, L["bar_bwSoon"], timer.bwSoon, icon.bw, true, color.bwSoon)
 
 	-- gone with the wave; back for the next "soon" window
 	self:CancelScheduledEvent("BroodlordBlastWaveArea")
@@ -295,12 +307,13 @@ function module:Knock()
 	self:CancelDelayedBar(L["bar_knockSoon"])
 	self:RemoveBar(L["bar_knockSoon"])
 	
-	self:Bar(L["bar_knockCd"], timer.knockCd, icon.knock, true, color.knockCd)
-	self:DelayedBar(timer.knockCd, L["bar_knockSoon"], timer.knockSoon, icon.knock, true, color.knockSoon)
+	self:Ability("knock"):Bar(L["bar_knockCd"], timer.knockCd, icon.knock, true, color.knockCd)
+	self:Ability("knock"):Countdown(L["bar_knockCd"], timer.knockCd)
+	self:Ability("knock"):DelayedBar(timer.knockCd, L["bar_knockSoon"], timer.knockSoon, icon.knock, true, color.knockSoon)
 end
 
 function module:Serrated(rest)
-	self:ClickBar(string.format(L["bar_serratedDur"],rest), timer.serratedDur, icon.serrated, rest, nil, true, color.serrated)
+	self:Ability("serrated"):ClickBar(string.format(L["bar_serratedDur"],rest), timer.serratedDur, icon.serrated, rest, nil, true, color.serrated)
 	self:KeepDebuffBar("Serrated Wound", rest, string.format(L["bar_serratedDur"],rest), timer.serratedDur)
 	self:SerratedCast() -- the debuff lands with the cast
 end
@@ -311,9 +324,14 @@ function module:SerratedCast()
 	if now - lastSerrated < 5 then return end
 	lastSerrated = now
 	self:RemoveBar(L["bar_serratedCd"])
-	self:IntervalBar(L["bar_serratedCd"], timer.serratedCd[1], timer.serratedCd[2], icon.serrated, true, color.serratedCd)
+	self:Ability("serrated"):IntervalBar(L["bar_serratedCd"], timer.serratedCd[1], timer.serratedCd[2], icon.serrated, true, color.serratedCd)
 end
 
 function module:SerratedFade(rest)
 	self:RemoveBar(string.format(L["bar_serratedDur"],rest))
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lastSerrated = keep("lastSerrated", lastSerrated)
+end)

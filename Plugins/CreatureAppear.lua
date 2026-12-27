@@ -220,6 +220,15 @@ function W:StopOwner(owner)
 	end
 end
 
+-- those of a module (for Reload.lua)
+function W:Of(owner)
+	local out = {}
+	for _, w in ipairs(watches) do
+		if w.owner == owner then table.insert(out, w) end
+	end
+	return out
+end
+
 -- (for the tests and /dump)
 function W:Count()
 	return table.getn(watches)

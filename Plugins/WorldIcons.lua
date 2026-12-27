@@ -575,6 +575,11 @@ function BigWigsWorldIcons:HideAll()
 	for owner in pairs(icons) do self:HideOwner(owner) end
 end
 
+-- what is shown and what is followed for a module (nil: nothing)
+function BigWigsWorldIcons:Of(owner)
+	return icons[owner], trackers[owner]
+end
+
 function BigWigsWorldIcons:OnDisable()
 	self:HideAll()
 end
@@ -977,10 +982,13 @@ poller:SetScript("OnUpdate", function()
 	check()
 end)
 
--- loading screen: nobody is where they were (after a /reload the DLL has removed the icons)
+-- loading screen: nobody is where they were. Not the first one of the session: after a /reload the DLL
+-- has removed the icons, and what is there was just set up again by Reload.lua (see Areas.lua)
+local inWorld
 poller:RegisterEvent("PLAYER_ENTERING_WORLD")
 poller:SetScript("OnEvent", function()
-	BigWigsWorldIcons:HideAll()
+	if inWorld then BigWigsWorldIcons:HideAll() end
+	inWorld = true
 end)
 
 ------------------------------

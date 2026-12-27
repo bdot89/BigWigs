@@ -21,8 +21,10 @@ surface:Register("BantoBar", "Interface\\AddOns\\BigWigs\\Textures\\default")
 
 L:RegisterTranslations("enUS", function()
 	return {
+		["Now on: you lead the raid."] = true,
 		["%s mod enabled"] = true,
 		["%s engaged!"] = true,
+		["%s: timers back after the /reload"] = true, -- the boss
 		["%s has been defeated"] = true, -- "<boss> has been defeated"
 
 		-- AceConsole strings
@@ -94,8 +96,10 @@ end)
 
 L:RegisterTranslations("esES", function()
 	return {
+		["Now on: you lead the raid."] = "Activada ahora: diriges la banda.",
 		["%s mod enabled"] = "Módulo de %s activado",
 		["%s engaged!"] = "¡Entrando en combate con %s!",
+		["%s: timers back after the /reload"] = "%s: temporizadores recuperados tras el /reload",
 		["%s has been defeated"] = "%s fue derrotado", -- "<boss> has been defeated"
 
 		-- AceConsole strings
@@ -150,8 +154,10 @@ end)
 
 L:RegisterTranslations("deDE", function()
 	return {
+		["Now on: you lead the raid."] = "Jetzt an: Du leitest den Schlachtzug.",
 		["%s mod enabled"] = "%s Modul aktiviert",
 		["%s engaged!"] = "%s angegriffen!",
+		["%s: timers back after the /reload"] = "%s: Timer nach dem /reload wiederhergestellt",
 		["%s has been defeated"] = "%s wurde besiegt", -- "<boss> has been defeated"
 
 		-- AceConsole strings
@@ -201,8 +207,10 @@ end)
 
 L:RegisterTranslations("zhCN", function()
 	return {
+		["Now on: you lead the raid."] = "当前开启：你是团队领袖。",
 		["%s mod enabled"] = "%s 模块已启用",
 		["%s engaged!"] = "%s 开战！",
+		["%s: timers back after the /reload"] = "%s：/reload 后计时条已恢复",
 		["%s has been defeated"] = "%s 已被击败",
 
 		["boss"] = "boss",
@@ -481,6 +489,9 @@ local function registerEvent(self, event, method, once)
 			end
 		end
 	end
+	-- (the name of the handler, for Reload.lua)
+	self.eventMethods = self.eventMethods or {}
+	self.eventMethods[event] = type(handler) == "string" and handler or nil
 	return AceLibrary("AceEvent-2.0").RegisterEvent(self, event, method, once)
 end
 -- (on each module: the library's own RegisterEvent comes before modulePrototype's)
@@ -581,6 +592,7 @@ function BigWigs:OptimizeHealerProfile()
 		BigWigsBars.db.profile.emphasize = true
 		BigWigsBars.db.profile.emphasizeMove = false
 		BigWigsBars.db.profile.emphasizeFlash = false
+		if BigWigsOnYou then BigWigsOnYou.db.profile.flash = false end
 		BigWigsBars.db.profile.emphasizeScale = 1.05
 		BigWigsBars.db.profile.duration = 0.5
 		BigWigsBars.db.profile.intervalbar = true
@@ -699,6 +711,8 @@ function BigWigs:EditLayout()
 	BigWigsBars:BigWigs_ShowAnchors()
 	BigWigsMessages:BigWigs_ShowAnchors()
 	BigWigsWarningSign:ShowAnchor()
+	if BigWigsOnYou:HasZone() then BigWigsOnYou:ShowAnchor() end
+	if BigWigsPulltimer.db.profile.bignumbers then BigWigsPullMedallion:ShowAnchor() end
 
 	-- if mage show mage tools anchor
 	local _, englishClass = UnitClass("player");
@@ -776,6 +790,8 @@ end
 -- do not override
 function BigWigs.modulePrototype:Engage()
 	self:DebugMessage("Engage() " .. self:ToString())
+	-- after a /reload in the fight: its timers are coming back (Reload.lua), not starting again
+	if BigWigsReload:Holds(self) then return end
 
 	if not BigWigs:IsActive() then
 		BigWigs:ToggleActive(true)
@@ -823,6 +839,7 @@ function BigWigs.modulePrototype:Disengage()
 
 		self:CancelAllScheduledEvents()
 		self.sayCountdowns = nil
+		self.countdowns = nil
 		if BigWigsCreatureAppear then BigWigsCreatureAppear:StopOwner(self) end
 		if BigWigsCreatureWatch then BigWigsCreatureWatch:StopOwner(self) end
 		if BigWigsGroundLines then BigWigsGroundLines:StopOwner(self) end
@@ -1468,6 +1485,11 @@ local function engageMobs(module)
 	return names
 end
 
+-- (the boss and its wipemobs, under every name they may have here: name -> true)
+function BigWigs:EngageMobs(module)
+	return engageMobs(module)
+end
+
 function BigWigs:CheckForEngage(module)
 	if module and module:IsBossModule() and not module.engaged then
 		local function IsBossInCombat()
@@ -1490,7 +1512,7 @@ function BigWigs:CheckForEngage(module)
 			return false
 		end
 
-		local inCombat = IsBossInCombat()
+		local inCombat = not BigWigsReload:Holds(module) and IsBossInCombat()
 		local running = module:IsEventScheduled(module:ToString() .. "_CheckStart")
 		if inCombat then
 			module:DebugMessage("Scan returned true, engaging [" .. module:ToString() .. "].")
@@ -1884,6 +1906,24 @@ do
 		return nil
 	end
 
+	-- distance in yards from the player's centre to the unit's, nil when it can't be measured: for a
+	-- blast around a monster, whose reach the server does not add to the radius for players.
+	-- (GetUnitDistance takes both reaches off, several yards for a big boss.)
+	function BigWigs:GetCenterDistance(unit)
+		if not unit then return nil end
+		if type(DP_UnitWorldPosition) == "function" then
+			local ok, x, y, z = pcall(DP_UnitWorldPosition, unit)
+			local okMe, px, py, pz = pcall(DP_UnitWorldPosition, "player")
+			if ok and okMe and x and y and z and px and py and pz then
+				return math.sqrt((x - px) * (x - px) + (y - py) * (y - py) + (z - pz) * (z - pz))
+			end
+		end
+		if not hasUnitXP then return nil end
+		local ok, distance = pcall(UnitXP, "distanceBetween", "player", unit, "Gaussian")
+		if ok and type(distance) == "number" and distance >= 0 then return distance end
+		return nil
+	end
+
 	-- whether unit is within yards of the player. Without UnitXP_SP3, the
 	-- CheckInteractDistance bracket fallbackIndex (else the one closest to yards) decides.
 	function BigWigs:IsUnitInRange(unit, yards, fallbackIndex)
@@ -1920,11 +1960,60 @@ function BigWigs.modulePrototype:ThrottleSync(throttle, sync, nameOnly)
 	self:TriggerEvent("BigWigs_ThrottleSync", sync, throttle, nameOnly)
 end
 
-function BigWigs.modulePrototype:Message(text, priority, noRaidSay, sound, broadcastOnly)
+-- `ability` (the last argument of these functions, given by self:Ability(...):Message(...) and the
+-- like, see Abilities.lua): what the player chose for it applies. Without it: nothing changes.
+function BigWigs.modulePrototype:Message(text, priority, noRaidSay, sound, broadcastOnly, ability)
+	if ability then
+		priority = BigWigs:AbilitySetting(ability, "color") or priority
+		if not broadcastOnly then
+			sound = BigWigs:AbilitySound(ability, sound)
+			if BigWigs:AbilitySetting(ability, "message") == false then
+				-- not on this screen; what the raid leader's client tells the raid stays
+				if sound ~= false then self:TriggerEvent("BigWigs_Sound", sound) end
+				broadcastOnly = true
+			end
+		end
+	end
 	self:TriggerEvent("BigWigs_Message", text, priority, noRaidSay, sound, broadcastOnly, self)
 end
-function BigWigs.modulePrototype:DelayedMessage(delay, text, priority, noRaidSay, sound, broadcastOnly)
+function BigWigs.modulePrototype:DelayedMessage(delay, text, priority, noRaidSay, sound, broadcastOnly, ability)
+	if ability then
+		return self:ScheduleEvent(delayPrefix .. "Message" .. self:ToString() .. text, self.Message, delay, self, text, priority, noRaidSay, sound, broadcastOnly, ability)
+	end
 	return self:ScheduleEvent(delayPrefix .. "Message" .. self:ToString() .. text, "BigWigs_Message", delay, text, priority, noRaidSay, sound, broadcastOnly, self)
+end
+-- An alert about the player themselves (issue #210, Plugins/OnYou.lua): large text, frame around the
+-- screen, a sound of its own.
+--   self:Ability("bomb", player):OnYou(L["msg_bombYou"], player .. L["msg_bomb"], "Urgent")
+-- in the place of the Message, for everyone: the player it is about gets `you` in large letters and not the
+-- usual message; the others get `other` as a usual message (nil: nothing). UnderYou: the same with the sound
+-- of what is on the ground under them. Without a player given to Ability, it is about this one.
+-- noRaidSay, sound: as for Message, of the usual message. Raid warnings say `other` (else `you`), as before.
+-- With the large text turned off the usual message comes back: `other`, else `you`.
+function BigWigs.modulePrototype:OnYou(you, other, priority, noRaidSay, sound, ability, under)
+	if ability and ability.me == false then
+		if other then self:Message(other, priority, noRaidSay, sound, nil, ability) end
+		return
+	end
+	local alert = BigWigsOnYou
+	if not alert or ability and BigWigs:AbilitySetting(ability, "message") == false then
+		self:Message(other or you, priority, noRaidSay, sound, nil, ability)
+		return
+	end
+	local color = ability and BigWigs:AbilitySetting(ability, "color") or priority
+	-- (by events, so that Reload.lua can hold back what is too old to be told)
+	self:TriggerEvent("BigWigs_OnYouFlash", color)
+	if sound ~= false and alert:HasSound() then sound = under and "UnderYou" or "OnYou" end
+	if not alert:HasZone() then
+		self:Message(other or you, priority, noRaidSay, sound, nil, ability)
+		return
+	end
+	if ability then sound = BigWigs:AbilitySound(ability, sound) end
+	-- (only for the raid warnings of the raid leader)
+	if not noRaidSay then self:TriggerEvent("BigWigs_Message", other or you, color, noRaidSay, false, true, self) end
+	if sound ~= false then self:TriggerEvent("BigWigs_Sound", sound) end
+	self:TriggerEvent("BigWigs_OnYouText", BigWigsMobMarks and BigWigsMobMarks:MessageText(self, you) or you, color)
+	self.toldOnYou, self.toldOnYouAt = you, GetTime()
 end
 function BigWigs.modulePrototype:CancelDelayedMessage(text)
 	self:CancelScheduledEvent(delayPrefix .. "Message" .. self:ToString() .. text)
@@ -1974,11 +2063,11 @@ end
 -- The message of such a cast. The line in the chat that announces it comes just before the
 -- UNIT_CASTEVENT, in the same frame (seen in game): the message waits for it, as its mark can't
 -- be added once it is on the screen.
-function BigWigs.modulePrototype:MobCastMessage(text, priority, noRaidSay, sound, broadcastOnly)
+function BigWigs.modulePrototype:MobCastMessage(text, priority, noRaidSay, sound, broadcastOnly, ability)
 	if SUPERWOW_VERSION then
-		self:DelayedMessage(0.05, text, priority, noRaidSay, sound, broadcastOnly)
+		self:DelayedMessage(0.05, text, priority, noRaidSay, sound, broadcastOnly, ability)
 	else
-		self:Message(text, priority, noRaidSay, sound, broadcastOnly)
+		self:Message(text, priority, noRaidSay, sound, broadcastOnly, ability)
 	end
 end
 
@@ -2047,7 +2136,7 @@ local function mobSyncId(module, cast)
 end
 
 function BigWigs.modulePrototype:MobHappens(cast, guid)
-	if cast.option and not self.db.profile[cast.option] then return end
+	if cast.option and not self:IsOn(cast.option) then return end
 	local now = GetTime()
 	local fresh = not cast.told or now - cast.told >= (cast.window or 3)
 	if fresh then cast.told = now end
@@ -2059,7 +2148,7 @@ end
 -- The sync of such a cast. The line of the chat that sends it comes just before the event that tells
 -- the monster, in the same frame: it waits a little, and is not shown again if the event was seen.
 function BigWigs.modulePrototype:MobSync(cast, rest)
-	if cast.option and not self.db.profile[cast.option] then return end
+	if cast.option and not self:IsOn(cast.option) then return end
 	if not SUPERWOW_VERSION then return self[cast.show](self, nil, 1, true, rest) end
 	if cast.seen and GetTime() - cast.seen < (cast.window or 3) then return end
 	self:ScheduleEvent(mobSyncId(self, cast), self.MobSyncShow, 0.1, self, cast, rest)
@@ -2107,49 +2196,94 @@ function BigWigs:OnlyMobWithAura(name, spell)
 	return self:OnlyMob(name, function(guid) return self:HasAura(guid, spell) end)
 end
 
-function BigWigs.modulePrototype:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
+local function abilityColor(ability, otherColor, c1, c2)
+	local color = BigWigs:AbilitySetting(ability, "color")
+	if color then return true, color end
+	return otherColor, c1, c2
+end
+function BigWigs.modulePrototype:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell, ability)
+	if ability then
+		if BigWigs:AbilitySetting(ability, "bar") == false then return end
+		otherColor, c1, c2 = abilityColor(ability, otherColor, c1, c2)
+	end
 	self:TriggerEvent("BigWigs_StartBar", self, text, time, "Interface\\Icons\\" .. icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
+	if ability then self:NoteBarAbility(text, ability) end
+end
+-- (what the player chose for it applies again when Reload.lua brings the bar back)
+function BigWigs.modulePrototype:NoteBarAbility(text, ability)
+	if BigWigsBars then BigWigsBars:NoteAbility(self, text, ability) end
 end
 function BigWigs.modulePrototype:RemoveBar(text)
 	if BigWigsPlayerDebuffs then BigWigsPlayerDebuffs:ForgetBar(self, text) end
 	self:TriggerEvent("BigWigs_StopBar", self, text)
+	self:CancelCountdown(text)
 end
 
-function BigWigs.modulePrototype:IntervalBar(text, intervalMin, intervalMax, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
+function BigWigs.modulePrototype:IntervalBar(text, intervalMin, intervalMax, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, ability)
+	if ability then
+		if BigWigs:AbilitySetting(ability, "bar") == false then return end
+		otherColor, c1, c2 = abilityColor(ability, otherColor, c1, c2)
+	end
 	self:TriggerEvent("BigWigs_StartIntervalBar", self, text, intervalMin, intervalMax, "Interface\\Icons\\" .. icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
+	if ability then self:NoteBarAbility(text, ability) end
 end
-function BigWigs.modulePrototype:DelayedIntervalBar(delay, text, intervalMin, intervalMax, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
+function BigWigs.modulePrototype:DelayedIntervalBar(delay, text, intervalMin, intervalMax, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, ability)
+	if ability then
+		return self:ScheduleEvent(delayPrefix .. "Bar" .. self:ToString() .. text, self.IntervalBar, delay, self, text, intervalMin, intervalMax, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, ability)
+	end
 	return self:ScheduleEvent(delayPrefix .. "Bar" .. self:ToString() .. text, "BigWigs_StartIntervalBar", delay, self, text, intervalMin, intervalMax, "Interface\\Icons\\" .. icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 end
 
-function BigWigs.modulePrototype:DelayedBar(delay, text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
+function BigWigs.modulePrototype:DelayedBar(delay, text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell, ability)
+	if ability then
+		return self:ScheduleEvent(delayPrefix .. "Bar" .. self:ToString() .. text, self.Bar, delay, self, text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell, ability)
+	end
 	return self:ScheduleEvent(delayPrefix .. "Bar" .. self:ToString() .. text, "BigWigs_StartBar", delay, self, text, time, "Interface\\Icons\\" .. icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
 end
 function BigWigs.modulePrototype:CancelDelayedBar(text)
 	self:CancelScheduledEvent(delayPrefix .. "Bar" .. self:ToString() .. text)
+	self:CancelCountdown(text)
 end
 
-function BigWigs.modulePrototype:ClickBar(text, time, icon, target, spell, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize)
+function BigWigs.modulePrototype:ClickBar(text, time, icon, target, spell, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, ability)
+	if ability then
+		if BigWigs:AbilitySetting(ability, "bar") == false then return end
+		otherColor, c1, c2 = abilityColor(ability, otherColor, c1, c2)
+	end
 	if not otherColor then otherColor = "ClickToTarget" end
 	if emphasize == nil then emphasize = false end
 	self:TriggerEvent("BigWigs_StartBar", self, text, time, "Interface\\Icons\\" .. icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
+	if ability then self:NoteBarAbility(text, ability) end
 end
-function BigWigs.modulePrototype:DelayedClickBar(delay, text, time, icon, target, spell, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize)
+function BigWigs.modulePrototype:DelayedClickBar(delay, text, time, icon, target, spell, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, ability)
+	if ability then
+		return self:ScheduleEvent(delayPrefix .. "Bar" .. self:ToString() .. text, self.ClickBar, delay, self, text, time, icon, target, spell, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, ability)
+	end
 	if not otherColor then otherColor = "ClickToTarget" end
 	if emphasize == nil then emphasize = false end
 	return self:ScheduleEvent(delayPrefix .. "Bar" .. self:ToString() .. text, "BigWigs_StartBar", delay, self, text, time, "Interface\\Icons\\" .. icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
 end
 
-function BigWigs.modulePrototype:MonitorBar(barName, icon, guid, type, displayText, insertMark, emphazise, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
+function BigWigs.modulePrototype:MonitorBar(barName, icon, guid, type, displayText, insertMark, emphazise, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, ability)
+	if ability then
+		if BigWigs:AbilitySetting(ability, "bar") == false then return end
+		otherColor, c1, c2 = abilityColor(ability, otherColor, c1, c2)
+	end
 	self:TriggerEvent("BigWigs_StartMonitorBar", self, barName, "Interface\\Icons\\" .. icon, guid, type, displayText, insertMark, emphazise, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
+	if ability then self:NoteBarAbility(barName, ability) end
 end
 function BigWigs.modulePrototype:DelayedMonitorBar(delay, barName, icon, guid, type, displayText, insertMark, emphazise, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 	return self:ScheduleEvent(delayPrefix .. "Bar" .. self:ToString() .. barName, "BigWigs_StartMonitorBar", delay, self, barName, "Interface\\Icons\\" .. icon, guid, type, displayText, insertMark, emphazise, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 end
 
-function BigWigs.modulePrototype:CounterBar(barName, max, icon, target, spell, emphasize, timeFormat, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
+function BigWigs.modulePrototype:CounterBar(barName, max, icon, target, spell, emphasize, timeFormat, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, ability)
+	if ability then
+		if BigWigs:AbilitySetting(ability, "bar") == false then return end
+		otherColor, c1, c2 = abilityColor(ability, otherColor, c1, c2)
+	end
 	if emphasize == nil then emphasize = false end
 	self:TriggerEvent("BigWigs_StartCounterBar", self, barName, max, "Interface\\Icons\\" .. icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell, timeFormat)
+	if ability then self:NoteBarAbility(barName, ability) end
 end
 function BigWigs.modulePrototype:DelayedCounterBar(delay, barName, max, icon, target, spell, emphasize, timeFormat, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 	return self:ScheduleEvent(delayPrefix .. "Bar" .. self:ToString() .. barName, "BigWigs_StartCounterBar", delay, self, barName, max, "Interface\\Icons\\" .. icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell, timeFormat)
@@ -2169,13 +2303,46 @@ function BigWigs.modulePrototype:BarStatus(text)
 	return registered, time, elapsed, running
 end
 
-function BigWigs.modulePrototype:Sound(sound)
+-- "3, 2, 1" (the voice of the pull timer, on this client only) before the end of the bar `text`,
+-- in `time` seconds, for who asked for it. RemoveBar and CancelDelayedBar stop it; the /say
+-- countdown is another thing (SayCountdown).
+local COUNTDOWN = { "One", "Two", "Three" }
+function BigWigs.modulePrototype:Countdown(text, time, ability)
+	self:CancelCountdown(text)
+	if not ability or not ability:Wants("countdown") then return end
+	self.countdowns = self.countdowns or {}
+	self.countdowns[text] = true
+	for left = 1, table.getn(COUNTDOWN) do
+		if time >= left then
+			self:ScheduleEvent(delayPrefix .. "Countdown" .. self:ToString() .. text .. left, self.CountdownTick, time - left, self, left, ability)
+		end
+	end
+end
+function BigWigs.modulePrototype:CountdownTick(left, ability)
+	if ability:Wants("countdown") then self:TriggerEvent("BigWigs_Sound", COUNTDOWN[left]) end
+end
+function BigWigs.modulePrototype:CancelCountdown(text)
+	if not self.countdowns or not self.countdowns[text] then return end
+	self.countdowns[text] = nil
+	for left = 1, table.getn(COUNTDOWN) do
+		self:CancelScheduledEvent(delayPrefix .. "Countdown" .. self:ToString() .. text .. left)
+	end
+end
+
+function BigWigs.modulePrototype:Sound(sound, ability)
+	if ability then
+		sound = BigWigs:AbilitySound(ability, sound)
+		if sound == false then return end
+	end
 	self:TriggerEvent("BigWigs_Sound", sound)
 end
 
-function BigWigs.modulePrototype:DelayedSound(delay, sound, id)
+function BigWigs.modulePrototype:DelayedSound(delay, sound, id, ability)
 	if not id then
 		id = "_"
+	end
+	if ability then
+		return self:ScheduleEvent(delayPrefix .. "Sound" .. self:ToString() .. sound .. id, self.Sound, delay, self, sound, ability)
 	end
 	return self:ScheduleEvent(delayPrefix .. "Sound" .. self:ToString() .. sound .. id, "BigWigs_Sound", delay, sound)
 end
@@ -2250,6 +2417,13 @@ function BigWigs.modulePrototype:DrawGroundArea(key, who, spec, duration)
 	if not BigWigsAreas or not BigWigsAreas.DrawOnGround then return self:DrawArea(key, who, spec, duration) end
 	if self.db and self.db.profile and self.db.profile.drawareas == false then return nil end
 	return BigWigsAreas:DrawOnGround(self, key, who, spec, duration)
+end
+-- at a fixed spot of the world, pointing to `facing` (radians): for a mob whose model turns in the
+-- client while its cone does not. It goes when `unit` (optional) dies or leaves.
+function BigWigs.modulePrototype:DrawAreaAt(key, x, y, z, facing, spec, duration, unit)
+	if not BigWigsAreas then return nil end
+	if self.db and self.db.profile and self.db.profile.drawareas == false then return nil end
+	return BigWigsAreas:DrawAt(self, key, x, y, z, spec, duration, unit, facing)
 end
 -- draw `spec` on every mob named `name` around (Dream Fog clouds), new ones as they
 -- come, until RemoveArea(key) / the fight ends. Needs DucielPerf's mob list.
@@ -2417,16 +2591,16 @@ end
 --   self:DebuffSign(aura, player, ...)  then the same arguments as self:WarningSign
 -- RemoveBar and RemoveWarningSign end them as usual.
 -- The debuff's area and world icon do the same with spec.aura and spec.debuff.
-function BigWigs.modulePrototype:DebuffBar(aura, player, text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
-	self:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
+function BigWigs.modulePrototype:DebuffBar(aura, player, text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell, ability)
+	self:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell, ability)
 	self:KeepDebuffBar(aura, player, text, time)
 end
 -- for a bar started in another way (ClickBar)
 function BigWigs.modulePrototype:KeepDebuffBar(aura, player, text, time)
 	self:PlayerDebuff("bar " .. text, player, { aura = aura, bar = text }, time)
 end
-function BigWigs.modulePrototype:DebuffSign(aura, player, icon, duration, force, text)
-	self:WarningSign(icon, duration, force, text)
+function BigWigs.modulePrototype:DebuffSign(aura, player, icon, duration, force, text, ability)
+	self:WarningSign(icon, duration, force, text, ability)
 	self:PlayerDebuff("sign " .. icon, player, { aura = aura, sign = icon }, duration)
 end
 -- The same for a debuff that needs more than a bar or a sign.
@@ -2534,18 +2708,25 @@ end
 -- The warning sign, the proximity window, the Frost Blast window and the raid icon are shared:
 -- each belongs to the module that showed it last, and only that module's calls (or a call
 -- that names no module) remove it.
-function BigWigs.modulePrototype:WarningSign(icon, duration, force, text)
+function BigWigs.modulePrototype:WarningSign(icon, duration, force, text, ability)
+	if ability and BigWigs:AbilitySetting(ability, "sign") == false then return end
+	-- (not a second time what the large text has just said)
+	if text and text == self.toldOnYou and GetTime() - self.toldOnYouAt < 1 then text = nil end
 	self:TriggerEvent("BigWigs_ShowWarningSign", "Interface\\Icons\\" .. icon, duration, force, text, self)
 end
 function BigWigs.modulePrototype:RemoveWarningSign(icon, forceHide)
 	if BigWigsPlayerDebuffs then BigWigsPlayerDebuffs:ForgetSign(self, "Interface\\Icons\\" .. icon) end
 	self:TriggerEvent("BigWigs_HideWarningSign", "Interface\\Icons\\" .. icon, forceHide, self)
 end
-function BigWigs.modulePrototype:DelayedWarningSign(delay, icon, duration, id)
+function BigWigs.modulePrototype:DelayedWarningSign(delay, icon, duration, id, force, text, ability)
 	if not id then
 		id = "_"
 	end
-	self:ScheduleEvent(delayPrefix .. "WarningSign" .. self:ToString() .. icon .. id, "BigWigs_ShowWarningSign", delay, "Interface\\Icons\\" .. icon, duration, nil, nil, self)
+	if ability then
+		self:ScheduleEvent(delayPrefix .. "WarningSign" .. self:ToString() .. icon .. id, self.WarningSign, delay, self, icon, duration, force, text, ability)
+		return
+	end
+	self:ScheduleEvent(delayPrefix .. "WarningSign" .. self:ToString() .. icon .. id, "BigWigs_ShowWarningSign", delay, "Interface\\Icons\\" .. icon, duration, force, text, self)
 end
 function BigWigs.modulePrototype:CancelDelayedWarningSign(icon, id)
 	if not id then
@@ -2890,10 +3071,10 @@ function BigWigs:RegisterModule(name, module)
 							name = l[v .. "_name"],
 							desc = l[v .. "_desc"],
 							get = function()
-								return m.db.profile[val]
+								return m:IsOn(val)
 							end,
 							set = function(v)
-								m.db.profile[val] = v
+								m:SetOption(val, v)
 							end,
 							validate = l[v .. "_validate"],
 						}
@@ -2903,11 +3084,15 @@ function BigWigs:RegisterModule(name, module)
 							order = v == "bosskill" and -1 or x,
 							name = l[v .. "_name"],
 							desc = l[v .. "_desc"],
+							-- (added to the description by the options window)
+							now = m.leaderOn and m.leaderOn[val] and function()
+								return m:IsOnToLead(val) and L["Now on: you lead the raid."] or nil
+							end or nil,
 							get = function()
-								return m.db.profile[val]
+								return m:IsOn(val)
 							end,
 							set = function(v)
-								m.db.profile[val] = v
+								m:SetOption(val, v)
 							end,
 						}
 					end
@@ -2944,7 +3129,10 @@ function BigWigs:RegisterModule(name, module)
 	if module.OnRegister and type(module.OnRegister) == "function" then
 		module:OnRegister()
 	end
-	if module:IsBossModule() then noteWaitingEvents(module) end
+	if module:IsBossModule() then
+		noteWaitingEvents(module)
+		BigWigsReload:NoteFields(module)
+	end
 
 	-- Set up target monitoring, in case the monitor module has already initialized
 	--if module.zonename and module.enabletrigger then
@@ -3010,6 +3198,7 @@ function BigWigs:BigWigs_RebootModule(moduleName)
 		self:DebugMessage("BigWigs:BigWigs_RebootModule(): " .. m:ToString())
 		-- (reset by hand in the middle of a fight: not a wipe)
 		if m.engaged and not self:IsRaidFighting() then BigWigsBossRecords:Wipe(m) end
+		BigWigsReload:Forget(m, "reset")
 		m:Disengage()
 		self:SetupModule(moduleName)
 	end
@@ -3075,6 +3264,7 @@ function BigWigs:BigWigs_RecvSync(sync, moduleName, nick)
 			module:Engage()
 		end
 	elseif module and sync == module:GetBossDeathSync() then
+		if module:IsBossModule() then BigWigsReload:Forget(module, "dead") end
 		if module:IsBossModule() and BigWigs:IsModuleActive(module) then
 			module:Victory()
 		end

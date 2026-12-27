@@ -573,10 +573,14 @@ end
 ------------------------------
 local barCache = {-- [i] = {text, module}
 }
+local startedBars = {} -- see noteBar
 -- The bars of `module` go (its fight ends, it is turned off), except those of a debuff
 -- still on a player: these go with the debuff (see Plugins/PlayerDebuffs.lua).
 function BigWigsBars:Disable(module)
 	if not self.frames then return end
+	for id, b in pairs(startedBars) do
+		if b.module == module then startedBars[id] = nil end
+	end
 	local function kept(text)
 		return BigWigsPlayerDebuffs and BigWigsPlayerDebuffs:KeepsBar(module, text)
 	end
@@ -624,6 +628,101 @@ function BigWigsBars:Disable(module)
 		end
 		--barCache = {}
 	end
+end
+
+------------------------------
+-- After a /reload      --
+------------------------------
+
+-- How each bar of a boss module was started: id -> { module, text, kind, args... }, for Reload.lua,
+-- which has it started again in the same way. The table is used again by the next bar of the same text.
+local function noteBar(kind, module, text, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19)
+	if type(module) ~= "table" or type(module.IsBossModule) ~= "function" or not module:IsBossModule() then return end
+	local id = "BigWigsBar " .. text
+	local b = startedBars[id]
+	if not b then
+		b = { args = {} }
+		startedBars[id] = b
+	end
+	b.module, b.text, b.kind = module, text, kind
+	b.ability, b.shown, b.format, b.color, b.background = nil, nil, nil, nil, nil
+	local a = b.args
+	a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10] = a1, a2, a3, a4, a5, a6, a7, a8, a9, a10
+	a[11], a[12], a[13], a[14], a[15], a[16], a[17], a[18], a[19] = a11, a12, a13, a14, a15, a16, a17, a18, a19
+end
+-- what changed on it since
+local function noteChange(id, key, value)
+	if value ~= nil and startedBars[id] then startedBars[id][key] = value end
+end
+
+function BigWigsBars:NoteAbility(module, text, ability)
+	local b = startedBars["BigWigsBar " .. text]
+	if b and b.module == module then b.ability = ability end
+end
+
+-- the bars of a module that are up
+function BigWigsBars:GetBars(module)
+	local out = {}
+	for id, b in pairs(startedBars) do
+		local h = candybar.var.handlers[id]
+		if b.module == module and h and (h.running or h.paused or h.fading) then
+			-- (SetCandyBarOnClick: a click on "<player> ... >Click Me<" targets that player)
+			local click = type(h.onclick1) == "string" and h.onclick1 ~= id and string.find(b.text, h.onclick1, 1, true) and h.onclick1 or nil
+			table.insert(out, {
+				text = b.text, kind = b.kind, args = b.args, ability = b.ability, click = click,
+				shown = b.shown, format = b.format, color = b.color, background = b.background,
+				time = h.time, starts = h.starttime, ends = h.endtime, paused = h.paused, elapsed = h.elapsed,
+			})
+		end
+	end
+	return out
+end
+
+-- One of them again, at the point it is at now. The settings of its ability are read again.
+local TARGET = { BigWigs_StartBar = 15, BigWigs_StartCounterBar = 15 }
+function BigWigsBars:PutBar(module, b, now)
+	local a, id = b.args, "BigWigsBar " .. b.text
+	local interval = b.kind == "BigWigs_StartIntervalBar"
+	local moves = not b.paused and b.kind ~= "BigWigs_StartMonitorBar"
+	if moves and b.ends + (interval and self.db.profile.intervalbar and a[2] - a[1] or 0) <= now then return end
+	if b.ability then
+		if BigWigs:AbilitySetting(b.ability, "bar") == false then return end
+		local color = BigWigs:AbilitySetting(b.ability, "color")
+		if color then
+			-- (after the times and the icon)
+			local at = interval and 4 or b.kind == "BigWigs_StartMonitorBar" and 7 or 3
+			a[at], a[at + 1], a[at + 2] = true, color, nil
+		end
+	end
+	if b.click and TARGET[b.kind] and not a[TARGET[b.kind]] then a[TARGET[b.kind]] = b.click end
+	self[b.kind](self, module, b.text, a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13], a[14], a[15], a[16], a[17], a[18], a[19])
+	local h = candybar.var.handlers[id]
+	if not h then return end
+	self:NoteAbility(module, b.text, b.ability)
+	if moves then
+		h.time, h.starttime, h.endtime = b.time, b.starts, b.ends
+		-- (an interval bar past its first end: 0.0 while it fades, not a time below zero, written 59:59)
+		h.elapsed = math.min(now - b.starts, b.time)
+		if h.group then candybar:UpdateGroup(h.group) end
+	elseif b.paused then
+		if not h.paused then module:PauseCandyBar(id) end
+		h.time, h.elapsed = b.time, b.elapsed
+		if b.kind ~= "BigWigs_StartMonitorBar" then
+			h.starttime, h.endtime, h.pausetime = now - b.elapsed, now - b.elapsed + b.time, now
+		end
+	end
+	self:BigWigs_UpdateBar(module, b.text, nil, b.shown, nil, b.color, b.format)
+	if b.background then self:BigWigs_ColorBar(module, b.text, nil, b.background) end
+	candybar:Update(id)
+end
+
+-- a bar that should have started `by` seconds ago
+function BigWigsBars:AgeBar(text, by)
+	local h = candybar.var.handlers["BigWigsBar " .. text]
+	if not h or not h.starttime or by <= 0 then return end
+	h.starttime, h.endtime = h.starttime - by, h.endtime - by
+	if h.group then candybar:UpdateGroup(h.group) end
+	self:RescheduleEmphasis()
 end
 
 function BigWigsBars:Ace2_AddonDisabled(module)
@@ -768,6 +867,8 @@ function BigWigsBars:BigWigs_StartBar(module, text, time, icon, otherc, c1, c2, 
 	self:StyleBar(id)
 	self:StartCandyBar(id, true)
 	self:StyleBar(id)
+
+	noteBar("BigWigs_StartBar", module, text, time, icon, otherc, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
 
 	-- the raid mark of the monster the bar is about (also drops the one of the previous bar on
 	-- this frame)
@@ -945,6 +1046,10 @@ function BigWigsBars:BigWigs_UpdateBar(module, barName, value, text, paused, col
 		return
 	end
 
+	noteChange(id, "shown", text)
+	noteChange(id, "color", color)
+	noteChange(id, "format", timeFormat)
+
 	-- adjust value
 	if type(value) == "number" and value < 0 and bar.time + value >= 0 then
 		bar.elapsed = math.abs(value)
@@ -989,6 +1094,8 @@ function BigWigsBars:BigWigs_SetBar(module, barName, timeLeft, timeTotal, timeFo
 		return
 	end
 
+	noteChange(id, "format", timeFormat)
+
 	-- adjust total duration of bar
 	if timeTotal then
 		module:SetCandyBarTime(id, timeTotal)
@@ -1020,6 +1127,9 @@ function BigWigsBars:BigWigs_ColorBar(module, barName, color, bgcolor)
 		return
 	end
 
+	noteChange(id, "color", color)
+	noteChange(id, "background", bgcolor)
+
 	-- adjust color
 	if color then
 		module:SetCandyBarColor(id, color)
@@ -1044,6 +1154,7 @@ function BigWigsBars:BigWigs_StartCounterBar(module, text, max, icon, otherc, c1
 	timeFormat = timeFormat or "%d"
 	local id = "BigWigsBar " .. text
 	BigWigsBars:BigWigs_StartBar(module, text, max, icon, otherc, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
+	noteBar("BigWigs_StartCounterBar", module, text, max, icon, otherc, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell, timeFormat)
 	module:PauseCandyBar(id)
 	module:SetCandyBarTimeFormat(id, function(t)
 		return string.format(timeFormat, t)
@@ -1080,6 +1191,7 @@ function BigWigsBars:BigWigs_StartHPBar(module, text, max, icon, otherc, c1, c2,
 	end
 	local id = "BigWigsBar " .. text
 	BigWigsBars:BigWigs_StartBar(module, text, max, icon, otherc, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, false)
+	noteBar("BigWigs_StartHPBar", module, text, max, icon, otherc, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 	module:PauseCandyBar(id)
 	module:SetCandyBarTimeFormat(id, function(t)
 		local timetext
@@ -1119,6 +1231,7 @@ end
 
 function BigWigsBars:BigWigs_StartIntervalBar(module, text, intervalMin, intervalMax, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 	self:TriggerEvent("BigWigs_StartBar", module, text, intervalMin, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
+	noteBar("BigWigs_StartIntervalBar", module, text, intervalMin, intervalMax, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 	if self.db.profile.intervalbar then
 		self:SetCandyBarFade("BigWigsBar " .. text, intervalMax - intervalMin)
 	end
@@ -1149,6 +1262,8 @@ function BigWigsBars:BigWigs_StartMonitorBar(module, barName, icon, guid, type, 
 	module:SetCandyBarTimeFormat(id, function(t)
 		return string.format("%d%%", floor(t))
 	end)
+
+	noteBar("BigWigs_StartMonitorBar", module, barName, icon, guid, type, displayText, insertMark, emphazise, otherc, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
 
 	-- set the bar's background color to a darker hue
 	local _, r, g, b = paint:GetRGBPercent(c1)

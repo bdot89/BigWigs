@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Phantom Servant", "Karazhan")
 module.revision = 30023
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"phantomscream"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	phantomscream = "bar",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.zonename = {
@@ -97,5 +100,5 @@ end
 
 
 function module:PhantomScream(guid, n)
-	self:Bar(self:MobLine(L["bar_phantomScreamCd"], guid, n), timer.phantomScream, icon.phantomScream, true, color.phantomScreamCd)
+	self:Ability("phantomscream"):Bar(self:MobLine(L["bar_phantomScreamCd"], guid, n), timer.phantomScream, icon.phantomScream, true, color.phantomScreamCd)
 end

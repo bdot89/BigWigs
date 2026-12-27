@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Doctor Weavil", "Dustwallow Marsh")
 module.revision = 30051
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"mindshatter", "mc", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	mindshatter = "bar sound sign countdown",
+	mc = "bar sound sign countdown me",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Dustwallow Marsh"],
@@ -106,8 +110,9 @@ end
 
 function module:OnEngage()
 	if self.db.profile.mindshatter then
-		self:Bar(L["bar_mindShatterCd"], timer.mindShatterCd, icon.mindShatter, true, color.mindShatter)
-		self:DelayedBar(timer.mindShatterCd, L["bar_mindShatterSoon"], timer.mindShatterSoon, icon.mindShatter, true, color.mindShatterSoon)
+		self:Ability("mindshatter"):Bar(L["bar_mindShatterCd"], timer.mindShatterCd, icon.mindShatter, true, color.mindShatter)
+		self:Ability("mindshatter"):Countdown(L["bar_mindShatterCd"], timer.mindShatterCd)
+		self:Ability("mindshatter"):DelayedBar(timer.mindShatterCd, L["bar_mindShatterSoon"], timer.mindShatterSoon, icon.mindShatter, true, color.mindShatterSoon)
 	end
 end
 
@@ -161,22 +166,24 @@ function module:MindShatter()
 	
 	self:CancelDelayedBar(L["bar_mindShatterSoon"])
 	
-	self:WarningSign(icon.mindShatter, 0.7)
-	self:Sound("Info")
+	self:Ability("mindshatter"):WarningSign(icon.mindShatter, 0.7)
+	self:Ability("mindshatter"):Sound("Info")
 	
-	self:Bar(L["bar_mindShatterCd"], timer.mindShatterCd, icon.mindShatter, true, color.mindShatter)
-	self:DelayedBar(timer.mindShatterCd, L["bar_mindShatterSoon"], timer.mindShatterSoon, icon.mindShatter, true, color.mindShatterSoon)
+	self:Ability("mindshatter"):Bar(L["bar_mindShatterCd"], timer.mindShatterCd, icon.mindShatter, true, color.mindShatter)
+	self:Ability("mindshatter"):Countdown(L["bar_mindShatterCd"], timer.mindShatterCd)
+	self:Ability("mindshatter"):DelayedBar(timer.mindShatterCd, L["bar_mindShatterSoon"], timer.mindShatterSoon, icon.mindShatter, true, color.mindShatterSoon)
 end
 
 function module:Mc(rest)
-	self:Bar(rest.." "..L["bar_mc"].." >Click Me!<", timer.mc, icon.mc, true, color.mc)
+	self:Ability("mc"):Bar(rest.." "..L["bar_mc"].." >Click Me!<", timer.mc, icon.mc, true, color.mc)
+	self:Ability("mc", rest):Countdown(rest.." "..L["bar_mc"].." >Click Me!<", timer.mc)
 	self:SetCandyBarOnClick("BigWigsBar "..rest.." "..L["bar_mc"].." >Click Me!<", function(name, button, extra) TargetByName(extra, true) end, rest)
 	
 	self:SetRaidTargetForPlayer(rest, 4)
 	
 	if UnitClass("Player") == "Mage" then
-		self:WarningSign(icon.mc, 0.7)
-		self:Sound("Beware")
+		self:Ability("mc", rest):WarningSign(icon.mc, 0.7)
+		self:Ability("mc", rest):Sound("Beware")
 	end
 end
 

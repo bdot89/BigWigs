@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Kurinnaxx", "Ruins of Ahn'Qiraj")
 module.revision = 30069
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"wound", "trap", "enrage", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	wound = "bar",
+	trap = "bar message sound sign",
+	enrage = "message sound sign",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Kurinnaxx",
@@ -164,20 +169,20 @@ function module:Wound(rest)
 		self:RemoveBar(woundPlayer.." "..i..L["bar_wound"])
 	end
 
-	self:DebuffBar("Mortal Wound", woundPlayer, woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
+	self:Ability("wound"):DebuffBar("Mortal Wound", woundPlayer, woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
 end
 
 function module:Trap(rest)
 	if rest == UnitName("Player") then
-		self:Message(L["msg_sandTrap"], "Attention", false, nil, false)
-		self:WarningSign(icon.trap, 0.7)
+		self:Ability("trap"):Message(L["msg_sandTrap"], "Attention", false, nil, false)
+		self:Ability("trap"):WarningSign(icon.trap, 0.7)
 	end
 	
-	self:DebuffBar("Sand Trap", rest, rest..L["bar_trap"], timer.trap, icon.trap)
+	self:Ability("trap"):DebuffBar("Sand Trap", rest, rest..L["bar_trap"], timer.trap, icon.trap)
 end
 
 function module:Enrage()
-	self:Message(L["msg_enrage"], "Attention", false, nil, false)
-	self:Sound("Alarm")
-	self:WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Attention", false, nil, false)
+	self:Ability("enrage"):Sound("Alarm")
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 end

@@ -7,31 +7,298 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
-## Incoming
+## 2.0.86 (2026-12-27)
 
-**Not released yet.** These changes are being tried in raids and details may still change. When the update comes,
-**restart the game**: a /reload will not be enough.
+Instructor Razuvious: which Deathknight Understudy can be controlled again, and the Taunt of the Understudies on him (part of
+#224). Spells and times from the client's data and the server's script, then tried in game on a test client.
 
-- **Settings for each ability.** In the options (/bw), "Customize" next to an ability: bar, message, big icon,
-  3-2-1 countdown, sound, color, and for some "Only when it is on me". Nothing changes until you set something.
-- **Alerts for those who can answer them.** Interrupt and dispel alerts follow your spells (and your interrupt's
-  cooldown), taunt alerts your role. **You will no longer see some alerts you saw before** (no message, sound or big
-  icon; the bars stay). The raid leader still sees them all.
-  - Check "Your role" in General (/bw role). To get every alert back: "Only the alerts I can answer" off
-    (/bw rolefilter), or for a single ability, "Customize" > "Even when I can't answer it".
-- **Alerts on you stand out.** Large text above the middle of the screen, a colored frame around the screen and their
-  own sound, in the place of the usual message. Adjust, move or turn off each part with /bw onyou.
-- **Bars come back after a /reload** in a boss fight, with your alerts still to come, the phase and the marks to give back. A
-  disconnection is not covered.
-- **Spoken words** ("run away", "move", "interrupt", "dispel", "stop attacking", "taunt") in the place of the usual
-  sound, English only. **Off by default:** turn it on in the options, Sounds > "Spoken words" (/bw sounds words).
-- **/pull:** the last 5 seconds are a gold digit in a medallion, in the upper middle of the screen, instead of the
-  "Pull in 5..1" messages.
-  - In the options, Raid > Pull Timer: "Big numbers" off gives the messages back, "Show anchor" lets you move it,
-    "Scale" changes its size.
-- **Broodcommander Axelus, Commanding Shout:** a bar shows when the next shout can come. Healers and caster damage
-  dealers within 10 yards of him are told to stop casting, and get a circle on the ground (needs DucielPerf).
+- New option "Understudy Ready Alert": "Skull can be controlled again in 5 seconds", for each Understudy. For the priests who
+  know Mind Control and for the raid leader. In its settings, "Even when I can't answer it" shows it to you too.
+- New option "Understudy Taunt Timer": a 20 s bar when an Understudy taunts Razuvious. Another Taunt starts it again, one that
+  fails starts nothing, that of a warrior (3 s) is not counted. A bar only: the alert at the end of the Shield Wall stays the
+  one that calls for the next control.
+- The "Can't MC" bar no longer needs the priest to have Big Wigs: with SuperWoW or nampower, Mind Exhaustion is seen on the
+  Understudy itself, and told to the raid members who have neither.
+- Understudies without a raid mark each have their own bar: "Can't MC Understudy", "Can't MC Understudy 2"... It was one bar for
+  all, "Can't MC NoIcon". The number is the order in which they were released, it is not written on the monster: marks are
+  still better.
+- The bar of an Understudy that dies goes away (nampower).
+- Without any DLL in the raid: "Can't MC" as before, 1 s later, only from the priests who have Big Wigs. The Taunt bar comes after
+  4 s, with the right end: the game writes the same line for a warrior's Taunt, and nothing for a Taunt over a running one.
+- Older versions get the same syncs as before, and ignore the two new ones.
+- Not tested: in a real raid, with several priests, a Taunt cast by an Understudy itself (the test client can't turn it to face
+  him: the same spell was cast by a player), one that fails, a client without DLL, a Chinese client.
 
+## 2.0.85 (2026-12-26)
+
+Ostarius: his danger areas on the ground, the Frost Breath of the Defense Sentries, Sonic Burst, and Earthquakes told at the
+right health. Spell numbers, times and distances from the recording of a kill (26 Dec 2026), then tried in game on two test
+clients. The drawings need the DucielPerf DLL, the cones and the storm SuperWoW too.
+
+- Fixed: the warnings that depend on his health (phase 2, traps, earthquakes) never came. The game gives his health in
+  points and not in percent.
+- Rain of Fire (8 yards, orange) and Blizzard (10 yards, blue) of the Defense Sentries are drawn. The Blizzard drawn until
+  now was that of two spells nobody casts there.
+- Frost Breath: a cone in front of a sentry, 20 yards and 120 degrees, from its Blizzard until it breathes, about 3 s later.
+  The sentry breathes the way it faced when it appeared, even when you see it turned elsewhere. If you stand in the cone, or
+  walk into it, you are told once (new option "Frost Breath Alert"); nobody else is.
+- Defensive Storm: two pink circles around him, 15 yards (silence and slow) and 10 yards (damage), until he loses it at 30%.
+  Right too when you arrive during the fight or after a /reload.
+- Earthquake: told at the start of the last phase, then when he has 2% left to lose before the next one, with an 18 yard
+  yellow circle around him until it comes. There is no fixed health: the next one is 10% under the last one, wherever that
+  was (27.6%, 17.0% and 6.2% in the recording), no more 32, 22 and 12%.
+- Sonic Burst: bar "Possible Sonic Burst", 10 s after the start of the last phase, then 25 to 53 s after each one. Healers
+  and caster damage dealers within its 30 yards are told 2 s before it is possible. It may come up to 28 s later. The message
+  of a player hit now says 30 yards, not 20.
+- Debilitating Devices: a green circle of 10.8 yards around each (10 yards from your edge to its edge), one outline for those
+  that touch, gone when it is disarmed. In the Areas options: "Draw ground areas".
+- New option "Draw Danger Areas" for the cones, the storm and the earthquake, on by default.
+- A /reload is enough (from 2.0.83 or 2.0.84). **From 2.0.76 or older, restart the game**: there are new files.
+- Not tested: in a real raid. The 18 yards of the Earthquake were hit at 17.5 in game and missed from 19.8 in the recording,
+  nothing in between.
+
+What needs a DucielPerf DLL newer than 1.4, the last one released (2.0 is only out as a release candidate). With 1.4, an older
+one or none, this is what you do not have:
+
+- The lines on the ground of Buru and Ezzel (2.0.73): no line is drawn, the rest of these bosses is the same.
+- The roles set for the group (2.0.78): Big Wigs does not know them. Your role then comes from "Your role" in the options
+  (/bw role), else from your class and your talents, for the taunt alerts and the danger areas kept for some roles.
+- Everything else that uses DucielPerf works with 1.4: the danger areas (also those of Axelus and Ostarius), the world icons,
+  the distances. Without the DLL there is no area nor icon in the world; the bars, messages and sounds stay.
+
+## 2.0.84 (2026-12-26)
+
+The medallion of a `/pull` is half as big: 120 units wide in the place of 240. The disc, the ring, the digits and the
+swords keep their proportions.
+
+- Options window > Raid > Pull Timer > Scale: 0.5 is now the usual size, and 1 gives back that of 2.0.82. From 0.3 to 2.
+  If you had chosen a size yourself, it stays; if not, the medallion is smaller without a thing to do. "Reset" gives 0.5.
+- Three more textures, the same ones at half their size: the large ones made that small had jagged edges. The addon takes
+  those that fit the size on the screen (your scale, the interface scale, the resolution).
+- Its usual place is 11 units higher, so that its edge does not touch the large text "on you" under it. If you moved it,
+  it stays where you put it.
+- A /reload is enough: tried in game, the new textures are found.
+
+## 2.0.83 (2026-12-25)
+
+Broodcommander Axelus: Commanding Shout, which interrupts every cast within 10 yards of him. New option, on by default.
+
+- It goes off in 0.05 s: nobody can react to it, so it is told ahead. A bar "Possible Shout" ends when the
+  next one becomes possible, 12 s after the pull and after each shout, then fades until 18 s (24 fights, 142 shouts:
+  12.0 to 18.2 s).
+- He never shouts during the 5 s of the Chains cast. When that cast ends 13 s or more after the last shout, the next
+  one follows at once (66 times out of 66, within 1.2 s; 57 within 0.6 s): the bar becomes "Shout after
+  Chains" and ends with the cast.
+- Healers and caster damage dealers (not warriors, rogues, hunters, tanks nor melee) within 10 yards of him are
+  told once for each shout, "Commanding Shout possible - stop casting": when it becomes possible, or 3 s before the end of
+  the Chains cast when it comes with it.
+- A 10 yard circle on the ground around him, that follows him, from that same moment until he shouts: for those same
+  players, near him or not, so that those outside stay there. Its own option, "Draw Danger Areas", on by default; it needs the
+  DucielPerf DLL.
+- 10 yards from his centre to yours, neither one's size is added. In the logs, 71 hit of 80 at 9.6-10.0 yards, 7 of 31
+  at 10.0-10.2, 2 of 124 from there to 11; on the test server, hit at 9.67 yards and not at 10.32. The warning and the circle
+  use the same distance. It is measured with DucielPerf, else UnitXP_SP3; with neither, the client's own check at 9.9 yards.
+- The settings of the ability (bar, message, sound, color) and a /reload in the fight work as for the others.
+- Tried in game on a test client, with the boss summoned and his spells cast by command: both bars, the warning, the
+  circle (following him, its option off and on, his death, a /reload). The class of the player was simulated (a mage). Not
+  tried in a raid.
+- No new file in the game's folders: a /reload is enough.
+
+The large text "on you" has another place: just above the usual messages, under the medallion of a `/pull`, which it
+used to cover. If you moved it yourself, it stays where you put it.
+
+- In "Move displays" the box "On you" is on the right of its text, so that it no longer covers the medallion and its box.
+  Once dropped, an example shows where the text will be.
+- They can still meet: the text enlarged above 1.1 (1.4 with the medallion at 2), or a second sentence about you at the
+  same time, during the last 5 seconds of a pull. Both can be moved.
+
+After a /reload in a fight, three things a boss module had running did come back (2.0.80), but were emptied at once by
+the plugin that shows them, which clears everything after a loading screen:
+
+- the areas kept on the ground (the circle of Axelus, Onyxia's tail, Garr's Eruption...);
+- the debuffs of the players: their bar and sign came back, but no longer stayed until the end of the debuff when the boss
+  died before it;
+- the world icons that follow an aura from the pull on (the shields of the Death Talon Wyrmguards).
+
+An error at the logout or at a /reload with BigWigs off, that is outside a raid group, is gone (`AceDB-2.0.lua:1150:
+attempt to index field 'currentProfile'`, since 2.0.80). It came once all the settings were ready to be saved: none was lost.
+
+## 2.0.82 (2026-12-24)
+
+The last 5 seconds of a `/pull` are a big gold digit in a medallion, in the upper middle of the screen.
+
+- A bar first, as before. From 5 seconds on, the medallion: 5, 4, 3, 2, 1. The gold ring around the digit starts dark
+  at each digit and fills clockwise from the top in one second; when it is full the next digit comes, with a flash.
+  After the 1, the full ring brings two crossed swords, which fade away.
+- The medallion takes the place of the messages "Pull in 5" to "Pull in 1", so that nothing is shown twice. The voice
+  (five, four...) is unchanged and falls on the digits. The message and the flash of the start, "Pull!" at the end, the
+  bar and what is sent to the other players (any version of Big Wigs, the other forks) have not changed.
+- Options window > Raid > Pull Timer: "Big numbers" off gives back the messages as they were; "Show anchor" shows a
+  box to drag, with a still medallion on it, a "Test" button (a 6 second countdown on your screen only, nothing is
+  sent) and a scale from 0.5 to 2. "Move displays" at the bottom of the options window shows this anchor with the
+  others, and "Reset all" puts it back.
+- It follows the clock, not the number of frames: the same digit and the same ring at 5 frames per second as at 100.
+  A countdown shorter than 5 seconds, or received late, starts at the right digit with the ring as full as it should
+  be. Cancelled or started again, the medallion goes at once. Nothing runs before the last 5 seconds nor after the
+  end, and the medallion never takes a click.
+- Lua and three textures of the addon only: no DLL is needed (not ClassicAPI, not DucielPerf). The 1.12 client can
+  neither rotate nor clip a texture, so the gold ring is cut into 60 sectors shown one after the other, the newest
+  one fading in. The digits are drawn from Yeseva One (SIL Open Font License); `tools/pull_medallion_textures.py`
+  draws the three textures again.
+- New files (`Plugins/PullMedallion.lua`, three textures): restart the game after the update, a /reload is not enough.
+
+Tried in game on two test clients in a raid group: `/pull`, a short one, cancelled, started again, the option off,
+the anchor, the scale, the place kept after a /reload, interface scales 0.64 and 1, and a client slowed down to 9
+frames per second. Not tried in a real raid, nor in game without ClassicAPI (the automatic tests run without it).
+
+## 2.0.81 (2026-12-24)
+
+Spoken words (issue #208). **Off by default. Six new sound files: restart the game, /reload is not enough.**
+
+- Options, Sounds, "Spoken words" (/bw sounds words): the alerts that ask you to act say it, in the place of their usual
+  sound: "run away" (where the run-away sound was, and on bombs and the like), "move" (what is on the ground under you),
+  "interrupt", "dispel" (curses, magic, poisons and diseases), "stop attacking" (reflections, Retaliation, a
+  mind-controlled player you are hitting) and "taunt". English only.
+- "interrupt", "dispel" and "taunt" are only said to who can do it now (your spells, your interrupt's cooldown, your
+  role). The raid leader, who sees every alert, hears the usual sound for the others'.
+- A sound chosen for an ability (Customize) stays, and so does "No sound". An alert that plays two sounds says its word
+  once.
+- The six files are a free synthetic voice (Piper, LJ Speech): credits and licenses in Sounds/license.txt.
+- Not tested in a raid.
+
+## 2.0.80 (2026-12-24)
+
+After a /reload in the middle of a boss fight, your bars come back where they were (issue #206, part 1). **A new Lua file:
+restart the game, /reload is not enough** (this time).
+
+- Back: the bars (also intervals, counters, health bars, bars to click), the alerts still to come, the phase and the
+  counters of the module, the marks to give back at the end, the length of the fight for the records, the proximity
+  window and the danger areas kept for the whole fight. Your settings for each ability apply to them.
+- The bars of the start of the fight do not start again, and nothing is sent to the raid: no engage, no sync.
+- When in doubt nothing comes back, as before: more than 20 seconds away (that is a login, not a /reload), another
+  character, zone or version of BigWigs, the computer restarted, nobody fighting any more, the boss dead or out of combat.
+- What came due while the interface was loading is where it would be: a delayed bar is that much shorter; a message or a
+  sound more than 2 seconds late is not played.
+- What the boss did during those few seconds reaches the game all at once just after, and nothing says when it happened. It
+  counts for the phase and the counters, but starts no bar and is not told to the raid: the bar of that ability ends, and the
+  next cast starts it again.
+- A line in the messages says it: "<boss>: timers back after the /reload".
+- Not back: the big icon and the icons over the players' heads at that moment, an area drawn for a few seconds, the bars that
+  are not a boss's (pull timer, buffs of the raid). A break already came back by itself.
+- A disconnection is not covered yet (part 2 of the issue).
+- Seen in game on a test client, alone with the boss: Gehennas (5 /reload in a row, the bar ends at the same instant),
+  Onyxia in phase 2 (her whelps' bar and the wave after it), a curse cast during the loading, a fight that ends during it.
+  Not seen yet: a real raid, with the syncs of the others.
+- For the authors of modules: `module:KeepOnReload`, see documentation/API.txt. A test refuses a module that forgets a variable.
+
+## 2.0.79 (2026-12-24)
+
+An alert about you no longer looks like an alert about the raid (issue #210). **A new Lua file and two sounds: restart
+the game, /reload is not enough.**
+
+- What is on you is written in large letters on a dark band above the middle of the screen, a colored frame lights up
+  around the screen, slowly, twice, and a sound of its own is played. Example: "You are the bomb - RUN AWAY!".
+- The usual message is not shown a second time to you. The others see it as before, the raid warnings of the raid leader
+  say the same as before, and the bars, the big icons, the /say and the voices ("Run away") do not change.
+- Several alerts at once: up to three sentences, the last one in place, the others above it.
+- In the options, "On you" (/bw onyou): the large text, the frame and the sound are turned off one by one; size, duration,
+  test, and an anchor to move it (also with "Move displays"). Without the large text the usual message comes back.
+- The settings of each ability apply: message off, no large text nor frame; its color and its sound are those you chose.
+- 23 modules use it: Buru, Rajaxx, Anubisath Guardian and Defender, C'Thun, Blackwing Alchemist, Ezzel, Vaelastrasz,
+  Kromcrush, the Chess event, Echo of Medivh, Incantagos, Rupturan, Geddon, Grobbulus, the Four Horsemen, Kel'Thuzad,
+  Sapphiron, Axelus, Ostarius, Twilight Corrupter, Timbermaw trash, Mandokir.
+- New for you there, where only an icon or nothing told you: Rajaxx' Attack Order, C'Thun's Eye Beam, Ezzel's charge,
+  Rupturan's Dirt Mound, Kromcrush's Retaliation hitting you, the Conflagration of Ostarius, the Creature of Nightmare,
+  the cloud Grobbulus' injection leaves under you.
+- "Priest Healer Profile" turns the frame off, as it does for the other flashes.
+- Sounds: "Short Ping!" and "Anime jump" by unfa (Freesound), public domain (CC0). They can be chosen for any ability.
+
+Seen in game on a test client, in Molten Core: a real Living Bomb on the player and a simulated one on someone else,
+three alerts at once, the frame over the lava, sizes from 0.6 to 2, the large text off and the frame off, the anchor, the
+options, position and options kept through /reload. The client draws letters 32 pixels high at most: larger ones are
+enlarged, a little less sharp. Not seen: a real raid, the bosses other than Geddon.
+
+## 2.0.78 (2026-12-23)
+
+Interrupt, dispel and taunt alerts are for those who can answer them (issue #212). **A new Lua file: restart the game,
+/reload is not enough.**
+
+- What decides is your spellbook, no longer your class: interrupt (and only when it is ready, or within 2 seconds of it),
+  dispel magic, a curse, a poison, a disease, an enemy's magic, Tranquilizing Shot. A warlock's felhunter counts.
+- Taunt alerts are for the tanks. Your role is, in this order: "Your role" in the options, the role set for the group with
+  a DucielPerf newer than 1.4 (nothing else is needed; with an older one this step is skipped), else your talents. Without
+  a role in a group that uses them you are a damage dealer; if nobody has one, your talents decide. When only the talents
+  tell, a warrior, druid, paladin or shaman who can taunt still gets them, unless they are a healer or a caster.
+- For the others: no message, no sound, no big icon. The bars stay for everyone. Syncs, /say and raid marks are sent as
+  before.
+- The raid leader (not the assistants) sees and hears all of them, to call them out: messages and sounds, whatever their
+  class, role and spells. Also those kept for some classes that are not about an answer: the reflections of Majordomo,
+  Azuregos, Moroes, Chronar and the Sanctum Dragonkin, Shazzrah's Counterspell, Ragnaros' knockback, Golemagg's enrage,
+  Hakkar's Cause Insanity, Kel'Thuzad's Detonate Mana, Kromcrush's Retaliation, the traps and earthquakes of Ostarius. The
+  big icon stays for what they can answer themselves. Their own settings come first: "Customize", and an option they
+  turned off.
+- Options off by default only because of the class are on while you lead the raid: Kel'Thuzad's Frostbolt, Frost Blast
+  frame, Shadow Bolt Volley, Guardians and shackles, Gluth's frenzy, Ursol's Command, Ancient Rage, Black Boils and
+  Foulheart Siphon in Timbermaw Hold, Charming Presence and the decurse bar of the Chess event, Kruul's Remorseless Strikes.
+  Nothing is saved: when you lead no more they are as your class has them. The options window says so, and one you turn off
+  stays off. One of these that you had turned on and then off before 2.0.78 may come back once when you lead: such a choice
+  was not saved.
+- Raid warnings ("Broadcast", off by default): what is sent no longer depends on the class or the spells of the leader or
+  assistant who broadcasts.
+- When in doubt (talents or spellbook not readable yet, an error) the alert is shown. Those that everyone saw until now
+  are still shown to whoever they are about (the boss turns on you, for example).
+- "Only the alerts I can answer" (/bw rolefilter) turns this off: every alert, for everyone, also those that were kept for
+  some classes until now.
+- In "Customize", "Even when I can't answer it" shows one ability whatever you can do.
+- "Your role" moved from Areas to General (/bw role). Your choice is kept.
+- Fix (since 2.0.77): an alert shown later than it is decided (warnings a few seconds ahead, delayed bars and big icons,
+  and with SuperWoW the messages of casts such as Lucifron's mind control or Sulfuron's heal) forgot what was chosen for
+  its ability. Bar or message turned off, color, sound, big icon and the alerts kept for those who can answer now apply.
+- Fix (since 2.0.77): Moam's "in 60, 30, 15, 5 seconds" are for the raid warnings again, not for your screen.
+- Fix: a raid mark before the name of a monster also shows in messages sent later, and "Mark in 5 sec" of the Four
+  Horsemen no longer beeps, as was meant.
+
+You see less than before if you can't answer: Princess Yauj's heal, Jeklik's heal, Mar'li's Drain Life, Death & Decay of
+Epochronos, Wushoolay's Chain Lightning, Kel'Thuzad's Frostbolt with your interrupt on cooldown; the curses of Moroes and
+Howlfang, Rend's freeze; "Taunt now!" of Ebonroc, Firemaw and Flamegor, Shadow of Ebonroc, Howlfang's tank swap; the big
+icon of Ragnaros' Magma Blast for healers. You see more if you can: shamans, shadow priests, feral druids and
+warlocks with a felhunter get the interrupts kept until now for warriors, rogues and mages.
+
+Seen in game: the options, roles given and removed by the group's leader, alerts shown and hidden, a spell learned and
+unlearned, an interrupt on cooldown; in a raid of two, what the leader, an assistant and a member see, the lead given
+and taken back, an option turned off by the leader and kept through /reload; alone, with a real cast of Lucifron's guard and delayed
+alerts of Lucifron and Incindis: message, bar and sound turned off, color and sound chosen. Not tested on a boss in a raid.
+
+## 2.0.77 (2026-12-23)
+
+Settings of each ability (issue #209), for all raids, dungeons, world bosses and trash. Nothing changes until you set
+something: the alerts are the same as before and your options are kept.
+
+- In the options window (/bw), "Customize" on the right of an ability opens its settings under its line: bar, message,
+  big icon, countdown 3, 2, 1, sound, color. Only what the ability really shows is offered. "Reset this ability" puts
+  it back.
+- "Only when it is on me", for the abilities whose target is known (Living Bomb, mind control, Lava Surge, the tank
+  alerts of Ragnaros...): on someone else no message, no sound, no big icon and no countdown. Its bar stays.
+- Countdown: a voice counts the last three seconds, off by default. Shazzrah's Counterspell and Chromaggus' breaths
+  count as before, and can now be turned off.
+- On your client only: the syncs and the raid warnings to the others are sent as before. The /say, raid marks, areas and
+  world icons have their own options.
+- A sound chosen for an ability replaces all of its sounds. The settings are saved with the profile.
+- An alert kept for some classes (Impending Doom's message for priests and paladins) stays so.
+
+Alerts shown although their option was off. The option now hides them on your screen; with it on, nothing changes, and
+what is sent to the raid stays the same.
+
+- Huhuran: the icons of Noxious Poison and Wyvern Sting on you.
+- Grobbulus: the icon and the sound when a cloud hits you.
+- Ayamiss: the bar of the first larva.
+- Sanctum Wyrm: the message and the sound of the Poison Bolt Volley that hits you.
+- Karazhan trash: "Mana Buildup dispelled".
+- Incantagos (curse at 38%), Razuvious (first shout) and Clawlord Howlfang ("Stacks gone"): only when the option was
+  turned off during the fight.
+
+Tried in game on a test client: the window, also in 1024x768, the settings after a /reload, Living Bomb on the player
+and on someone else from simulated combat log lines, Lucifron's Curse from real ones. Not seen in a real raid.
 ## 2.0.76 (2026-12-23)
 
 The version query shows which DLLs each raider has (issue #192). Nothing becomes mandatory and nobody is warned about a

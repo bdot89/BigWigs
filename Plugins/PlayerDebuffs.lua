@@ -53,6 +53,16 @@ function BigWigsPlayerDebuffs:Add(owner, key, player, spec, duration)
 	poller:Show()
 end
 
+-- the debuffs of a module, and one put back as it was (for Reload.lua)
+function BigWigsPlayerDebuffs:Of(owner)
+	return debuffs[owner] or {}
+end
+function BigWigsPlayerDebuffs:Put(owner, key, d)
+	debuffs[owner] = debuffs[owner] or {}
+	debuffs[owner][key] = d
+	poller:Show()
+end
+
 -- The module saw it end and cleans up itself.
 function BigWigsPlayerDebuffs:Forget(owner, key)
 	local list = debuffs[owner]
@@ -189,9 +199,12 @@ poller:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_SELF")
 poller:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_PARTY")
 poller:RegisterEvent("CHAT_MSG_SPELL_AURA_GONE_OTHER")
 poller:RegisterEvent("PLAYER_ENTERING_WORLD")
+-- (the first loading screen of the session: what is there was just given back by Reload.lua, see Areas.lua)
+local inWorld
 poller:SetScript("OnEvent", function()
 	if event == "PLAYER_ENTERING_WORLD" then
-		BigWigsPlayerDebuffs:RemoveAll()
+		if inWorld then BigWigsPlayerDebuffs:RemoveAll() end
+		inWorld = true
 	else
 		onAuraGone(arg1)
 	end

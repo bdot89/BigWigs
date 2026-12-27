@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Core Hound", "Molten Core")
 module.revision = 30074
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"respawn","despawn"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	respawn = "bar message sound",
+	despawn = "bar message sound",
+}
 module.trashMod = true
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Molten Core"],
@@ -96,11 +100,11 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:StartDespawnTimer()
-	self:DelayedMessage(timer.despawn, L["msg_despawn"])
-	self:Bar(L["bar_despawn"], timer.despawn, icon.despawn, true, color.despawn)
+	self:Ability("despawn"):DelayedMessage(timer.despawn, L["msg_despawn"])
+	self:Ability("despawn"):Bar(L["bar_despawn"], timer.despawn, icon.despawn, true, color.despawn)
 end
 
 function module:StartRespawnTimer()
-	self:Message(L["msg_respawn"])
-	self:Bar(L["bar_respawn"], timer.respawn, icon.respawn, true, color.respawn)
+	self:Ability("respawn"):Message(L["msg_respawn"])
+	self:Ability("respawn"):Bar(L["bar_respawn"], timer.respawn, icon.respawn, true, color.respawn)
 end

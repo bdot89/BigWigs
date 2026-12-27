@@ -5,6 +5,12 @@ module.revision = 30075
 module.enabletrigger = module.translatedName
 module.wipemobs = {"Sartura's Royal Guard"}
 module.toggleoptions = {"whirlwind", "adds", "enrage", "berserk", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	whirlwind = "bar message sound countdown",
+	adds = "message sound",
+	enrage = "message sound",
+	berserk = "bar message sound countdown",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Sartura",
@@ -147,13 +153,14 @@ function module:OnEngage()
 	addDeadCount = 0
 	
 	if self.db.profile.berserk then
-		self:Bar(L["bar_berserk"], timer.berserk, icon.berserk, true, color.berserk)
-		self:DelayedMessage(timer.berserk - 60, L["msg_berserk60"], "Urgent", false, nil, false)
-		self:DelayedMessage(timer.berserk - 10, L["msg_berserk10"], "Important", false, nil, false)
+		self:Ability("berserk"):Bar(L["bar_berserk"], timer.berserk, icon.berserk, true, color.berserk)
+		self:Ability("berserk"):Countdown(L["bar_berserk"], timer.berserk)
+		self:Ability("berserk"):DelayedMessage(timer.berserk - 60, L["msg_berserk60"], "Urgent", false, nil, false)
+		self:Ability("berserk"):DelayedMessage(timer.berserk - 10, L["msg_berserk10"], "Important", false, nil, false)
 	end
 	
 	if self.db.profile.whirlwind then
-		self:IntervalBar(L["bar_whirlwindCd"], timer.firstWhirlwind[1], timer.firstWhirlwind[2], icon.whirlwind, true, color.whirlwindCd)
+		self:Ability("whirlwind"):IntervalBar(L["bar_whirlwindCd"], timer.firstWhirlwind[1], timer.firstWhirlwind[2], icon.whirlwind, true, color.whirlwindCd)
 	end
 end
 
@@ -165,7 +172,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 
 	if msg == L["trigger_addDead"] and self.db.profile.adds then
 		addDeadCount = addDeadCount + 1
-		self:Message(string.format(L["msg_addDead"], addDeadCount), "Positive", false, nil, false)
+		self:Ability("adds"):Message(string.format(L["msg_addDead"], addDeadCount), "Positive", false, nil, false)
 	end
 end
 
@@ -209,19 +216,20 @@ end
 function module:Whirlwind()
 	self:RemoveBar(L["bar_whirlwindCd"])
 	
-	self:Bar(L["bar_whirlwind"], timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
-	self:Message(L["msg_whirlwind"], "Important", false, nil, false)
+	self:Ability("whirlwind"):Bar(L["bar_whirlwind"], timer.whirlwindDur, icon.whirlwind, true, color.whirlwindDur)
+	self:Ability("whirlwind"):Countdown(L["bar_whirlwind"], timer.whirlwindDur)
+	self:Ability("whirlwind"):Message(L["msg_whirlwind"], "Important", false, nil, false)
 end
 
 function module:WhirlwindFade()
 	self:RemoveBar(L["bar_whirlwind"])
 	
-	self:IntervalBar(L["bar_whirlwindCd"], timer.whirlwindCd[1], timer.whirlwindCd[2], icon.whirlwind, true, color.whirlwindCd)
-	self:Message(L["msg_whirlwindFade"], "Attention", false, nil, false)
+	self:Ability("whirlwind"):IntervalBar(L["bar_whirlwindCd"], timer.whirlwindCd[1], timer.whirlwindCd[2], icon.whirlwind, true, color.whirlwindCd)
+	self:Ability("whirlwind"):Message(L["msg_whirlwindFade"], "Attention", false, nil, false)
 end
 
 function module:Enrage()
-	self:Message(L["msg_enrage"], "Attention", false, nil, false)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Attention", false, nil, false)
 end
 
 function module:Berserk()
@@ -229,5 +237,10 @@ function module:Berserk()
 	self:CancelDelayedMessage(L["msg_berserk60"])
 	self:CancelDelayedMessage(L["msg_berserk10"])
 	
-	self:Message(L["msg_berserk"], "Attention", false, nil, false)
+	self:Ability("berserk"):Message(L["msg_berserk"], "Attention", false, nil, false)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	addDeadCount = keep("addDeadCount", addDeadCount)
+end)

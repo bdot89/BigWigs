@@ -4,6 +4,14 @@ local module, L = BigWigs:ModuleDeclaration("Azuregos", "Azshara")
 module.revision = 30071
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"chill", "arcanevacuum", "reflection", "selfreflect", "manastorm", "frostbreath", "worldicons", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	chill = "bar message sound sign countdown me for:magic",
+	arcanevacuum = "bar message sound sign countdown",
+	reflection = "bar message sound sign countdown",
+	selfreflect = "message sound sign",
+	manastorm = "message sound sign",
+	frostbreath = "bar message sound countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Azshara"],
@@ -245,20 +253,24 @@ end
 
 function module:OnEngage()
 	if self.db.profile.chill then
-		self:Bar(L["bar_chillCd"], timer.chillFirstCd, icon.chill, true, color.chillCd)
+		self:Ability("chill"):Bar(L["bar_chillCd"], timer.chillFirstCd, icon.chill, true, color.chillCd)
+		self:Ability("chill"):Countdown(L["bar_chillCd"], timer.chillFirstCd)
 	end
 	
 	if self.db.profile.arcanevacuum then
-		self:Bar(L["bar_arcaneVacuumCd"], timer.arcaneVacuumFirstCd, icon.arcaneVacuum, true, color.arcaneVacuumCd)
-		self:DelayedBar(timer.arcaneVacuumFirstCd, L["bar_arcaneVacuumReady"], timer.arcaneVacuumReady, icon.arcaneVacuum, true, color.arcaneVacuumReady)
+		self:Ability("arcanevacuum"):Bar(L["bar_arcaneVacuumCd"], timer.arcaneVacuumFirstCd, icon.arcaneVacuum, true, color.arcaneVacuumCd)
+		self:Ability("arcanevacuum"):Countdown(L["bar_arcaneVacuumCd"], timer.arcaneVacuumFirstCd)
+		self:Ability("arcanevacuum"):DelayedBar(timer.arcaneVacuumFirstCd, L["bar_arcaneVacuumReady"], timer.arcaneVacuumReady, icon.arcaneVacuum, true, color.arcaneVacuumReady)
 	end
 	
 	if self.db.profile.reflection then
-		self:Bar(L["bar_reflectionCd"], timer.reflectionFirstCd, icon.reflection, true, color.reflectionCd)
+		self:Ability("reflection"):Bar(L["bar_reflectionCd"], timer.reflectionFirstCd, icon.reflection, true, color.reflectionCd)
+		self:Ability("reflection"):Countdown(L["bar_reflectionCd"], timer.reflectionFirstCd)
 	end
 	
 	if self.db.profile.frostbreath then
-		self:Bar(L["bar_frostBreathCd"], timer.frostBreathFirstCd, icon.frostBreath, true, color.frostBreathCd)
+		self:Ability("frostbreath"):Bar(L["bar_frostBreathCd"], timer.frostBreathFirstCd, icon.frostBreath, true, color.frostBreathCd)
+		self:Ability("frostbreath"):Countdown(L["bar_frostBreathCd"], timer.frostBreathFirstCd)
 	end
 end
 
@@ -331,18 +343,17 @@ end
 
 
 function module:Chill(rest)
-	self:Bar(L["bar_chillCd"], timer.chillCd, icon.chill, true, color.chillCd)
+	self:Ability("chill"):Bar(L["bar_chillCd"], timer.chillCd, icon.chill, true, color.chillCd)
+	self:Ability("chill", rest):Countdown(L["bar_chillCd"], timer.chillCd)
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:Message(L["msg_chill"], "Attention", false, nil, false)
-		self:WarningSign(icon.chill, 1)
-		self:Sound("Info")
-	end
+	self:AbilityFor("chill", rest, "magic"):Say("dispel"):Message(L["msg_chill"], "Attention", false, nil, false)
+	self:AbilityFor("chill", rest, "magic"):WarningSign(icon.chill, 1)
+	self:AbilityFor("chill", rest, "magic"):Say("dispel"):Sound("Info")
 	
 	for i=1,GetNumRaidMembers() do
 		if UnitName("raid"..i) == rest then
 			if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Azuregos") and UnitName("raid"..i.."TargetTarget") == rest then
-				self:DebuffBar("Chill", rest, rest..L["bar_chillAfflic"], timer.chillDur, icon.chill, true, color.chillDur)
+				self:Ability("chill"):DebuffBar("Chill", rest, rest..L["bar_chillAfflic"], timer.chillDur, icon.chill, true, color.chillDur)
 			end
 		end
 	end
@@ -356,58 +367,52 @@ function module:ArcaneVacuum()
 	self:CancelDelayedBar(L["bar_arcaneVacuumReady"])
 	self:RemoveBar(L["bar_arcaneVacuumReady"])
 	
-	self:Bar(L["bar_arcaneVacuumCd"], timer.arcaneVacuumCd, icon.arcaneVacuum, true, color.arcaneVacuumCd)
-	self:Message(L["msg_arcaneVacuum"], "Urgent", false, nil, false)
-	self:Sound("Beware")
-	self:WarningSign(icon.arcaneVacuum, 0.7)
+	self:Ability("arcanevacuum"):Bar(L["bar_arcaneVacuumCd"], timer.arcaneVacuumCd, icon.arcaneVacuum, true, color.arcaneVacuumCd)
+	self:Ability("arcanevacuum"):Countdown(L["bar_arcaneVacuumCd"], timer.arcaneVacuumCd)
+	self:Ability("arcanevacuum"):Message(L["msg_arcaneVacuum"], "Urgent", false, nil, false)
+	self:Ability("arcanevacuum"):Sound("Beware")
+	self:Ability("arcanevacuum"):WarningSign(icon.arcaneVacuum, 0.7)
 	
-	self:DelayedBar(timer.arcaneVacuumCd, L["bar_arcaneVacuumReady"], timer.arcaneVacuumReady, icon.arcaneVacuum, true, color.arcaneVacuumReady)
+	self:Ability("arcanevacuum"):DelayedBar(timer.arcaneVacuumCd, L["bar_arcaneVacuumReady"], timer.arcaneVacuumReady, icon.arcaneVacuum, true, color.arcaneVacuumReady)
 end
 
 function module:Reflection()
 	self:RemoveBar(L["bar_reflectionCd"])
 	
-	self:Bar(L["bar_reflection"], timer.reflectionDur, icon.reflection, true, color.reflectionDur)
+	self:Ability("reflection"):Bar(L["bar_reflection"], timer.reflectionDur, icon.reflection, true, color.reflectionDur)
 	
-	if UnitClass("Player") == "Shaman" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Hunter" then
-		self:Message(L["msg_reflectionUp"], "Attention", false, nil, false)
-		self:Sound("Long")
-		self:WarningSign(icon.reflection, 0.7)
-	elseif UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock" then
-		self:Message(L["msg_reflectionUp"], "Attention", false, nil, false)
-		self:Sound("Long")
-		self:WarningSign(icon.reflection, timer.reflectionDur)
-	end	
+	local casts = UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock"
+	local mana = casts or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Hunter"
+	self:AbilityFor("reflection", nil, mana):Message(L["msg_reflectionUp"], "Attention", false, nil, false)
+	self:AbilityFor("reflection", nil, mana):Sound("Long")
+	self:AbilityFor("reflection", nil, mana):WarningSign(icon.reflection, casts and timer.reflectionDur or 0.7)
 end
 
 function module:ReflectionFade()
 	self:RemoveBar(L["bar_reflection"])
 	
-	self:IntervalBar(L["bar_reflectionCd"], timer.reflectionCd[1], timer.reflectionCd[2], icon.reflection, true, color.reflectionCd)
+	self:Ability("reflection"):IntervalBar(L["bar_reflectionCd"], timer.reflectionCd[1], timer.reflectionCd[2], icon.reflection, true, color.reflectionCd)
 	
-	if UnitClass("Player") == "Shaman" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Hunter" then
-		self:Message(L["msg_reflectionFade"], "Positive", false, nil, false)
-		self:Sound("Alert")
-	elseif UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock" then
-		self:Message(L["msg_reflectionFade"], "Positive", false, nil, false)
-		self:RemoveWarningSign(icon.reflection)
-		self:Sound("Alert")
-	end
+	local casts = UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock"
+	local mana = casts or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Hunter"
+	self:AbilityFor("reflection", nil, mana):Message(L["msg_reflectionFade"], "Positive", false, nil, false)
+	if casts then self:RemoveWarningSign(icon.reflection) end
+	self:AbilityFor("reflection", nil, mana):Sound("Alert")
 end
 
 function module:SelfReflect()
 	if not (UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock") then
-		self:WarningSign(icon.reflection, 0.7)
+		self:Ability("selfreflect"):WarningSign(icon.reflection, 0.7)
 	end
 	
-	self:Message(L["msg_reflectYou"], "Urgent", false, nil, false)
-	self:Sound("Info")
+	self:Ability("selfreflect"):Say("stopattacking"):Message(L["msg_reflectYou"], "Urgent", false, nil, false)
+	self:Ability("selfreflect"):Say("stopattacking"):Sound("Info")
 end
 
 function module:ManaStorm()
-	self:WarningSign(icon.manaStorm, timer.manaStormDur)
-	self:Message(L["msg_manaStorm"], "Important", false, nil, false)
-	self:Sound("Info")
+	self:Ability("manastorm"):WarningSign(icon.manaStorm, timer.manaStormDur)
+	self:Ability("manastorm"):Say("move"):Message(L["msg_manaStorm"], "Important", false, nil, false)
+	self:Ability("manastorm"):Say("move"):Sound("Info")
 end
 
 function module:ManaStormFade()
@@ -417,9 +422,9 @@ end
 function module:FrostBreath()
 	self:RemoveBar(L["bar_frostBreathCd"])
 	
-	self:Bar(L["bar_frostBreathCast"], timer.frostBreathCast, icon.frostBreath, true, color.frostBreathCast)
+	self:Ability("frostbreath"):Bar(L["bar_frostBreathCast"], timer.frostBreathCast, icon.frostBreath, true, color.frostBreathCast)
 	
-	self:DelayedIntervalBar(timer.frostBreathCast, L["bar_frostBreathCd"], timer.frostBreathCd[1], timer.frostBreathCd[2], icon.frostBreath, true, color.frostBreathCd)
+	self:Ability("frostbreath"):DelayedIntervalBar(timer.frostBreathCast, L["bar_frostBreathCd"], timer.frostBreathCd[1], timer.frostBreathCd[2], icon.frostBreath, true, color.frostBreathCd)
 end
 
 function module:FrostBreathYou()
@@ -427,5 +432,5 @@ function module:FrostBreathYou()
 		return
 	end
 	
-	self:Message(L["msg_frostBreath"], "Important", false, nil, false)
+	self:Ability("frostbreath"):Message(L["msg_frostBreath"], "Important", false, nil, false)
 end

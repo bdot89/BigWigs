@@ -5,6 +5,10 @@ module.revision = 30141
 module.trashMod = true
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "fire", "firesay", "fireother", "firemark", "drawareas", "worldicons" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	fire = "bar message sound",
+	fireother = "message sound me",
+}
 
 -- module defaults
 module.defaultDB = {
@@ -175,13 +179,14 @@ function module:AlchemistsFire(player)
 	lastFire[player] = now
 
 	if player == UnitName("player") and self.db.profile.fire then
-		self:Message(L["msg_fire"], "Important", true, "RunAway")
-		self:DebuffBar("Alchemist's Fire", player, L["bar_fire"], timer.fire, icon.fire, true, "Red")
+		self:Ability("fire"):Say("runaway"):OnYou(L["msg_fire"], nil, "Important", true)
+		self:Ability("fire"):Say("runaway"):Sound("RunAway")
+		self:Ability("fire"):DebuffBar("Alchemist's Fire", player, L["bar_fire"], timer.fire, icon.fire, true, "Red")
 		if self.db.profile.firesay then
 			BigWigs:SendChat(L["say_fire"], "SAY")
 		end
 	elseif self.db.profile.fireother then
-		self:Message(string.format(L["msg_fireOther"],player), "Urgent")
+		self:Ability("fireother", player):Message(string.format(L["msg_fireOther"],player), "Urgent")
 	end
 	if self.db.profile.firemark then
 		self:MarkFire(player)
@@ -307,8 +312,14 @@ function module:Test()
 		self:ScheduleEvent("BlackwingAlchemistTest" .. i, event.func, event.time)
 	end
 
-	self:Message(module.translatedName .. " test started", "Positive")
+	self:Message(module.translatedName .. " test started", "Positive") -- no ability: the test
 	return true
 end
 
 -- Test command: /run BigWigs:GetModule("Blackwing Alchemist"):Test()
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lastFire = keep("lastFire", lastFire)
+	fireMarks = keep("fireMarks", fireMarks)
+end)

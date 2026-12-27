@@ -4,6 +4,15 @@ local module, L = BigWigs:ModuleDeclaration("Ossirian the Unscarred", "Ruins of 
 module.revision = 30012
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"bigicon", "warstomp", "cyclone", "sandstorm", "supreme", "weakness", "clickit", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	bigicon = "sign",
+	warstomp = "bar sign countdown",
+	cyclone = "bar countdown",
+	sandstorm = "sound",
+	supreme = "bar message sound countdown",
+	weakness = "bar message sound countdown",
+	clickit = "bar message sound countdown",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Ossirian",
@@ -194,8 +203,9 @@ function module:OnEngage()
 	self:Sync(syncName.supreme)
 	
 	if self.db.profile.clickit then
-		self:Bar(L["firstcrystal_bar"], timer.firstcrystal, icon.clickit, true, "blue")
-		self:DelayedMessage(timer.firstcrystal, L["firstcrystal_warn"], "Urgent")
+		self:Ability("clickit"):Bar(L["firstcrystal_bar"], timer.firstcrystal, icon.clickit, true, "blue")
+		self:Ability("clickit"):Countdown(L["firstcrystal_bar"], timer.firstcrystal)
+		self:Ability("clickit"):DelayedMessage(timer.firstcrystal, L["firstcrystal_warn"], "Urgent")
 	end
 end
 
@@ -209,8 +219,9 @@ function module:Event(msg)
 	
 	if ((bwOssiWeaknessTime + 46) < GetTime()) and bwOssiSupreme == false then
 		if self.db.profile.supreme then
-			self:Bar("UNKNOWN Supreme timer", 30, icon.supreme, true, "red")
-			self:Message("WARNING! Supreme timer unknown!", "Attention", nil, "Beware")
+			self:Ability("supreme"):Bar("UNKNOWN Supreme timer", 30, icon.supreme, true, "red")
+			self:Ability("supreme"):Countdown("UNKNOWN Supreme timer", 30)
+			self:Ability("supreme"):Message("WARNING! Supreme timer unknown!", "Attention", nil, "Beware")
 		end
 		bwOssiSupreme = nil
 	end
@@ -236,9 +247,9 @@ function module:Event(msg)
 	end
 	if string.find(msg, L["sandstorm_trigger"]) and self.db.profile.sandstorm then
 		if self.db.profile.bigicon then
-			self:WarningSign(icon.sandstorm, 1)
+			self:Ability("bigicon"):WarningSign(icon.sandstorm, 1)
 		end
-		self:Sound("RunAway")
+		self:Ability("sandstorm"):Say("runaway"):Sound("RunAway")
 	end
 end
 
@@ -267,66 +278,73 @@ function module:Weakness(rest)
 	
 	if element == "Shadow" and self.db.profile.weakness then
 		self:RemoveBar("Shadow weakness!")
-		self:Message(string.format(L["debuffwarn"].."Shadow!"), "Important")
-		self:Bar("Shadow weakness!", timer.weakness, icon.shadow, true, "green")
+		self:Ability("weakness"):Message(string.format(L["debuffwarn"].."Shadow!"), "Important")
+		self:Ability("weakness"):Bar("Shadow weakness!", timer.weakness, icon.shadow, true, "green")
+		self:Ability("weakness"):Countdown("Shadow weakness!", timer.weakness)
 		if self.db.profile.bigicon then
-			self:WarningSign(icon.shadow, 0.7)
+			self:Ability("bigicon"):WarningSign(icon.shadow, 0.7)
 		end
 	end
 	if element == "Fire" and self.db.profile.weakness then
 		self:RemoveBar("Fire weakness!")
-		self:Message(string.format(L["debuffwarn"].."Fire!"), "Important")
-		self:Bar("Fire weakness!", timer.weakness, icon.fire, true, "green")
+		self:Ability("weakness"):Message(string.format(L["debuffwarn"].."Fire!"), "Important")
+		self:Ability("weakness"):Bar("Fire weakness!", timer.weakness, icon.fire, true, "green")
+		self:Ability("weakness"):Countdown("Fire weakness!", timer.weakness)
 		if self.db.profile.bigicon then
-			self:WarningSign(icon.fire, 0.7)
+			self:Ability("bigicon"):WarningSign(icon.fire, 0.7)
 		end
 	end
 	if element == "Frost" and self.db.profile.weakness then
 		self:RemoveBar("Frost weakness!")
-		self:Message(string.format(L["debuffwarn"].."Frost!"), "Important")
-		self:Bar("Frost weakness!", timer.weakness, icon.frost, true, "green")
+		self:Ability("weakness"):Message(string.format(L["debuffwarn"].."Frost!"), "Important")
+		self:Ability("weakness"):Bar("Frost weakness!", timer.weakness, icon.frost, true, "green")
+		self:Ability("weakness"):Countdown("Frost weakness!", timer.weakness)
 		if self.db.profile.bigicon then
-			self:WarningSign(icon.frost, 0.7)
+			self:Ability("bigicon"):WarningSign(icon.frost, 0.7)
 		end
 	end
 	if element == "Nature" and self.db.profile.weakness then
 		self:RemoveBar("Nature weakness!")
-		self:Message(string.format(L["debuffwarn"].."Nature!"), "Important")
-		self:Bar("Nature weakness!", timer.weakness, icon.nature, true, "green")
+		self:Ability("weakness"):Message(string.format(L["debuffwarn"].."Nature!"), "Important")
+		self:Ability("weakness"):Bar("Nature weakness!", timer.weakness, icon.nature, true, "green")
+		self:Ability("weakness"):Countdown("Nature weakness!", timer.weakness)
 		if self.db.profile.bigicon then
-			self:WarningSign(icon.nature, 0.7)
+			self:Ability("bigicon"):WarningSign(icon.nature, 0.7)
 		end
 	end
 	if element == "Arcane" and self.db.profile.weakness then
 		self:RemoveBar("Arcane weakness!")
-		self:Message(string.format(L["debuffwarn"].."Arcane!"), "Important")
-		self:Bar("Arcane weakness!", timer.weakness, icon.arcane, true, "green")
+		self:Ability("weakness"):Message(string.format(L["debuffwarn"].."Arcane!"), "Important")
+		self:Ability("weakness"):Bar("Arcane weakness!", timer.weakness, icon.arcane, true, "green")
+		self:Ability("weakness"):Countdown("Arcane weakness!", timer.weakness)
 		if self.db.profile.bigicon then
-			self:WarningSign(icon.arcane, 0.7)
+			self:Ability("bigicon"):WarningSign(icon.arcane, 0.7)
 		end
 	end	
 	if self.db.profile.supreme then
 		self:CancelDelayedMessage(string.format(L["supremedelaywarn"], 5))
 		self:RemoveBar(L["supreme_bar"])
-		self:DelayedMessage(timer.supreme-5, string.format(L["supremedelaywarn"], 5), "Important")
-		self:Bar(L["supreme_bar"], timer.supreme, icon.supreme, true, "red")
+		self:Ability("supreme"):DelayedMessage(timer.supreme-5, string.format(L["supremedelaywarn"], 5), "Important")
+		self:Ability("supreme"):Bar(L["supreme_bar"], timer.supreme, icon.supreme, true, "red")
+		self:Ability("supreme"):Countdown(L["supreme_bar"], timer.supreme)
 	end
 end
 
 function module:Supreme()
 	bwOssiSupreme = true
 	if self.db.profile.supreme then
-		self:Message(L["supremewarn"], "Attention", nil, "Beware")
+		self:Ability("supreme"):Message(L["supremewarn"], "Attention", nil, "Beware")
 	end
 	self:RemoveBar("UNKNOWN Supreme timer")
 end
 
 function module:Cyclone()
 	self:RemoveBar(L["cyclone_bar"])
-	self:Bar(L["cyclone_bar"], timer.cyclone, icon.cyclone, true, "white")
+	self:Ability("cyclone"):Bar(L["cyclone_bar"], timer.cyclone, icon.cyclone, true, "white")
+	self:Ability("cyclone"):Countdown(L["cyclone_bar"], timer.cyclone)
 	
 	if playerClass == "SHAMAN" and self.db.profile.bigicon then
-		self:DelayedWarningSign(timer.cyclone - 5, icon.grounding, 1)
+		self:Ability("bigicon"):DelayedWarningSign(timer.cyclone - 5, icon.grounding, 1)
 	end
 end
 
@@ -334,15 +352,24 @@ function module:WarStomp()
 	if bwOssiFirstWarstop == false then
 		self:RemoveBar(L["warstomp_bar"])
 	
-		self:Bar(L["warstomp_bar"], timer.warstomp, icon.warstomp, true, "yellow")
-		self:DelayedWarningSign(timer.warstomp - 5, icon.warstomp, 1)
+		self:Ability("warstomp"):Bar(L["warstomp_bar"], timer.warstomp, icon.warstomp, true, "yellow")
+		self:Ability("warstomp"):Countdown(L["warstomp_bar"], timer.warstomp)
+		self:Ability("warstomp"):DelayedWarningSign(timer.warstomp - 5, icon.warstomp, 1)
 	else
-		self:Bar(L["warstomp_bar"], timer.firstWarstomp, icon.warstomp, true, "yellow")
+		self:Ability("warstomp"):Bar(L["warstomp_bar"], timer.firstWarstomp, icon.warstomp, true, "yellow")
+		self:Ability("warstomp"):Countdown(L["warstomp_bar"], timer.firstWarstomp)
 		bwOssiFirstWarstop = false
 	end
 end
 
 function module:ClickIt()
 	self:RemoveBar(L["clickit_bar"])
-	self:DelayedBar(timer.weakness-16.2, L["clickit_bar"], timer.clickit, icon.clickit, true, "blue")
+	self:Ability("clickit"):DelayedBar(timer.weakness-16.2, L["clickit_bar"], timer.clickit, icon.clickit, true, "blue")
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	bwOssiWeaknessTime = keep("bwOssiWeaknessTime", bwOssiWeaknessTime)
+	bwOssiSupreme = keep("bwOssiSupreme", bwOssiSupreme)
+	bwOssiFirstWarstop = keep("bwOssiFirstWarstop", bwOssiFirstWarstop)
+end)

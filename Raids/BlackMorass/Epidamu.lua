@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Epidamu", "The Black Morass")
 module.revision = 30029
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"drainmana", "temporalconflux", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	drainmana = "bar sound sign countdown me for:magic",
+	temporalconflux = "bar",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["The Black Morass"],
 	AceLibrary("Babble-Zone-2.2")["The Black Morass"],
@@ -142,12 +146,11 @@ end
 
 
 function module:DrainMana(rest)
-	self:Bar(rest..L["bar_drainMana"], timer.drainMana, icon.drainMana, true, color.drainMana)
+	self:Ability("drainmana"):Bar(rest..L["bar_drainMana"], timer.drainMana, icon.drainMana, true, color.drainMana)
+	self:Ability("drainmana", rest):Countdown(rest..L["bar_drainMana"], timer.drainMana)
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:WarningSign(icon.drainMana, 0.7)
-		self:Sound("Info")
-	end
+	self:AbilityFor("drainmana", rest, "magic"):WarningSign(icon.drainMana, 0.7)
+	self:AbilityFor("drainmana", rest, "magic"):Say("dispel"):Sound("Info")
 end
 
 function module:DrainManaFade(rest)
@@ -155,7 +158,7 @@ function module:DrainManaFade(rest)
 end
 
 function module:TemporalConflux(rest)
-	self:DebuffBar("Temporal Conflux", rest, rest..L["bar_temporalConflux"], timer.temporalConflux, icon.temporalConflux, true, color.temporalConflux)
+	self:Ability("temporalconflux"):DebuffBar("Temporal Conflux", rest, rest..L["bar_temporalConflux"], timer.temporalConflux, icon.temporalConflux, true, color.temporalConflux)
 end
 
 function module:TemporalConfluxFade(rest)

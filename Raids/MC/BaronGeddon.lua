@@ -4,6 +4,12 @@ local module, L = BigWigs:ModuleDeclaration("Baron Geddon", "Molten Core")
 module.revision = 30075
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"bomb", "inferno", "armageddon", "ignite", "icon", "drawareas", "worldicons", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	bomb = "bar message sound sign countdown me",
+	inferno = "bar message sound sign countdown",
+	armageddon = "bar message sound",
+	ignite = "bar message sound sign for:magic",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Molten Core"],
 	AceLibrary("Babble-Zone-2.2")["Molten Core"],
@@ -47,6 +53,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_bomb = " Bomb!",
 	bar_bombCd = "Next Living Bomb",
 	msg_bomb = " is the Bomb!",
+	msg_bombYou = "You are the bomb - RUN AWAY!",
 	
 	trigger_inferno = "Baron Geddon gains Inferno.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	trigger_infernoFade = "Inferno fades from Baron Geddon.", --CHAT_MSG_SPELL_AURA_GONE_OTHER
@@ -157,17 +164,18 @@ end
 
 function module:OnEngage()
 	if self.db.profile.inferno then
-		self:Bar(L["bar_infernoCd"], timer.infernoFirstCd, icon.inferno, true, color.infernoCd)
-		self:DelayedBar(timer.infernoFirstCd, L["bar_infernoSoon"], timer.infernoFirstSoon, icon.inferno, true, color.infernoSoon)
+		self:Ability("inferno"):Bar(L["bar_infernoCd"], timer.infernoFirstCd, icon.inferno, true, color.infernoCd)
+		self:Ability("inferno"):Countdown(L["bar_infernoCd"], timer.infernoFirstCd)
+		self:Ability("inferno"):DelayedBar(timer.infernoFirstCd, L["bar_infernoSoon"], timer.infernoFirstSoon, icon.inferno, true, color.infernoSoon)
 	end
 	self:ScheduleInfernoSoonArea(timer.infernoFirstCd, timer.infernoFirstSoon)
 
 	if self.db.profile.ignite then
-		self:IntervalBar(L["bar_igniteCd"], timer.firstIgniteCd[1], timer.firstIgniteCd[2], icon.ignite, true, color.ignite)
+		self:Ability("ignite"):IntervalBar(L["bar_igniteCd"], timer.firstIgniteCd[1], timer.firstIgniteCd[2], icon.ignite, true, color.ignite)
 	end
 
 	if self.db.profile.bomb then
-		self:IntervalBar(L["bar_bombCd"], timer.bombFirstCd[1], timer.bombFirstCd[2], icon.bomb, true, color.bombCd)
+		self:Ability("bomb"):IntervalBar(L["bar_bombCd"], timer.bombFirstCd[1], timer.bombFirstCd[2], icon.bomb, true, color.bombCd)
 	end
 end
 
@@ -285,21 +293,23 @@ end
 -- removed when Inferno starts)
 function module:ScheduleInfernoSoonArea(delay, window)
 	self:CancelScheduledEvent("GeddonInfernoSoonArea")
-	self:ScheduleEvent("GeddonInfernoSoonArea", function()
-		self:DrawArea("infernoSoon", module.translatedName, area.infernoSoon, window + 2)
-	end, delay)
+	self:ScheduleEvent("GeddonInfernoSoonArea", self.InfernoSoonArea, delay, self, window)
+end
+function module:InfernoSoonArea(window)
+	self:DrawArea("infernoSoon", module.translatedName, area.infernoSoon, window + 2)
 end
 
 function module:Bomb(rest)
-	self:IntervalBar(L["bar_bombCd"], timer.bombCd[1], timer.bombCd[2], icon.bomb, true, color.bombCd)
-	self:Bar(rest..L["bar_bomb"], timer.bomb, icon.bomb, true, color.bomb)
-	self:Message(rest..L["msg_bomb"], "Urgent", false, nil, false)
+	self:Ability("bomb"):IntervalBar(L["bar_bombCd"], timer.bombCd[1], timer.bombCd[2], icon.bomb, true, color.bombCd)
+	self:Ability("bomb", rest):Bar(rest..L["bar_bomb"], timer.bomb, icon.bomb, true, color.bomb)
+	self:Ability("bomb", rest):Countdown(rest..L["bar_bomb"], timer.bomb)
+	self:Ability("bomb", rest):Say("runaway"):OnYou(L["msg_bombYou"], rest..L["msg_bomb"], "Urgent")
 	
 	if rest == UnitName("Player") then
 		BigWigs:SendChat(UnitName("Player").." is the Bomb!","SAY")
 		self:SayCountdown("bomb", "Bomb", timer.bomb, bombAura)
-		self:WarningSign(icon.bomb, timer.bomb)
-		self:Sound("RunAway")
+		self:Ability("bomb", rest):WarningSign(icon.bomb, timer.bomb)
+		self:Ability("bomb", rest):Say("runaway"):Sound("RunAway")
 	end
 	-- its bar and the sign on you last as long as it does, also when Geddon dies first
 	self:PlayerDebuff("bomb" .. rest, rest, { aura = "Living Bomb", check = bombAura,
@@ -335,22 +345,23 @@ function module:Inferno()
 	self:CancelDelayedBar(L["bar_infernoSoon"])
 	self:RemoveBar(L["bar_infernoSoon"])
 	
-	self:Bar(L["bar_infernoChannel"], timer.infernoChannel, icon.inferno, true, color.infernoChannel)
+	self:Ability("inferno"):Bar(L["bar_infernoChannel"], timer.infernoChannel, icon.inferno, true, color.infernoChannel)
 end
 
 function module:InfernoFade()
 	self:RemoveBar(L["bar_infernoChannel"])
 
-	self:Bar(L["bar_infernoCd"], timer.infernoCd, icon.inferno, true, color.infernoCd)
-	self:DelayedBar(timer.infernoCd, L["bar_infernoSoon"], timer.infernoSoon, icon.inferno, true, color.infernoSoon)
+	self:Ability("inferno"):Bar(L["bar_infernoCd"], timer.infernoCd, icon.inferno, true, color.infernoCd)
+	self:Ability("inferno"):Countdown(L["bar_infernoCd"], timer.infernoCd)
+	self:Ability("inferno"):DelayedBar(timer.infernoCd, L["bar_infernoSoon"], timer.infernoSoon, icon.inferno, true, color.infernoSoon)
 end
 
 function module:InfernoYou()
 	if BigWigs:IsMob(UnitName("Target"), "Baron Geddon") and UnitName("TargetTarget") == UnitName("Player") then return end
 	
-	self:Message(L["msg_infernoYou"], "Personal", false, nil, false)
-	self:Sound("Info")
-	self:WarningSign(icon.inferno, 0.7)
+	self:Ability("inferno"):Say("move"):UnderYou(L["msg_infernoYou"], nil, "Personal")
+	self:Ability("inferno"):Say("move"):Sound("Info")
+	self:Ability("inferno"):WarningSign(icon.inferno, 0.7)
 end
 
 function module:Armageddon()
@@ -363,17 +374,15 @@ function module:Armageddon()
 	self:RemoveArea("inferno")
 	self:RemoveBar(L["bar_igniteCd"])
 	
-	self:Bar(L["bar_armageddon"], timer.armageddon, icon.armageddon, true, color.armageddon)
-	self:Message(L["msg_armageddon"], "Important", false, nil, false)
-	self:Sound("Beware")
+	self:Ability("armageddon"):Bar(L["bar_armageddon"], timer.armageddon, icon.armageddon, true, color.armageddon)
+	self:Ability("armageddon"):Message(L["msg_armageddon"], "Important", false, nil, false)
+	self:Ability("armageddon"):Sound("Beware")
 end
 
 function module:Ignite()
-	self:IntervalBar(L["bar_igniteCd"], timer.igniteCd[1], timer.igniteCd[2], icon.ignite, true, color.ignite)
+	self:Ability("ignite"):IntervalBar(L["bar_igniteCd"], timer.igniteCd[1], timer.igniteCd[2], icon.ignite, true, color.ignite)
 
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" then
-		self:WarningSign(icon.ignite, 0.7)
-		self:Sound("Info")
-		self:Message(L["msg_ignite"], "Important", false, nil, false)
-	end
+	self:AbilityFor("ignite", nil, "magic"):WarningSign(icon.ignite, 0.7)
+	self:AbilityFor("ignite", nil, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("ignite", nil, "magic"):Say("dispel"):Message(L["msg_ignite"], "Important", false, nil, false)
 end

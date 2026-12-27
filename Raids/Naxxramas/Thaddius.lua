@@ -5,6 +5,15 @@ local stalagg = AceLibrary("Babble-Boss-2.2")["Stalagg"]
 module.revision = 30091
 module.enabletrigger = { module.translatedName, feugen, stalagg }
 module.toggleoptions = { "power", "magneticPull", "manaburn", "tankthreat", -1, "phase", -1, "enrage", "selfcharge", "polarity", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	power = "bar message sound countdown",
+	magneticPull = "bar sign countdown",
+	manaburn = "message sound sign",
+	phase = "bar message sound countdown",
+	enrage = "bar message sound sign countdown",
+	selfcharge = "bar message sound sign countdown",
+	polarity = "bar message sound countdown",
+}
 
 module.defaultDB = {
 	enrage = false,
@@ -288,15 +297,16 @@ function module:OnEngage()
 
 	self.feugenHP = 100
 	self.stalaggHP = 100
-	self:TriggerEvent("BigWigs_StartHPBar", self, feugen, 100, "Interface\\Icons\\" .. icon.hpBar, true, color.hpBar)
+	self:TriggerEvent("BigWigs_StartHPBar", self, feugen, 100, "Interface\\Icons\\" .. icon.hpBar, true, color.hpBar) -- no ability: it has no option
 	self:TriggerEvent("BigWigs_SetHPBar", self, feugen, 0)
-	self:TriggerEvent("BigWigs_StartHPBar", self, stalagg, 100, "Interface\\Icons\\" .. icon.hpBar, true, color.hpBar)
+	self:TriggerEvent("BigWigs_StartHPBar", self, stalagg, 100, "Interface\\Icons\\" .. icon.hpBar, true, color.hpBar) -- no ability: it has no option
 	self:TriggerEvent("BigWigs_SetHPBar", self, stalagg, 0)
 
 	self:WatchCreature("adds", { feugen, stalagg }, { health = "AddHealth" })
 
 	if self.db.profile.magneticPull then
-		self:Bar(L["bar_magneticPull"], timer.magneticPull, icon.magneticPull, true, color.magneticPull)
+		self:Ability("magneticPull"):Bar(L["bar_magneticPull"], timer.magneticPull, icon.magneticPull, true, color.magneticPull)
+		self:Ability("magneticPull"):Countdown(L["bar_magneticPull"], timer.magneticPull)
 		self:ScheduleRepeatingEvent("MagneticPull", self.MagneticPull, timer.magneticPull, self)
 	end
 end
@@ -531,19 +541,21 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:PowerSurge()
-	self:Message(L["msg_powerSurge"], "Important", false, nil, false)
-	self:Bar(L["bar_powerSurge"], timer.powerSurge, icon.powerSurge, true, color.powerSurge)
+	self:Ability("power"):Message(L["msg_powerSurge"], "Important", false, nil, false)
+	self:Ability("power"):Bar(L["bar_powerSurge"], timer.powerSurge, icon.powerSurge, true, color.powerSurge)
+	self:Ability("power"):Countdown(L["bar_powerSurge"], timer.powerSurge)
 end
 
 function module:MagneticPull()
-	self:WarningSign(icon.magneticPull, 0.7)
-	self:Bar(L["bar_magneticPull"], timer.magneticPull, icon.magneticPull, true, color.magneticPull)
+	self:Ability("magneticPull"):WarningSign(icon.magneticPull, 0.7)
+	self:Ability("magneticPull"):Bar(L["bar_magneticPull"], timer.magneticPull, icon.magneticPull, true, color.magneticPull)
+	self:Ability("magneticPull"):Countdown(L["bar_magneticPull"], timer.magneticPull)
 end
 
 function module:ManaBurn()
-	self:WarningSign(icon.manaBurn, 0.7)
-	self:Message(L["msg_manaBurn"], "Urgent", false, nil, false)
-	self:Sound("Beware")
+	self:Ability("manaburn"):WarningSign(icon.manaBurn, 0.7)
+	self:Ability("manaburn"):Message(L["msg_manaBurn"], "Urgent", false, nil, false)
+	self:Ability("manaburn"):Sound("Beware")
 end
 
 function module:Phase2()
@@ -557,8 +569,9 @@ function module:Phase2()
 	self:RemoveBar(L["bar_powerSurge"])
 
 	if self.db.profile.phase then
-		self:Bar(L["bar_phase2"], timer.phase2, icon.phase2, true, color.phase)
-		self:Message(L["msg_positionReminder"])
+		self:Ability("phase"):Bar(L["bar_phase2"], timer.phase2, icon.phase2, true, color.phase)
+		self:Ability("phase"):Countdown(L["bar_phase2"], timer.phase2)
+		self:Ability("phase"):Message(L["msg_positionReminder"])
 	end
 end
 
@@ -566,20 +579,21 @@ function module:ThreeSec()
 	if phase2started == true then
 		if self.db.profile.phase then
 			self:RemoveBar(L["bar_phase2"])
-			self:Bar(L["bar_phase2"], timer.phase2AfterEmote, icon.phase2, true, color.phase)
-			self:Message(L["msg_positionReminder"])
+			self:Ability("phase"):Bar(L["bar_phase2"], timer.phase2AfterEmote, icon.phase2, true, color.phase)
+			self:Ability("phase"):Message(L["msg_positionReminder"])
 		end
 
 		if self.db.profile.enrage then
-			self:DelayedBar(timer.phase2AfterEmote, L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
-			self:DelayedMessage(timer.phase2AfterEmote + timer.enrage - 60, L["msg_enrage60"], "Urgent", false, nil, false)
-			self:DelayedMessage(timer.phase2AfterEmote + timer.enrage - 10, L["msg_enrage10"], "Important", false, nil, false)
+			self:Ability("enrage"):DelayedBar(timer.phase2AfterEmote, L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
+			self:Ability("enrage"):Countdown(L["bar_enrage"], timer.phase2AfterEmote + timer.enrage)
+			self:Ability("enrage"):DelayedMessage(timer.phase2AfterEmote + timer.enrage - 60, L["msg_enrage60"], "Urgent", false, nil, false)
+			self:Ability("enrage"):DelayedMessage(timer.phase2AfterEmote + timer.enrage - 10, L["msg_enrage10"], "Important", false, nil, false)
 		end
 
 		if self.db.profile.polarity then
-			self:DelayedIntervalBar(3, L["bar_polarityShiftCd"], timer.firstPolarity[1], timer.firstPolarity[2], icon.polarityShift, true, color.polarityShiftCd)
+			self:Ability("polarity"):DelayedIntervalBar(3, L["bar_polarityShiftCd"], timer.firstPolarity[1], timer.firstPolarity[2], icon.polarityShift, true, color.polarityShiftCd)
 			if not self.db.profile.phase then -- (said above)
-				self:Message(L["msg_positionReminder"])
+				self:Ability("polarity"):Message(L["msg_positionReminder"])
 			end
 		end
 	end
@@ -590,19 +604,20 @@ function module:Enrage()
 	self:CancelDelayedMessage(L["msg_enrage60"])
 	self:CancelDelayedMessage(L["msg_enrage10"])
 
-	self:Message(L["msg_enrage"], "Important", false, nil, false)
-	self:Sound("Beware")
-	self:WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Important", false, nil, false)
+	self:Ability("enrage"):Sound("Beware")
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 end
 
 function module:PolarityShiftCast()
 	self:RemoveBar(L["bar_polarityShiftCd"])
-	self:Message(L["msg_polarityShift"], "Important", false, nil, false)
-	self:Bar(L["bar_polarityShiftCast"], timer.polarityShiftCast, icon.polarityShift, true, color.polarityShiftCast)
+	self:Ability("polarity"):Message(L["msg_polarityShift"], "Important", false, nil, false)
+	self:Ability("polarity"):Bar(L["bar_polarityShiftCast"], timer.polarityShiftCast, icon.polarityShift, true, color.polarityShiftCast)
 end
 
 function module:PolarityShift()
-	self:Bar(L["bar_polarityShiftCd"], timer.polarityShiftCd, icon.polarityShift, true, color.polarityShiftCd)
+	self:Ability("polarity"):Bar(L["bar_polarityShiftCd"], timer.polarityShiftCd, icon.polarityShift, true, color.polarityShiftCd)
+	self:Ability("polarity"):Countdown(L["bar_polarityShiftCd"], timer.polarityShiftCd)
 end
 
 -- The polarity shifts in `delay` seconds. The old charge lasts 60 s: the player still has it
@@ -661,37 +676,49 @@ function module:NewPolarity(chargeType)
 		local tick = self.previousCharge == chargeType and timer.polarityTick - timer.polaritySettle or timer.polarityTick
 		if self.previousCharge and self.previousCharge ~= chargeType then
 			if chargeType == L["positivetype"] then
-				self:WarningSign(icon.positive, 3, false, L["posicontext"])
-				self:Message(L["poswarn"], "Positive", true, nil, false)
-				self:Sound("PositiveSwitchSides")
+				self:Ability("selfcharge"):WarningSign(icon.positive, 3, false, L["posicontext"])
+				self:Ability("selfcharge"):Message(L["poswarn"], "Positive", true, nil, false)
+				self:Ability("selfcharge"):Sound("PositiveSwitchSides")
 			elseif chargeType == L["negativetype"] then
-				self:WarningSign(icon.negative, 3, false, L["negicontext"])
-				self:Message(L["negwarn"], "Important", true, nil, false)
-				self:Sound("NegativeSwitchSides")
+				self:Ability("selfcharge"):WarningSign(icon.negative, 3, false, L["negicontext"])
+				self:Ability("selfcharge"):Message(L["negwarn"], "Important", true, nil, false)
+				self:Ability("selfcharge"):Sound("NegativeSwitchSides")
 			end
 		elseif chargeType == L["positivetype"] then
 			if self.previousCharge then
-				self:Message(L["stayedpos"], "Positive", true, nil, false)
+				self:Ability("selfcharge"):Message(L["stayedpos"], "Positive", true, nil, false)
 			else
-				self:Message(L["poswarn"], "Positive", true, nil, false)
+				self:Ability("selfcharge"):Message(L["poswarn"], "Positive", true, nil, false)
 			end
-			self:WarningSign(icon.positive, 3, false, L["posicontext"])
-			self:Sound("Positive")
+			self:Ability("selfcharge"):WarningSign(icon.positive, 3, false, L["posicontext"])
+			self:Ability("selfcharge"):Sound("Positive")
 		elseif chargeType == L["negativetype"] then
 			if self.previousCharge then
-				self:Message(L["stayedneg"], "Important", true, nil, false)
+				self:Ability("selfcharge"):Message(L["stayedneg"], "Important", true, nil, false)
 			else
-				self:Message(L["negwarn"], "Important", true, nil, false)
+				self:Ability("selfcharge"):Message(L["negwarn"], "Important", true, nil, false)
 			end
-			self:WarningSign(icon.negative, 3, false, L["negicontext"])
-			self:Sound("Negative")
+			self:Ability("selfcharge"):WarningSign(icon.negative, 3, false, L["negicontext"])
+			self:Ability("selfcharge"):Sound("Negative")
 		end
 
 		if chargeType == L["positivetype"] then
-			self:Bar(L["polaritytickbar"], tick, icon.positive, true, "blue")
+			self:Ability("selfcharge"):Bar(L["polaritytickbar"], tick, icon.positive, true, "blue")
+			self:Ability("selfcharge"):Countdown(L["polaritytickbar"], tick)
 		elseif chargeType == L["negativetype"] then
-			self:Bar(L["polaritytickbar"], tick, icon.negative, true, "red")
+			self:Ability("selfcharge"):Bar(L["polaritytickbar"], tick, icon.negative, true, "red")
+			self:Ability("selfcharge"):Countdown(L["polaritytickbar"], tick)
 		end
 	end
 	self.previousCharge = chargeType
+end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	phase2started = keep("phase2started", phase2started)
+	stalaggDead = keep("stalaggDead", stalaggDead)
+	feugenDead = keep("feugenDead", feugenDead)
+end)
+function module:OnReloaded()
+	if self.feugenTank or self.stalaggTank then self:UpdateTankStatusFrame() end
 end

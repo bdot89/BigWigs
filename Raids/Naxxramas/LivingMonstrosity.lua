@@ -5,6 +5,9 @@ module.revision = 30067
 module.enabletrigger = module.translatedName
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.toggleoptions = {"lightningtotem", "autotarget"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	lightningtotem = "message sound sign",
+}
 module.trashMod = true
 module.defaultDB = {
 	bosskill = false,
@@ -79,8 +82,8 @@ end
 
 function module:TotemUp(guid, n, fresh)
 	if fresh then
-		self:Message(self:MobLine(L["msg_totemUp"], guid), "Urgent", false, nil, false)
-		self:WarningSign(icon.lightningTotem, 0.7)
+		self:Ability("lightningtotem"):Message(self:MobLine(L["msg_totemUp"], guid), "Urgent", false, nil, false)
+		self:Ability("lightningtotem"):WarningSign(icon.lightningTotem, 0.7)
 	end
 end
 
@@ -113,6 +116,6 @@ function module:Event(msg)
 			end
 		end
 	elseif msg == L["trigger_totemDead"] and self.db.profile.lightningtotem then
-		self:Message(L["msg_totemDead"], "Urgent", false, nil, false)
+		self:Ability("lightningtotem"):Message(L["msg_totemDead"], "Urgent", false, nil, false)
 	end
 end

@@ -4,6 +4,15 @@ local module, L = BigWigs:ModuleDeclaration("Keeper Gnarlmoon", "Karazhan")
 module.revision = 30000 -- To be updated
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "lunarshift", "ravens", "ravensbar", "owlphase", "owlenrage", "moondebuff", "bloodboil", "owlhpframe", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	lunarshift = "bar message sound countdown",
+	ravens = "message sound",
+	ravensbar = "bar countdown",
+	owlphase = "message sound",
+	owlenrage = "bar message sound countdown",
+	moondebuff = "message sound sign",
+	bloodboil = "bar countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -186,14 +195,16 @@ function module:OnEngage()
 	self:UpdateOwlStatusFrame()
 
 	if self.db.profile.lunarshift then
-		self:Bar(L["bar_lunarShiftCD"], timer.lunarShiftCD, icon.lunarShift, true, color.lunarShift)
+		self:Ability("lunarshift"):Bar(L["bar_lunarShiftCD"], timer.lunarShiftCD, icon.lunarShift, true, color.lunarShift)
+		self:Ability("lunarshift"):Countdown(L["bar_lunarShiftCD"], timer.lunarShiftCD)
 	end
 
 	if self.db.profile.ravensbar then
-		self:Bar(L["bar_ravens"], timer.ravenSummon[1], icon.ravens, true, color.ravens)
+		self:Ability("ravensbar"):Bar(L["bar_ravens"], timer.ravenSummon[1], icon.ravens, true, color.ravens)
+		self:Ability("ravensbar"):Countdown(L["bar_ravens"], timer.ravenSummon[1])
 	end
 	if self.db.profile.ravens then
-		self:DelayedMessage(timer.ravenSummon[1] - 5, L["msg_ravensSoon"], "Important", false, nil, false)
+		self:Ability("ravens"):DelayedMessage(timer.ravenSummon[1] - 5, L["msg_ravensSoon"], "Important", false, nil, false)
 	end
 
 	if self.db.profile.owlphase then
@@ -227,11 +238,11 @@ end
 function module:CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE(msg)
 	if self.db.profile.moondebuff then
 		if string.find(msg, L["trigger_redMoon"]) then
-			self:Message(L["msg_redMoon"], "Important", true, "Alarm")
-			self:WarningSign(icon.redMoon, 5, true, "RED")
+			self:Ability("moondebuff"):Message(L["msg_redMoon"], "Important", true, "Alarm")
+			self:Ability("moondebuff"):WarningSign(icon.redMoon, 5, true, "RED")
 		elseif string.find(msg, L["trigger_blueMoon"]) then
-			self:Message(L["msg_blueMoon"], "Important", true, "Alert")
-			self:WarningSign(icon.blueMoon, 5, true, "BLUE")
+			self:Ability("moondebuff"):Message(L["msg_blueMoon"], "Important", true, "Alert")
+			self:Ability("moondebuff"):WarningSign(icon.blueMoon, 5, true, "BLUE")
 		end
 	end
 end
@@ -245,7 +256,8 @@ end
 function module:BloodBoil()
 	if self.db.profile.bloodboil then
 		self:RemoveBar(L["bar_bloodBoil"])
-		self:Bar(L["bar_bloodBoil"], timer.bloodBoil, icon.bloodBoil, true, color.bloodBoil)
+		self:Ability("bloodboil"):Bar(L["bar_bloodBoil"], timer.bloodBoil, icon.bloodBoil, true, color.bloodBoil)
+		self:Ability("bloodboil"):Countdown(L["bar_bloodBoil"], timer.bloodBoil)
 	end
 end
 
@@ -258,10 +270,11 @@ end
 function module:Ravens()
 	if self.db.profile.ravensbar then
 		self:RemoveBar(L["bar_ravens"])
-		self:Bar(L["bar_ravens"], timer.ravenSummon[2], icon.ravens, true, color.ravens)
+		self:Ability("ravensbar"):Bar(L["bar_ravens"], timer.ravenSummon[2], icon.ravens, true, color.ravens)
+		self:Ability("ravensbar"):Countdown(L["bar_ravens"], timer.ravenSummon[2])
 	end
 	if self.db.profile.ravens then
-		self:DelayedMessage(timer.ravenSummon[2] - 5, L["msg_ravensSoon"], "Important", false, nil, false)
+		self:Ability("ravens"):DelayedMessage(timer.ravenSummon[2] - 5, L["msg_ravensSoon"], "Important", false, nil, false)
 	end
 end
 
@@ -281,10 +294,10 @@ end
 
 function module:LunarShift()
 	if self.db.profile.lunarshift then
-		self:Message(L["msg_lunarShift"], "Important")
+		self:Ability("lunarshift"):Message(L["msg_lunarShift"], "Important")
 		self:RemoveBar(L["bar_lunarShiftCD"])
-		self:Bar(L["bar_lunarShiftCast"], timer.lunarShiftCast, icon.lunarShift, true, color.lunarShift)
-		self:DelayedBar(timer.lunarShiftCast, L["bar_lunarShiftCD"], timer.lunarShiftCD - timer.lunarShiftCast, icon.lunarShift, true, color.lunarShift)
+		self:Ability("lunarshift"):Bar(L["bar_lunarShiftCast"], timer.lunarShiftCast, icon.lunarShift, true, color.lunarShift)
+		self:Ability("lunarshift"):DelayedBar(timer.lunarShiftCast, L["bar_lunarShiftCD"], timer.lunarShiftCD - timer.lunarShiftCast, icon.lunarShift, true, color.lunarShift)
 	end
 end
 
@@ -296,13 +309,14 @@ function module:OwlPhaseStart()
 	self.highBlueOwlHp = 100
 
 	if self.db.profile.owlphase then
-		self:Message(L["msg_owlPhaseStart"], "Attention")
-		self:Sound("Alarm")
+		self:Ability("owlphase"):Message(L["msg_owlPhaseStart"], "Attention")
+		self:Ability("owlphase"):Sound("Alarm")
 
 		if self.db.profile.owlenrage then
-			self:Bar(L["bar_owlEnrage"], timer.owlEnrage, icon.owlEnrage, true, color.owlEnrage)
-			self:DelayedMessage(timer.owlEnrage - 10, L["msg_owlEnrage"], "Urgent")
-			self:DelayedMessage(timer.owlEnrage, L["msg_owlsEnraged"], "Important")
+			self:Ability("owlenrage"):Bar(L["bar_owlEnrage"], timer.owlEnrage, icon.owlEnrage, true, color.owlEnrage)
+			self:Ability("owlenrage"):Countdown(L["bar_owlEnrage"], timer.owlEnrage)
+			self:Ability("owlenrage"):DelayedMessage(timer.owlEnrage - 10, L["msg_owlEnrage"], "Urgent")
+			self:Ability("owlenrage"):DelayedMessage(timer.owlEnrage, L["msg_owlsEnraged"], "Important")
 		end
 
 		-- Cancel Lunar Shift bars during owl phase
@@ -325,7 +339,7 @@ end
 
 function module:OwlPhaseEnd()
 	if self.db.profile.owlphase then
-		self:Message(L["msg_owlPhaseEnd"], "Positive")
+		self:Ability("owlphase"):Message(L["msg_owlPhaseEnd"], "Positive")
 		self:RemoveBar(L["bar_owlEnrage"])
 		self:CancelDelayedMessage(L["msg_owlEnrage"])
 		self:CancelDelayedMessage(L["msg_owlsEnraged"])
@@ -411,14 +425,14 @@ end
 function module:CheckHps()
 	if self.gnarlHealth < 71 and self.midHp == nil then
 		self.midHp = true
-		self:Message(L["msg_midHp"], "Urgent", true, nil, false)
-		self:Sound("Info")
+		self:Message(L["msg_midHp"], "Urgent", true, nil, false) -- no ability: it has no option
+		self:Sound("Info") -- no ability: it has no option
 	end
 
 	if self.gnarlHealth < 38 and self.lowHp == nil then
 		self.lowHp = true
-		self:Message(L["msg_lowHp"], "Urgent", true, nil, false)
-		self:Sound("Info")
+		self:Message(L["msg_lowHp"], "Urgent", true, nil, false) -- no ability: it has no option
+		self:Sound("Info") -- no ability: it has no option
 	end
 end
 
@@ -752,8 +766,13 @@ function module:Test()
 		self:ScheduleEvent("GnarlmoonTest" .. i, event.func, event.time)
 	end
 
-	self:Message("Keeper Gnarlmoon test started", "Positive")
+	self:Message("Keeper Gnarlmoon test started", "Positive") -- no ability: the test
 	return true
 end
 
 -- Usage: /run local m=BigWigs:GetModule("Keeper Gnarlmoon"); BigWigs:SetupModule("Keeper Gnarlmoon");m:Test();
+
+-- after a /reload in the fight (Reload.lua)
+function module:OnReloaded()
+	self:UpdateOwlStatusFrame()
+end

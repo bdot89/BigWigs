@@ -17,6 +17,8 @@ GetNumRaidMembers = function() return 3 end
 IsRaidLeader = function() return 1 end
 local class = "Warrior"
 UnitClass = function() return class, string.upper(class) end
+-- (what this class learns: Roles.lua reads the spellbook)
+table.insert(wow.spellTabs, { name = "Class", spells = { { name = "Remove Lesser Curse" }, { name = "Dispel Magic" } } })
 local zone = ""
 GetRealZoneText = function() return zone end
 GetZoneText = GetRealZoneText

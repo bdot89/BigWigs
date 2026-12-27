@@ -4,6 +4,12 @@ local module, L = BigWigs:ModuleDeclaration("Garr", "Molten Core")
 module.revision = 30078
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"pulse", "remove", "adds", "immolate", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	pulse = "bar countdown",
+	remove = "message sound",
+	adds = "message sound",
+	immolate = "message sound sign for:magic",
+}
 module.wipemobs = {"Firesworn"}
 
 L:RegisterTranslations("enUS", function() return {
@@ -105,7 +111,8 @@ function module:OnEngage()
 	self:TrackMobAreas("eruption", "Firesworn", eruptionArea, ERUPTION_HP)
 	
 	if self.db.profile.pulse then
-		self:Bar(L["bar_antimagicPulse"], timer.antimagicPulseFirst, icon.antimagicPulse, true, color.antimagicPulse)
+		self:Ability("pulse"):Bar(L["bar_antimagicPulse"], timer.antimagicPulseFirst, icon.antimagicPulse, true, color.antimagicPulse)
+		self:Ability("pulse"):Countdown(L["bar_antimagicPulse"], timer.antimagicPulseFirst)
 	end
 end
 
@@ -155,11 +162,12 @@ end
 
 
 function module:AntimagicPulse()
-	self:Bar(L["bar_antimagicPulse"], timer.antimagicPulse, icon.antimagicPulse, true, color.antimagicPulse)
+	self:Ability("pulse"):Bar(L["bar_antimagicPulse"], timer.antimagicPulse, icon.antimagicPulse, true, color.antimagicPulse)
+	self:Ability("pulse"):Countdown(L["bar_antimagicPulse"], timer.antimagicPulse)
 end
 
 function module:Remove(rest)
-	self:Message(L["msg_remove"]..rest, "Attention", false, nil, false)
+	self:Ability("remove"):Message(L["msg_remove"]..rest, "Attention", false, nil, false)
 end
 
 function module:AddDead(rest)
@@ -173,12 +181,16 @@ function module:AddDead(rest)
 			text = text..string.format(L["msg_fortification"], (8 - dead) * 5, dead * 9)
 		end
 	end
-	self:Message(text, "Positive", false, nil, false)
+	self:Ability("adds"):Message(text, "Positive", false, nil, false)
 end
 
 function module:Immolate()
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:Message(L["msg_immolate"], "Urgent", false, nil, false)
-		self:WarningSign(icon.immolate, 1)
-	end
+	self:AbilityFor("immolate", nil, "magic"):Say("dispel"):Message(L["msg_immolate"], "Urgent", false, nil, false)
+	self:AbilityFor("immolate", nil, "magic"):WarningSign(icon.immolate, 1)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	addDead = keep("addDead", addDead)
+	fightningGarr = keep("fightningGarr", fightningGarr)
+end)

@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Sanctum Wyrmkin", "Emerald Sanctum"
 module.revision = 30020
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"wyrmkinsvenom"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	wyrmkinsvenom = "bar",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.zonename = {
@@ -107,7 +110,7 @@ end
 
 
 function module:WyrmkinsVenomOn(rest)
-	self:DebuffBar("Wyrmkins Venom", rest, rest..L["bar_wyrmkinsVenom"], timer.wyrmkinsVenom, icon.wyrmkinsVenom, true, color.wyrmkinsVenom)
+	self:Ability("wyrmkinsvenom"):DebuffBar("Wyrmkins Venom", rest, rest..L["bar_wyrmkinsVenom"], timer.wyrmkinsVenom, icon.wyrmkinsVenom, true, color.wyrmkinsVenom)
 end
 
 function module:WyrmkinsVenomOff(rest)

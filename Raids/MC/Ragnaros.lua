@@ -4,6 +4,19 @@ local module, L = BigWigs:ModuleDeclaration("Ragnaros", "Molten Core")
 module.revision = 30082
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"emerge", "submergehp", "wrathofragnaros", "magmablast", "lava", "adds", "melt", "elementalfire", "drawareas", "proximity", -1, "tankalert", "tankwrathhit", "tankwrathresist", "tankmark", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	emerge = "bar message sound sign countdown",
+	submergehp = "message sound",
+	wrathofragnaros = "bar message sound sign countdown",
+	magmablast = "message sound sign for:taunt",
+	lava = "message sound sign",
+	adds = "message sound",
+	melt = "bar",
+	elementalfire = "bar",
+	tankalert = "message sound me",
+	tankwrathhit = "message sound me",
+	tankwrathresist = "message sound me",
+}
 module.wipemobs = {"Son of Flame"}
 module.defaultDB = {
 	adds = false,
@@ -468,7 +481,7 @@ function module:IntroEnd()
 
 	self:RemoveBar(L["bar_domoStart"])
 	if pullTime == 0 then
-		self:Bar(L["bar_attackable"], timer.attackable, icon.domoStart, true, color.domoStart)
+		self:Bar(L["bar_attackable"], timer.attackable, icon.domoStart, true, color.domoStart) -- no ability: no option
 	end
 end
 
@@ -521,10 +534,11 @@ function module:KnockbackBars(cd, soon, quiet)
 		soon = soon + cd
 		if soon < 2 then soon = 2 end
 		cd = 0
-		self:Bar(L["bar_knockbackSoon"], soon, icon.knockback, true, color.knockbackSoon)
+		self:Ability("wrathofragnaros"):Bar(L["bar_knockbackSoon"], soon, icon.knockback, true, color.knockbackSoon)
 	else
-		self:Bar(L["bar_knockbackCd"], cd, icon.knockback, true, color.knockbackCd)
-		self:DelayedBar(cd, L["bar_knockbackSoon"], soon, icon.knockback, true, color.knockbackSoon)
+		self:Ability("wrathofragnaros"):Bar(L["bar_knockbackCd"], cd, icon.knockback, true, color.knockbackCd)
+		self:Ability("wrathofragnaros"):Countdown(L["bar_knockbackCd"], cd)
+		self:Ability("wrathofragnaros"):DelayedBar(cd, L["bar_knockbackSoon"], soon, icon.knockback, true, color.knockbackSoon)
 	end
 
 	local warnAt = cd - 3
@@ -532,18 +546,17 @@ function module:KnockbackBars(cd, soon, quiet)
 	local signDur = soon + 7
 	self:ScheduleWrathArea(warnAt)
 
-	if not (UnitClass("Player") == "Mage" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Warlock") then
-		if warnAt <= 0 then
-			self:WarningSign(icon.knockback, cd + soon + 4)
-			if not quiet then
-				self:Message(L["msg_knockbackSoon"], "Urgent", false, nil, false)
-				self:Sound("RunAway")
-			end
-		else
-			self:DelayedWarningSign(warnAt, icon.knockback, signDur)
-			self:DelayedMessage(warnAt, L["msg_knockbackSoon"], "Urgent", false, nil, false)
-			self:DelayedSound(warnAt, "RunAway")
+	local close = not (UnitClass("Player") == "Mage" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Warlock")
+	if warnAt <= 0 then
+		self:AbilityFor("wrathofragnaros", nil, close):WarningSign(icon.knockback, cd + soon + 4)
+		if not quiet then
+			self:AbilityFor("wrathofragnaros", nil, close):Say("runaway"):Message(L["msg_knockbackSoon"], "Urgent", false, nil, false)
+			self:AbilityFor("wrathofragnaros", nil, close):Say("runaway"):Sound("RunAway")
 		end
+	else
+		self:AbilityFor("wrathofragnaros", nil, close):DelayedWarningSign(warnAt, icon.knockback, signDur)
+		self:AbilityFor("wrathofragnaros", nil, close):Say("runaway"):DelayedMessage(warnAt, L["msg_knockbackSoon"], "Urgent", false, nil, false)
+		self:AbilityFor("wrathofragnaros", nil, close):Say("runaway"):DelayedSound(warnAt, "RunAway")
 	end
 end
 
@@ -708,24 +721,24 @@ end
 
 
 function module:DomoStart1()
-	self:Bar(L["bar_domoStart"], timer.domoStart1, icon.domoStart, true, color.domoStart)
-	self:Message(L["msg_domoStart"])
+	self:Bar(L["bar_domoStart"], timer.domoStart1, icon.domoStart, true, color.domoStart) -- no ability: no option
+	self:Message(L["msg_domoStart"]) -- no ability: no option
 end
 
 function module:DomoStart2()
-	self:Bar(L["bar_domoStart"], timer.domoStart2, icon.domoStart, true, color.domoStart)
+	self:Bar(L["bar_domoStart"], timer.domoStart2, icon.domoStart, true, color.domoStart) -- no ability: no option
 end
 
 function module:DomoStart3()
-	self:Bar(L["bar_domoStart"], timer.domoStart3, icon.domoStart, true, color.domoStart)
+	self:Bar(L["bar_domoStart"], timer.domoStart3, icon.domoStart, true, color.domoStart) -- no ability: no option
 end
 
 function module:DomoStart4()
-	self:Bar(L["bar_domoStart"], timer.domoStart4, icon.domoStart, true, color.domoStart)
+	self:Bar(L["bar_domoStart"], timer.domoStart4, icon.domoStart, true, color.domoStart) -- no ability: no option
 end
 
 function module:DomoStart5()
-	self:Bar(L["bar_domoStart"], timer.domoStart5, icon.domoStart, true, color.domoStart)
+	self:Bar(L["bar_domoStart"], timer.domoStart5, icon.domoStart, true, color.domoStart) -- no ability: no option
 end
 
 
@@ -737,7 +750,7 @@ function module:Knockback()
 	awaitingPull = nil
 
 	if self.db.profile.wrathofragnaros then
-		self:Message(L["msg_knockback"], "Important", false, nil, false)
+		self:Ability("wrathofragnaros"):Message(L["msg_knockback"], "Important", false, nil, false)
 	end
 	self:KnockbackBars(timer.knockbackCd, timer.knockbackSoon)
 end
@@ -745,8 +758,8 @@ end
 function module:SubmergeSoon()
 	submergeSoon = true
 	if self.db.profile.submergehp or self.db.profile.emerge then
-		self:Message(L["msg_submergeHpSoon"], "Urgent", false, nil, false)
-		self:Sound("Alarm")
+		self:Ability("submergehp+emerge"):Message(L["msg_submergeHpSoon"], "Urgent", false, nil, false)
+		self:Ability("submergehp+emerge"):Sound("Alarm")
 	end
 end
 
@@ -758,11 +771,9 @@ function module:MagmaBlast()
 	lastMagmaBlast = now
 	if known or not self.db.profile.magmablast then return end
 
-	self:Message(L["msg_magmaBlast"], "Urgent", false, nil, false)
-	self:Sound("Alarm")
-	if UnitClass("Player") == "Warrior" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Druid" then
-		self:WarningSign(icon.magmaBlast, 2, true, L["warn_magmaBlast"])
-	end
+	self:Ability("magmablast"):Message(L["msg_magmaBlast"], "Urgent", false, nil, false)
+	self:Ability("magmablast"):Sound("Alarm")
+	self:AbilityFor("magmablast", nil, "taunt"):WarningSign(icon.magmaBlast, 2, true, L["warn_magmaBlast"])
 end
 
 function module:Submerge()
@@ -781,12 +792,13 @@ function module:Submerge()
 	submergeTime = GetTime()
 
 	if self.db.profile.emerge then
-		self:Message(L["msg_submerge"], "Urgent", false, nil, false)
-		self:WarningSign(icon.stack, timer.stackSign, true, L["warn_stack"])
-		self:Sound("Alarm")
+		self:Ability("emerge"):Message(L["msg_submerge"], "Urgent", false, nil, false)
+		self:Ability("emerge"):WarningSign(icon.stack, timer.stackSign, true, L["warn_stack"])
+		self:Ability("emerge"):Sound("Alarm")
 
-		self:Bar(L["bar_nextEmerge"], timer.nextEmerge, icon.emerge, true, color.emerge)
-		self:DelayedMessage(timer.nextEmerge - 10, L["msg_emergeSoon"], "Attention", false, nil, false)
+		self:Ability("emerge"):Bar(L["bar_nextEmerge"], timer.nextEmerge, icon.emerge, true, color.emerge)
+		self:Ability("emerge"):Countdown(L["bar_nextEmerge"], timer.nextEmerge)
+		self:Ability("emerge"):DelayedMessage(timer.nextEmerge - 10, L["msg_emergeSoon"], "Attention", false, nil, false)
 	end
 	
 	self:ScheduleRepeatingEvent("CheckForEmerge", self.CheckForEmerge, 1, self)
@@ -824,7 +836,7 @@ function module:Emerge(how)
 	self:CancelDelayedMessage(L["msg_emergeSoon"])
 	
 	if self.db.profile.emerge then
-		self:Message(L["msg_emerge"], "Attention", false, nil, false)
+		self:Ability("emerge"):Message(L["msg_emerge"], "Attention", false, nil, false)
 	end
 
 	self:EmergeKnockback(emergeEnd)
@@ -865,14 +877,14 @@ function module:CheckForEmerge()
 end
 
 function module:LavaYou()
-	self:Message(L["msg_lavaYou"])
-	self:WarningSign(icon.lava, 0.7)
-	self:Sound("Info")
+	self:Ability("lava"):Message(L["msg_lavaYou"])
+	self:Ability("lava"):WarningSign(icon.lava, 0.7)
+	self:Ability("lava"):Sound("Info")
 end
 
 function module:AddDead(rest)
 	if self.db.profile.adds then
-		self:Message(rest..L["msg_addDead"], "Positive", false, nil, false)
+		self:Ability("adds"):Message(rest..L["msg_addDead"], "Positive", false, nil, false)
 	end
 	
 	if tonumber(rest) == 10 and phase == "submerged" then
@@ -880,18 +892,22 @@ function module:AddDead(rest)
 	end
 end
 
+function module:MeltBar(player)
+	local melt = self:Ability("melt")
+	if not melt:Wants("bar") then return end
+	self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_melt"]..player, 50, "Interface\\Icons\\"..icon.melt, true, BigWigs:AbilitySetting(melt, "color") or color.melt)
+	self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_melt"]..player, (50 - 0.1))
+end
+
 function module:MeltWeapon(rest)
 	if melt1 == nil then
-		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_melt"]..rest, 50, "Interface\\Icons\\"..icon.melt, true, color.melt)
-		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_melt"]..rest, (50 - 0.1))
+		self:MeltBar(rest)
 		melt1 = rest
 	elseif rest ~= melt1 and melt2 == nil then
-		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_melt"]..rest, 50, "Interface\\Icons\\"..icon.melt, true, color.melt)
-		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_melt"]..rest, (50 - 0.1))
+		self:MeltBar(rest)
 		melt2 = rest
 	elseif rest ~= melt1 and rest ~= melt2 and melt3 == nil then
-		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_melt"]..rest, 50, "Interface\\Icons\\"..icon.melt, true, color.melt)
-		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_melt"]..rest, (50 - 0.1))
+		self:MeltBar(rest)
 		melt3 = rest
 	end
 		
@@ -909,7 +925,7 @@ end
 
 function module:ElementalFire(player)
 	if self.db.profile.elementalfire then
-		self:DebuffBar("Elemental Fire", player, string.format(L["bar_elementalFire"], player), timer.elementalFire, icon.elementalFire, true, color.elementalFire)
+		self:Ability("elementalfire"):DebuffBar("Elemental Fire", player, string.format(L["bar_elementalFire"], player), timer.elementalFire, icon.elementalFire, true, color.elementalFire)
 	end
 end
 
@@ -948,12 +964,12 @@ function module:NewTank(newTank)
 			local _, FR = UnitResistance("player",2)
 
 			if FR < 200 then -- warn for aggro pull
-				self:Message(L["msg_youTank"], "Important", true, "Beware")
+				self:Ability("tankalert", newTank):Message(L["msg_youTank"], "Important", true, "Beware")
 			else -- player is tanking
-				self:Message(L["msg_youTank"], "Positive", true, "Long")
+				self:Ability("tankalert", newTank):Message(L["msg_youTank"], "Positive", true, "Long")
 			end
 		else
-			self:Message(string.format(L["msg_newTank"], newTank), "Attention", true, "Alarm")
+			self:Ability("tankalert", newTank):Message(string.format(L["msg_newTank"], newTank), "Attention", true, "Alarm")
 		end
 	end
 
@@ -978,7 +994,7 @@ function module:TankKnockbackHit(player)
 	if player ~= knownTank then return end
 
 	if self.db.profile.tankwrathhit then
-		self:Message(string.format(L["msg_tankWrathHit"], knownTank), "Urgent", true, "Beware")
+		self:Ability("tankwrathhit", knownTank):Message(string.format(L["msg_tankWrathHit"], knownTank), "Urgent", true, "Beware")
 	end
 
 	self:ClearKnownTank()
@@ -989,7 +1005,7 @@ function module:TankKnockbackResist(player)
 	if player ~= knownTank then return end
 
 	if self.db.profile.tankwrathresist then
-		self:Message(string.format(L["msg_tankWrathResist"], knownTank), "Positive", true, "Long")
+		self:Ability("tankwrathresist", knownTank):Message(string.format(L["msg_tankWrathResist"], knownTank), "Positive", true, "Long")
 	end
 end
 
@@ -1075,9 +1091,32 @@ function module:Test()
 		self:ScheduleEvent("RagnarosTest" .. i, event.func, event.time)
 	end
 
-	self:Message("Ragnaros test started", "Positive")
+	self:Message("Ragnaros test started", "Positive") -- no ability: the test
 	return true
 end
 
 -- Test command:
 -- /run local m=BigWigs:GetModule("Ragnaros"); BigWigs:SetupModule("Ragnaros");m:Test();
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	addDead = keep("addDead", addDead)
+	melt1 = keep("melt1", melt1)
+	melt2 = keep("melt2", melt2)
+	melt3 = keep("melt3", melt3)
+	meltCount1 = keep("meltCount1", meltCount1)
+	meltCount2 = keep("meltCount2", meltCount2)
+	meltCount3 = keep("meltCount3", meltCount3)
+	phase = keep("phase", phase)
+	lastKnockTime = keep("lastKnockTime", lastKnockTime)
+	submergeTime = keep("submergeTime", submergeTime)
+	awaitingPull = keep("awaitingPull", awaitingPull)
+	pullTime = keep("pullTime", pullTime)
+	introEndTime = keep("introEndTime", introEndTime)
+	submergeSoon = keep("submergeSoon", submergeSoon)
+	submergeSeen = keep("submergeSeen", submergeSeen)
+	emergeSeenAt = keep("emergeSeenAt", emergeSeenAt)
+	emergeHow = keep("emergeHow", emergeHow)
+	lastMagmaBlast = keep("lastMagmaBlast", lastMagmaBlast)
+	knownTank = keep("knownTank", knownTank)
+end)

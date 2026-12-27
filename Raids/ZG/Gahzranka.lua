@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Gahz'ranka", "Zul'Gurub")
 module.revision = 30025
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"frostbreath", "geyser", "slam", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	frostbreath = "bar message sound sign countdown",
+	geyser = "bar message sound countdown",
+	slam = "bar countdown",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Gahzranka",
@@ -142,17 +147,17 @@ function module:Event(msg)
 	
 	elseif string.find(msg, L["trigger_frostbreathYou"]) and self.db.profile.frostbreath then
 		if UnitClass("Player") == "Priest" then
-			self:WarningSign(icon.frostbreath, 0.7)
-			self:Sound("Info")
-			self:Message(L["msg_frostBreathYou"], "Attention", false, nil, false)
+			self:Ability("frostbreath"):WarningSign(icon.frostbreath, 0.7)
+			self:Ability("frostbreath"):Sound("Info")
+			self:Ability("frostbreath"):Message(L["msg_frostBreathYou"], "Attention", false, nil, false)
 		elseif UnitClass("Player") == "Mage" then
-			self:WarningSign(icon.frostbreath, 0.7)
-			self:Sound("Info")
-			self:Message(L["msg_frostBreathYou"], "Attention", false, nil, false)
+			self:Ability("frostbreath"):WarningSign(icon.frostbreath, 0.7)
+			self:Ability("frostbreath"):Sound("Info")
+			self:Ability("frostbreath"):Message(L["msg_frostBreathYou"], "Attention", false, nil, false)
 		elseif UnitClass("Player") == "Warlock" then
-			self:WarningSign(icon.frostbreath, 0.7)
-			self:Sound("Info")
-			self:Message(L["msg_frostBreathYou"], "Attention", false, nil, false)
+			self:Ability("frostbreath"):WarningSign(icon.frostbreath, 0.7)
+			self:Ability("frostbreath"):Sound("Info")
+			self:Ability("frostbreath"):Message(L["msg_frostBreathYou"], "Attention", false, nil, false)
 		end
 		
 		
@@ -184,22 +189,25 @@ end
 
 function module:Frostbreath()
 	self:RemoveBar(L["bar_frostbreathCd"])
-	self:Bar(L["bar_frostbreathCast"], timer.frostbreathCast, icon.frostbreath, true, color.frostbreathCast)
-	self:Message(L["msg_frostbreathCast"])
-	self:DelayedBar(timer.frostbreathCast, L["bar_frostbreathCd"], timer.frostbreathCd, icon.frostbreath, true, color.frostbreathCd)
+	self:Ability("frostbreath"):Bar(L["bar_frostbreathCast"], timer.frostbreathCast, icon.frostbreath, true, color.frostbreathCast)
+	self:Ability("frostbreath"):Message(L["msg_frostbreathCast"])
+	self:Ability("frostbreath"):DelayedBar(timer.frostbreathCast, L["bar_frostbreathCd"], timer.frostbreathCd, icon.frostbreath, true, color.frostbreathCd)
+	self:Ability("frostbreath"):Countdown(L["bar_frostbreathCd"], timer.frostbreathCast + timer.frostbreathCd)
 end
 
 function module:GeyserBegin()
 	self:RemoveBar(L["bar_geyserCd"])
-	self:Bar(L["bar_geyserCast"], timer.geyserCast, icon.geyser, true, color.geyserCast)
-	self:Message(L["msg_geyserCast"], "Urgent", false, nil, false)
+	self:Ability("geyser"):Bar(L["bar_geyserCast"], timer.geyserCast, icon.geyser, true, color.geyserCast)
+	self:Ability("geyser"):Message(L["msg_geyserCast"], "Urgent", false, nil, false)
 end
 
 function module:GeyserCast()
 	self:RemoveBar(L["bar_geyserCast"])
-	self:Bar(L["bar_geyserCd"], timer.geyserCd, icon.geyser, true, color.geyserCd)
+	self:Ability("geyser"):Bar(L["bar_geyserCd"], timer.geyserCd, icon.geyser, true, color.geyserCd)
+	self:Ability("geyser"):Countdown(L["bar_geyserCd"], timer.geyserCd)
 end
 
 function module:Slam()
-	self:Bar(L["bar_slam"], timer.slam, icon.slam, true, color.slam)
+	self:Ability("slam"):Bar(L["bar_slam"], timer.slam, icon.slam, true, color.slam)
+	self:Ability("slam"):Countdown(L["bar_slam"], timer.slam)
 end

@@ -10,6 +10,18 @@ module.toggleoptions = { "mark", "marksounds", "shieldwall", "hpframe", -1,
                          "alwaysshowmeteor", "meteortimer", "voidtimer", "wrathtimer", "voidalert", -1,
                          "bosskill", "proximity", -1,
                          "healeronerotate", "healertworotate", "healerthreerotate" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	mark = "bar message sound countdown",
+	marksounds = "sound",
+	shieldwall = "bar message sound countdown",
+	meteortimer = "bar countdown",
+	voidtimer = "bar",
+	wrathtimer = "bar",
+	voidalert = "message sound sign",
+	healeronerotate = "message sound",
+	healertworotate = "message sound",
+	healerthreerotate = "message sound",
+}
 -- Proximity Plugin
 module.proximityYards = 11.11
 module.proximitySilent = true
@@ -211,7 +223,7 @@ function module:OnEnable()
 
 	-- check if spellEffectLevel is set to 0 and warn
 	if GetCVar("spellEffectLevel") == "0" then
-		self:Message(L["spellEffectWarning"], "Attention")
+		self:Message(L["spellEffectWarning"], "Attention") -- no ability: about the settings of the game
 		DEFAULT_CHAT_FRAME:AddMessage(L["spellEffectWarning"], 1, 1, 0)
 	end
 end
@@ -238,13 +250,15 @@ function module:OnEngage()
 	globalMarks = 0
 
 	if self.db.profile.mark then
-		self:Message(L["startwarn"], "Attention")
-		self:Bar(string.format(L["markbar"], self.marks + 1), timer.firstMark, icon.mark, true, "White")
-		self:DelayedMessage(timer.firstMark - 5, string.format(L["mark_warn_5"], self.marks + 1), "Urgent")
+		self:Ability("mark"):Message(L["startwarn"], "Attention")
+		self:Ability("mark"):Bar(string.format(L["markbar"], self.marks + 1), timer.firstMark, icon.mark, true, "White")
+		self:Ability("mark"):Countdown(string.format(L["markbar"], self.marks + 1), timer.firstMark)
+		self:Ability("mark"):DelayedMessage(timer.firstMark - 5, string.format(L["mark_warn_5"], self.marks + 1), "Urgent")
 	end
 
 	if self.db.profile.alwaysshowmeteor and self.db.profile.meteortimer then
-		self:Bar(L["meteorbar"], timer.firstMeteor, icon.meteor, true, "Red")
+		self:Ability("meteortimer"):Bar(L["meteorbar"], timer.firstMeteor, icon.meteor, true, "Red")
+		self:Ability("meteortimer"):Countdown(L["meteorbar"], timer.firstMeteor)
 	end
 
 	if UnitName("target") or UnitName("targettarget") then
@@ -488,7 +502,7 @@ function module:TargetChanged()
 	if self.lastVoidZone and self.db.profile.voidtimer and self.previousTarget ~= blaumeux then
 		if BigWigs:IsMob(target, blaumeux) or BigWigs:IsMob(targettarget, blaumeux) then
 			local elapsed = GetTime() - self.lastVoidZone
-			self:IntervalBar(L["voidbar"], timer.void[1] - elapsed, timer.void[2] - elapsed, icon.void, true, "Black")
+			self:Ability("voidtimer"):IntervalBar(L["voidbar"], timer.void[1] - elapsed, timer.void[2] - elapsed, icon.void, true, "Black")
 			self.previousTarget = blaumeux
 			return
 		end
@@ -498,7 +512,7 @@ function module:TargetChanged()
 		if self.lastMeteor and self.db.profile.meteortimer and self.previousTarget ~= thane then
 			if BigWigs:IsMob(target, thane) or BigWigs:IsMob(targettarget, thane) then
 				local elapsed = GetTime() - self.lastMeteor
-				self:IntervalBar(L["meteorbar"], timer.meteor[1] - elapsed, timer.meteor[2] - elapsed, icon.meteor, true, "Red")
+				self:Ability("meteortimer"):IntervalBar(L["meteorbar"], timer.meteor[1] - elapsed, timer.meteor[2] - elapsed, icon.meteor, true, "Red")
 				self.previousTarget = thane
 				return
 			end
@@ -508,7 +522,7 @@ function module:TargetChanged()
 	if self.lastWrath and self.db.profile.wrathtimer and self.previousTarget ~= zeliek then
 		if BigWigs:IsMob(target, zeliek) or BigWigs:IsMob(targettarget, zeliek) then
 			local elapsed = GetTime() - self.lastWrath
-			self:IntervalBar(L["wrathbar"], timer.wrath[1] - elapsed, timer.wrath[2] - elapsed, icon.wrath, true, "Yellow")
+			self:Ability("wrathtimer"):IntervalBar(L["wrathbar"], timer.wrath[1] - elapsed, timer.wrath[2] - elapsed, icon.wrath, true, "Yellow")
 			self.previousTarget = zeliek
 			return
 		end
@@ -518,11 +532,11 @@ end
 function module:VoidZoneEvent()
 	if self.db.profile.voidalert then
 		self:ScheduleEvent("DelayedVoidZoneEvent", self.DelayedVoidZoneEvent, 0.2, self)
-		self:WarningSign(icon.void, 3)
+		self:Ability("voidalert"):WarningSign(icon.void, 3)
 	end
 	if self.db.profile.voidtimer then
 		if BigWigs:IsMob(UnitName("target"), blaumeux) or BigWigs:IsMob(UnitName("targettarget"), blaumeux) then
-			self:IntervalBar(L["voidbar"], timer.void[1], timer.void[2], icon.void, true, "Black")
+			self:Ability("voidtimer"):IntervalBar(L["voidbar"], timer.void[1], timer.void[2], icon.void, true, "Black")
 		end
 	end
 end
@@ -535,11 +549,11 @@ function module:DelayedVoidZoneEvent()
 		-- the Diamond shows who the Void Zone lands on, then the player's own mark comes back
 		self:ScheduleEvent("BigWigsHorsemenVoidZoneIcon", self.RemoveIcon, 5, self)
 		if target == UnitName("player") then
-			self:Message("Void Zone on YOU !!!", "Important")
-			self:TriggerEvent("BigWigs_Sound", "VoidZoneMove")
+			self:Ability("voidalert"):Say("move"):UnderYou("Void Zone on YOU !!!", "Void Zone on " .. target .. " !!!", "Important")
+			self:Ability("voidalert"):Say("move"):Sound("VoidZoneMove")
 			BigWigs:SendChat("Void Zone On Me!", "SAY")
 		else
-			self:Message("Void Zone on " .. target .. " !!!", "Important")
+			self:Ability("voidalert"):Message("Void Zone on " .. target .. " !!!", "Important")
 		end
 	end
 end
@@ -685,15 +699,16 @@ function module:Mark()
 	end
 
 	if self.db.profile.mark then
-		self:Message(string.format(L["mark_warn"], self.marks), "Important")
+		self:Ability("mark"):Message(string.format(L["mark_warn"], self.marks), "Important")
 		local nextMark = self.marks + 1
 
 		if nextMark >= 13 then
 			nextMark = 1
 		end
 
-		self:Bar(string.format(L["markbar"], nextMark), timer.mark, icon.mark)
-		self:DelayedMessage(timer.mark - 5, string.format(L["mark_warn_5"], nextMark), "Urgent", nil, false)
+		self:Ability("mark"):Bar(string.format(L["markbar"], nextMark), timer.mark, icon.mark)
+		self:Ability("mark"):Countdown(string.format(L["markbar"], nextMark), timer.mark)
+		self:Ability("mark"):DelayedMessage(timer.mark - 5, string.format(L["mark_warn_5"], nextMark), "Urgent", nil, false)
 	end
 
 	if self.db.profile.marksounds then
@@ -723,25 +738,25 @@ function module:Mark()
 		elseif self.marks == 12 then
 			markSound = "MarkTwelve"
 		end
-		self:TriggerEvent("BigWigs_Sound", markSound)
+		self:Ability("marksounds"):Sound(markSound)
 	end
 end
 
 function module:HealerOne()
 	if self.db.profile.healeronerotate then
-		self:Message(L["healeronerotate"], "Personal", nil, "HealerOneRotate")
+		self:Ability("healeronerotate"):Message(L["healeronerotate"], "Personal", nil, "HealerOneRotate")
 	end
 end
 
 function module:HealerTwo()
 	if self.db.profile.healertworotate then
-		self:Message(L["healertworotate"], "Personal", nil, "HealerTwoRotate")
+		self:Ability("healertworotate"):Message(L["healertworotate"], "Personal", nil, "HealerTwoRotate")
 	end
 end
 
 function module:HealerThree()
 	if self.db.profile.healerthreerotate then
-		self:Message(L["healerthreerotate"], "Personal", nil, "HealerThreeRotate")
+		self:Ability("healerthreerotate"):Message(L["healerthreerotate"], "Personal", nil, "HealerThreeRotate")
 	end
 end
 
@@ -749,7 +764,7 @@ function module:Meteor()
 	if self.db.profile.meteortimer then
 		-- show meteor timer only if Thane is target or targettarget
 		if self.db.profile.alwaysshowmeteor or BigWigs:IsMob(UnitName("target"), thane) or BigWigs:IsMob(UnitName("targettarget"), thane) then
-			self:IntervalBar(L["meteorbar"], timer.meteor[1], timer.meteor[2], icon.meteor, true, "Red")
+			self:Ability("meteortimer"):IntervalBar(L["meteorbar"], timer.meteor[1], timer.meteor[2], icon.meteor, true, "Red")
 		end
 	end
 end
@@ -758,15 +773,21 @@ function module:Wrath()
 	if self.db.profile.wrathtimer then
 		-- show holy wrath timer only if Thane is target or targettarget
 		if BigWigs:IsMob(UnitName("target"), zeliek) or BigWigs:IsMob(UnitName("targettarget"), zeliek) then
-			self:IntervalBar(L["wrathbar"], timer.wrath[1], timer.wrath[2], icon.wrath, true, "Yellow")
+			self:Ability("wrathtimer"):IntervalBar(L["wrathbar"], timer.wrath[1], timer.wrath[2], icon.wrath, true, "Yellow")
 		end
 	end
 end
 
 function module:Shieldwall(mob)
 	if mob and self.db.profile.shieldwall then
-		self:Message(string.format(L["shieldwall_warn"], mob), "Attention")
-		self:Bar(string.format(L["shieldwallbar"], mob), timer.shieldwall, icon.shieldwall, true, "Blue")
-		self:DelayedMessage(timer.shieldwall, string.format(L["shieldwall_warn_over"], mob), "Positive")
+		self:Ability("shieldwall"):Message(string.format(L["shieldwall_warn"], mob), "Attention")
+		self:Ability("shieldwall"):Bar(string.format(L["shieldwallbar"], mob), timer.shieldwall, icon.shieldwall, true, "Blue")
+		self:Ability("shieldwall"):Countdown(string.format(L["shieldwallbar"], mob), timer.shieldwall)
+		self:Ability("shieldwall"):DelayedMessage(timer.shieldwall, string.format(L["shieldwall_warn_over"], mob), "Positive")
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	globalMarks = keep("globalMarks", globalMarks)
+end)

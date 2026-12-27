@@ -3,6 +3,12 @@ local module, L = BigWigs:ModuleDeclaration("General Drakkisath", "Blackrock Spi
 module.revision = 30025
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"flamestrike", "conflag", "conflagproxy", "adds", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	flamestrike = "message sound sign",
+	conflag = "bar message sound me",
+	conflagproxy = "message sound sign",
+	adds = "message sound",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Blackrock Spire"],
 	AceLibrary("Babble-Zone-2.2")["Blackrock Spire"],
@@ -148,7 +154,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	if BigWigs:IsMobDeath(msg, "Chromatic Elite Guard") then
 		bwDrakAddsDead = bwDrakAddsDead + 1
 		if self.db.profile.adds then
-			self:Message(bwDrakAddsDead..L["msg_addDead"], "Important", false, nil, false)
+			self:Ability("adds"):Message(bwDrakAddsDead..L["msg_addDead"], "Important", false, nil, false)
 		end
 		if bwDrakAddsDead == 2 then
 			self:Sync(syncName.addsDead)
@@ -209,9 +215,9 @@ end
 
 
 function module:Flamestrike(signTime)
-	self:WarningSign(icon.flamestrike, signTime or 10)
-	self:Sound("Info")
-	self:Message(L["msg_flamestrike"], "Urgent", false, nil, false)
+	self:Ability("flamestrike"):WarningSign(icon.flamestrike, signTime or 10)
+	self:Ability("flamestrike"):Say("move"):Sound("Info")
+	self:Ability("flamestrike"):Say("move"):Message(L["msg_flamestrike"], "Urgent", false, nil, false)
 end
 
 function module:FlamestrikeFade()
@@ -219,15 +225,15 @@ function module:FlamestrikeFade()
 end
 
 function module:ConflagProxy()
-	self:WarningSign(icon.conflag, 0.7)
-	self:Sound("Info")
-	self:Message(L["msg_conflagProxy"], "Urgent", false, nil, false)
+	self:Ability("conflagproxy"):WarningSign(icon.conflag, 0.7)
+	self:Ability("conflagproxy"):Say("move"):Sound("Info")
+	self:Ability("conflagproxy"):Say("move"):Message(L["msg_conflagProxy"], "Urgent", false, nil, false)
 end
 
 function module:Conflag(rest)
-	self:Message(rest..L["msg_conflag"], "Important", false, nil, false)
-	self:Sound("Beware")
-	self:DebuffBar("Conflagration", rest, rest..L["bar_conflag"], timer.conflag, icon.conflag, true, color.conflag)
+	self:Ability("conflag", rest):Message(rest..L["msg_conflag"], "Important", false, nil, false)
+	self:Ability("conflag", rest):Sound("Beware")
+	self:Ability("conflag"):DebuffBar("Conflagration", rest, rest..L["bar_conflag"], timer.conflag, icon.conflag, true, color.conflag)
 end
 
 function module:ConflagFade(rest)
@@ -235,5 +241,11 @@ function module:ConflagFade(rest)
 end
 
 function module:AddsDead()
-	self:Message(L["msg_bringBossBack"], "Important", false, nil, false)
+	self:Ability("adds"):Message(L["msg_bringBossBack"], "Important", false, nil, false)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	bwDrakAddsDead = keep("bwDrakAddsDead", bwDrakAddsDead)
+	lastFlamestrikeHit = keep("lastFlamestrikeHit", lastFlamestrikeHit)
+end)

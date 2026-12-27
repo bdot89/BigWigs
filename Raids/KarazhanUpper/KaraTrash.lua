@@ -24,6 +24,15 @@ module.toggleoptions = {
 	"self_destruct",
 	"astral_insight", -- added toggle
 }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	frigid_mana_breath = "bar",
+	draconic_thrash = "bar",
+	mana_buildup = "bar message sound me",
+	unstable_mana = "bar message sound me",
+	overflowing_arcana = "bar sound sign",
+	self_destruct = "bar sound",
+	astral_insight = "bar sign",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -227,8 +236,8 @@ function module:UNIT_CASTEVENT(caster, target, action, spell_id, cast_time)
 end
 
 function module:SelfDestruct(guid, n, fresh)
-	if fresh then self:Sound("RunAway") end
-	self:Bar(self:MobLine(L.bar_self_destruct, guid, n), timer.self_destruct, icon.self_destruct)
+	if fresh then self:Ability("self_destruct"):Say("runaway"):Sound("RunAway") end
+	self:Ability("self_destruct"):Bar(self:MobLine(L.bar_self_destruct, guid, n), timer.self_destruct, icon.self_destruct)
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
@@ -278,8 +287,8 @@ function module:SelfAfflictionEvent(msg)
 		-- Astral Insight handling using trigger
 		local _, _, playerAI = string.find(msg, L.trigger_astral_insight)
 		if playerAI then
-			self:DebuffSign("Astral Insight", UnitName("player"), icon.astral_insight, timer.astral_insight, true, L.msg_astral_insight)
-			self:DebuffBar("Astral Insight", UnitName("player"), L.bar_astral_insight, timer.astral_insight, icon.astral_insight)
+			self:Ability("astral_insight"):DebuffSign("Astral Insight", UnitName("player"), icon.astral_insight, timer.astral_insight, true, L.msg_astral_insight)
+			self:Ability("astral_insight"):DebuffBar("Astral Insight", UnitName("player"), L.bar_astral_insight, timer.astral_insight, icon.astral_insight)
 			return
 		end
 	end
@@ -291,26 +300,28 @@ function module:RemoveEvent(msg)
 	-- Check for Mana Buildup removal
 	if string.find(msg, L.trigger_remove_mana_buildup) then
 		self:RemoveBar(L.bar_mana_buildup)
-		self:Message(L.msg_mana_buildup_remove, "Green", nil)
+		if self.db.profile.mana_buildup then
+			self:Ability("mana_buildup"):Message(L.msg_mana_buildup_remove, "Green", nil)
+		end
 	end
 end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.mana_buildup then
 		if self.db.profile.mana_buildup and rest == UnitName("player") then
-			self:Sound("Beware")
-			self:DebuffBar("Mana Buildup", rest, L.bar_mana_buildup, timer.mana_buildup, icon.mana_buildup)
-			self:Message(string.format(L.warn_mana_buildup, rest), "Attention", nil, "Info")
+			self:Ability("mana_buildup", rest):Sound("Beware")
+			self:Ability("mana_buildup"):DebuffBar("Mana Buildup", rest, L.bar_mana_buildup, timer.mana_buildup, icon.mana_buildup)
+			self:Ability("mana_buildup", rest):Message(string.format(L.warn_mana_buildup, rest), "Attention", nil, "Info")
 		elseif self.db.profile.mana_buildup then
-			self:Message(string.format(L.warn_mana_buildup, rest), "Attention", nil, "Info")
+			self:Ability("mana_buildup", rest):Message(string.format(L.warn_mana_buildup, rest), "Attention", nil, "Info")
 		end
 	elseif sync == syncName.unstable_mana then
 		if self.db.profile.unstable_mana and rest == UnitName("player") then
-			self:Sound("Beware")
-			self:Message(string.format(L.warn_unstable_mana, rest), "Attention", nil, "Info")
-			self:DebuffBar("Unstable Mana", rest, L.bar_unstable_mana, timer.unstable_mana, icon.unstable_mana)
+			self:Ability("unstable_mana", rest):Sound("Beware")
+			self:Ability("unstable_mana", rest):Message(string.format(L.warn_unstable_mana, rest), "Attention", nil, "Info")
+			self:Ability("unstable_mana"):DebuffBar("Unstable Mana", rest, L.bar_unstable_mana, timer.unstable_mana, icon.unstable_mana)
 		elseif self.db.profile.unstable_mana then
-			self:Message(string.format(L.warn_unstable_mana, rest), "Attention", nil, "Info")
+			self:Ability("unstable_mana", rest):Message(string.format(L.warn_unstable_mana, rest), "Attention", nil, "Info")
 		end
 	elseif sync == syncName.overflowing_arcana then
 		if self.db.profile.overflowing_arcana then
@@ -319,13 +330,13 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 			if n and player and player == UnitName("player") then
 				if n == 1 then
 					-- no icon, it's buggy and could confuse people
-					self:TriggerEvent("BigWigs_StartCounterBar", self, L.bar_overflowing_arcana, 5, nil, true, "red", "green")
+					self:Ability("overflowing_arcana"):StartBar("BigWigs_StartCounterBar", L.bar_overflowing_arcana, 5, nil, true, "red", "green")
 				end
 				self:TriggerEvent("BigWigs_SetCounterBar", self, L.bar_overflowing_arcana, 5 - n)
 				if n == 4 then
-					self:Sound("RunAway")
-					self:DebuffSign("Overflowing Arcana", player, icon.overflowing_arcana, 8, true, L.warn_overflowing_arcana)
-					self:DebuffBar("Overflowing Arcana", player, L.warn_overflowing_arcana, timer.overflowing_arcana, icon.overflowing_arcana)
+					self:Ability("overflowing_arcana"):Say("runaway"):Sound("RunAway")
+					self:Ability("overflowing_arcana"):DebuffSign("Overflowing Arcana", player, icon.overflowing_arcana, 8, true, L.warn_overflowing_arcana)
+					self:Ability("overflowing_arcana"):DebuffBar("Overflowing Arcana", player, L.warn_overflowing_arcana, timer.overflowing_arcana, icon.overflowing_arcana)
 				end
 			end
 		end
@@ -333,10 +344,10 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:MobSync(casts.self_destruct)
 	elseif sync == syncName.drake_engage then
 		if self.db.profile.frigid_mana_breath then
-			self:IntervalBar(L.bar_frigid_mana_breath, timer.frigid_mana_breath[1], timer.frigid_mana_breath[2], icon.frigid_mana_breath)
+			self:Ability("frigid_mana_breath"):IntervalBar(L.bar_frigid_mana_breath, timer.frigid_mana_breath[1], timer.frigid_mana_breath[2], icon.frigid_mana_breath)
 		end
 		if self.db.profile.draconic_thrash then
-			self:IntervalBar(L.bar_draconic_thrash, timer.draconic_thrash[1], timer.draconic_thrash[2], icon.draconic_thrash)
+			self:Ability("draconic_thrash"):IntervalBar(L.bar_draconic_thrash, timer.draconic_thrash[1], timer.draconic_thrash[2], icon.draconic_thrash)
 		end
 	end
 end
@@ -441,7 +452,12 @@ function module:Test()
 		end
 	end
 
-	self:Message(module.translatedName .. " test started", "Positive")
+	self:Message(module.translatedName .. " test started", "Positive") -- no ability: the test
 	return true
 end
 -- /run BigWigs:GetModule("Kara Trash"):Test()
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	tracked_guids = keep("tracked_guids", tracked_guids)
+end)

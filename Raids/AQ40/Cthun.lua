@@ -25,6 +25,19 @@ module.toggleoptions = {
 	"raidicon",
 	"bosskill"
 }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	cthuneyebeam = "bar message sound sign countdown",
+	darkglare = "bar message sound sign countdown",
+	smalltentacle = "bar message sound countdown",
+	smallclaw = "bar countdown",
+	gianttimer = "bar countdown",
+	gianteyeeyebeam = "bar message sound sign",
+	groundtremor = "bar",
+	window = "bar countdown",
+	weakened = "bar message sound countdown",
+	acid = "message sound sign me",
+	stomachhp = "bar message sound",
+}
 module.defaultDB = {
 	mapX = 600,
 	mapY = -400,
@@ -103,6 +116,7 @@ L:RegisterTranslations("enUS", function()
 
 		trigger_cthun_eyeBeam = "Eye of C'Thun begins to cast Eye Beam.", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
 		bar_eyeBeam = "Eye Beam on ",
+		msg_eyeBeamYou = "Eye Beam on you - AWAY FROM OTHERS!",
 
 		--no dark glare trigger
 		bar_darkGlareCd = "Next Dark Glare",
@@ -219,6 +233,7 @@ L:RegisterTranslations("zhCN", function() return {
 
 	trigger_cthun_eyeBeam = "克苏恩之眼开始施放眼棱。", --CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE
     bar_eyeBeam = "眼棱即将攻击 ",
+    msg_eyeBeamYou = "眼棱在你身上，远离人群！",
 	
 	--no dark glare trigger
     bar_darkGlareCd = "下一次黑暗闪耀（红光）",
@@ -420,6 +435,10 @@ function module:OnEnable()
 	self:SetupMap()
 end
 
+function module:HideMap()
+	if cthunmap then cthunmap:Hide() end
+end
+
 function module:OnSetup()
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 end
@@ -454,23 +473,27 @@ function module:OnEngage()
 	end
 
 	if self.db.profile.cthuneyebeam then
-		self:Bar(L["bar_startRandomBeams"], timer.p1_startRandomBeams, icon.giantEye, true, color.startRandomBeams)
+		self:Ability("cthuneyebeam"):Bar(L["bar_startRandomBeams"], timer.p1_startRandomBeams, icon.giantEye, true, color.startRandomBeams)
+		self:Ability("cthuneyebeam"):Countdown(L["bar_startRandomBeams"], timer.p1_startRandomBeams)
 	end
 
 	if self.db.profile.darkglare then
-		self:Bar(L["bar_darkGlareCd"], timer.darkGlareFirstCd, icon.darkGlare, true, color.darkGlareCd)
+		self:Ability("darkglare"):Bar(L["bar_darkGlareCd"], timer.darkGlareFirstCd, icon.darkGlare, true, color.darkGlareCd)
+		self:Ability("darkglare"):Countdown(L["bar_darkGlareCd"], timer.darkGlareFirstCd)
 		self:ScheduleEvent("CthunDarkGlare", self.DarkGlare, timer.darkGlareFirstCd, self)
 	end
 
 	if self.db.profile.smalltentacle then
-		self:Bar(L["bar_smallEyeTentacles"], timer.p1_smallEyeTentaclesFirstCd, icon.smallEyeTentacles, true, color.smallEyeTentacles)
+		self:Ability("smalltentacle"):Bar(L["bar_smallEyeTentacles"], timer.p1_smallEyeTentaclesFirstCd, icon.smallEyeTentacles, true, color.smallEyeTentacles)
+		self:Ability("smalltentacle"):Countdown(L["bar_smallEyeTentacles"], timer.p1_smallEyeTentaclesFirstCd)
 
-		self:DelayedMessage(timer.p1_smallEyeTentaclesFirstCd - 3, L["msg_smallEyeTentaclesSoon"], "Urgent", false, nil, false)
-		self:DelayedSound(timer.p1_smallEyeTentaclesFirstCd - 3, "Alert")
+		self:Ability("smalltentacle"):DelayedMessage(timer.p1_smallEyeTentaclesFirstCd - 3, L["msg_smallEyeTentaclesSoon"], "Urgent", false, nil, false)
+		self:Ability("smalltentacle"):DelayedSound(timer.p1_smallEyeTentaclesFirstCd - 3, "Alert")
 	end
 
 	if self.db.profile.smallclaw then
-		self:Bar(L["bar_smallClaw"], timer.smallClaw, icon.smallClaw, true, color.smallClaw)
+		self:Ability("smallclaw"):Bar(L["bar_smallClaw"], timer.smallClaw, icon.smallClaw, true, color.smallClaw)
+		self:Ability("smallclaw"):Countdown(L["bar_smallClaw"], timer.smallClaw)
 	end
 
 	if self.db.profile.proximity then
@@ -650,14 +673,15 @@ function module:DelayedEyeBeamCheck()
 
 		if name == UnitName("player") then
 			if (phase == "phase1" and self.db.profile.cthuneyebeam) or (phase == "phase2" and self.db.profile.gianteyeeyebeam) then
-				self:WarningSign(icon.eyeBeam, 2 - 0.1)
+				self:Ability("cthuneyebeam+gianteyeeyebeam"):Say("runaway"):OnYou(L["msg_eyeBeamYou"], nil, "Important", true)
+				self:Ability("cthuneyebeam+gianteyeeyebeam"):WarningSign(icon.eyeBeam, 2 - 0.1)
 				BigWigs:SendChat("Eye Beam On Me !", "SAY")
 			end
 		else
 			for i = 1, GetNumRaidMembers(), 1 do
 				if name == UnitName('Raid' .. i) and BigWigs:CheckInteractDistance("Raid" .. i, 3) then
 					if (phase == "phase1" and self.db.profile.cthuneyebeam) or (phase == "phase2" and self.db.profile.gianteyeeyebeam) then
-						self:Message("Eye Beam on " .. name .. " ! Move away !", "Important", false, nil, false)
+						self:Ability("cthuneyebeam+gianteyeeyebeam"):Message("Eye Beam on " .. name .. " ! Move away !", "Important", false, nil, false)
 					end
 				end
 			end
@@ -665,7 +689,7 @@ function module:DelayedEyeBeamCheck()
 	end
 
 	if (phase == "phase1" and self.db.profile.cthuneyebeam) or (phase == "phase2" and self.db.profile.gianteyeeyebeam) then
-		self:Bar(L["bar_eyeBeam"] .. name, timer.eyeBeamCast - 0.1, icon.giantEye, true, color.eyeBeam)
+		self:Ability("cthuneyebeam+gianteyeeyebeam"):Bar(L["bar_eyeBeam"] .. name, timer.eyeBeamCast - 0.1, icon.giantEye, true, color.eyeBeam)
 	end
 end
 function module:CheckTarget()
@@ -693,14 +717,14 @@ function module:DarkGlare()
 	self:RestorePreviousRaidTargetForPlayer(lastEyeTarget)
 	lastEyeTarget = nil
 
-	self:Bar(L["bar_darkGlareCasting"], timer.darkGlareCasting, icon.darkGlare, true, color.darkGlareCast)
-	self:WarningSign(icon.darkGlare, timer.darkGlareCasting)
-	self:Message(L["msg_darkGlareCasting"], "Urgent", false, nil, false)
-	self:Sound("RunAway")
+	self:Ability("darkglare"):Bar(L["bar_darkGlareCasting"], timer.darkGlareCasting, icon.darkGlare, true, color.darkGlareCast)
+	self:Ability("darkglare"):WarningSign(icon.darkGlare, timer.darkGlareCasting)
+	self:Ability("darkglare"):Say("runaway"):Message(L["msg_darkGlareCasting"], "Urgent", false, nil, false)
+	self:Ability("darkglare"):Say("runaway"):Sound("RunAway")
 
-	self:DelayedBar(timer.darkGlareCasting, L["bar_darkGlareDur"], timer.darkGlareDur, icon.darkGlare, true, color.darkGlareDur)
-	self:DelayedMessage(timer.darkGlareCasting + timer.darkGlareDur - 5, L["msg_darkGlareEndsSoon"], "Urgent", false, nil, false)
-	self:DelayedBar(timer.darkGlareCasting + timer.darkGlareDur, L["bar_darkGlareCd"], timer.darkGlareCd - timer.darkGlareCasting - timer.darkGlareDur, icon.darkGlare, true, color.darkGlareCd)
+	self:Ability("darkglare"):DelayedBar(timer.darkGlareCasting, L["bar_darkGlareDur"], timer.darkGlareDur, icon.darkGlare, true, color.darkGlareDur)
+	self:Ability("darkglare"):Say("runaway"):DelayedMessage(timer.darkGlareCasting + timer.darkGlareDur - 5, L["msg_darkGlareEndsSoon"], "Urgent", false, nil, false)
+	self:Ability("darkglare"):DelayedBar(timer.darkGlareCasting + timer.darkGlareDur, L["bar_darkGlareCd"], timer.darkGlareCd - timer.darkGlareCasting - timer.darkGlareDur, icon.darkGlare, true, color.darkGlareCd)
 
 	self:ScheduleEvent("CthunDarkGlare", self.DarkGlare, timer.darkGlareCd, self)
 end
@@ -709,23 +733,25 @@ function module:SmallEyeTentacles()
 	self:CancelDelayedMessage(L["msg_smallEyeTentaclesSoon"])
 	self:CancelDelayedSound("Alert")
 
-	self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_smallEyesDead"], 8, "Interface\\Icons\\" .. icon.smallEyeTentacles, true, color.smallEyesDead)
+	self:Ability("smalltentacle"):StartBar("BigWigs_StartCounterBar", L["bar_smallEyesDead"], 8, "Interface\\Icons\\" .. icon.smallEyeTentacles, true, color.smallEyesDead)
 	self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_smallEyesDead"], (8 - 0.1))
 
 	smallEyeDead = 0
 	smallEyeDeadCounter = 8
 
 	if phase == "phase1" then
-		self:Bar(L["bar_smallEyeTentacles"], timer.p1_smallEyeTentaclesCd, icon.smallEyeTentacles, true, color.smallEyeTentacles)
+		self:Ability("smalltentacle"):Bar(L["bar_smallEyeTentacles"], timer.p1_smallEyeTentaclesCd, icon.smallEyeTentacles, true, color.smallEyeTentacles)
+		self:Ability("smalltentacle"):Countdown(L["bar_smallEyeTentacles"], timer.p1_smallEyeTentaclesCd)
 
-		self:DelayedMessage(timer.p1_smallEyeTentaclesCd - 3, L["msg_smallEyeTentaclesSoon"], "Urgent", false, nil, false)
-		self:DelayedSound(timer.p1_smallEyeTentaclesCd - 3, "Alert")
+		self:Ability("smalltentacle"):DelayedMessage(timer.p1_smallEyeTentaclesCd - 3, L["msg_smallEyeTentaclesSoon"], "Urgent", false, nil, false)
+		self:Ability("smalltentacle"):DelayedSound(timer.p1_smallEyeTentaclesCd - 3, "Alert")
 
 	elseif phase == "phase2" then
-		self:Bar(L["bar_smallEyeTentacles"], timer.p2_smallEyeTentaclesCd, icon.smallEyeTentacles, true, color.smallEyeTentacles)
+		self:Ability("smalltentacle"):Bar(L["bar_smallEyeTentacles"], timer.p2_smallEyeTentaclesCd, icon.smallEyeTentacles, true, color.smallEyeTentacles)
+		self:Ability("smalltentacle"):Countdown(L["bar_smallEyeTentacles"], timer.p2_smallEyeTentaclesCd)
 
-		self:DelayedMessage(timer.p2_smallEyeTentaclesCd - 3, L["msg_smallEyeTentaclesSoon"], "Urgent", false, nil, false)
-		self:DelayedSound(timer.p2_smallEyeTentaclesCd - 3, "Alert")
+		self:Ability("smalltentacle"):DelayedMessage(timer.p2_smallEyeTentaclesCd - 3, L["msg_smallEyeTentaclesSoon"], "Urgent", false, nil, false)
+		self:Ability("smalltentacle"):DelayedSound(timer.p2_smallEyeTentaclesCd - 3, "Alert")
 	end
 end
 
@@ -736,7 +762,8 @@ function module:AllSmallEyeTentaclesDead()
 end
 
 function module:SmallClaw()
-	self:Bar(L["bar_smallClaw"], timer.smallClaw, icon.smallClaw, true, color.smallClaw)
+	self:Ability("smallclaw"):Bar(L["bar_smallClaw"], timer.smallClaw, icon.smallClaw, true, color.smallClaw)
+	self:Ability("smallclaw"):Countdown(L["bar_smallClaw"], timer.smallClaw)
 end
 
 function module:Phase2()
@@ -748,12 +775,10 @@ function module:Phase2()
 
 	doCheckForWipe = false -- disable wipe check since we get out of combat, enable it later again
 
-	self:Message(L["msg_phase2"], "Positive", false, nil, false)
+	self:Message(L["msg_phase2"], "Positive", false, nil, false) -- no ability: it has no option
 
 	-- cancel C'thun map
-	self:ScheduleEvent("hideCthunMap", function()
-		cthunmap:Hide()
-	end, 8, self)
+	self:ScheduleEvent("hideCthunMap", self.HideMap, 8, self)
 
 	-- cancel dark glare
 	self:CancelScheduledEvent("CthunDarkGlare")
@@ -774,13 +799,15 @@ function module:Phase2()
 	self:RemoveBar(L["bar_smallClaw"])
 
 	if self.db.profile.smalltentacle then
-		self:DelayedMessage(timer.p2_smallEyeTentaclesFirstCd - 3, L["msg_smallEyeTentaclesSoon"], "Urgent", false, nil, false)
-		self:DelayedSound(timer.p2_smallEyeTentaclesFirstCd - 3, "Alert")
-		self:Bar(L["bar_smallEyeTentacles"], timer.p2_smallEyeTentaclesFirstCd, icon.smallEyeTentacles, true, color.smallEyeTentacles)
+		self:Ability("smalltentacle"):DelayedMessage(timer.p2_smallEyeTentaclesFirstCd - 3, L["msg_smallEyeTentaclesSoon"], "Urgent", false, nil, false)
+		self:Ability("smalltentacle"):DelayedSound(timer.p2_smallEyeTentaclesFirstCd - 3, "Alert")
+		self:Ability("smalltentacle"):Bar(L["bar_smallEyeTentacles"], timer.p2_smallEyeTentaclesFirstCd, icon.smallEyeTentacles, true, color.smallEyeTentacles)
+		self:Ability("smalltentacle"):Countdown(L["bar_smallEyeTentacles"], timer.p2_smallEyeTentaclesFirstCd)
 	end
 
 	if self.db.profile.gianttimer then
-		self:Bar(L["bar_giantClaw"], timer.giantClawFirstCd, icon.giantClaw, true, color.giantClaw)
+		self:Ability("gianttimer"):Bar(L["bar_giantClaw"], timer.giantClawFirstCd, icon.giantClaw, true, color.giantClaw)
+		self:Ability("gianttimer"):Countdown(L["bar_giantClaw"], timer.giantClawFirstCd)
 	end
 
 	if self.db.profile.stomachhp then
@@ -789,9 +816,9 @@ function module:Phase2()
 		firstTentacleHP = 100
 		secondTentacleHP = 100
 
-		self:TriggerEvent("BigWigs_StartHPBar", self, L["hpBar_firstTentacle"], 100, "Interface\\Icons\\" .. icon.stomachTentacle, true, color.stomachTentacle)
+		self:Ability("stomachhp"):StartBar("BigWigs_StartHPBar", L["hpBar_firstTentacle"], 100, "Interface\\Icons\\" .. icon.stomachTentacle, true, color.stomachTentacle)
 		self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_firstTentacle"], 0)
-		self:TriggerEvent("BigWigs_StartHPBar", self, L["hpBar_secondTentacle"], 100, "Interface\\Icons\\" .. icon.stomachTentacle, true, color.stomachTentacle)
+		self:Ability("stomachhp"):StartBar("BigWigs_StartHPBar", L["hpBar_secondTentacle"], 100, "Interface\\Icons\\" .. icon.stomachTentacle, true, color.stomachTentacle)
 		self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 0)
 
 		self:WatchCreature("stomach", "Flesh Tentacle", { health = "TentacleHealth", many = true })
@@ -808,7 +835,8 @@ function module:GiantClaw()
 	doCheckForWipe = true
 
 	if self.db.profile.gianttimer then
-		self:Bar(L["bar_giantEye"], timer.giantEyeCd, icon.giantEye, true, color.giantEye)
+		self:Ability("gianttimer"):Bar(L["bar_giantEye"], timer.giantEyeCd, icon.giantEye, true, color.giantEye)
+		self:Ability("gianttimer"):Countdown(L["bar_giantEye"], timer.giantEyeCd)
 	end
 end
 
@@ -816,18 +844,20 @@ function module:GiantEye()
 	lastspawn = GetTime()
 
 	if self.db.profile.gianttimer then
-		self:Bar(L["bar_giantClaw"], timer.giantClawCd, icon.giantClaw, true, color.giantClaw)
+		self:Ability("gianttimer"):Bar(L["bar_giantClaw"], timer.giantClawCd, icon.giantClaw, true, color.giantClaw)
+		self:Ability("gianttimer"):Countdown(L["bar_giantClaw"], timer.giantClawCd)
 	end
 end
 
 function module:GroundTremor()
-	self:Bar(L["bar_groundTremorDur"], timer.groundTremor, icon.groundTremor, true, color.groundTremor)
+	self:Ability("groundtremor"):Bar(L["bar_groundTremorDur"], timer.groundTremor, icon.groundTremor, true, color.groundTremor)
 end
 
 function module:Window()
 	local window = (lastspawn + timer.p2_timeBetweenGiantSpawn - 2) - GetTime()
 	if window > 0 then
-		self:Bar(L["bar_windowOfOpportunity"], window, icon.window, true, color.window)
+		self:Ability("window"):Bar(L["bar_windowOfOpportunity"], window, icon.window, true, color.window)
+		self:Ability("window"):Countdown(L["bar_windowOfOpportunity"], window)
 	end
 end
 
@@ -847,9 +877,10 @@ function module:Weakened()
 	self:RemoveBar(L["bar_giantClaw"])
 
 	if self.db.profile.weakened then
-		self:Message(L["msg_weakened"], "Positive", false, nil, false)
-		self:Sound("Murloc")
-		self:Bar(L["bar_weakened"], timer.weakenedDur, icon.weakened, true, color.weakened)
+		self:Ability("weakened"):Message(L["msg_weakened"], "Positive", false, nil, false)
+		self:Ability("weakened"):Sound("Murloc")
+		self:Ability("weakened"):Bar(L["bar_weakened"], timer.weakenedDur, icon.weakened, true, color.weakened)
+		self:Ability("weakened"):Countdown(L["bar_weakened"], timer.weakenedDur)
 	end
 
 	self:DelayedSync(timer.weakenedDur, syncName.weakenedOver)
@@ -860,17 +891,19 @@ function module:WeakenedOver()
 	self:RemoveBar(L["bar_weakened"])
 
 	if self.db.profile.weakened then
-		self:Message(L["msg_weakenedFade"], "Important", false, nil, false)
+		self:Ability("weakened"):Message(L["msg_weakenedFade"], "Important", false, nil, false)
 	end
 
 	if self.db.profile.smalltentacle then
-		self:Bar(L["bar_smallEyeTentacles"], timer.p2_smallEyeTentaclesAfterWeakenCd, icon.smallEyeTentacles, true, color.smallEyeTentacles)
-		self:DelayedMessage(timer.p2_smallEyeTentaclesAfterWeakenCd - 3, L["msg_smallEyeTentaclesSoon"], "Urgent", false, nil, false)
-		self:DelayedSound(timer.p2_smallEyeTentaclesAfterWeakenCd - 3, "Alert")
+		self:Ability("smalltentacle"):Bar(L["bar_smallEyeTentacles"], timer.p2_smallEyeTentaclesAfterWeakenCd, icon.smallEyeTentacles, true, color.smallEyeTentacles)
+		self:Ability("smalltentacle"):Countdown(L["bar_smallEyeTentacles"], timer.p2_smallEyeTentaclesAfterWeakenCd)
+		self:Ability("smalltentacle"):DelayedMessage(timer.p2_smallEyeTentaclesAfterWeakenCd - 3, L["msg_smallEyeTentaclesSoon"], "Urgent", false, nil, false)
+		self:Ability("smalltentacle"):DelayedSound(timer.p2_smallEyeTentaclesAfterWeakenCd - 3, "Alert")
 	end
 
 	if self.db.profile.gianttimer then
-		self:Bar(L["bar_giantClaw"], timer.giantClawAfterWeakenCd, icon.giantClaw, true, color.giantClaw)
+		self:Ability("gianttimer"):Bar(L["bar_giantClaw"], timer.giantClawAfterWeakenCd, icon.giantClaw, true, color.giantClaw)
+		self:Ability("gianttimer"):Countdown(L["bar_giantClaw"], timer.giantClawAfterWeakenCd)
 	end
 
 	if self.db.profile.stomachhp then
@@ -879,16 +912,16 @@ function module:WeakenedOver()
 		firstTentacleHP = 100
 		secondTentacleHP = 100
 
-		self:TriggerEvent("BigWigs_StartHPBar", self, L["hpBar_firstTentacle"], 100, "Interface\\Icons\\" .. icon.stomachTentacle, true, color.stomachTentacle)
+		self:Ability("stomachhp"):StartBar("BigWigs_StartHPBar", L["hpBar_firstTentacle"], 100, "Interface\\Icons\\" .. icon.stomachTentacle, true, color.stomachTentacle)
 		self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_firstTentacle"], 0)
-		self:TriggerEvent("BigWigs_StartHPBar", self, L["hpBar_secondTentacle"], 100, "Interface\\Icons\\" .. icon.stomachTentacle, true, color.stomachTentacle)
+		self:Ability("stomachhp"):StartBar("BigWigs_StartHPBar", L["hpBar_secondTentacle"], 100, "Interface\\Icons\\" .. icon.stomachTentacle, true, color.stomachTentacle)
 		self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 0)
 	end
 end
 
 function module:DigestiveAcid(rest)
-	self:Message(rest .. L["msg_digestiveAcid"], "Personal", false, nil, false)
-	self:WarningSign(icon.digestiveAcid, 0.7)
+	self:Ability("acid", rest):Message(rest .. L["msg_digestiveAcid"], "Personal", false, nil, false)
+	self:Ability("acid", rest):WarningSign(icon.digestiveAcid, 0.7)
 end
 
 function module:FleshTentacleDead()
@@ -896,7 +929,7 @@ function module:FleshTentacleDead()
 		firstStomachTentacleDead = true
 		secondTentacleLowWarn = nil
 
-		self:Message(L["msg_firstTentacleDead"], "Important", false, nil, false)
+		self:Ability("stomachhp"):Message(L["msg_firstTentacleDead"], "Important", false, nil, false)
 
 		firstTentacleHP = 1
 		secondTentacleHP = 100
@@ -939,7 +972,7 @@ function module:TentacleHealth(tentacle)
 			self:TriggerEvent("BigWigs_SetHPBar", self, L["hpBar_secondTentacle"], 100 - secondTentacleHP)
 		end
 		if secondTentacleHP <= 20 and not secondTentacleLowWarn then
-			self:Message("Second Tentacle at " .. secondTentacleHP .. "% HP")
+			self:Ability("stomachhp"):Message("Second Tentacle at " .. secondTentacleHP .. "% HP")
 			secondTentacleLowWarn = true
 		end
 	end
@@ -1139,4 +1172,23 @@ function module:SetupMap()
 		--		cthunmap.map.unit[i]:SetScript("OnLeave", function() GameTooltip:Hide(); DEFAULT_CHAT_FRAME:AddMessage("leave hover") end )
 		CthunMapUnitIcon(i)
 	end
+end
+
+-- after a /reload in the fight (Reload.lua)
+-- not kept: cthunmap, its window, see OnReloaded
+module:KeepOnReload(function(keep)
+	doCheckForWipe = keep("doCheckForWipe", doCheckForWipe)
+	phase = keep("phase", phase)
+	eyeTarget = keep("eyeTarget", eyeTarget)
+	lastEyeTarget = keep("lastEyeTarget", lastEyeTarget)
+	firstStomachTentacleDead = keep("firstStomachTentacleDead", firstStomachTentacleDead)
+	secondTentacleLowWarn = keep("secondTentacleLowWarn", secondTentacleLowWarn)
+	firstTentacleHP = keep("firstTentacleHP", firstTentacleHP)
+	secondTentacleHP = keep("secondTentacleHP", secondTentacleHP)
+	smallEyeDead = keep("smallEyeDead", smallEyeDead)
+	smallEyeDeadCounter = keep("smallEyeDeadCounter", smallEyeDeadCounter)
+	lastspawn = keep("lastspawn", lastspawn)
+end)
+function module:OnReloaded()
+	if phase ~= "phase1" and not self:IsEventScheduled("hideCthunMap") then self:HideMap() end
 end

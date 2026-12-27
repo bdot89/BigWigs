@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Sanctum Supressor", "Emerald Sanctu
 module.revision = 30020
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"emeraldsupression"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	emeraldsupression = "bar",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.zonename = {
@@ -107,7 +110,7 @@ end
 
 
 function module:EmeraldSupressionOn(rest)
-	self:DebuffBar("Emerald Supression", rest, rest..L["bar_emeraldSupression"], timer.emeraldSupression, icon.emeraldSupression, true, color.emeraldSupression)
+	self:Ability("emeraldsupression"):DebuffBar("Emerald Supression", rest, rest..L["bar_emeraldSupression"], timer.emeraldSupression, icon.emeraldSupression, true, color.emeraldSupression)
 end
 
 function module:EmeraldSupressionOff(rest)

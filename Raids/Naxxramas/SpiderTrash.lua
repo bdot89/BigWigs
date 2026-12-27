@@ -3,6 +3,9 @@ local module, L = BigWigs:ModuleDeclaration("Venom Stalker", "Naxxramas")
 module.revision = 20048
 module.enabletrigger = { "Carrion Spinner", "Venom Stalker", "Necro Stalker" }
 module.toggleoptions = { "charge" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	charge = "bar message sound sign",
+}
 module.trashMod = true
 
 L:RegisterTranslations("enUS", function()
@@ -93,21 +96,29 @@ function module:Event(msg)
 			lastCharge = GetTime()
 			local registered, time, elapsed, running = self:BarStatus(L["charge_bar"] .. chargeNumber)
 			if running and elapsed > 9.5 then
-				self:IntervalBar(L["charge_bar"] .. chargeNumber, timer.charge[1], timer.charge[2], icon.charge, true, "red")
+				self:Ability("charge"):IntervalBar(L["charge_bar"] .. chargeNumber, timer.charge[1], timer.charge[2], icon.charge, true, "red")
 			elseif running and elapsed < 10 then
 				if chargeNumber == 1 then
 					chargeNumber = 2
 				else
 					chargeNumber = 1
 				end
-				self:IntervalBar(L["charge_bar"] .. chargeNumber, timer.charge[1], timer.charge[2], icon.charge, true, "red")
+				self:Ability("charge"):IntervalBar(L["charge_bar"] .. chargeNumber, timer.charge[1], timer.charge[2], icon.charge, true, "red")
 			else
-				self:IntervalBar(L["charge_bar"] .. chargeNumber, timer.charge[1], timer.charge[2], icon.charge, true, "red")
+				self:Ability("charge"):IntervalBar(L["charge_bar"] .. chargeNumber, timer.charge[1], timer.charge[2], icon.charge, true, "red")
 			end
 		end
 	elseif self.db.profile.charge and string.find(msg, L["chargeself_trigger"]) then
 		poisonsOnSelf = poisonsOnSelf + 1
-		self:WarningSign(icon.charge, 6)
-		self:Message(L["poison_charge_warn"], "Personal", true, "DispelPoison")
+		self:Ability("charge"):WarningSign(icon.charge, 6)
+		self:Ability("charge"):Message(L["poison_charge_warn"], "Personal", true, "DispelPoison")
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	deathCount = keep("deathCount", deathCount)
+	chargeNumber = keep("chargeNumber", chargeNumber)
+	lastCharge = keep("lastCharge", lastCharge)
+	poisonsOnSelf = keep("poisonsOnSelf", poisonsOnSelf)
+end)

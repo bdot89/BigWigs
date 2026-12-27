@@ -4,6 +4,12 @@ local module, L = BigWigs:ModuleDeclaration("Golemagg the Incinerator", "Molten 
 module.revision = 30075
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"ragers", "ragermarks", "enrage", "earthquake", "magma", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	ragers = "bar message sound sign",
+	enrage = "message sound sign",
+	earthquake = "bar countdown",
+	magma = "message sound sign",
+}
 module.wipemobs = {"Core Rager"}
 
 L:RegisterTranslations("enUS", function() return {
@@ -192,30 +198,30 @@ end
 function module:EnrageSoon()
 	enrageSoon = true
 	
-	if UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" then
-		self:Message(L["msg_enrageSoon"], "Attention", false, nil, false)
-	end
+	local close = UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid"
+	self:AbilityFor("enrage", nil, close):Message(L["msg_enrageSoon"], "Attention", false, nil, false)
 end
 
 function module:Enrage()
 	enrageSoon = true
 	
-	self:WarningSign(icon.enrage, 1)
-	self:Message(L["msg_enrage"], "Urgent", false, nil, false)
-	self:Sound("Beware")
+	self:Ability("enrage"):WarningSign(icon.enrage, 1)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Urgent", false, nil, false)
+	self:Ability("enrage"):Sound("Beware")
 	if self.db.profile.earthquake then
-		self:IntervalBar(L["bar_earthquake"], timer.earthquakeFirst[1], timer.earthquakeFirst[2], icon.earthquake, true, color.earthquake)
+		self:Ability("earthquake"):IntervalBar(L["bar_earthquake"], timer.earthquakeFirst[1], timer.earthquakeFirst[2], icon.earthquake, true, color.earthquake)
 	end
 end
 
 function module:Earthquake()
-	self:Bar(L["bar_earthquake"], timer.earthquake, icon.earthquake, true, color.earthquake)
+	self:Ability("earthquake"):Bar(L["bar_earthquake"], timer.earthquake, icon.earthquake, true, color.earthquake)
+	self:Ability("earthquake"):Countdown(L["bar_earthquake"], timer.earthquake)
 end
 
 function module:RagersSoon()
 	ragersSoon = true
 	if self.db.profile.ragers and not ragersUnchained then
-		self:Message(L["msg_ragersSoon"], "Attention", false, nil, false)
+		self:Ability("ragers"):Message(L["msg_ragersSoon"], "Attention", false, nil, false)
 	end
 end
 
@@ -226,23 +232,35 @@ function module:RagersUnchained()
 	self:StartRagerMarks()
 
 	if not self.db.profile.ragers then return end
-	self:Message(L["msg_ragersUnchained"], "Important", false, nil, false)
-	self:WarningSign(icon.ragers, 1)
-	self:Sound("Alarm")
+	self:Ability("ragers"):Message(L["msg_ragersUnchained"], "Important", false, nil, false)
+	self:Ability("ragers"):WarningSign(icon.ragers, 1)
+	self:Ability("ragers"):Sound("Alarm")
 
 	-- threat drops are in step with the Unchained cast: ~6s after it, then every 6s
-	self:Bar(L["bar_threatDrop"], timer.threatDropFirst, icon.threatDrop, true, color.threatDrop)
-	self:ScheduleEvent("GolemaggThreatDropStart", function()
-		self:ThreatDrop()
-		self:ScheduleRepeatingEvent("GolemaggThreatDrop", self.ThreatDrop, timer.threatDrop, self)
-	end, timer.threatDropFirst)
+	self:Ability("ragers"):Bar(L["bar_threatDrop"], timer.threatDropFirst, icon.threatDrop, true, color.threatDrop)
+	self:ScheduleEvent("GolemaggThreatDropStart", self.ThreatDropStart, timer.threatDropFirst, self)
+end
+
+function module:ThreatDropStart()
+	self:ThreatDrop()
+	self:ScheduleRepeatingEvent("GolemaggThreatDrop", self.ThreatDrop, timer.threatDrop, self)
 end
 
 function module:ThreatDrop()
-	self:Bar(L["bar_threatDrop"], timer.threatDrop, icon.threatDrop, true, color.threatDrop)
+	self:Ability("ragers"):Bar(L["bar_threatDrop"], timer.threatDrop, icon.threatDrop, true, color.threatDrop)
 end
 
 function module:MagmaSplash(rest)
-	self:Message(L["msg_magmaSplash"]..rest)
-	self:WarningSign(icon.magmaSplash, 0.7)
+	self:Ability("magma"):Message(L["msg_magmaSplash"]..rest)
+	self:Ability("magma"):WarningSign(icon.magmaSplash, 0.7)
+end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	enrageSoon = keep("enrageSoon", enrageSoon)
+	ragersSoon = keep("ragersSoon", ragersSoon)
+	ragersUnchained = keep("ragersUnchained", ragersUnchained)
+end)
+function module:OnReloaded()
+	if ragersUnchained then self:StartRagerMarks() end
 end

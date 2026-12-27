@@ -3,6 +3,15 @@ local module, L = BigWigs:ModuleDeclaration("Nerubian Overseer", "Eastern Plague
 module.revision = 30070
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "shadowshock", "venomspit", "poisoncloud", "corrosivepoison", "necroticpoison", "webspray", "explode", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	shadowshock = "bar countdown",
+	venomspit = "bar sign countdown",
+	poisoncloud = "sound sign",
+	corrosivepoison = "bar sign me for:poison",
+	necroticpoison = "bar sign me for:poison",
+	webspray = "bar countdown",
+	explode = "message sound me",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Eastern Plaguelands"],
@@ -221,7 +230,8 @@ function module:OnEngage()
 	end
 
 	if self.db.profile.webspray then
-		self:Bar(L["bar_webSprayCd"], timer.firstWebSprayCd, icon.webSprayCd, true, color.webSprayCd)
+		self:Ability("webspray"):Bar(L["bar_webSprayCd"], timer.firstWebSprayCd, icon.webSprayCd, true, color.webSprayCd)
+		self:Ability("webspray"):Countdown(L["bar_webSprayCd"], timer.firstWebSprayCd)
 		self:DelayedSync(timer.firstWebSprayCd, syncName.webSprayCd)
 	end
 end
@@ -320,21 +330,23 @@ end
 
 function module:ShadowShock()
 	self:RemoveBar(L["bar_shadowShock"])
-	self:Bar(L["bar_shadowShock"], timer.shadowShock, icon.shadowShock, true, color.shadowShock)
+	self:Ability("shadowshock"):Bar(L["bar_shadowShock"], timer.shadowShock, icon.shadowShock, true, color.shadowShock)
+	self:Ability("shadowshock"):Countdown(L["bar_shadowShock"], timer.shadowShock)
 end
 
 function module:VenomSpit()
 	self:RemoveBar(L["bar_venomSpit"])
-	self:Bar(L["bar_venomSpit"], timer.venomSpit, icon.venomSpit, true, color.venomSpit)
+	self:Ability("venomspit"):Bar(L["bar_venomSpit"], timer.venomSpit, icon.venomSpit, true, color.venomSpit)
+	self:Ability("venomspit"):Countdown(L["bar_venomSpit"], timer.venomSpit)
 
 	if UnitClass("Player") == "Shaman" then
-		self:WarningSign(icon.poisonTotem, 0.7)
+		self:Ability("venomspit"):WarningSign(icon.poisonTotem, 0.7)
 	end
 end
 
 function module:PoisonCloud()
-	self:DebuffSign("Poison Cloud", UnitName("player"), icon.poisonCloud, timer.poisonCloud)
-	self:Sound("RunAway")
+	self:Ability("poisoncloud"):DebuffSign("Poison Cloud", UnitName("player"), icon.poisonCloud, timer.poisonCloud)
+	self:Ability("poisoncloud"):Say("move"):Sound("RunAway")
 end
 
 function module:PoisonCloudFade()
@@ -342,11 +354,9 @@ function module:PoisonCloudFade()
 end
 
 function module:CorrosivePoison(rest)
-	self:DebuffBar("Corrosive Poison", rest, rest .. L["bar_corrosivePoison"], timer.corrosivePoison, icon.corrosivePoison, true, color.corrosivePoison)
+	self:Ability("corrosivepoison"):DebuffBar("Corrosive Poison", rest, rest .. L["bar_corrosivePoison"], timer.corrosivePoison, icon.corrosivePoison, true, color.corrosivePoison)
 
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" then
-		self:WarningSign(icon.corrosivePoison, 0.7)
-	end
+	self:AbilityFor("corrosivepoison", rest, "poison"):WarningSign(icon.corrosivePoison, 0.7)
 end
 
 function module:CorrosivePoisonFade(rest)
@@ -354,11 +364,9 @@ function module:CorrosivePoisonFade(rest)
 end
 
 function module:NecroticPoison(rest)
-	self:DebuffBar("Necrotic Poison", rest, rest .. L["bar_necroticPoison"], timer.necroticPoison, icon.necroticPoison, true, color.necroticPoison)
+	self:Ability("necroticpoison"):DebuffBar("Necrotic Poison", rest, rest .. L["bar_necroticPoison"], timer.necroticPoison, icon.necroticPoison, true, color.necroticPoison)
 
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" then
-		self:WarningSign(icon.necroticPoison, 0.7)
-	end
+	self:AbilityFor("necroticpoison", rest, "poison"):WarningSign(icon.necroticPoison, 0.7)
 end
 
 function module:NecroticPoisonFade(rest)
@@ -366,7 +374,7 @@ function module:NecroticPoisonFade(rest)
 end
 
 function module:WebSprayAfflic(rest)
-	self:DebuffBar("Web Spray", rest, rest .. L["bar_webSprayAfflic"], timer.webSprayAfflic, icon.webSprayAfflic, true, color.webSprayAfflic)
+	self:Ability("webspray"):DebuffBar("Web Spray", rest, rest .. L["bar_webSprayAfflic"], timer.webSprayAfflic, icon.webSprayAfflic, true, color.webSprayAfflic)
 
 	self:Sync(syncName.webSprayCd)
 end
@@ -380,10 +388,11 @@ end
 
 function module:Explode(rest)
 	self:RemoveBar(rest .. L["bar_webSprayAfflic"])
-	self:Message(rest .. L["msg_explode"], "Attention", false, nil, false)
+	self:Ability("explode", rest):Message(rest .. L["msg_explode"], "Attention", false, nil, false)
 end
 
 function module:WebSprayCdBar()
 	self:RemoveBar(L["bar_webSprayCd"])
-	self:Bar(L["bar_webSprayCd"], timer.webSprayCd, icon.webSprayCd, true, color.webSprayCd)
+	self:Ability("webspray"):Bar(L["bar_webSprayCd"], timer.webSprayCd, icon.webSprayCd, true, color.webSprayCd)
+	self:Ability("webspray"):Countdown(L["bar_webSprayCd"], timer.webSprayCd)
 end

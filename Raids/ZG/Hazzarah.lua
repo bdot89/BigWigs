@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Hazza'rah", "Zul'Gurub")
 module.revision = 30063
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"adds", "sleep", "chainburn", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	adds = "bar message sound countdown",
+	sleep = "bar message sound sign countdown",
+	chainburn = "bar message sound sign",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Hazzarah",
@@ -138,15 +143,16 @@ function module:OnEngage()
 	addDeadCounter = 0
 	
 	if self.db.profile.sleep then
-		self:IntervalBar(L["bar_sleepCd"], timer.firstSleepCd[1], timer.firstSleepCd[2], icon.sleep, true, color.sleep)
+		self:Ability("sleep"):IntervalBar(L["bar_sleepCd"], timer.firstSleepCd[1], timer.firstSleepCd[2], icon.sleep, true, color.sleep)
 	end
 	
 	if self.db.profile.chainburn then
-		self:IntervalBar(L["bar_chainBurn"], timer.chainBurn[1], timer.chainBurn[2], icon.chainBurn, true, color.chainBurn)
+		self:Ability("chainburn"):IntervalBar(L["bar_chainBurn"], timer.chainBurn[1], timer.chainBurn[2], icon.chainBurn, true, color.chainBurn)
 	end
 	
 	if self.db.profile.adds then
-		self:Bar(L["bar_adds"], timer.firstAdds, icon.adds, true, color.adds)
+		self:Ability("adds"):Bar(L["bar_adds"], timer.firstAdds, icon.adds, true, color.adds)
+		self:Ability("adds"):Countdown(L["bar_adds"], timer.firstAdds)
 	end
 end
 
@@ -189,10 +195,11 @@ function module:AddsSpawn()
 	addDeadCount = 0 -- (a new wave, even when a death of the last one was not seen)
 	self:RemoveBar(L["bar_adds"])
 	
-	self:Bar(L["bar_adds"], timer.adds, icon.adds, true, color.adds)
-	self:Message(L["msg_addsSpawn"], "Urgent", false, nil, false)
+	self:Ability("adds"):Bar(L["bar_adds"], timer.adds, icon.adds, true, color.adds)
+	self:Ability("adds"):Countdown(L["bar_adds"], timer.adds)
+	self:Ability("adds"):Message(L["msg_addsSpawn"], "Urgent", false, nil, false)
 	
-	self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_addsCounter"], 3, "Interface\\Icons\\"..icon.adds, true, color.addsCounter)
+	self:Ability("adds"):StartBar("BigWigs_StartCounterBar", L["bar_addsCounter"], 3, "Interface\\Icons\\"..icon.adds, true, color.addsCounter)
 	self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_addsCounter"], (3 - 0.1))
 end
 
@@ -214,25 +221,32 @@ end
 function module:Sleep()
 	self:RemoveBar(L["bar_sleepCd"])
 	
-	self:Bar(L["bar_sleepAfflic"], timer.sleepAfflic, icon.sleep, true, color.sleep)
-	self:Message(L["msg_sleep"], "Attention", false, nil, false)
+	self:Ability("sleep"):Bar(L["bar_sleepAfflic"], timer.sleepAfflic, icon.sleep, true, color.sleep)
+	self:Ability("sleep"):Message(L["msg_sleep"], "Attention", false, nil, false)
 	
 	if UnitClass("Player") == "Shaman" then
-		self:WarningSign(icon.tremor, 1)
+		self:Ability("sleep"):WarningSign(icon.tremor, 1)
 	end
 	
-	self:DelayedBar(timer.sleepAfflic, L["bar_sleepCd"], timer.sleepCd, icon.sleep, true, color.sleep)
+	self:Ability("sleep"):DelayedBar(timer.sleepAfflic, L["bar_sleepCd"], timer.sleepCd, icon.sleep, true, color.sleep)
+	self:Ability("sleep"):Countdown(L["bar_sleepCd"], timer.sleepAfflic + timer.sleepCd)
 end
 
 function module:ChainBurn()
-	self:IntervalBar(L["bar_chainBurn"], timer.chainBurn[1], timer.chainBurn[2], icon.chainBurn, true, color.chainBurn)
-	self:Message(L["msg_chainBurn"], "Attention", false, nil, false)
+	self:Ability("chainburn"):IntervalBar(L["bar_chainBurn"], timer.chainBurn[1], timer.chainBurn[2], icon.chainBurn, true, color.chainBurn)
+	self:Ability("chainburn"):Message(L["msg_chainBurn"], "Attention", false, nil, false)
 	
 	if UnitClass("Player") == "Hunter" then
-		self:WarningSign(icon.viperSting, 1)
+		self:Ability("chainburn"):WarningSign(icon.viperSting, 1)
 	elseif UnitClass("Player") == "Warlock" then
-		self:WarningSign(icon.manaDrain, 1)
+		self:Ability("chainburn"):WarningSign(icon.manaDrain, 1)
 	elseif UnitClass("Player") == "Priest" then
-		self:WarningSign(icon.manaBurn, 1)
+		self:Ability("chainburn"):WarningSign(icon.manaBurn, 1)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	addDeadCount = keep("addDeadCount", addDeadCount)
+	addDeadCounter = keep("addDeadCounter", addDeadCounter)
+end)

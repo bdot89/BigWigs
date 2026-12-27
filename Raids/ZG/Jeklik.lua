@@ -4,6 +4,15 @@ local module, L = BigWigs:ModuleDeclaration("High Priestess Jeklik", "Zul'Gurub"
 module.revision = 30083
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"heal", "fear", "fire", "mindflay", "silence", "swarm", "phase", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	heal = "bar message sound sign for:interrupt",
+	fear = "bar countdown",
+	fire = "message sound sign",
+	mindflay = "bar sound sign countdown for:interrupt",
+	silence = "bar countdown",
+	swarm = "bar message sound countdown",
+	phase = "message sound",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Jeklik",
@@ -287,15 +296,18 @@ function module:OnEngage()
 	castingMindFlay = nil
 	
 	if self.db.profile.fear then
-		self:Bar(L["bar_fearCd"], timer.firstTerrifyingScreechCd, icon.terrifyingScreech, true, color.fearCd)
+		self:Ability("fear"):Bar(L["bar_fearCd"], timer.firstTerrifyingScreechCd, icon.terrifyingScreech, true, color.fearCd)
+		self:Ability("fear"):Countdown(L["bar_fearCd"], timer.firstTerrifyingScreechCd)
 	end
 	
 	if self.db.profile.silence then
-		self:Bar(L["bar_silenceCd"], timer.firstSilence, icon.silence, true, color.silenceCd)
+		self:Ability("silence"):Bar(L["bar_silenceCd"], timer.firstSilence, icon.silence, true, color.silenceCd)
+		self:Ability("silence"):Countdown(L["bar_silenceCd"], timer.firstSilence)
 	end
 
 	if self.db.profile.swarm then
-		self:Bar(L["bar_swam"], timer.firstSwarm, icon.swarm, true, color.swarm)
+		self:Ability("swarm"):Bar(L["bar_swam"], timer.firstSwarm, icon.swarm, true, color.swarm)
+		self:Ability("swarm"):Countdown(L["bar_swam"], timer.firstSwarm)
 	end
 end
 
@@ -376,19 +388,11 @@ end
 
 function module:Heal()
 	castingHeal = true
-	self:Bar(L["bar_healCast"], timer.healCast, icon.heal, true, color.healCast)
-	self:Message(L["msg_healCast"], "Positive", false, nil, false)
+	self:Ability("heal"):Bar(L["bar_healCast"], timer.healCast, icon.heal, true, color.healCast)
+	self:Ability("heal", nil, "interrupt"):Say("interrupt"):Message(L["msg_healCast"], "Positive", false, nil, false)
 	
-	if UnitClass("Player") == "Mage" then
-		self:Sound("Beware")
-		self:WarningSign(icon.heal, 0.7)
-	elseif UnitClass("Player") == "Warrior" then
-		self:Sound("Beware")
-		self:WarningSign(icon.heal, timer.healCast)
-	elseif UnitClass("Player") == "Rogue" then
-		self:Sound("Beware")
-		self:WarningSign(icon.heal, timer.healCast)
-	end
+	self:Ability("heal", nil, "interrupt"):Say("interrupt"):Sound("Beware")
+	self:Ability("heal", nil, "interrupt"):WarningSign(icon.heal, timer.healCast)
 end
 
 function module:HealOver()
@@ -398,33 +402,28 @@ function module:HealOver()
 end
 
 function module:TerrifyingScreech()
-	self:Bar(L["bar_fearCd"], timer.terrifyingScreechCd, icon.terrifyingScreech, true, color.fearCd)
+	self:Ability("fear"):Bar(L["bar_fearCd"], timer.terrifyingScreechCd, icon.terrifyingScreech, true, color.fearCd)
+	self:Ability("fear"):Countdown(L["bar_fearCd"], timer.terrifyingScreechCd)
 end
 
 function module:PsychicScream()
-	self:Bar(L["bar_fearCd"], timer.psychicScreamCd, icon.psychicScream, true, color.fearCd)
+	self:Ability("fear"):Bar(L["bar_fearCd"], timer.psychicScreamCd, icon.psychicScream, true, color.fearCd)
+	self:Ability("fear"):Countdown(L["bar_fearCd"], timer.psychicScreamCd)
 end
 
 function module:LiquidFire()
-	self:Message(L["msg_liquidFire"], "Urgent", false, nil, false)
-	self:Sound("Info")
-	self:WarningSign(icon.liquidFire, 0.7)
+	self:Ability("fire"):Say("move"):Message(L["msg_liquidFire"], "Urgent", false, nil, false)
+	self:Ability("fire"):Say("move"):Sound("Info")
+	self:Ability("fire"):WarningSign(icon.liquidFire, 0.7)
 end
 
 function module:MindFlay()
 	castingMindFlay = true
-	self:Bar(L["bar_mindflay"], timer.mindflay, icon.mindflay, true, color.mindflay)
+	self:Ability("mindflay"):Bar(L["bar_mindflay"], timer.mindflay, icon.mindflay, true, color.mindflay)
+	self:Ability("mindflay"):Countdown(L["bar_mindflay"], timer.mindflay)
 	
-	if UnitClass("Player") == "Mage" then
-		self:Sound("Alarm")
-		self:WarningSign(icon.mindflay, 0.7)
-	elseif UnitClass("Player") == "Warrior" then
-		self:Sound("Alarm")
-		self:WarningSign(icon.mindflay, timer.mindflay)
-	elseif UnitClass("Player") == "Rogue" then
-		self:Sound("Alarm")
-		self:WarningSign(icon.mindflay, timer.mindflay)
-	end
+	self:Ability("mindflay", nil, "interrupt"):Say("interrupt"):Sound("Alarm")
+	self:Ability("mindflay", nil, "interrupt"):WarningSign(icon.mindflay, timer.mindflay)
 end
 
 function module:MindFlayFade()
@@ -434,16 +433,18 @@ function module:MindFlayFade()
 end
 
 function module:Silence()
-	self:Bar(L["bar_silenceAfflicted"], timer.silenceAfflicted, icon.silence, true, color.silenceAfflicted)
-	self:DelayedBar(timer.silenceAfflicted, L["bar_silenceCd"], timer.silenceCd, icon.silence, true, color.silenceCd)
+	self:Ability("silence"):Bar(L["bar_silenceAfflicted"], timer.silenceAfflicted, icon.silence, true, color.silenceAfflicted)
+	self:Ability("silence"):DelayedBar(timer.silenceAfflicted, L["bar_silenceCd"], timer.silenceCd, icon.silence, true, color.silenceCd)
+	self:Ability("silence"):Countdown(L["bar_silenceCd"], timer.silenceAfflicted + timer.silenceCd)
 end
 
 function module:Swarm()
 	self:RemoveBar(L["bar_swam"])
-	self:Message(L["msg_swarm"], "Urgent", false, nil, false)
+	self:Ability("swarm"):Message(L["msg_swarm"], "Urgent", false, nil, false)
 	
 	if not phase2 then
-		self:Bar(L["bar_swam"], timer.swarm, icon.swarm, true, color.swarm)
+		self:Ability("swarm"):Bar(L["bar_swam"], timer.swarm, icon.swarm, true, color.swarm)
+		self:Ability("swarm"):Countdown(L["bar_swam"], timer.swarm)
 	end
 end
 
@@ -451,7 +452,7 @@ function module:Phase()
 	phase2 = true
 	
 	if self.db.profile.phase then
-		self:Message(L["msg_p2"])
+		self:Ability("phase"):Message(L["msg_p2"])
 	end
 
 	-- the bars of phase 1 end with it, whatever the option
@@ -461,3 +462,10 @@ function module:Phase()
 
 	self:CancelDelayedBar(L["bar_silenceCd"])
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	phase2 = keep("phase2", phase2)
+	castingHeal = keep("castingHeal", castingHeal)
+	castingMindFlay = keep("castingMindFlay", castingMindFlay)
+end)

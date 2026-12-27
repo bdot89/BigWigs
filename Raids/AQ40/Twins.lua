@@ -8,6 +8,13 @@ local veklorMarked, veknilashMarked = nil, nil -- players wearing each emperor's
 module.enabletrigger = {veklor, veknilash}
 module.sharedHealth = true -- one health bar for both (Plugins/BossRecords.lua)
 module.toggleoptions = {"teleport", "enrage", "blizzard", "bug", "heal", "targeticon", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	teleport = "bar message sound countdown",
+	enrage = "bar message sound sign countdown",
+	blizzard = "message sound sign",
+	bug = "message sound sign",
+	heal = "message sound sign",
+}
 
 module.defaultDB = {
 	enrage = false,
@@ -198,9 +205,10 @@ function module:OnEngage()
 	self:Sync(syncName.tp)
 
 	if self.db.profile.enrage then
-		self:DelayedBar(timer.enrage - 60, L["bar_enrage"], 60, icon.enrage, true, color.enrage)
-		self:DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Urgent", false, nil, false)
-		self:DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Urgent", false, nil, false)
+		self:Ability("enrage"):DelayedBar(timer.enrage - 60, L["bar_enrage"], 60, icon.enrage, true, color.enrage)
+		self:Ability("enrage"):Countdown(L["bar_enrage"], timer.enrage - 60 + 60)
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Urgent", false, nil, false)
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Urgent", false, nil, false)
 	end
 	
 	if self.db.profile.targeticon then
@@ -266,15 +274,16 @@ function module:TP()
 	self:CancelDelayedMessage(L["msg_tpOffCd"])
 	self:RemoveBar(L["bar_tpOffCd"])
 	
-	self:IntervalBar(L["bar_tpCd"], timer.tpInterval[1], timer.tpInterval[2], icon.tp, true, color.tpCd)
+	self:Ability("teleport"):IntervalBar(L["bar_tpCd"], timer.tpInterval[1], timer.tpInterval[2], icon.tp, true, color.tpCd)
 	
-	self:DelayedSound(timer.tpInterval[1] - 10, "Ten")
-	self:DelayedSound(timer.tpInterval[1] - 3, "Three")
-	self:DelayedSound(timer.tpInterval[1] - 2, "Two")
-	self:DelayedSound(timer.tpInterval[1] - 1, "One")
-	self:DelayedMessage(timer.tpInterval[1] - 0.1, L["msg_tpOffCd"], "Attention", false, nil, false)
+	self:Ability("teleport"):DelayedSound(timer.tpInterval[1] - 10, "Ten")
+	self:Ability("teleport"):DelayedSound(timer.tpInterval[1] - 3, "Three")
+	self:Ability("teleport"):DelayedSound(timer.tpInterval[1] - 2, "Two")
+	self:Ability("teleport"):DelayedSound(timer.tpInterval[1] - 1, "One")
+	self:Ability("teleport"):DelayedMessage(timer.tpInterval[1] - 0.1, L["msg_tpOffCd"], "Attention", false, nil, false)
 
-	self:DelayedBar(timer.tpInterval[1], L["bar_tpOffCd"], timer.tpReady, icon.tp, true, color.tpReady)
+	self:Ability("teleport"):DelayedBar(timer.tpInterval[1], L["bar_tpOffCd"], timer.tpReady, icon.tp, true, color.tpReady)
+	self:Ability("teleport"):Countdown(L["bar_tpOffCd"], timer.tpInterval[1] + timer.tpReady)
 end
 
 function module:Enrage()
@@ -282,15 +291,15 @@ function module:Enrage()
 	self:CancelDelayedMessage(L["msg_enrage60"])
 	self:CancelDelayedMessage(L["msg_enrage10"])
 	
-	self:Message(L["msg_enrage"], "Important", false, nil, false)
-	self:WarningSign(icon.enrage, 0.7)
-	self:Sound("Beware")
+	self:Ability("enrage"):Message(L["msg_enrage"], "Important", false, nil, false)
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Sound("Beware")
 end
 
 function module:Blizzard()
-	self:Message(L["msg_blizzard"], "Personal", false, nil, false)
-	self:WarningSign(icon.blizzard, timer.blizzard)
-	self:Sound("Info")
+	self:Ability("blizzard"):Say("move"):Message(L["msg_blizzard"], "Personal", false, nil, false)
+	self:Ability("blizzard"):WarningSign(icon.blizzard, timer.blizzard)
+	self:Ability("blizzard"):Say("move"):Sound("Info")
 end
 
 function module:BlizzardFade()
@@ -298,11 +307,17 @@ function module:BlizzardFade()
 end
 
 function module:Explode()
-	self:Message(L["msg_explode"], "Personal", false, nil, false)
-	self:WarningSign(icon.explode, 0.7)
+	self:Ability("bug"):Message(L["msg_explode"], "Personal", false, nil, false)
+	self:Ability("bug"):WarningSign(icon.explode, 0.7)
 end
 
 function module:Heal()
-	self:Message(L["msg_heal"], "Important", false, nil, false)
-	self:WarningSign(icon.heal, 2)
+	self:Ability("heal"):Message(L["msg_heal"], "Important", false, nil, false)
+	self:Ability("heal"):WarningSign(icon.heal, 2)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	veklorMarked = keep("veklorMarked", veklorMarked)
+	veknilashMarked = keep("veknilashMarked", veknilashMarked)
+end)

@@ -5,6 +5,18 @@ module.revision = 30077
 module.enabletrigger = module.translatedName
 module.wipemobs = {"Razzashi Cobra"}
 module.toggleoptions = {"renew", "holyfire", "holywrath", "holynova", -1, "phase", -1, "poisoncloud", "venomspit", "enrage", "parasitic", -1, "adds", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	renew = "bar message sound sign countdown for:purge",
+	holyfire = "bar",
+	holywrath = "bar countdown",
+	holynova = "bar countdown",
+	phase = "message sound",
+	poisoncloud = "message sound sign",
+	venomspit = "bar message sound sign me for:poison",
+	enrage = "message sound sign",
+	parasitic = "bar message sound countdown",
+	adds = "message sound",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Venoxis",
@@ -289,11 +301,13 @@ function module:OnEngage()
 	holyNovaCount = 1
 	
 	if self.db.profile.holywrath then
-		self:Bar(L["bar_holyWrathCd"], timer.holyWrathFirst, icon.holyWrath, true, color.holyWrath)
+		self:Ability("holywrath"):Bar(L["bar_holyWrathCd"], timer.holyWrathFirst, icon.holyWrath, true, color.holyWrath)
+		self:Ability("holywrath"):Countdown(L["bar_holyWrathCd"], timer.holyWrathFirst)
 	end
 	
 	if self.db.profile.holynova then
-		self:Bar(L["bar_holyNovaCd"], timer.holyNovaFirst, icon.holyNova, true, color.holyNova)
+		self:Ability("holynova"):Bar(L["bar_holyNovaCd"], timer.holyNovaFirst, icon.holyNova, true, color.holyNova)
+		self:Ability("holynova"):Countdown(L["bar_holyNovaCd"], timer.holyNovaFirst)
 	end
 end
 
@@ -404,13 +418,12 @@ end
 
 
 function module:Renew()
-	self:Bar(L["bar_renew"], timer.renew, icon.renew, true, color.renew)
+	self:Ability("renew"):Bar(L["bar_renew"], timer.renew, icon.renew, true, color.renew)
+	self:Ability("renew"):Countdown(L["bar_renew"], timer.renew)
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" then 
-		self:Message(L["msg_renew"], "Attention", false, nil, false)
-		self:Sound("Alarm")
-		self:WarningSign(icon.renew, 0.7)
-	end
+	self:AbilityFor("renew", nil, "purge"):Say("dispel"):Message(L["msg_renew"], "Attention", false, nil, false)
+	self:AbilityFor("renew", nil, "purge"):Say("dispel"):Sound("Alarm")
+	self:AbilityFor("renew", nil, "purge"):WarningSign(icon.renew, 0.7)
 end
 
 function module:RenewFade()
@@ -418,12 +431,12 @@ function module:RenewFade()
 end
 
 function module:HolyFireCast()
-	self:Bar(L["bar_holyFireCast"], timer.holyFireCast, icon.holyFire, true, color.holyFireCast)
+	self:Ability("holyfire"):Bar(L["bar_holyFireCast"], timer.holyFireCast, icon.holyFire, true, color.holyFireCast)
 end
 
 function module:HolyFire(rest)
 	self:RemoveBar(L["bar_holyFireCast"])
-	self:DebuffBar("Holy Fire", rest, rest..L["bar_holyFireDur"], timer.holyFireDur, icon.holyFire, true, color.holyFireDur)
+	self:Ability("holyfire"):DebuffBar("Holy Fire", rest, rest..L["bar_holyFireDur"], timer.holyFireDur, icon.holyFire, true, color.holyFireDur)
 end
 
 function module:HolyFireFade(rest)
@@ -432,17 +445,18 @@ end
 
 function module:HolyWrath()
 	self:RemoveBar(L["bar_holyWrathCd"])
-	self:IntervalBar(L["bar_holyWrathCd"], timer.holyWrath[1], timer.holyWrath[2], icon.holyWrath, true, color.holyWrath)
+	self:Ability("holywrath"):IntervalBar(L["bar_holyWrathCd"], timer.holyWrath[1], timer.holyWrath[2], icon.holyWrath, true, color.holyWrath)
 end
 
 function module:HolyNova()
 	self:RemoveBar(L["bar_holyNovaCd"])
 	
 	if holyNovaCount == 1 then
-		self:Bar(L["bar_holyNovaCd"], timer.holyNovaSecond, icon.holyNova, true, color.holyNova)
+		self:Ability("holynova"):Bar(L["bar_holyNovaCd"], timer.holyNovaSecond, icon.holyNova, true, color.holyNova)
+		self:Ability("holynova"):Countdown(L["bar_holyNovaCd"], timer.holyNovaSecond)
 		holyNovaCount = 2
 	elseif holyNovaCount == 2 then
-		self:IntervalBar(L["bar_holyNovaCd"], timer.holyNova[1], timer.holyNova[2], icon.holyNova, true, color.holyNova)
+		self:Ability("holynova"):IntervalBar(L["bar_holyNovaCd"], timer.holyNova[1], timer.holyNova[2], icon.holyNova, true, color.holyNova)
 	end
 end
 
@@ -452,19 +466,20 @@ function module:Phase2()
 	self:RemoveBar(L["bar_holyNovaCd"])
 	
 	if self.db.profile.phase then
-		self:Message(L["msg_phase2"], "Important", false, nil, false)
+		self:Ability("phase"):Message(L["msg_phase2"], "Important", false, nil, false)
 	end
 	
 	if self.db.profile.parasitic then
-		self:Bar(L["bar_parasiticSerpent"], timer.parasiticSerpentSpawnFirst, icon.parasiticSerpent, true, color.parasiticSerpent)
-		self:DelayedMessage(timer.parasiticSerpentSpawnFirst, L["msg_parasiticSerpent"], "Important", false, nil, false)
+		self:Ability("parasitic"):Bar(L["bar_parasiticSerpent"], timer.parasiticSerpentSpawnFirst, icon.parasiticSerpent, true, color.parasiticSerpent)
+		self:Ability("parasitic"):Countdown(L["bar_parasiticSerpent"], timer.parasiticSerpentSpawnFirst)
+		self:Ability("parasitic"):DelayedMessage(timer.parasiticSerpentSpawnFirst, L["msg_parasiticSerpent"], "Important", false, nil, false)
 	end
 end
 
 function module:PoisonCloudYou()
-	self:Message(L["msg_poisonCloudYou"], "Personal", false, nil, false)
-	self:Sound("Info")
-	self:DebuffSign("Poison Cloud", UnitName("player"), icon.poisonCloud, 10)	
+	self:Ability("poisoncloud"):Say("move"):Message(L["msg_poisonCloudYou"], "Personal", false, nil, false)
+	self:Ability("poisoncloud"):Say("move"):Sound("Info")
+	self:Ability("poisoncloud"):DebuffSign("Poison Cloud", UnitName("player"), icon.poisonCloud, 10)	
 end
 
 function module:PoisonCloudYouFade()
@@ -472,13 +487,11 @@ function module:PoisonCloudYouFade()
 end
 
 function module:VenomSpit(rest)
-	self:DebuffBar("Venom Spit", rest, rest..L["bar_venomSpit"], timer.venomSpit, icon.venomSpit, true, color.venomSpit)
+	self:Ability("venomspit"):DebuffBar("Venom Spit", rest, rest..L["bar_venomSpit"], timer.venomSpit, icon.venomSpit, true, color.venomSpit)
 	
-	if UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Shaman" then 
-		self:Message(string.format(L["msg_venomSpit"], rest), "Attention", false, nil, false)
-		self:Sound("Alarm")
-		self:WarningSign(icon.venomSpit, 0.7)
-	end
+	self:AbilityFor("venomspit", rest, "poison"):Say("dispel"):Message(string.format(L["msg_venomSpit"], rest), "Attention", false, nil, false)
+	self:AbilityFor("venomspit", rest, "poison"):Say("dispel"):Sound("Alarm")
+	self:AbilityFor("venomspit", rest, "poison"):WarningSign(icon.venomSpit, 0.7)
 end
 
 function module:VenomSpitFade(rest)
@@ -486,11 +499,17 @@ function module:VenomSpitFade(rest)
 end
 
 function module:Enrage()
-	self:Message(L["msg_enrage"], "Urgent", false, nil, false)
-	self:Sound("Beware")
-	self:WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Urgent", false, nil, false)
+	self:Ability("enrage"):Sound("Beware")
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 end
 
 function module:AddDead(rest)
-	self:Message(rest..L["msg_addDead"], "Positive", false, nil, false)
+	self:Ability("adds"):Message(rest..L["msg_addDead"], "Positive", false, nil, false)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	addDead = keep("addDead", addDead)
+	holyNovaCount = keep("holyNovaCount", holyNovaCount)
+end)

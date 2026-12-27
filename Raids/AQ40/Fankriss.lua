@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Fankriss the Unyielding", "Ahn'Qira
 module.revision = 30067
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"wound", "entangle", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	wound = "bar",
+	entangle = "bar",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Fankriss",
@@ -145,7 +149,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Entangle(rest)
-	self:DebuffBar("Entangle", rest, rest..L["bar_entangle"], timer.entangle, icon.entangle, true, color.entangle)
+	self:Ability("entangle"):DebuffBar("Entangle", rest, rest..L["bar_entangle"], timer.entangle, icon.entangle, true, color.entangle)
 end
 
 function module:EntangleFade(rest)
@@ -165,5 +169,10 @@ function module:Wound(rest)
 	end
 	woundStacks[woundPlayer] = woundQty
 
-	self:DebuffBar("Mortal Wound", woundPlayer, woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
+	self:Ability("wound"):DebuffBar("Mortal Wound", woundPlayer, woundPlayer.." "..woundQty..L["bar_wound"], timer.wound, icon.wound, true, color.wound)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	woundStacks = keep("woundStacks", woundStacks)
+end)

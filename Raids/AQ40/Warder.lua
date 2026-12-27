@@ -4,6 +4,13 @@ local module, L = BigWigs:ModuleDeclaration("Anubisath Warder", "Ahn'Qiraj")
 module.revision = 30075
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"fear", "silence", "roots", "dust", "warnings"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	fear = "bar",
+	silence = "bar",
+	roots = "bar",
+	dust = "bar",
+	warnings = "message sound",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 
@@ -198,8 +205,8 @@ function module:Fear(guid, n)
 	local cast, cd = self:MobLine(L["bar_fearCast"], guid, n), self:MobLine(L["bar_fearCd"], guid, n)
 	self:RemoveBar(cd)
 	
-	self:Bar(cast, timer.fearCast, icon.fear, true, color.fear)
-	self:DelayedIntervalBar(timer.fearCast, cd, timer.fearCd[1] - timer.fearCast, timer.fearCd[2] - timer.fearCast, icon.fear, true, color.fear)
+	self:Ability("fear"):Bar(cast, timer.fearCast, icon.fear, true, color.fear)
+	self:Ability("fear"):DelayedIntervalBar(timer.fearCast, cd, timer.fearCd[1] - timer.fearCast, timer.fearCd[2] - timer.fearCast, icon.fear, true, color.fear)
 	
 	if self:IsFirstAbility(guid) and self.db.profile.warnings then
 		self:AbilityWarn("Fear", guid)
@@ -210,8 +217,8 @@ function module:Silence(guid, n)
 	local cast, cd = self:MobLine(L["bar_silenceCast"], guid, n), self:MobLine(L["bar_silenceCd"], guid, n)
 	self:RemoveBar(cd)
 	
-	self:Bar(cast, timer.silenceCast, icon.silence, true, color.silence)
-	self:DelayedIntervalBar(timer.silenceCast, cd, timer.silenceCd[1] - timer.silenceCast, timer.silenceCd[2] - timer.silenceCast, icon.silence, true, color.silence)
+	self:Ability("silence"):Bar(cast, timer.silenceCast, icon.silence, true, color.silence)
+	self:Ability("silence"):DelayedIntervalBar(timer.silenceCast, cd, timer.silenceCd[1] - timer.silenceCast, timer.silenceCd[2] - timer.silenceCast, icon.silence, true, color.silence)
 	
 	if self:IsFirstAbility(guid) and self.db.profile.warnings then
 		self:AbilityWarn("Silence", guid)
@@ -222,8 +229,8 @@ function module:Roots(guid, n)
 	local cast, cd = self:MobLine(L["bar_rootsCast"], guid, n), self:MobLine(L["bar_rootsCd"], guid, n)
 	self:RemoveBar(cd)
 	
-	self:Bar(cast, timer.rootsCast, icon.roots, true, color.roots)
-	self:DelayedIntervalBar(timer.rootsCast, cd, timer.rootsCd[1] - timer.rootsCast, timer.rootsCd[2] - timer.rootsCast, icon.roots, true, color.roots)
+	self:Ability("roots"):Bar(cast, timer.rootsCast, icon.roots, true, color.roots)
+	self:Ability("roots"):DelayedIntervalBar(timer.rootsCast, cd, timer.rootsCd[1] - timer.rootsCast, timer.rootsCd[2] - timer.rootsCast, icon.roots, true, color.roots)
 	
 	if self:IsFirstAbility(guid) and self.db.profile.warnings then
 		self:AbilityWarn("Roots", guid)
@@ -234,8 +241,8 @@ function module:Dust(guid, n)
 	local cast, cd = self:MobLine(L["bar_dustCast"], guid, n), self:MobLine(L["bar_dustCd"], guid, n)
 	self:RemoveBar(cd)
 	
-	self:Bar(cast, timer.dustCast, icon.dust, true, color.dust)
-	self:DelayedIntervalBar(timer.dustCast, cd, timer.dustCd[1] - timer.dustCast, timer.dustCd[2] - timer.dustCast, icon.dust, true, color.dust)
+	self:Ability("dust"):Bar(cast, timer.dustCast, icon.dust, true, color.dust)
+	self:Ability("dust"):DelayedIntervalBar(timer.dustCast, cd, timer.dustCd[1] - timer.dustCast, timer.dustCd[2] - timer.dustCast, icon.dust, true, color.dust)
 	
 	if self:IsFirstAbility(guid) and self.db.profile.warnings then
 		self:AbilityWarn("Dust", guid)
@@ -252,12 +259,17 @@ end
 function module:AbilityWarn(ability, guid)
 	firstAbilityFound[guid or ""] = true
 	if ability == "Fear" then
-		self:Message(self:MobLine(L["msg_foundFear"], guid), "Important", false, nil, false)
+		self:Ability("warnings"):Message(self:MobLine(L["msg_foundFear"], guid), "Important", false, nil, false)
 	elseif ability == "Silence" then
-		self:Message(self:MobLine(L["msg_foundSilence"], guid), "Important", false, nil, false)
+		self:Ability("warnings"):Message(self:MobLine(L["msg_foundSilence"], guid), "Important", false, nil, false)
 	elseif ability == "Roots" then
-		self:Message(self:MobLine(L["msg_foundRoots"], guid), "Important", false, nil, false)
+		self:Ability("warnings"):Message(self:MobLine(L["msg_foundRoots"], guid), "Important", false, nil, false)
 	elseif ability == "Dust" then
-		self:Message(self:MobLine(L["msg_foundDust"], guid), "Important", false, nil, false)
+		self:Ability("warnings"):Message(self:MobLine(L["msg_foundDust"], guid), "Important", false, nil, false)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	firstAbilityFound = keep("firstAbilityFound", firstAbilityFound)
+end)

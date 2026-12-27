@@ -4,6 +4,13 @@ local module, L = BigWigs:ModuleDeclaration("Moroes", "Karazhan")
 module.revision = 30027
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"smokebomb", "reflect", "shufflekick", "curse", "dust", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	smokebomb = "bar sign countdown for:magic",
+	reflect = "bar message sound sign countdown",
+	shufflekick = "bar",
+	curse = "message sound sign for:curse",
+	dust = "bar",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -205,10 +212,10 @@ end
 
 function module:OnEngage()
 	if self.db.profile.dust then
-		self:IntervalBar(L["bar_dust_cd"], timer.dust_cd[1], timer.dust_cd[2], icon.dust_cd, true, color.dust)
+		self:Ability("dust"):IntervalBar(L["bar_dust_cd"], timer.dust_cd[1], timer.dust_cd[2], icon.dust_cd, true, color.dust)
 	end
 	if self.db.profile.smokebomb then
-		self:IntervalBar(L["bar_smokeBombCd"], timer.smokeBombCd[1], timer.smokeBombCd[2], icon.smokeBomb, true, color.smokeBomb)
+		self:Ability("smokebomb"):IntervalBar(L["bar_smokeBombCd"], timer.smokeBombCd[1], timer.smokeBombCd[2], icon.smokeBomb, true, color.smokeBomb)
 	end
 end
 
@@ -303,7 +310,7 @@ end
 
 function module:P1()
 	bwMoroesPhase = "p1"
-	self:Bar(L["bar_p1"], timer.p1, icon.p1, true, color.p1)
+	self:Bar(L["bar_p1"], timer.p1, icon.p1, true, color.p1) -- no ability: it has no option
 end
 
 function module:P1End()
@@ -312,33 +319,30 @@ end
 
 function module:P2()
 	bwMoroesPhase = "p2"
-	self:Bar(L["bar_p2"], timer.p2, icon.p2, true, color.p2)
+	self:Bar(L["bar_p2"], timer.p2, icon.p2, true, color.p2) -- no ability: it has no option
 end
 
 function module:SmokeBomb()
-	self:IntervalBar(L["bar_smokeBombCd"], timer.smokeBombCd[1], timer.smokeBombCd[2], icon.smokeBomb, true, color.smokeBomb)
-	self:Bar(L["bar_smokeBomb"], timer.smokeBomb, icon.smokeBomb, true, color.smokeBomb)
+	self:Ability("smokebomb"):IntervalBar(L["bar_smokeBombCd"], timer.smokeBombCd[1], timer.smokeBombCd[2], icon.smokeBomb, true, color.smokeBomb)
+	self:Ability("smokebomb"):Bar(L["bar_smokeBomb"], timer.smokeBomb, icon.smokeBomb, true, color.smokeBomb)
+	self:Ability("smokebomb"):Countdown(L["bar_smokeBomb"], timer.smokeBomb)
 	
-	if UnitClass("Player") == "Priest" then
-		self:WarningSign(icon.smokeBomb, 0.7)
-	elseif UnitClass("Player") == "Paladin" then
-		self:WarningSign(icon.smokeBomb, 0.7)
-	end
+	self:Ability("smokebomb", nil, "magic"):WarningSign(icon.smokeBomb, 0.7)
 end
 
 function module:Reflect()
-	self:Bar(L["bar_reflect"], timer.reflect, icon.reflect, true, color.reflect)
+	self:Ability("reflect"):Bar(L["bar_reflect"], timer.reflect, icon.reflect, true, color.reflect)
+	self:Ability("reflect"):Countdown(L["bar_reflect"], timer.reflect)
 	
 	if UnitClass("Player") == "Mage" then
-		self:WarningSign(icon.reflect, timer.reflect)
+		self:Ability("reflect"):WarningSign(icon.reflect, timer.reflect)
 	elseif UnitClass("Player") == "Warlock" then
-		self:WarningSign(icon.reflect, timer.reflect)
+		self:Ability("reflect"):WarningSign(icon.reflect, timer.reflect)
 	end
 	
-	if (UnitClass("Player") ~= "Warrior") and (UnitClass("Player") ~= "Rogue") then
-		self:Message(L["msg_reflect"], "Important", false, nil, false)
-		self:Sound("Long")
-	end
+	local casts = UnitClass("Player") ~= "Warrior" and UnitClass("Player") ~= "Rogue"
+	self:AbilityFor("reflect", nil, casts):Message(L["msg_reflect"], "Important", false, nil, false)
+	self:AbilityFor("reflect", nil, casts):Sound("Long")
 end
 
 function module:ReflectFade()
@@ -346,7 +350,7 @@ function module:ReflectFade()
 end
 
 function module:ShuffleKick(rest)
-	self:DebuffBar("Shuffle Kick", rest, rest..L["bar_shuffleKick"], timer.shuffleKick, icon.shuffleKick, true, color.shuffleKick)
+	self:Ability("shufflekick"):DebuffBar("Shuffle Kick", rest, rest..L["bar_shuffleKick"], timer.shuffleKick, icon.shuffleKick, true, color.shuffleKick)
 end
 
 function module:ShuffleKickFade(rest)
@@ -354,21 +358,22 @@ function module:ShuffleKickFade(rest)
 end
 
 function module:Curse()
-	self:Message(L["msg_curse"], "Urgent", false, nil, false)
+	self:Ability("curse", nil, "curse"):Say("dispel"):Message(L["msg_curse"], "Urgent", false, nil, false)
 	
-	if UnitClass("Player") == "Mage" then
-		self:WarningSign(icon.curse, 0.7)
-	elseif UnitClass("Player") == "Druid" then
-		self:WarningSign(icon.curse, 0.7)
-	end
+	self:Ability("curse", nil, "curse"):WarningSign(icon.curse, 0.7)
 end
 
 function module:Dust(rest)
 	--the engage bar was the only one; restart it so the tank sees every stun coming
-	self:IntervalBar(L["bar_dust_cd"], timer.dustNextCd[1], timer.dustNextCd[2], icon.dust_cd, true, color.dust)
-	self:DebuffBar("Glittering Dust", rest, rest..L["bar_dust"], timer.dust, icon.dust, true, color.dust)
+	self:Ability("dust"):IntervalBar(L["bar_dust_cd"], timer.dustNextCd[1], timer.dustNextCd[2], icon.dust_cd, true, color.dust)
+	self:Ability("dust"):DebuffBar("Glittering Dust", rest, rest..L["bar_dust"], timer.dust, icon.dust, true, color.dust)
 end
 
 function module:DustFade(rest)
 	self:RemoveBar(rest..L["bar_dust"])
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	bwMoroesPhase = keep("bwMoroesPhase", bwMoroesPhase)
+end)

@@ -6,6 +6,19 @@ module.revision = 30141
 module.trashMod = true
 module.enabletrigger = { "Withermaw Pathfinder", "Withermaw Shaman", "Withermaw Defiler", "Withermaw Ursa", "Corruption of Loktanag", "Tainted Mass",  "Son of Ursol", "Foulheart Trickster" }
 module.toggleoptions = { "pathfinder_illumination", "shaman_blessing", "defiler_defiling", "defiler_defilingother", "defiler_defilingmark", "defiler_cloud", "ursa_command", "ursa_roar", -1, "corruption_boils", "corruption_euyonalia", "son_rage", -1, "trickster_siphon" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	pathfinder_illumination = "message sound",
+	shaman_blessing = "message sound",
+	defiler_defiling = "bar message sound countdown me",
+	defiler_defilingother = "message sound me",
+	defiler_cloud = "sound sign",
+	ursa_command = "message sound",
+	ursa_roar = "bar sound",
+	corruption_boils = "message sound me",
+	corruption_euyonalia = "bar message sound",
+	son_rage = "message sound",
+	trickster_siphon = "message sound me",
+}
 
 local _, playerClass = UnitClass("player")
 
@@ -24,6 +37,7 @@ module.defaultDB = {
 	son_rage = playerClass == "HUNTER",
 	trickster_siphon = playerClass == "PALADIN" or playerClass == "PRIEST",
 }
+module.leaderOn = { ursa_command = true, corruption_boils = true, son_rage = true, trickster_siphon = true }
 
 -- localization
 L:RegisterTranslations("enUS", function()
@@ -190,7 +204,7 @@ function module:AfflictionEvent(msg)
 		self:PoisonCloud()
 		return
 	elseif self.db.profile.corruption_euyonalia and string.find(msg, L["trigger_corruption_euyonalia"]) then
-		self:Message(L["msg_corruption_euyonalia"], "Attention", true, "Alert")
+		self:Ability("corruption_euyonalia"):Message(L["msg_corruption_euyonalia"], "Attention", true, "Alert")
 		return
 	end
 
@@ -259,22 +273,22 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:WitheredDefiling(player)
 		return
 	end
-	if sync == syncName.corruption_boils and rest and self.db.profile.corruption_boils then
-		self:Message(string.format(L["msg_corruption_boils"],rest), "Attention")
+	if sync == syncName.corruption_boils and rest and self:IsOn("corruption_boils") then
+		self:Ability("corruption_boils", rest):Message(string.format(L["msg_corruption_boils"],rest), "Attention")
 		return
 	end
 	local _, _, player = string.find(sync, syncName.corruption_boils .. "(.+)")
-	if player and self.db.profile.corruption_boils then
-		self:Message(string.format(L["msg_corruption_boils"],player), "Attention")
+	if player and self:IsOn("corruption_boils") then
+		self:Ability("corruption_boils", player):Message(string.format(L["msg_corruption_boils"],player), "Attention")
 		return
 	end
-	if sync == syncName.trickster_siphon and rest and self.db.profile.trickster_siphon then
-		self:Message(string.format(L["msg_trickster_siphon"],rest), "Attention")
+	if sync == syncName.trickster_siphon and rest and self:IsOn("trickster_siphon") then
+		self:Ability("trickster_siphon", rest):Message(string.format(L["msg_trickster_siphon"],rest), "Attention")
 		return
 	end
 	local _, _, player = string.find(sync, syncName.trickster_siphon .. "(.+)")
-	if player and self.db.profile.trickster_siphon then
-		self:Message(string.format(L["msg_trickster_siphon"],player), "Attention")
+	if player and self:IsOn("trickster_siphon") then
+		self:Ability("trickster_siphon", player):Message(string.format(L["msg_trickster_siphon"],player), "Attention")
 		return
 	end
 
@@ -294,48 +308,50 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:PathfinderIllumination(guid, n, fresh)
-	if fresh then self:Message(self:MobLine(L["msg_pathfinder_illumination"], guid), "Urgent") end
+	if fresh then self:Ability("pathfinder_illumination"):Message(self:MobLine(L["msg_pathfinder_illumination"], guid), "Urgent") end
 end
 
 function module:UrsaCommand(guid, n, fresh)
-	if fresh then self:Message(self:MobLine(L["msg_ursa_command"], guid), "Attention") end
+	if fresh then self:Ability("ursa_command"):Message(self:MobLine(L["msg_ursa_command"], guid), "Attention") end
 end
 
 function module:SonRage(guid, n, fresh)
-	if fresh then self:Message(self:MobLine(L["msg_son_rage"], guid), "Urgent") end
+	if fresh then self:Ability("son_rage"):Message(self:MobLine(L["msg_son_rage"], guid), "Urgent") end
 end
 
 -- guid: the one that gets it
 function module:ShamanBlessing(guid, n, fresh, name)
 	if not fresh then return end
 	local text = string.format(L["msg_shaman_blessing"], guid and UnitName(guid) or name)
-	self:Message(self:MobLine(text, guid), "Attention", nil, "Alert")
+	self:Ability("shaman_blessing"):Message(self:MobLine(text, guid), "Attention", nil, "Alert")
 end
 
 function module:EuyonaliaCast(guid, n, fresh)
-	self:Bar(self:MobLine(L["bar_corruption_euyonaliaCast"], guid, n), timer.corruption_euyonaliaCast, icon.euyonalia, true, "Yellow")
-	if fresh then self:Sound("Beware") end
+	self:Ability("corruption_euyonalia"):Bar(self:MobLine(L["bar_corruption_euyonaliaCast"], guid, n), timer.corruption_euyonaliaCast, icon.euyonalia, true, "Yellow")
+	if fresh then self:Ability("corruption_euyonalia"):Sound("Beware") end
 end
 
 function module:UrsaRoar(guid, n, fresh)
-	self:Bar(self:MobLine(L["bar_ursa_roar"], guid, n), timer.ursa_roar, icon.ursa_roar, true, "Cyan")
-	if fresh then self:Sound("Alarm") end
+	self:Ability("ursa_roar"):Bar(self:MobLine(L["bar_ursa_roar"], guid, n), timer.ursa_roar, icon.ursa_roar, true, "Cyan")
+	if fresh then self:Ability("ursa_roar"):Sound("Alarm") end
 end
 
 function module:PoisonCloud()
 	if not self.db.profile.defiler_cloud then return end
 
-	self:WarningSign(icon.poisonCloud, 1, false, L["warn_defiler_cloud"])
-	self:Sound("Info")
+	self:Ability("defiler_cloud"):WarningSign(icon.poisonCloud, 1, false, L["warn_defiler_cloud"])
+	self:Ability("defiler_cloud"):Sound("Info")
 end
 
 function module:WitheredDefiling(player)
 	if player == UnitName("player") and self.db.profile.defiler_defiling then
-		self:Message(L["msg_defiler_defiling"], "Important", true, "RunAway")
-		self:Bar(L["bar_defiler_defiling"], timer.defiler_defiling, icon.defiler_defiling, true, "Red")
+		self:Ability("defiler_defiling"):Say("runaway"):OnYou(L["msg_defiler_defiling"], nil, "Important", true)
+		self:Ability("defiler_defiling"):Say("runaway"):Sound("RunAway")
+		self:Ability("defiler_defiling"):Bar(L["bar_defiler_defiling"], timer.defiler_defiling, icon.defiler_defiling, true, "Red")
+		self:Ability("defiler_defiling", player):Countdown(L["bar_defiler_defiling"], timer.defiler_defiling)
 		BigWigs:SendChat(L["say_defiler_defiling"], "SAY")
 	elseif self.db.profile.defiler_defilingother then
-		self:Message(string.format(L["msg_defiler_defilingOther"],player), "Urgent")
+		self:Ability("defiler_defilingother", player):Message(string.format(L["msg_defiler_defilingOther"],player), "Urgent")
 	end
 	if self.db.profile.defiler_defilingmark then
 		local markToUse = self:GetAvailableRaidMark(nil, nil, player)
@@ -462,7 +478,7 @@ function module:Test()
 		self:ScheduleEvent("TimbermawTrashTest" .. i, event.func, event.time)
 	end
 
-	self:Message(module.translatedName .. " test started", "Positive")
+	self:Message(module.translatedName .. " test started", "Positive") -- no ability: the test
 	return true
 end
 

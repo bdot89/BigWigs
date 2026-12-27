@@ -8,6 +8,15 @@ local module, L = BigWigs:ModuleDeclaration("Onyxia", "Onyxia's Lair")
 module.revision = 20004 -- To be overridden by the module!
 module.enabletrigger = module.translatedName -- string or table {boss, add1, add2}
 module.toggleoptions = {"flamebreath", "deepbreath", "wingbuffet", "fireball", "whelps", "phase", "onyfear", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	flamebreath = "bar",
+	deepbreath = "bar message sound sign",
+	wingbuffet = "bar",
+	fireball = "bar sign",
+	whelps = "bar countdown",
+	phase = "message sound",
+	onyfear = "bar message sound sign countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Onyxia's Lair"],
 	AceLibrary("Babble-Zone-2.2")["Onyxia's Lair"],
@@ -337,12 +346,12 @@ local tailSweepArea = { shape = "cone", radius = 30, angle = 90, rotation = 180,
 -- called after boss is engaged
 function module:OnEngage()
 	if self.db.profile.phase and not self.started then
-		self:Message(L["phase1text"], "Attention")
+		self:Ability("phase"):Message(L["phase1text"], "Attention")
 	end
 	phase = 1
 	self:KeepArea("tailSweep", module.translatedName, tailSweepArea)
 	if self.db.profile.flamebreath then
-		self:IntervalBar(L["flamebreath_next"], timer.flameBreathFirst[1], timer.flameBreathFirst[2], "Spell_Fire_Fire", true, "orange")
+		self:Ability("flamebreath"):IntervalBar(L["flamebreath_next"], timer.flameBreathFirst[1], timer.flameBreathFirst[2], "Spell_Fire_Fire", true, "orange")
 	end
 end
 
@@ -385,7 +394,7 @@ function module:CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE(msg)
 	elseif msg == L["flamebreath_trigger"] then
 		self:Sync(syncName.flamebreath)
 	elseif msg == L["wingbuffet_trigger"] and self.db.profile.wingbuffet then -- made local because 1s cast, with sync it would not be very accurate
-		self:Bar(L["wingbuffet_cast"], timer.wingbuffet, icon.wingbuffet, true, "yellow")
+		self:Ability("wingbuffet"):Bar(L["wingbuffet_cast"], timer.wingbuffet, icon.wingbuffet, true, "yellow")
 	elseif msg == L["fireball_trigger"] then
 		self:Sync(syncName.fireball)
 	end
@@ -433,7 +442,7 @@ function module:Phase2()
 		transitioned = true --to stop sending new syncs
 		phase = 2
 		if self.db.profile.phase then
-			self:Message(L["phase2text"], "Important", false, "Alarm")
+			self:Ability("phase"):Message(L["phase2text"], "Important", false, "Alarm")
 		end
 		self:WhelpsIn(L["whelps_first"], timer.whelpsFirst, timer.whelpsSecond)
 	end
@@ -442,7 +451,8 @@ end
 -- the bar of a wave due in `delay` s; the one after it comes `after` s later
 function module:WhelpsIn(text, delay, after)
 	if self.db.profile.whelps then
-		self:Bar(text, delay, icon.whelps, true, "magenta")
+		self:Ability("whelps"):Bar(text, delay, icon.whelps, true, "magenta")
+		self:Ability("whelps"):Countdown(text, delay)
 	end
 	self:ScheduleEvent("OnyxiaWhelps", self.WhelpsIn, delay, self, L["whelps_next"], after, timer.whelps)
 end
@@ -458,10 +468,11 @@ function module:Phase3()
 		self:StopWhelps()
 		self:KeepArea("tailSweep", module.translatedName, tailSweepArea) -- landed
 		if self.db.profile.phase then
-			self:Message(L["phase3text"], "Important", true, "Beware")
+			self:Ability("phase"):Message(L["phase3text"], "Important", true, "Beware")
 		end
 		if self.db.profile.onyfear then
-			self:Bar(L["fear_next"], timer.firstFear + timer.fearCast, icon.fear, true, "blue")
+			self:Ability("onyfear"):Bar(L["fear_next"], timer.firstFear + timer.fearCast, icon.fear, true, "blue")
+			self:Ability("onyfear"):Countdown(L["fear_next"], timer.firstFear + timer.fearCast)
 		end
 		phase = 3
 	end
@@ -471,18 +482,18 @@ function module:DeepBreath()
 	-- the Areas plugin turns the predicted breath band red from now (the ~5 s cast) to the end of the fire
 	if BigWigsAreas and BigWigsAreas.DeepBreathCast then BigWigsAreas:DeepBreathCast() end
 	if self.db.profile.deepbreath then
-		self:Message(L["warn1"], "Important", true, "RunAway")
-		self:Bar(L["deepbreath_cast"], 5, icon.deepbreath, true, "black")
-		self:WarningSign(icon.deepbreath_sign, 5)
+		self:Ability("deepbreath"):Say("runaway"):Message(L["warn1"], "Important", true, "RunAway")
+		self:Ability("deepbreath"):Bar(L["deepbreath_cast"], 5, icon.deepbreath, true, "black")
+		self:Ability("deepbreath"):WarningSign(icon.deepbreath_sign, 5)
 	end
 end
 
 function module:FlameBreath()
 	if self.db.profile.flamebreath then
 		self:RemoveBar(L["flamebreath_next"])
-		self:Bar(L["flamebreath_cast"], timer.flameBreathCast, "Spell_Fire_Fire", true, "red")
+		self:Ability("flamebreath"):Bar(L["flamebreath_cast"], timer.flameBreathCast, "Spell_Fire_Fire", true, "red")
 		-- the next one's window, from the end of the cast (phases 1 and 3)
-		self:DelayedIntervalBar(timer.flameBreathCast, L["flamebreath_next"], timer.flameBreath[1], timer.flameBreath[2],
+		self:Ability("flamebreath"):DelayedIntervalBar(timer.flameBreathCast, L["flamebreath_next"], timer.flameBreath[1], timer.flameBreath[2],
 			"Spell_Fire_Fire", true, "orange")
 	end
 end
@@ -516,7 +527,7 @@ function module:FireballOn(name)
 			iconNumber = 8
 		end
 		if name == UnitName("player") then
-			self:WarningSign(icon.fireball, timer.fireball)
+			self:Ability("fireball"):WarningSign(icon.fireball, timer.fireball)
 		end
 		-- one every 3 s in a series: after the last one, the marks go back
 		self:ScheduleEvent("OnyxiaFireballMarks", self.RemoveIcon, timer.fireballMarks, self, true)
@@ -525,7 +536,7 @@ function module:FireballOn(name)
 		self:CancelScheduledEvent("OnyxiaFireballMarks")
 		self:RemoveIcon(true)
 	end
-	self:Bar(string.format(L["fireball_cast"], name or "Unknown"), timer.fireball, icon.fireball, true, "red")
+	self:Ability("fireball"):Bar(string.format(L["fireball_cast"], name or "Unknown"), timer.fireball, icon.fireball, true, "red")
 end
 
 function module:Fear()
@@ -533,11 +544,11 @@ function module:Fear()
 	if self.db.profile.onyfear then
 		self:RemoveBar(L["fear_next"]) -- remove timer bar
 
-		self:Message(L["feartext"], "Important", true, "Alarm")
-		self:Bar(L["fear_cast"], timer.fearCast, icon.fear, true, "white") -- add cast bar
+		self:Ability("onyfear"):Message(L["feartext"], "Important", true, "Alarm")
+		self:Ability("onyfear"):Bar(L["fear_cast"], timer.fearCast, icon.fear, true, "white") -- add cast bar
 		-- the next one's window, from the end of the cast
-		self:DelayedIntervalBar(timer.fearCast, L["fear_next"], timer.fear[1], timer.fear[2], icon.fear, true, "blue")
-		self:WarningSign(icon.fear, 5)
+		self:Ability("onyfear"):DelayedIntervalBar(timer.fearCast, L["fear_next"], timer.fear[1], timer.fear[2], icon.fear, true, "blue")
+		self:Ability("onyfear"):WarningSign(icon.fear, 5)
 	end
 end
 
@@ -563,3 +574,11 @@ function module:CheckTarget()
 	end
 	fireballTarget = newtarget
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	transitioned = keep("transitioned", transitioned)
+	phase = keep("phase", phase)
+	fireballTarget = keep("fireballTarget", fireballTarget)
+	iconNumber = keep("iconNumber", iconNumber)
+end)

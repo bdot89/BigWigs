@@ -7,6 +7,10 @@ module.enabletrigger = {
 	"Dreamform of Kronn",
 }
 module.toggleoptions = {"hpframe", "dreamfever", "bodycasts", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	dreamfever = "message sound sign me",
+	bodycasts = "bar sound",
+}
 module.zonename = AceLibrary("Babble-Zone-2.2")["Timbermaw Hold"]
 
 module.defaultDB = {
@@ -119,6 +123,20 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 	if string.find(msg, L["trigger_engage"]) then
 		self:SendEngageSync()
 	end
+end
+
+function module:DreamWakeOver()
+	self.dreamWaking = nil
+	self:UpdateHpFrame()
+end
+function module:DyingOver()
+	self.kronnDying = nil
+	self:UpdateHpFrame()
+end
+
+-- after a /reload in the fight (Reload.lua)
+function module:OnReloaded()
+	if self.db.profile.hpframe then self:UpdateHpFrame() end
 end
 
 function module:OnEngage()
@@ -342,31 +360,25 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		end
 	elseif sync == syncName.returnBody then
 		self.dreamWaking = true
-		self:ScheduleEvent("KronnDreamWakeExpire", function()
-			module.dreamWaking = nil
-			module:UpdateHpFrame()
-		end, timer.bodyCast)
+		self:ScheduleEvent("KronnDreamWakeExpire", self.DreamWakeOver, timer.bodyCast, self)
 		if self.db.profile.hpframe then
 			self:UpdateHpFrame()
 		end
 		if self.db.profile.bodycasts then
 			self:RemoveBar(L["bar_returnBody"])
-			self:Bar(L["bar_returnBody"], timer.bodyCast, icon.returnBody, true, "Green")
-			self:Sound("Info")
+			self:Ability("bodycasts"):Bar(L["bar_returnBody"], timer.bodyCast, icon.returnBody, true, "Green")
+			self:Ability("bodycasts"):Sound("Info")
 		end
 	elseif sync == syncName.reformBody then
 		self.kronnDying = true
-		self:ScheduleEvent("KronnDyingExpire", function()
-			module.kronnDying = nil
-			module:UpdateHpFrame()
-		end, timer.bodyCast)
+		self:ScheduleEvent("KronnDyingExpire", self.DyingOver, timer.bodyCast, self)
 		if self.db.profile.hpframe then
 			self:UpdateHpFrame()
 		end
 		if self.db.profile.bodycasts then
 			self:RemoveBar(L["bar_reformBody"])
-			self:Bar(L["bar_reformBody"], timer.bodyCast, icon.reformBody, true, "Red")
-			self:Sound("Info")
+			self:Ability("bodycasts"):Bar(L["bar_reformBody"], timer.bodyCast, icon.reformBody, true, "Red")
+			self:Ability("bodycasts"):Sound("Info")
 		end
 	elseif self.db.profile.dreamfever then
 		local feverTarget = nil
@@ -404,8 +416,8 @@ function module:FeverGain(target)
 	end
 
 	if target == UnitName("player") then
-		self:Message(L["msg_feverYou"], "Personal", true, "Alarm")
-		self:WarningSign(icon.fever, 3, true)
+		self:Ability("dreamfever", target):Say("runaway"):Message(L["msg_feverYou"], "Personal", true, "Alarm")
+		self:Ability("dreamfever", target):WarningSign(icon.fever, 3, true)
 	else
 		local nearby = false
 		for i = 1, GetNumRaidMembers() do
@@ -416,8 +428,8 @@ function module:FeverGain(target)
 			end
 		end
 		if nearby then
-			self:Message(string.format(L["msg_feverOther"], target), "Urgent", false, "Alert")
-			self:WarningSign(icon.fever, 3, true)
+			self:Ability("dreamfever", target):Message(string.format(L["msg_feverOther"], target), "Urgent", false, "Alert")
+			self:Ability("dreamfever", target):WarningSign(icon.fever, 3, true)
 		end
 	end
 end
@@ -440,7 +452,7 @@ function module:Test()
 	self:UpdateHpFrame()
 	self.hpFrame:Show()
 
-	self:Message("Archdruid Kronn test started", "Positive")
+	self:Message("Archdruid Kronn test started", "Positive") -- no ability: the test
 
 	-- k = Kronn HP (counting down), d = Dream HP (counting up)
 	-- cast flags trigger through CastEvent at k=0/d=100
@@ -485,7 +497,7 @@ function module:Test()
 	end
 
 	self:ScheduleEvent("KronnTestEnd", function()
-		module:Message("Archdruid Kronn test complete", "Positive")
+		module:Message("Archdruid Kronn test complete", "Positive") -- no ability: the test
 	end, 39)
 	return true
 end
@@ -507,7 +519,7 @@ function module:TestFever()
 	end
 	if not target then target = UnitName("player") end
 
-	self:Message("Dream Fever test target: "..target, "Positive")
+	self:Message("Dream Fever test target: "..target, "Positive") -- no ability: the test
 
 	local isSelf = target == UnitName("player")
 	local gainMsg = isSelf
@@ -520,7 +532,7 @@ function module:TestFever()
 	self:ScheduleEvent("KronnTestFeverGain", self.AfflictionEvent, 2,  self, gainMsg)
 	self:ScheduleEvent("KronnTestFeverFade", self.FadeEvent,       12, self, fadeMsg)
 	self:ScheduleEvent("KronnTestFeverEnd", function()
-		module:Message("Dream Fever test complete", "Positive")
+		module:Message("Dream Fever test complete", "Positive") -- no ability: the test
 	end, 14)
 	return true
 end
@@ -552,7 +564,7 @@ function module:TestFeverMulti()
 		targets[1] = UnitName("player")
 	end
 
-	self:Message("Fever multi-test: "..table.concat(targets, ", "), "Positive")
+	self:Message("Fever multi-test: "..table.concat(targets, ", "), "Positive") -- no ability: the test
 
 	local delay = 2
 	for i, target in ipairs(targets) do
@@ -583,7 +595,7 @@ function module:TestFeverMulti()
 	end
 
 	self:ScheduleEvent("KronnTestMFEnd", function()
-		module:Message("Fever multi-test complete", "Positive")
+		module:Message("Fever multi-test complete", "Positive") -- no ability: the test
 	end, delay + 14)
 	return true
 end
@@ -596,7 +608,7 @@ function module:TestCasts()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Kronn cast bar test started", "Positive")
+	self:Message("Kronn cast bar test started", "Positive") -- no ability: the test
 
 	local rtbBegin = "Dreamform of Kronn begins to cast Return to Body."
 	local rfbBegin = "Archdruid Kronn begins to cast Reform Body."
@@ -606,7 +618,7 @@ function module:TestCasts()
 	-- t=7: cancel mid-cast (5s in, 5s remaining) to verify early-cancel
 	self:ScheduleEvent("KronnTestRtbCancel", function()
 		module:RemoveBar(L["bar_returnBody"])
-		module:Message("Return to Body cancelled (test)", "Attention")
+		module:Message("Return to Body cancelled (test)", "Attention") -- no ability: the test
 	end, 7)
 
 	-- t=14: Reform Body begins (10s cast, runs to completion)
@@ -616,7 +628,7 @@ function module:TestCasts()
 	self:ScheduleEvent("KronnTestCastsEnd", function()
 		module:RemoveBar(L["bar_returnBody"])
 		module:RemoveBar(L["bar_reformBody"])
-		module:Message("Kronn cast bar test complete", "Positive")
+		module:Message("Kronn cast bar test complete", "Positive") -- no ability: the test
 	end, 26)
 	return true
 end

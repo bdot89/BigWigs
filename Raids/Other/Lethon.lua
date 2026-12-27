@@ -5,6 +5,13 @@ local module, L = BigWigs:ModuleDeclaration("Lethon", "Ashenvale")
 module.revision = 30087
 module.enabletrigger = module.translatedName 
 module.toggleoptions = {"tailsweep", "dreamfog", "noxiousbreath", -1, "shadowbolt", "summon", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	tailsweep = "message sound sign",
+	dreamfog = "message sound sign",
+	noxiousbreath = "bar message sound sign countdown",
+	shadowbolt = "bar message sound countdown",
+	summon = "bar message sound sign countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Ashenvale"],
@@ -249,7 +256,8 @@ function module:OnEngage()
 	currentSide = nil
 	
 	if self.db.profile.noxiousbreath then
-		self:Bar(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd, icon.noxiousBreath, true, color.noxiousBreathCd)
+		self:Ability("noxiousbreath"):Bar(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd, icon.noxiousBreath, true, color.noxiousBreathCd)
+		self:Ability("noxiousbreath"):Countdown(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd)
 	end
 end
 
@@ -345,13 +353,13 @@ end
 
 
 function module:TailSweep()
-	self:Message(L["msg_tailSweepYou"], "Personal", false, nil, false)
-	self:WarningSign(icon.tailSweep, 1)
+	self:Ability("tailsweep"):Message(L["msg_tailSweepYou"], "Personal", false, nil, false)
+	self:Ability("tailsweep"):WarningSign(icon.tailSweep, 1)
 end
 
 function module:DreamFog()
-	self:Message(L["msg_dreamFogYou"], "Personal", false, nil, false)
-	self:DebuffSign("Sleep", UnitName("player"), icon.dreamFog, timer.dreamFog)
+	self:Ability("dreamfog"):Message(L["msg_dreamFogYou"], "Personal", false, nil, false)
+	self:Ability("dreamfog"):DebuffSign("Sleep", UnitName("player"), icon.dreamFog, timer.dreamFog)
 end
 
 function module:DreamFogFade()
@@ -359,15 +367,15 @@ function module:DreamFogFade()
 end
 
 function module:NoxiousBreath(rest)
-	self:IntervalBar(L["bar_noxiousBreathCd"], timer.noxiousBreathCd[1], timer.noxiousBreathCd[2], icon.noxiousBreath, true, color.noxiousBreathCd)
+	self:Ability("noxiousbreath"):IntervalBar(L["bar_noxiousBreathCd"], timer.noxiousBreathCd[1], timer.noxiousBreathCd[2], icon.noxiousBreath, true, color.noxiousBreathCd)
 	
 	if rest == UnitName("Player") then
 		for i=1,GetNumRaidMembers() do
 			if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Lethon") then
 				if UnitName("raid"..i.."TargetTarget") ~= UnitName("Player") then
-					self:Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
-					self:Sound("Beware")
-					self:WarningSign(icon.noxiousBreath, 1)
+					self:Ability("noxiousbreath"):Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
+					self:Ability("noxiousbreath"):Sound("Beware")
+					self:Ability("noxiousbreath"):WarningSign(icon.noxiousBreath, 1)
 				end
 				break
 			end
@@ -392,7 +400,7 @@ function module:NoxiousBreathStacks(rest)
 					self:RemoveBar(stacksPlayer.." ".."9"..L["bar_noxiousBreath"])
 					self:RemoveBar(stacksPlayer.." ".."10"..L["bar_noxiousBreath"])
 
-					self:DebuffBar("Noxious Breath", stacksPlayer, stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
+					self:Ability("noxiousbreath"):DebuffBar("Noxious Breath", stacksPlayer, stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
 					break
 				end
 			end
@@ -419,10 +427,14 @@ function module:ShadowBoltSwapSide()
 	if currentSide == nil then
 		currentSide = "Left"
 		
-		self:Bar(																L["bar_shadowBolt"]..currentSide.." 1/4", timer.firstShadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
-		self:DelayedBar(timer.firstShadowBoltCd, 								L["bar_shadowBolt"]..currentSide.." 2/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
-		self:DelayedBar(timer.firstShadowBoltCd + timer.shadowBoltCd * 1, 		L["bar_shadowBolt"]..currentSide.." 3/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
-		self:DelayedBar(timer.firstShadowBoltCd + timer.shadowBoltCd * 2, 		L["bar_shadowBolt"]..currentSide.." 4/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Bar(																L["bar_shadowBolt"]..currentSide.." 1/4", timer.firstShadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 1/4", timer.firstShadowBoltCd)
+		self:Ability("shadowbolt"):DelayedBar(timer.firstShadowBoltCd, 								L["bar_shadowBolt"]..currentSide.." 2/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 2/4", timer.firstShadowBoltCd + timer.shadowBoltCd)
+		self:Ability("shadowbolt"):DelayedBar(timer.firstShadowBoltCd + timer.shadowBoltCd * 1, 		L["bar_shadowBolt"]..currentSide.." 3/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 3/4", timer.firstShadowBoltCd + timer.shadowBoltCd * 1 + timer.shadowBoltCd)
+		self:Ability("shadowbolt"):DelayedBar(timer.firstShadowBoltCd + timer.shadowBoltCd * 2, 		L["bar_shadowBolt"]..currentSide.." 4/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 4/4", timer.firstShadowBoltCd + timer.shadowBoltCd * 2 + timer.shadowBoltCd)
 		
 		
 		self:DelayedSync(timer.firstShadowBoltCd + timer.shadowBoltCd * 3, syncName.shadowBoltSwapSide)
@@ -430,48 +442,65 @@ function module:ShadowBoltSwapSide()
 	elseif currentSide == "Left" then
 		currentSide = "Right"
 		
-		self:Message(L["msg_shadowBoltSwapSide"], "Important", false, nil, false)
-		self:Bar(									L["bar_shadowBolt"]..currentSide.." 1/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
-		self:DelayedBar(timer.shadowBoltCd * 1,		L["bar_shadowBolt"]..currentSide.." 2/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
-		self:DelayedBar(timer.shadowBoltCd * 2,		L["bar_shadowBolt"]..currentSide.." 3/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
-		self:DelayedBar(timer.shadowBoltCd * 3,		L["bar_shadowBolt"]..currentSide.." 4/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Message(L["msg_shadowBoltSwapSide"], "Important", false, nil, false)
+		self:Ability("shadowbolt"):Bar(									L["bar_shadowBolt"]..currentSide.." 1/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 1/4", timer.shadowBoltCd)
+		self:Ability("shadowbolt"):DelayedBar(timer.shadowBoltCd * 1,		L["bar_shadowBolt"]..currentSide.." 2/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 2/4", timer.shadowBoltCd * 1 + timer.shadowBoltCd)
+		self:Ability("shadowbolt"):DelayedBar(timer.shadowBoltCd * 2,		L["bar_shadowBolt"]..currentSide.." 3/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 3/4", timer.shadowBoltCd * 2 + timer.shadowBoltCd)
+		self:Ability("shadowbolt"):DelayedBar(timer.shadowBoltCd * 3,		L["bar_shadowBolt"]..currentSide.." 4/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 4/4", timer.shadowBoltCd * 3 + timer.shadowBoltCd)
 		
 		self:DelayedSync(timer.shadowBoltCd * 4, syncName.shadowBoltSwapSide)
 	
 	elseif currentSide == "Right" then
 		currentSide = "Left"
 		
-		self:Message(L["msg_shadowBoltSwapSide"], "Important", false, nil, false)
-		self:Bar(									L["bar_shadowBolt"]..currentSide.." 1/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
-		self:DelayedBar(timer.shadowBoltCd * 1,		L["bar_shadowBolt"]..currentSide.." 2/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
-		self:DelayedBar(timer.shadowBoltCd * 2,		L["bar_shadowBolt"]..currentSide.." 3/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
-		self:DelayedBar(timer.shadowBoltCd * 3,		L["bar_shadowBolt"]..currentSide.." 4/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Message(L["msg_shadowBoltSwapSide"], "Important", false, nil, false)
+		self:Ability("shadowbolt"):Bar(									L["bar_shadowBolt"]..currentSide.." 1/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 1/4", timer.shadowBoltCd)
+		self:Ability("shadowbolt"):DelayedBar(timer.shadowBoltCd * 1,		L["bar_shadowBolt"]..currentSide.." 2/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 2/4", timer.shadowBoltCd * 1 + timer.shadowBoltCd)
+		self:Ability("shadowbolt"):DelayedBar(timer.shadowBoltCd * 2,		L["bar_shadowBolt"]..currentSide.." 3/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 3/4", timer.shadowBoltCd * 2 + timer.shadowBoltCd)
+		self:Ability("shadowbolt"):DelayedBar(timer.shadowBoltCd * 3,		L["bar_shadowBolt"]..currentSide.." 4/4", timer.shadowBoltCd, icon.shadowBolt, true, color.shadowBoltCd)
+		self:Ability("shadowbolt"):Countdown(L["bar_shadowBolt"]..currentSide.." 4/4", timer.shadowBoltCd * 3 + timer.shadowBoltCd)
 		
 		self:DelayedSync(timer.shadowBoltCd * 4, syncName.shadowBoltSwapSide)
 	end
 end
 
 function module:Summon()
-	self:Message(L["msg_summon"], "Urgent", false, nil, false)
-	self:Sound("Alarm")
-	self:WarningSign(icon.summon, 1)
+	self:Ability("summon"):Message(L["msg_summon"], "Urgent", false, nil, false)
+	self:Ability("summon"):Sound("Alarm")
+	self:Ability("summon"):WarningSign(icon.summon, 1)
 end
 
 function module:DrawSpiritStun()
-	self:Bar(L["bar_drawSpiritStun"], timer.drawSpiritStun, icon.drawSpiritStun, true, color.drawSpiritStun)
+	self:Ability("summon"):Bar(L["bar_drawSpiritStun"], timer.drawSpiritStun, icon.drawSpiritStun, true, color.drawSpiritStun)
+	self:Ability("summon"):Countdown(L["bar_drawSpiritStun"], timer.drawSpiritStun)
 end
 
 function module:SeventyFiveSoon()
 	seventyFiveSoon = true
-	self:Message(L["msg_summonSoon"])
+	self:Ability("summon"):Message(L["msg_summonSoon"])
 end
 
 function module:FiftySoon()
 	fiftySoon = true
-	self:Message(L["msg_summonSoon"])
+	self:Ability("summon"):Message(L["msg_summonSoon"])
 end
 
 function module:TwentyFiveSoon()
 	twentyFiveSoon = true
-	self:Message(L["msg_summonSoon"])
+	self:Ability("summon"):Message(L["msg_summonSoon"])
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	seventyFiveSoon = keep("seventyFiveSoon", seventyFiveSoon)
+	fiftySoon = keep("fiftySoon", fiftySoon)
+	twentyFiveSoon = keep("twentyFiveSoon", twentyFiveSoon)
+	currentSide = keep("currentSide", currentSide)
+end)

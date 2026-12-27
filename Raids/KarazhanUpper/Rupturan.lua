@@ -3,6 +3,11 @@ local module, L = BigWigs:ModuleDeclaration("Rupturan the Broken", "Karazhan")
 module.revision = 30002
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "livingstone", "dirtmound", "dirtmoundmark", "flamestrike", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	livingstone = "bar sound countdown",
+	dirtmound = "message sound sign me",
+	flamestrike = "bar sound sign",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -180,14 +185,15 @@ end
 function module:CrashLandingFades()
 	if not self.db.profile.livingstone then return end
 
-	self:Sound("Alarm")
-	self:Bar(L.bar_ls_earthstomp, timer.earthstomp, icon.earthstomp)
+	self:Ability("livingstone"):Sound("Alarm")
+	self:Ability("livingstone"):Bar(L.bar_ls_earthstomp, timer.earthstomp, icon.earthstomp)
+	self:Ability("livingstone"):Countdown(L.bar_ls_earthstomp, timer.earthstomp)
 end
 
 function module:DirtMoundQuake()
 	if not self.db.profile.dirtmound then return end
 
-	self:Message(L.msg_dm_quake, "Important", nil, "Alarm")
+	self:Ability("dirtmound"):Message(L.msg_dm_quake, "Important", nil, "Alarm")
 end
 
 function module:DirtMoundSpawn(player)
@@ -202,16 +208,17 @@ function module:DirtMoundSpawn(player)
 	if not self.db.profile.dirtmound then return end
 	if player == UnitName("player") then
 		-- you're the target: big warning
-		self:WarningSign(icon.quake, 5, true, L.msg_dm_target_you)
-		self:Sound("RunAway")
+		self:Ability("dirtmound", player):Say("runaway"):OnYou(L.msg_dm_target_you, nil, "Important", true)
+		self:Ability("dirtmound", player):WarningSign(icon.quake, 5, true, L.msg_dm_target_you)
+		self:Ability("dirtmound", player):Say("runaway"):Sound("RunAway")
 		BigWigs:SendChat("Popcorn On Me !", "SAY")
 	else
 		-- someone else: warn if you’re nearby
 		for i=1,GetNumRaidMembers() do
 			local unit = "raid"..i
 			if UnitName(unit) == player and BigWigs:CheckInteractDistance(unit, 2) then
-				self:Message(format(L.msg_dm_target_near, player), "Important")
-				self:Sound("Alarm")
+				self:Ability("dirtmound", player):Message(format(L.msg_dm_target_near, player), "Important")
+				self:Ability("dirtmound", player):Sound("Alarm")
 				break
 			end
 		end
@@ -228,9 +235,9 @@ function module:IgniteRock(castTime)
 	if not self.db.profile.flamestrike then return end
 	castTime = castTime or timer.igniteRock
 
-	self:Sound("Alarm")
-	self:WarningSign(icon.igniteRock, 3, true, L.bar_ignite_rock)
-	self:Bar(L.bar_ignite_rock, castTime, icon.igniteRock)
+	self:Ability("flamestrike"):Sound("Alarm")
+	self:Ability("flamestrike"):WarningSign(icon.igniteRock, 3, true, L.bar_ignite_rock)
+	self:Ability("flamestrike"):Bar(L.bar_ignite_rock, castTime, icon.igniteRock)
 end
 
 -------------------------------------------------------------------------------
@@ -301,7 +308,12 @@ function module:Test()
 		end
 	end
 
-	self:Message("Rupturan test started", "Positive")
+	self:Message("Rupturan test started", "Positive") -- no ability: the test
 	return true
 end
 -- /run BigWigs:GetModule("Rupturan the Broken"):Test()
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	mound_chasing = keep("mound_chasing", mound_chasing)
+end)

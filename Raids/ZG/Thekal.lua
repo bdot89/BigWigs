@@ -23,6 +23,22 @@ module.toggleoptions = {
 	"reztimer",
 	"bosskill"
 }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	heal = "bar message sound sign for:interrupt",
+	silence = "bar message sound sign me for:magic",
+	disarm = "bar",
+	blind = "bar",
+	gouge = "bar",
+	mortalcleave = "bar",
+	bloodlust = "bar message sound sign countdown for:purge",
+	sweepingstrikes = "bar countdown",
+	punch = "bar countdown",
+	charge = "bar",
+	enrage = "message sound sign",
+	adds = "bar message sound sign countdown",
+	hpbars = "bar",
+	reztimer = "bar countdown",
+}
 module.defaultDB = {
 	sweepingstrikes = false,
 }
@@ -531,18 +547,19 @@ function module:OnEngage()
 	addDead = 0
 	
 	if self.db.profile.hpbars then
-		self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Zath", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+		self:Ability("hpbars"):StartBar("BigWigs_StartHPBar", "Zealot Zath", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
 		self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Zath", 0)
 		
-		self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Lor'Khan", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+		self:Ability("hpbars"):StartBar("BigWigs_StartHPBar", "Zealot Lor'Khan", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
 		self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Lor'Khan", 0)
 		
-		self:TriggerEvent("BigWigs_StartHPBar", self, "High Priest Thekal", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+		self:Ability("hpbars"):StartBar("BigWigs_StartHPBar", "High Priest Thekal", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
 		self:TriggerEvent("BigWigs_SetHPBar", self, "High Priest Thekal", 0)
 	end
 	
 	if self.db.profile.sweepingstrikes then
-		self:Bar(L["bar_sweepingStrikes"], timer.sweepingStrikesFirst, icon.sweepingStrikes, true, color.sweepingStrikes)
+		self:Ability("sweepingstrikes"):Bar(L["bar_sweepingStrikes"], timer.sweepingStrikesFirst, icon.sweepingStrikes, true, color.sweepingStrikes)
+		self:Ability("sweepingstrikes"):Countdown(L["bar_sweepingStrikes"], timer.sweepingStrikesFirst)
 	end
 	
 	self:WatchCreature("bosses", { "Zealot Zath", "Zealot Lor'Khan", "High Priest Thekal" }, { health = "BossHealth" })
@@ -563,7 +580,8 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	
 	elseif (BigWigs:IsMobDeath(msg, "Zealot Zath")) then
 		if lorkhanDead == nil and thekalDead == nil and self.db.profile.reztimer then
-			self:Bar(L["bar_rezTimer"], timer.rezTimer, icon.rezTimer, true, color.rezTimer)
+			self:Ability("reztimer"):Bar(L["bar_rezTimer"], timer.rezTimer, icon.rezTimer, true, color.rezTimer)
+			self:Ability("reztimer"):Countdown(L["bar_rezTimer"], timer.rezTimer)
 		end
 		
 		zathDead = true
@@ -578,7 +596,8 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	
 	elseif (BigWigs:IsMobDeath(msg, "Zealot Lor'Khan")) then
 		if zathDead == nil and thekalDead == nil and self.db.profile.reztimer then
-			self:Bar(L["bar_rezTimer"], timer.rezTimer, icon.rezTimer, true, color.rezTimer)
+			self:Ability("reztimer"):Bar(L["bar_rezTimer"], timer.rezTimer, icon.rezTimer, true, color.rezTimer)
+			self:Ability("reztimer"):Countdown(L["bar_rezTimer"], timer.rezTimer)
 		end
 		
 		lorkhanDead = true
@@ -594,7 +613,8 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 	
 	elseif (BigWigs:IsMobDeath(msg, "High Priest Thekal")) then
 		if zathDead == nil and lorkhanDead == nil and self.db.profile.reztimer then
-			self:Bar(L["bar_rezTimer"], timer.rezTimer, icon.rezTimer, true, color.rezTimer)
+			self:Ability("reztimer"):Bar(L["bar_rezTimer"], timer.rezTimer, icon.rezTimer, true, color.rezTimer)
+			self:Ability("reztimer"):Countdown(L["bar_rezTimer"], timer.rezTimer)
 		end
 		
 		thekalDead = true
@@ -623,11 +643,11 @@ function module:CHAT_MSG_MONSTER_EMOTE(msg)
 		if thekalDead then thekalDead = nil end
 		
 		if self.db.profile.hpbars then
-			self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Zath", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+			self:Ability("hpbars"):StartBar("BigWigs_StartHPBar", "Zealot Zath", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
 			self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Zath", 0)
-			self:TriggerEvent("BigWigs_StartHPBar", self, "Zealot Lor'Khan", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+			self:Ability("hpbars"):StartBar("BigWigs_StartHPBar", "Zealot Lor'Khan", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
 			self:TriggerEvent("BigWigs_SetHPBar", self, "Zealot Lor'Khan", 0)
-			self:TriggerEvent("BigWigs_StartHPBar", self, "High Priest Thekal", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+			self:Ability("hpbars"):StartBar("BigWigs_StartHPBar", "High Priest Thekal", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
 			self:TriggerEvent("BigWigs_SetHPBar", self, "High Priest Thekal", 0)
 			-- those who were alive: their own health, without waiting for it to change
 			for name in pairs(hpBars) do
@@ -863,13 +883,11 @@ end
 function module:Heal()
 	castingHeal = true
 	
-	self:Bar(L["bar_heal"], timer.heal, icon.heal, true, color.heal)
+	self:Ability("heal"):Bar(L["bar_heal"], timer.heal, icon.heal, true, color.heal)
 	
-	if UnitClass("Player") == "Shaman" or UnitClass("Player") == "Warrior" or UnitClass("Player") == "Mage" then
-		self:Message(L["msg_heal"], "Urgent", false, nil, false)
-		self:Sound("Beware")
-		self:WarningSign(icon.heal, timer.heal)
-	end
+	self:AbilityFor("heal", nil, "interrupt"):Say("interrupt"):Message(L["msg_heal"], "Urgent", false, nil, false)
+	self:AbilityFor("heal", nil, "interrupt"):Say("interrupt"):Sound("Beware")
+	self:AbilityFor("heal", nil, "interrupt"):WarningSign(icon.heal, timer.heal)
 end
 
 function module:HealOver()
@@ -879,13 +897,11 @@ function module:HealOver()
 end
 
 function module:Silence(rest)
-	self:DebuffBar("Silence", rest, rest..L["bar_silence"], timer.silence, icon.silence, true, color.silence)	
+	self:Ability("silence"):DebuffBar("Silence", rest, rest..L["bar_silence"], timer.silence, icon.silence, true, color.silence)	
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:Message(rest..L["msg_silence"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.silence, 0.7)
-	end
+	self:AbilityFor("silence", rest, "magic"):Say("dispel"):Message(rest..L["msg_silence"], "Urgent", false, nil, false)
+	self:AbilityFor("silence", rest, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("silence", rest, "magic"):WarningSign(icon.silence, 0.7)
 end
 
 function module:SilenceFade(rest)
@@ -893,7 +909,7 @@ function module:SilenceFade(rest)
 end
 
 function module:Disarm(rest)
-	self:DebuffBar("Disarm", rest, rest..L["bar_disarm"], timer.disarm, icon.disarm, true, color.disarm)	
+	self:Ability("disarm"):DebuffBar("Disarm", rest, rest..L["bar_disarm"], timer.disarm, icon.disarm, true, color.disarm)	
 end
 
 function module:DisarmFade(rest)
@@ -901,7 +917,7 @@ function module:DisarmFade(rest)
 end
 
 function module:Blind(rest)
-	self:DebuffBar("Blind", rest, rest..L["bar_blind"], timer.blind, icon.blind, true, color.blind)	
+	self:Ability("blind"):DebuffBar("Blind", rest, rest..L["bar_blind"], timer.blind, icon.blind, true, color.blind)	
 end
 
 function module:BlindFade(rest)
@@ -909,7 +925,7 @@ function module:BlindFade(rest)
 end
 
 function module:Gouge(rest)
-	self:DebuffBar("Gouge", rest, rest..L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)	
+	self:Ability("gouge"):DebuffBar("Gouge", rest, rest..L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)	
 end
 
 function module:GougeFade(rest)
@@ -917,7 +933,7 @@ function module:GougeFade(rest)
 end
 
 function module:MortalCleave(rest)
-	self:DebuffBar("Mortal Cleave", rest, rest..L["bar_mortalCleave"], timer.mortalCleave, icon.mortalCleave, true, color.mortalCleave)	
+	self:Ability("mortalcleave"):DebuffBar("Mortal Cleave", rest, rest..L["bar_mortalCleave"], timer.mortalCleave, icon.mortalCleave, true, color.mortalCleave)	
 end
 
 function module:MortalCleaveFade(rest)
@@ -925,13 +941,12 @@ function module:MortalCleaveFade(rest)
 end
 
 function module:Bloodlust(rest)
-	self:Bar(rest..L["bar_bloodlust"], timer.bloodlust, icon.bloodlust, true, color.bloodlust)	
+	self:Ability("bloodlust"):Bar(rest..L["bar_bloodlust"], timer.bloodlust, icon.bloodlust, true, color.bloodlust)	
+	self:Ability("bloodlust"):Countdown(rest..L["bar_bloodlust"], timer.bloodlust)
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" then
-		self:Message(rest..L["msg_bloodlust"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.bloodlust, 0.7)
-	end
+	self:AbilityFor("bloodlust", nil, "purge"):Say("dispel"):Message(rest..L["msg_bloodlust"], "Urgent", false, nil, false)
+	self:AbilityFor("bloodlust", nil, "purge"):Say("dispel"):Sound("Info")
+	self:AbilityFor("bloodlust", nil, "purge"):WarningSign(icon.bloodlust, 0.7)
 end
 
 function module:BloodlustFade(rest)
@@ -941,7 +956,7 @@ end
 
 function module:SweepingStrikes()
 	if zathDead or phase ~= "phase1" then return end
-	self:IntervalBar(L["bar_sweepingStrikes"], timer.sweepingStrikes[1], timer.sweepingStrikes[2], icon.sweepingStrikes, true, color.sweepingStrikes)
+	self:Ability("sweepingstrikes"):IntervalBar(L["bar_sweepingStrikes"], timer.sweepingStrikes[1], timer.sweepingStrikes[2], icon.sweepingStrikes, true, color.sweepingStrikes)
 end
 
 function module:Phase1End()
@@ -964,8 +979,8 @@ function module:Phase1End()
 	
 	--phase 2 happens 15sec from the moment thekal dies,
 		--if the other die 8sec after thekal, only 7sec timer for p2
-	self:Bar(L["bar_phase2"], timer.phase2 - (GetTime() - thekalDeadTime), icon.phase, true, color.phase)
-	self:Message(L["msg_phase2"], "Attention", false, nil, false)
+	self:Bar(L["bar_phase2"], timer.phase2 - (GetTime() - thekalDeadTime), icon.phase, true, color.phase) -- no ability: it has no option
+	self:Message(L["msg_phase2"], "Attention", false, nil, false) -- no ability: it has no option
 end
 
 function module:Phase2()
@@ -989,15 +1004,17 @@ function module:Phase2()
 	self:RemoveBar(L["bar_phase2"])
 	
 	if self.db.profile.punch then
-		self:Bar(L["bar_forcePunch"], timer.forcePunchFirst, icon.forcePunch, true, color.forcePunch)
+		self:Ability("punch"):Bar(L["bar_forcePunch"], timer.forcePunchFirst, icon.forcePunch, true, color.forcePunch)
+		self:Ability("punch"):Countdown(L["bar_forcePunch"], timer.forcePunchFirst)
 	end
 	
 	if self.db.profile.charge then
-		self:IntervalBar(L["bar_charge"], timer.charge[1], timer.charge[2], icon.charge, true, color.charge)
+		self:Ability("charge"):IntervalBar(L["bar_charge"], timer.charge[1], timer.charge[2], icon.charge, true, color.charge)
 	end
 	
 	if self.db.profile.adds then
-		self:Bar(L["bar_tigersCd"], timer.addsFirst, icon.adds, true, color.adds)
+		self:Ability("adds"):Bar(L["bar_tigersCd"], timer.addsFirst, icon.adds, true, color.adds)
+		self:Ability("adds"):Countdown(L["bar_tigersCd"], timer.addsFirst)
 		self:DelayedSync(timer.addsFirst, syncName.moreAdds)
 	end
 end
@@ -1005,31 +1022,43 @@ end
 
 function module:ForcePunch()
 	self:RemoveBar(L["bar_forcePunch"])
-	self:IntervalBar(L["bar_forcePunch"], timer.forcePunch[1], timer.forcePunch[2], icon.forcePunch, true, color.forcePunch)
+	self:Ability("punch"):IntervalBar(L["bar_forcePunch"], timer.forcePunch[1], timer.forcePunch[2], icon.forcePunch, true, color.forcePunch)
 end
 
 function module:Charge()
 	self:RemoveBar(L["bar_charge"])
-	self:IntervalBar(L["bar_charge"], timer.charge[1], timer.charge[2], icon.charge, true, color.charge)
+	self:Ability("charge"):IntervalBar(L["bar_charge"], timer.charge[1], timer.charge[2], icon.charge, true, color.charge)
 end
 
 function module:Enrage()
-	self:Message(L["msg_enrage"], "Attention", false, nil, false)
-	self:Sound("Beware")
-	self:WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Attention", false, nil, false)
+	self:Ability("enrage"):Sound("Beware")
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 end
 
 function module:MoreAdds()
 	addDead = 0
 	
-	self:Bar(L["bar_tigersCd"], timer.adds, icon.adds, true, color.adds)
-	self:Message(L["msg_tigers"], "Important", false, nil, false)
-	self:Sound("Alarm")
-	self:WarningSign(icon.adds, 1)
+	self:Ability("adds"):Bar(L["bar_tigersCd"], timer.adds, icon.adds, true, color.adds)
+	self:Ability("adds"):Countdown(L["bar_tigersCd"], timer.adds)
+	self:Ability("adds"):Message(L["msg_tigers"], "Important", false, nil, false)
+	self:Ability("adds"):Sound("Alarm")
+	self:Ability("adds"):WarningSign(icon.adds, 1)
 	
 	self:DelayedSync(timer.adds, syncName.moreAdds)
 end
 
 function module:AddDead(rest)
-	self:Message(rest..L["msg_addDead"], "Positive", false, nil, false)
+	self:Ability("adds"):Message(rest..L["msg_addDead"], "Positive", false, nil, false)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	zathDead = keep("zathDead", zathDead)
+	lorkhanDead = keep("lorkhanDead", lorkhanDead)
+	thekalDead = keep("thekalDead", thekalDead)
+	phase = keep("phase", phase)
+	thekalDeadTime = keep("thekalDeadTime", thekalDeadTime)
+	castingHeal = keep("castingHeal", castingHeal)
+	addDead = keep("addDead", addDead)
+end)

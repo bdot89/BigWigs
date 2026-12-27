@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Ormanos the Cracked", "Timbermaw Ho
 module.revision = 30000
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"charge", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	charge = "message sound sign",
+}
 module.zonename = AceLibrary("Babble-Zone-2.2")["Timbermaw Hold"]
 
 L:RegisterTranslations("enUS", function() return {
@@ -73,8 +76,8 @@ end
 
 function module:Charge(target)
 	if target == UnitName("player") then
-		self:Message(L["msg_chargeYou"], "Personal", true, "Alarm")
-		self:WarningSign(icon.charge, 3, true)
+		self:Ability("charge"):Message(L["msg_chargeYou"], "Personal", true, "Alarm")
+		self:Ability("charge"):WarningSign(icon.charge, 3, true)
 	end
 
 	if self.markedTarget and self.markedTarget ~= target then
@@ -92,7 +95,7 @@ function module:Test()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Ormanos test started", "Positive")
+	self:Message("Ormanos test started", "Positive") -- no ability: the test
 
 	local player = UnitName("player")
 

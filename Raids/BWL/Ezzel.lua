@@ -5,6 +5,14 @@ local print = print or function(t) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME
 module.revision = 30141
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "charge", "chargemark", "groundline", "precharge", "chemicalRage", "acid", "transmute", "tongues", "worldicons", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	charge = "bar message sound sign me",
+	precharge = "message sound",
+	chemicalRage = "bar message sound",
+	acid = "sound sign",
+	transmute = "bar sound",
+	tongues = "sound sign",
+}
 
 -- module defaults
 module.defaultDB = {
@@ -64,6 +72,7 @@ L:RegisterTranslations("enUS", function()
 		bar_charge = "Charge on %s",
 		say_charge = "Charge On Me!",
 		warn_charge = "HIDE",
+		msg_chargeYou = "Charge on you - HIDE!",
 		msg_preCharge = "Charge soon!",
 
 		trigger_concussion = "Ezzel Darkbrewer .+ Concussion%.",
@@ -181,10 +190,10 @@ end
 
 function module:AfflictionEvent(msg)
 	if self.db.profile.acid and (string.find(msg, L["trigger_acid"]) or string.find(msg, L["trigger_acidTick"]) )then
-		self:Sound("Info")
+		self:Ability("acid"):Sound("Info")
 		-- one icon at a time: this one is urgent, the next check brings the other back
 		self:HideTonguesSign()
-		self:WarningSign(icon.acid, 1, false, L["warn_acid"])
+		self:Ability("acid"):WarningSign(icon.acid, 1, false, L["warn_acid"])
 	end
 end
 
@@ -260,19 +269,20 @@ function module:TransmuteToGold()
 	end
 	if not self.db.profile.transmute then return end
 
-	self:Bar(L["bar_transmute"], timer.transmute * BigWigs:GetCastTimeCoefficient(guid.ezzel), icon.transmute)
-	self:Sound("Beware")
+	self:Ability("transmute"):Bar(L["bar_transmute"], timer.transmute * BigWigs:GetCastTimeCoefficient(guid.ezzel), icon.transmute)
+	self:Ability("transmute"):Sound("Beware")
 end
 
 function module:Charge(player)
 	if self.db.profile.charge then
-		self:Bar(string.format(L["bar_charge"],player), timer.charge * BigWigs:GetCastTimeCoefficient(guid.ezzel), icon.charge)
+		self:Ability("charge"):Bar(string.format(L["bar_charge"],player), timer.charge * BigWigs:GetCastTimeCoefficient(guid.ezzel), icon.charge)
 		if player == UnitName("player") then
-			self:WarningSign(icon.charge, 4, true, L["warn_charge"])
-			self:Sound("RunAway")
+			self:Ability("charge", player):Say("runaway"):OnYou(L["msg_chargeYou"], nil, "Important", true)
+			self:Ability("charge", player):WarningSign(icon.charge, 4, true, L["warn_charge"])
+			self:Ability("charge", player):Say("runaway"):Sound("RunAway")
 			BigWigs:SendChat(L["say_charge"], "SAY")
 		else
-			self:Sound("Alarm")
+			self:Ability("charge", player):Sound("Alarm")
 		end
 	end
 
@@ -282,8 +292,8 @@ function module:Charge(player)
 	end
 
 	if self.db.profile.chemicalRage then
-		self:CounterBar(L["bar_chemicalRage"], 80, icon.chemicalRage, nil, nil, nil, "%d%%", true, "Cyan")
-		self:Message(L["msg_chemicalRage"], "Core", nil, false)
+		self:Ability("chemicalRage"):CounterBar(L["bar_chemicalRage"], 80, icon.chemicalRage, nil, nil, nil, "%d%%", true, "Cyan")
+		self:Ability("chemicalRage"):Message(L["msg_chemicalRage"], "Core", nil, false)
 	end
 end
 
@@ -311,7 +321,7 @@ function module:CheckBossHealth(testValue)
 
 	if percent < nextHealthThreshold then
 		if self.db.profile.precharge then
-			self:Message(L["msg_preCharge"], "Attention")
+			self:Ability("precharge"):Message(L["msg_preCharge"], "Attention")
 		end
 		nextHealthThreshold = nextHealthThreshold - 25
 	end
@@ -345,11 +355,11 @@ function module:CheckTongues(percent)
 
 	-- longer than the time between two checks, each one starts it again; not forced: the
 	-- charge icon goes over it
-	self:WarningSign(icon.tongues, 2, false, L["warn_tongues"])
+	self:Ability("tongues"):WarningSign(icon.tongues, 2, false, L["warn_tongues"])
 	tonguesSign = true
 	if not tonguesSounded then
 		tonguesSounded = true
-		self:Sound("Alert")
+		self:Ability("tongues"):Sound("Alert")
 	end
 end
 
@@ -445,8 +455,21 @@ function module:Test()
 		self:ScheduleEvent("EzzelTest" .. i, event.func, event.time)
 	end
 
-	self:Message(module.translatedName .. " test started", "Positive")
+	self:Message(module.translatedName .. " test started", "Positive") -- no ability: the test
 	return true
 end
 
 -- Test command: /run BigWigs:GetModule("Ezzel Darkbrewer"):Test()
+
+-- after a /reload in the fight (Reload.lua)
+-- not kept: transmuteIcon, set for each icon
+module:KeepOnReload(function(keep)
+	charging = keep("charging", charging)
+	charged = keep("charged", charged)
+	guid = keep("guid", guid)
+	nextHealthThreshold = keep("nextHealthThreshold", nextHealthThreshold)
+	tonguesSign = keep("tonguesSign", tonguesSign)
+	tonguesSounded = keep("tonguesSounded", tonguesSounded)
+	tonguesOver = keep("tonguesOver", tonguesOver)
+	testHealth = keep("testHealth", testHealth)
+end)

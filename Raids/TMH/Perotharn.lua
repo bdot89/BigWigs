@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Peroth'arn", "Timbermaw Hold")
 module.revision = 30000
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"nightmarishAbsorption", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	nightmarishAbsorption = "bar",
+}
 module.zonename = AceLibrary("Babble-Zone-2.2")["Timbermaw Hold"]
 
 L:RegisterTranslations("enUS", function() return {
@@ -151,7 +154,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self.shieldActive = true
 		self.lastSyncThreshold = 0
 		self:RegisterAbsorbEvents()
-		self:TriggerEvent("BigWigs_StartHPBar", self, L["bar_shield"], shieldMax,
+		self:Ability("nightmarishAbsorption"):StartBar("BigWigs_StartHPBar", L["bar_shield"], shieldMax,
 			"Interface\\Icons\\"..icon.nightmarishAbsorption, true, color.nightmarishAbsorption)
 		-- Hide the timer text (too narrow for 6-digit numbers) and show value in the label
 		self:PauseCandyBar("BigWigsBar "..L["bar_shield"], true)
@@ -181,7 +184,7 @@ function module:TestShield()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Peroth'arn shield test started", "Positive")
+	self:Message("Peroth'arn shield test started", "Positive") -- no ability: the test
 
 	-- t=1: shield gain
 	self:ScheduleEvent("PerothTest01", self.BuffEvent, 1, self,
@@ -329,9 +332,9 @@ function module:TestShield()
 		local expected = 15527
 		local actual = module.shieldAbsorbed
 		if actual == expected then
-			module:Message("PASS: absorbed "..actual.." (expected "..expected..")", "Positive")
+			module:Message("PASS: absorbed "..actual.." (expected "..expected..")", "Positive") -- no ability: the test
 		else
-			module:Message("FAIL: absorbed "..actual.." (expected "..expected..")", "Important")
+			module:Message("FAIL: absorbed "..actual.." (expected "..expected..")", "Important") -- no ability: the test
 		end
 	end, 14)
 
@@ -352,9 +355,9 @@ function module:TestShield()
 		local expected = 1000
 		local actual = module.shieldAbsorbed
 		if actual == expected then
-			module:Message("PASS: second shield absorbed "..actual.." (expected "..expected..")", "Positive")
+			module:Message("PASS: second shield absorbed "..actual.." (expected "..expected..")", "Positive") -- no ability: the test
 		else
-			module:Message("FAIL: second shield absorbed "..actual.." (expected "..expected..")", "Important")
+			module:Message("FAIL: second shield absorbed "..actual.." (expected "..expected..")", "Important") -- no ability: the test
 		end
 	end, 19)
 
@@ -363,7 +366,7 @@ function module:TestShield()
 		"Nightmarish Absorption fades from Peroth'arn.")
 
 	self:ScheduleEvent("PerothTestEnd", function()
-		module:Message("Peroth'arn shield test complete", "Positive")
+		module:Message("Peroth'arn shield test complete", "Positive") -- no ability: the test
 		module:SendBossDeathSync()
 	end, 22)
 	return true

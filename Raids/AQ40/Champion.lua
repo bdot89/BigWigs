@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Qiraji Champion", "Ahn'Qiraj")
 module.revision = 30067
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"fear"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	fear = "bar",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
@@ -94,5 +97,5 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Fear(guid, n)
-	self:IntervalBar(self:MobLine(L["bar_fear"], guid, n), timer.fearCd[1], timer.fearCd[2], icon.fear, true, color.fear)
+	self:Ability("fear"):IntervalBar(self:MobLine(L["bar_fear"], guid, n), timer.fearCd[1], timer.fearCd[2], icon.fear, true, color.fear)
 end

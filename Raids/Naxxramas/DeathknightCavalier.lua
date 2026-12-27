@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Deathknight Cavalier", "Naxxramas")
 module.revision = 30067
 module.enabletrigger = {"Deathknight Cavalier", "Death Lord"}
 module.toggleoptions = {"deathcoil"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	deathcoil = "bar",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time, of both names: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
@@ -102,7 +105,7 @@ end
 
 
 function module:DeathCoil(rest)
-	self:DebuffBar("Death Coil", rest, rest..L["bar_deathCoil"], timer.deathCoil, icon.deathCoil, true, color.deathCoil)
+	self:Ability("deathcoil"):DebuffBar("Death Coil", rest, rest..L["bar_deathCoil"], timer.deathCoil, icon.deathCoil, true, color.deathCoil)
 end
 
 function module:DeathCoilFade(rest)

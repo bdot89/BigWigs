@@ -4,6 +4,16 @@ local module, L = BigWigs:ModuleDeclaration("Vaelastrasz the Corrupt", "Blackwin
 module.revision = 30085
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"start", "adrenaline", "icon","flamebreath", "flamebreathdot", "firenova", "blaze", "tailsweep", "parry", "drawareas", "worldicons", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	start = "bar message sound countdown",
+	adrenaline = "bar message sound sign countdown me",
+	flamebreath = "bar",
+	flamebreathdot = "bar",
+	firenova = "bar",
+	blaze = "bar message sound",
+	tailsweep = "message sound sign",
+	parry = "message sound sign",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Vaelastrasz",
@@ -241,15 +251,16 @@ function module:OnEngage()
 	self:RemoveBar(L["bar_gossip"])
 	
 	if self.db.profile.adrenaline then
-		self:Bar(L["bar_adrenalineCd"], timer.adrenalineCd, icon.adrenaline, true, color.adrenalineCd)
+		self:Ability("adrenaline"):Bar(L["bar_adrenalineCd"], timer.adrenalineCd, icon.adrenaline, true, color.adrenalineCd)
+		self:Ability("adrenaline"):Countdown(L["bar_adrenalineCd"], timer.adrenalineCd)
 	end
 	
 	if self.db.profile.flamebreath then
-		self:IntervalBar(L["bar_flameBreathCd"], timer.flameBreathCd[1], timer.flameBreathCd[2], icon.flameBreath, true, color.flameBreathCd)
+		self:Ability("flamebreath"):IntervalBar(L["bar_flameBreathCd"], timer.flameBreathCd[1], timer.flameBreathCd[2], icon.flameBreath, true, color.flameBreathCd)
 	end
 	
 	if self.db.profile.firenova then
-		self:IntervalBar(L["bar_fireNova"], timer.fireNovaCd[1], timer.fireNovaCd[2], icon.fireNova, true, color.fireNovaCd)
+		self:Ability("firenova"):IntervalBar(L["bar_fireNova"], timer.fireNovaCd[1], timer.fireNovaCd[2], icon.fireNova, true, color.fireNovaCd)
 	end
 
 	if self.db.profile.blaze then
@@ -287,7 +298,7 @@ end
 function module:BlazeBar(time)
 	if blazeBarText then self:RemoveBar(blazeBarText) end
 	blazeBarText = BlazeText()
-	self:Bar(blazeBarText, time, icon.blaze, true, color.blaze)
+	self:Ability("blaze"):Bar(blazeBarText, time, icon.blaze, true, color.blaze)
 	self:ScheduleEvent("VaelBlazeNext", self.BlazeApplied, time, self)
 end
 
@@ -304,7 +315,7 @@ function module:BlazeApplied(stacks)
 	end
 	lastBlaze = now
 	blazeStacks = stacks or (blazeStacks + 1)
-	self:Message(string.format(L["msg_blaze"], blazeStacks, blazeStacks * BLAZE_SPEED, blazeStacks * BLAZE_DAMAGE), "Attention", false, nil, false)
+	self:Ability("blaze"):Message(string.format(L["msg_blaze"], blazeStacks, blazeStacks * BLAZE_SPEED, blazeStacks * BLAZE_DAMAGE), "Attention", false, nil, false)
 	self:BlazeBar(timer.blazeCd)
 end
 
@@ -476,14 +487,17 @@ end
 
 
 function module:Gossip1()
-	self:Bar(L["bar_gossip"], timer.gossip1, icon.gossip, true, color.gossip)
-	self:Message(L["msg_gossip"], "Attention", false, nil, false)
+	self:Ability("start"):Bar(L["bar_gossip"], timer.gossip1, icon.gossip, true, color.gossip)
+	self:Ability("start"):Countdown(L["bar_gossip"], timer.gossip1)
+	self:Ability("start"):Message(L["msg_gossip"], "Attention", false, nil, false)
 end
 function module:Gossip2()
-	self:Bar(L["bar_gossip"], timer.gossip2, icon.gossip, true, color.gossip)
+	self:Ability("start"):Bar(L["bar_gossip"], timer.gossip2, icon.gossip, true, color.gossip)
+	self:Ability("start"):Countdown(L["bar_gossip"], timer.gossip2)
 end
 function module:Gossip3()
-	self:Bar(L["bar_gossip"], timer.gossip3, icon.gossip, true, color.gossip)
+	self:Ability("start"):Bar(L["bar_gossip"], timer.gossip3, icon.gossip, true, color.gossip)
+	self:Ability("start"):Countdown(L["bar_gossip"], timer.gossip3)
 end
 
 function module:Adrenaline()
@@ -498,9 +512,11 @@ function module:Adrenaline()
 		adrenalineCount == 12 or 
 		adrenalineCount == 15 or 
 		adrenalineCount == 18 then
-		self:Bar("2x "..L["bar_adrenalineCd"], timer.adrenalineCd, icon.adrenaline, true, color.adrenalineCd)
+		self:Ability("adrenaline"):Bar("2x "..L["bar_adrenalineCd"], timer.adrenalineCd, icon.adrenaline, true, color.adrenalineCd)
+		self:Ability("adrenaline"):Countdown("2x "..L["bar_adrenalineCd"], timer.adrenalineCd)
 	else
-		self:Bar(L["bar_adrenalineCd"], timer.adrenalineCd, icon.adrenaline, true, color.adrenalineCd)
+		self:Ability("adrenaline"):Bar(L["bar_adrenalineCd"], timer.adrenalineCd, icon.adrenaline, true, color.adrenalineCd)
+		self:Ability("adrenaline"):Countdown(L["bar_adrenalineCd"], timer.adrenalineCd)
 	end
 end
 
@@ -527,19 +543,19 @@ function module:AdrenalinePlayer(rest)
 		
 		table.insert(adrenalinePlayers, rest)
 		
-		self:DebuffBar("Burning Adrenaline", rest, rest..L["bar_adrenalineDur"], timer.adrenalineDur, icon.adrenalineDur, true, color.adrenalineDur)
+		self:Ability("adrenaline"):DebuffBar("Burning Adrenaline", rest, rest..L["bar_adrenalineDur"], timer.adrenalineDur, icon.adrenalineDur, true, color.adrenalineDur)
 		-- explosion (23478) when it ends: Spell.dbc 10 yd, hits measured up to ~9.5 yd
 		self:DrawArea("adrenaline" .. rest, rest, { shape = "circle", radius = 10, r = 1, g = 0.15, b = 0, fill = 0.2, edge = 0.9, aura = "Burning Adrenaline" }, timer.adrenalineDur + 1)
 
 		if rest == UnitName("Player") then
 			BigWigs:SendChat(UnitName("Player").." has Burning Adrenaline!","SAY")
 			self:SayCountdown("adrenaline", "Explosion in", timer.adrenalineDur)
-			self:Message(L["msg_adrenalineYou"], "Personal", true, nil, false) -- never broadcast "YOU"
+			self:Ability("adrenaline", rest):Say("runaway"):OnYou(L["msg_adrenalineYou"], nil, "Personal", true) -- never broadcast "YOU"
 			-- stays up for the whole debuff (removed on fade/death), forced over other signs
-			self:DebuffSign("Burning Adrenaline", rest, icon.adrenaline, timer.adrenalineDur, true, L["sign_adrenalineYou"])
-			self:Sound("RunAway")
+			self:Ability("adrenaline", rest):DebuffSign("Burning Adrenaline", rest, icon.adrenaline, timer.adrenalineDur, true, L["sign_adrenalineYou"])
+			self:Ability("adrenaline", rest):Say("runaway"):Sound("RunAway")
 		else
-			self:Message(rest..L["msg_adrenaline"], "Urgent", false, nil, false)
+			self:Ability("adrenaline", rest):Message(rest..L["msg_adrenaline"], "Urgent", false, nil, false)
 		end
 		
 		-- Square on his tank, Skull on anyone else
@@ -581,9 +597,9 @@ end
 function module:FlameBreath()
 	self:RemoveBar(L["bar_flameBreathCd"])
 	
-	self:Bar(L["bar_flameBreathCast"], timer.flameBreathCast, icon.flameBreath, true, color.flameBreathCast)
+	self:Ability("flamebreath"):Bar(L["bar_flameBreathCast"], timer.flameBreathCast, icon.flameBreath, true, color.flameBreathCast)
 	
-	self:DelayedIntervalBar(timer.flameBreathCast, L["bar_flameBreathCd"], timer.flameBreathCd[1], timer.flameBreathCd[2], icon.flameBreath, true, color.flameBreathCd)
+	self:Ability("flamebreath"):DelayedIntervalBar(timer.flameBreathCast, L["bar_flameBreathCd"], timer.flameBreathCd[1], timer.flameBreathCd[2], icon.flameBreath, true, color.flameBreathCd)
 end
 
 function module:FlameBreathDot(rest)
@@ -599,7 +615,7 @@ function module:FlameBreathDot(rest)
 	self:RemoveBar(flameBreathDotPlayer.." ".."9"..L["bar_flameBreathDot"])
 	self:RemoveBar(flameBreathDotPlayer.." ".."10"..L["bar_flameBreathDot"])
 
-	self:DebuffBar("Flame Breath", flameBreathDotPlayer, flameBreathDotPlayer.." "..flameBreathDotQty..L["bar_flameBreathDot"], timer.flameBreathDot, icon.flameBreathDot, true, color.flameBreathDot)
+	self:Ability("flamebreathdot"):DebuffBar("Flame Breath", flameBreathDotPlayer, flameBreathDotPlayer.." "..flameBreathDotQty..L["bar_flameBreathDot"], timer.flameBreathDot, icon.flameBreathDot, true, color.flameBreathDot)
 end
 
 function module:FlameBreathDotFade(rest)
@@ -614,16 +630,26 @@ function module:FlameBreathDotFade(rest)
 end
 
 function module:TailSweep()
-	self:Message(L["msg_tailSweep"], "Personal", false, nil, false)
-	self:WarningSign(icon.tailSweep, 1)
+	self:Ability("tailsweep"):Message(L["msg_tailSweep"], "Personal", false, nil, false)
+	self:Ability("tailsweep"):WarningSign(icon.tailSweep, 1)
 end
 
 function module:FireNova()
-	self:IntervalBar(L["bar_fireNova"], timer.fireNovaCd[1], timer.fireNovaCd[2], icon.fireNova, true, color.fireNovaCd)
+	self:Ability("firenova"):IntervalBar(L["bar_fireNova"], timer.fireNovaCd[1], timer.fireNovaCd[2], icon.fireNova, true, color.fireNovaCd)
 end
 
 function module:ParryYou()
-	self:WarningSign(icon.parry, 0.7)
-	self:Message(L["msg_parryYou"], "Personal", false, nil, false)
-	self:Sound("Info")
+	self:Ability("parry"):WarningSign(icon.parry, 0.7)
+	self:Ability("parry"):Message(L["msg_parryYou"], "Personal", false, nil, false)
+	self:Ability("parry"):Sound("Info")
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	engaged = keep("engaged", engaged)
+	adrenalineCount = keep("adrenalineCount", adrenalineCount)
+	adrenalinePlayers = keep("adrenalinePlayers", adrenalinePlayers)
+	lastBlaze = keep("lastBlaze", lastBlaze)
+	blazeStacks = keep("blazeStacks", blazeStacks)
+	blazeBarText = keep("blazeBarText", blazeBarText)
+end)

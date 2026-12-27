@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Grizikil", "Karazhan")
 module.revision = 30024
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"rainoffire", "flamewave", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	rainoffire = "bar message sound sign countdown",
+	flamewave = "bar message sound sign countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -99,7 +103,7 @@ local syncName = {
 --module:RegisterYellEngage(L["trigger_engage"])
 
 function module:OnEnable()
-	self:Message(L["msg_pullAll"], "Urgent", false, nil, false)
+	self:Message(L["msg_pullAll"], "Urgent", false, nil, false) -- no ability: it has no option
 	
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "Event")--trigger_rainOfFireYou
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "Event")--trigger_flamewave
@@ -116,10 +120,11 @@ end
 
 function module:OnEngage()
 	if self.db.profile.flamewave then
-		self:IntervalBar(L["bar_flamewaveCd"], timer.flamewaveFirstCd[1], timer.flamewaveFirstCd[2], icon.flamewave, true, color.flamewaveCd)
+		self:Ability("flamewave"):IntervalBar(L["bar_flamewaveCd"], timer.flamewaveFirstCd[1], timer.flamewaveFirstCd[2], icon.flamewave, true, color.flamewaveCd)
 	end
 	if self.db.profile.rainoffire then
-		self:Bar(L["bar_rainOfFireCd"], timer.rainOfFireFirstCd, icon.rainOfFire, true, color.rainOfFireCd)
+		self:Ability("rainoffire"):Bar(L["bar_rainOfFireCd"], timer.rainOfFireFirstCd, icon.rainOfFire, true, color.rainOfFireCd)
+		self:Ability("rainoffire"):Countdown(L["bar_rainOfFireCd"], timer.rainOfFireFirstCd)
 	end
 end
 
@@ -135,9 +140,9 @@ end
 function module:Event(msg)
 	if string.find(msg, L["trigger_rainOfFireYou"]) then
 		if self.db.profile.rainoffire then
-			self:WarningSign(icon.rainOfFire, 0.7)
-			self:Message(L["msg_rainOfFireYou"], "Important", false, nil, false)
-			self:Sound("Info")
+			self:Ability("rainoffire"):WarningSign(icon.rainOfFire, 0.7)
+			self:Ability("rainoffire"):Say("move"):Message(L["msg_rainOfFireYou"], "Important", false, nil, false)
+			self:Ability("rainoffire"):Say("move"):Sound("Info")
 		end
 	
 	elseif msg == L["trigger_rainOfFireCast"] then
@@ -163,17 +168,18 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:RainOfFireCast()
-	self:Bar(L["bar_rainOfFireCast"], timer.rainOfFireCast, icon.rainOfFire, true, color.rainOfFireCast)
-	self:IntervalBar(L["bar_rainOfFireCd"], timer.rainOfFireCd[1], timer.rainOfFireCd[2], icon.rainOfFire, true, color.rainOfFireCd)
-	self:Message(L["msg_rainOfFireCast"], "Attention", false, nil, false)
+	self:Ability("rainoffire"):Bar(L["bar_rainOfFireCast"], timer.rainOfFireCast, icon.rainOfFire, true, color.rainOfFireCast)
+	self:Ability("rainoffire"):IntervalBar(L["bar_rainOfFireCd"], timer.rainOfFireCd[1], timer.rainOfFireCd[2], icon.rainOfFire, true, color.rainOfFireCd)
+	self:Ability("rainoffire"):Message(L["msg_rainOfFireCast"], "Attention", false, nil, false)
 end
 
 function module:Flamewave()
-	self:IntervalBar(L["bar_flamewaveCd"], timer.flamewaveCd[1], timer.flamewaveCd[2], icon.flamewave, true, color.flamewaveCd)
-	self:Bar(L["bar_flamewave"], timer.flamewave, icon.flamewave, true, color.flamewave)
-	self:Message(L["msg_flamewave"], "Urgent", false, nil, false)
-	self:WarningSign(icon.flamewave, 1)
-	self:Sound("Beware")
+	self:Ability("flamewave"):IntervalBar(L["bar_flamewaveCd"], timer.flamewaveCd[1], timer.flamewaveCd[2], icon.flamewave, true, color.flamewaveCd)
+	self:Ability("flamewave"):Bar(L["bar_flamewave"], timer.flamewave, icon.flamewave, true, color.flamewave)
+	self:Ability("flamewave"):Countdown(L["bar_flamewave"], timer.flamewave)
+	self:Ability("flamewave"):Message(L["msg_flamewave"], "Urgent", false, nil, false)
+	self:Ability("flamewave"):WarningSign(icon.flamewave, 1)
+	self:Ability("flamewave"):Sound("Beware")
 end
 
 function module:FlamewaveFade()

@@ -5,6 +5,18 @@ local andorov = AceLibrary("Babble-Boss-2.2")["Lieutenant General Andorov"]
 module.revision = 30069
 module.enabletrigger = {module.translatedName, andorov}
 module.toggleoptions = {"wave", "fear", "attackorder", "lightningcloud", "shockwave", "shield", "knockback", "enlarge", "thundercrash", "enrage", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	wave = "message sound",
+	fear = "bar countdown",
+	attackorder = "bar message sound me",
+	lightningcloud = "message sound sign",
+	shockwave = "bar countdown",
+	shield = "bar countdown",
+	knockback = "bar countdown",
+	enlarge = "bar message sound sign countdown for:purge",
+	thundercrash = "bar countdown",
+	enrage = "message sound",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Rajaxx",
@@ -59,6 +71,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_attackOrder = "(.*) is afflicted by Attack Order.",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_attackOrderYou = "You are afflicted by Attack Order.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	bar_attackOrder = " Marked",
+	msg_attackOrderYou = "Attack Order on you!",
 	trigger_attackOrderFade = "Attack Order fades from (.*).",--CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	
 	trigger_wave3 = "The time of our retribution is at hand! Let darkness reign in the hearts of our enemies!",--CHAT_MSG_MONSTER_YELL
@@ -161,6 +174,7 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_attackOrder = "(.*)受到了攻击命令效果的影响。",--CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE // CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE
 	trigger_attackOrderYou = "你受到了攻击命令效果的影响。",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	bar_attackOrder = " 被标记",
+	msg_attackOrderYou = "攻击指令在你身上！",
 	trigger_attackOrderFade = "攻击命令效果从(.*)身上消失了。",--CHAT_MSG_SPELL_AURA_GONE_OTHER // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_SELF
 	
 	trigger_wave3 = "我们复仇的时刻到了！让敌人的内心被黑暗吞噬吧!",--CHAT_MSG_MONSTER_YELL
@@ -319,7 +333,7 @@ function module:OnSetup()
 end
 
 function module:OnEngage()
-	self:Bar("Target Andorov", 3600, icon.eventStart, true, "Cyan")
+	self:Bar("Target Andorov", 3600, icon.eventStart, true, "Cyan") -- no ability: it has no option
 	self:SetCandyBarOnClick("BigWigsBar ".."Target Andorov", function(name, button, extra) TargetByName(BigWigs:MobName("Lieutenant General Andorov"), true) end, "Lieutenant General Andorov")
 	lastCombat = GetTime()
 	self:ScheduleRepeatingEvent("RajaxxWipeCheck", self.WipeCheck, timer.wipeCheck, self)
@@ -519,86 +533,92 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:Thundercrash()
 	
 	elseif sync == syncName.enrage and self.db.profile.enrage then
-		self:Message(L["msg_enrage"], "Attention", false, nil, false)
+		self:Ability("enrage"):Message(L["msg_enrage"], "Attention", false, nil, false)
 	end
 end
 
 function module:Wave1()
 	if self.db.profile.wave then
-		self:Message(L["msg_wave1"])
+		self:Ability("wave"):Message(L["msg_wave1"])
 	end
 	if self.db.profile.fear then
-		self:Bar(L["bar_fear"], timer.firstFear, icon.fear, true, "Blue")
+		self:Ability("fear"):Bar(L["bar_fear"], timer.firstFear, icon.fear, true, "Blue")
+		self:Ability("fear"):Countdown(L["bar_fear"], timer.firstFear)
 	end
 end
 
 function module:Wave2()
 	self:RemoveBar(L["bar_fear"])
 	if self.db.profile.wave then
-		self:Message(L["msg_wave2"])
+		self:Ability("wave"):Message(L["msg_wave2"])
 	end
 end
 
 function module:Wave3()
 	if self.db.profile.wave then
-		self:Message(L["msg_wave3"])
+		self:Ability("wave"):Message(L["msg_wave3"])
 	end
 end
 
 function module:Wave4()
 	if self.db.profile.wave then
-		self:Message(L["msg_wave4"])
+		self:Ability("wave"):Message(L["msg_wave4"])
 	end
 	if self.db.profile.shockwave then
-		self:Bar(L["bar_shockwave"], timer.firstShockwave, icon.shockwave, true, "Blue")
+		self:Ability("shockwave"):Bar(L["bar_shockwave"], timer.firstShockwave, icon.shockwave, true, "Blue")
+		self:Ability("shockwave"):Countdown(L["bar_shockwave"], timer.firstShockwave)
 	end
 end
 
 function module:Wave5()
 	if self.db.profile.wave then
-		self:Message(L["msg_wave5"])
+		self:Ability("wave"):Message(L["msg_wave5"])
 	end
 	self:RemoveBar(L["bar_shockwave"])
 end
 
 function module:Wave6()
 	if self.db.profile.wave then
-		self:Message(L["msg_wave6"])
+		self:Ability("wave"):Message(L["msg_wave6"])
 	end
 	self:RemoveBar(L["bar_shield"])
 	if self.db.profile.knockback then
-		self:Bar(L["bar_slam"], timer.firstSlam, icon.slam, true, "Blue")
+		self:Ability("knockback"):Bar(L["bar_slam"], timer.firstSlam, icon.slam, true, "Blue")
+		self:Ability("knockback"):Countdown(L["bar_slam"], timer.firstSlam)
 	end
 end
 
 function module:Wave7()
 	if self.db.profile.wave then
-		self:Message(L["msg_wave7"])
+		self:Ability("wave"):Message(L["msg_wave7"])
 	end
 	self:RemoveBar(L["bar_slam"])
 end
 
 function module:Wave8()
 	if self.db.profile.wave then
-		self:Message(L["msg_wave8"])
+		self:Ability("wave"):Message(L["msg_wave8"])
 	end
 	self:RemoveBar(L["bar_enlarge"])
 	if self.db.profile.thundercrash then
-		self:Bar(L["bar_thundercrash"], timer.firstThundercrash, icon.thundercrash, true, "Blue")
+		self:Ability("thundercrash"):Bar(L["bar_thundercrash"], timer.firstThundercrash, icon.thundercrash, true, "Blue")
+		self:Ability("thundercrash"):Countdown(L["bar_thundercrash"], timer.firstThundercrash)
 	end
 end
 
 
 function module:Fear()
-	self:Bar(L["bar_fear"], timer.fearCD, icon.fear, true, "Blue")
+	self:Ability("fear"):Bar(L["bar_fear"], timer.fearCD, icon.fear, true, "Blue")
+	self:Ability("fear"):Countdown(L["bar_fear"], timer.fearCD)
 end
 
 function module:AttackOrder(rest)
 	if rest == UnitName("Player") then
 		BigWigs:SendChat("Attack Order on "..UnitName("player").."!","SAY")
+		self:Ability("attackorder", rest):OnYou(L["msg_attackOrderYou"], nil, "Urgent", true)
 	end
 	
-	self:DebuffBar("Attack Order", rest, rest..L["bar_attackOrder"].." >Click Me<", timer.attackOrder, icon.attackOrder, true, "Blue")
+	self:Ability("attackorder"):DebuffBar("Attack Order", rest, rest..L["bar_attackOrder"].." >Click Me<", timer.attackOrder, icon.attackOrder, true, "Blue")
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_attackOrder"].. " >Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)
 	
 	self:SetRaidTargetForPlayer(rest, 4)
@@ -610,8 +630,8 @@ function module:AttackOrderFade(rest)
 end
 
 function module:LightningCloud()
-	self:Message(L["msg_lightningCloud"], "Important", false, "Info")
-	self:WarningSign(icon.lightningCloud, 3)
+	self:Ability("lightningcloud"):Say("move"):Message(L["msg_lightningCloud"], "Important", false, "Info")
+	self:Ability("lightningcloud"):WarningSign(icon.lightningCloud, 3)
 end
 
 function module:LightningCloudFade()
@@ -619,25 +639,27 @@ function module:LightningCloudFade()
 end
 
 function module:Shockwave()
-	self:Bar(L["bar_shockwave"], timer.shockwaveCD, icon.shockwave, true, "Blue")
+	self:Ability("shockwave"):Bar(L["bar_shockwave"], timer.shockwaveCD, icon.shockwave, true, "Blue")
+	self:Ability("shockwave"):Countdown(L["bar_shockwave"], timer.shockwaveCD)
 end
 
 function module:Shield()
-	self:Bar(L["bar_shield"], timer.shieldDuration, icon.shield, true, "Blue")
+	self:Ability("shield"):Bar(L["bar_shield"], timer.shieldDuration, icon.shield, true, "Blue")
+	self:Ability("shield"):Countdown(L["bar_shield"], timer.shieldDuration)
 end
 
 function module:Slam()
-	self:Bar(L["bar_slam"], timer.slamCD, icon.slam, true, "Blue")
+	self:Ability("knockback"):Bar(L["bar_slam"], timer.slamCD, icon.slam, true, "Blue")
+	self:Ability("knockback"):Countdown(L["bar_slam"], timer.slamCD)
 end
 
 function module:Enlarge()
-	self:Bar(L["bar_enlarge"], timer.enlargeDuration, icon.enlarge, true, "Blue")
-	if UnitClass("Player") == "Shaman" then
-		self:Message(L["msg_enlarge"], "Important", false, "Info")
-		self:WarningSign(icon.enlarge, 0.7)
-	else
-		self:Message(L["msg_enlarge"], "Important")
-	end
+	self:Ability("enlarge"):Bar(L["bar_enlarge"], timer.enlargeDuration, icon.enlarge, true, "Blue")
+	self:Ability("enlarge"):Countdown(L["bar_enlarge"], timer.enlargeDuration)
+	-- its message is for everyone, with another sound for who can take it off
+	local sound = self:AbilityFor("enlarge", nil, "purge"):Wants("sound") and "Info" or nil
+	self:Ability("enlarge"):Say("dispel", "purge"):Message(L["msg_enlarge"], "Important", false, sound)
+	self:AbilityFor("enlarge", nil, "purge"):WarningSign(icon.enlarge, 0.7)
 end
 
 function module:EnlargeFade()
@@ -645,5 +667,11 @@ function module:EnlargeFade()
 end
 
 function module:Thundercrash()
-	self:Bar(L["bar_thundercrash"], timer.thundercrashCD, icon.thundercrash, true, "Blue")
+	self:Ability("thundercrash"):Bar(L["bar_thundercrash"], timer.thundercrashCD, icon.thundercrash, true, "Blue")
+	self:Ability("thundercrash"):Countdown(L["bar_thundercrash"], timer.thundercrashCD)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lastCombat = keep("lastCombat", lastCombat)
+end)

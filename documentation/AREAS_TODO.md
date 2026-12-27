@@ -39,7 +39,7 @@ several ground areas at once.
 | Naxx | Rain of Fire (Faerlina) | 28794 | Faerlina |
 | Naxx | Chill (Sapphiron blizzard) | 28547 | Sapphiron |
 | AQ40 | Toxin (Viscidus) | 25989 | Viscidus |
-| AQ40 / other | Blizzard | 26607, 51180, 57657 | Twins, Sapphiron, Azuregos, Ostarius |
+| AQ40 / other | Blizzard | 26607 | Twins, Sapphiron, Azuregos |
 | TMH | Rain of Destruction | 41372 | Selenaxx |
 | Kara Upper | Ignite Rock | 51298 | Rupturan |
 | ? | Ignite Earth | 52040 | not tracked |
@@ -281,12 +281,13 @@ first Chronicle log of each kill.
 Done: dragons' Tail Sweep (kept cone), Emeriss Volatile Infection (10 yd on the
 player), Taerar Poison Cloud (24840, ground), Azuregos Frost Breath (21099, cast
 cone) and Manastorm (21097, ground), Kazzak's Mark (15 yd on the player),
-Ostarius Blizzard (51180, 57657, ground).
+Ostarius (from a recording, 26 Dec 2026): Rain of Fire (24669) and Blizzard (21367) of the
+Defense Sentries, their Frost Breath (22479, cone), his storm (57001), Earthquake (19798) and
+the Debilitating Devices (game object 3000271).
 
 To check or add with a log:
 | Boss | Mechanic | Why not yet |
 |---|---|---|
-| Ostarius | Rain of Fire, Earthquake, Conflagration, Sonic Burst | several spells share each name: the ids he casts are unknown |
 | Emeriss | Putrid Mushroom spore clouds (Spore Cloud 24871, 10 yd) | mushrooms are mobs: a circle on each, needs their name |
 | Emerald Dragons | Noxious Breath (24818, instant cone) | instant: only with its timer |
 | Azuregos | Arcane Vacuum (21147, 30 yd around) | instant: only with its timer |

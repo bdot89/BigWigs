@@ -303,6 +303,15 @@ function BigWigsRaidIcon:PlacedMarks()
 	return placed
 end
 
+-- the marks of one module, and put back (for Reload.lua)
+function BigWigsRaidIcon:GetPlaced(owner)
+	if not placed[owner] or not next(placed[owner]) then return nil end
+	return { store = placed[owner], last = lastplayer[owner] }
+end
+function BigWigsRaidIcon:SetPlaced(owner, saved)
+	if type(saved) == "table" then placed[owner], lastplayer[owner] = saved.store, saved.last end
+end
+
 -- did a module put this mark on this player?
 function BigWigsRaidIcon:HasPlaced(player, mark)
 	for _, store in pairs(placed) do

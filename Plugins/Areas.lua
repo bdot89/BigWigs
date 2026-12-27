@@ -58,9 +58,6 @@ L:RegisterTranslations("enUS", function()
 		["Draw cleave range"] = true,
 		["Draw a circle around the current target of mobs that cleave (Wyrmguards, Overseers, Onyxian Warders, Razorgore...): everyone inside it takes the cleave. Needs the DucielPerf DLL 0.9.28 or newer."] = true,
 
-		["role"] = true,
-		["Your role"] = true,
-		["Some big ranges are only drawn for the players they matter to (Magmadar's fear for ranged and healers, Ragnaros' knockback for melee and tanks). Auto: from your class and the talent tree with the most points (a Feral druid counts as a tank in Bear Form, else melee). Set it by hand if that guess is wrong."] = true,
 		["auto"] = true,
 		["tank"] = true,
 		["melee"] = true,
@@ -87,7 +84,6 @@ BigWigsAreas.defaultDB = {
 	casts = true,
 	cleaves = false,
 	groundunits = true,
-	role = "auto",
 }
 BigWigsAreas.consoleCmd = L["areas"]
 BigWigsAreas.consoleOptions = {
@@ -147,15 +143,6 @@ BigWigsAreas.consoleOptions = {
 			get = function() return BigWigsAreas.db.profile.groundunits end,
 			set = function(v) BigWigsAreas.db.profile.groundunits = v end,
 		},
-		[L["role"]] = {
-			type = "text",
-			name = L["Your role"],
-			desc = L["Some big ranges are only drawn for the players they matter to (Magmadar's fear for ranged and healers, Ragnaros' knockback for melee and tanks). Auto: from your class and the talent tree with the most points (a Feral druid counts as a tank in Bear Form, else melee). Set it by hand if that guess is wrong."],
-			order = 5,
-			validate = { "auto", "tank", "melee", "ranged", "healer" },
-			get = function() return BigWigsAreas.db.profile.role or "auto" end,
-			set = function(v) BigWigsAreas.db.profile.role = v end,
-		},
 		[L["test"]] = {
 			type = "execute",
 			name = L["Test"],
@@ -198,8 +185,9 @@ local groundSpells = {
 	[24320] = { name = "Poisonous Blood", r = 0.4, g = 1, b = 0.1, zones = { "Zul'Gurub" } },
 	-- Hakkari Shadow Hunter trash (0.5 s cast, then 6 s)
 	[22908] = { name = "Volley", r = 0.8, g = 0.8, b = 0.8, zones = { "Zul'Gurub" } },
-	-- Voodoo Slave trash
-	[24669] = { name = "Rain of Fire (Voodoo Slave)", r = 1, g = 0.4, b = 0, zones = { "Zul'Gurub" } },
+	-- Voodoo Slave trash; also Ostarius' Defense Sentries (Tanaris): 8 yd, 10 s, seen in the
+	-- recording of his kill of 26 Dec 2026
+	[24669] = { name = "Rain of Fire", r = 1, g = 0.4, b = 0, zones = { "Zul'Gurub", "Tanaris" } },
 	-- Mad Servant (Hazza'rah, Edge of Madness): the fire after the hit (5 yd)
 	[24612] = { name = "Flamestrike (Mad Servant)", r = 1, g = 0.35, b = 0, zones = { "Zul'Gurub" } },
 
@@ -209,12 +197,12 @@ local groundSpells = {
 	-- Grellkin Primalist trash (3 s cast, then 16 s)
 	[57088] = { name = "Lightning Storm", r = 0.3, g = 0.6, b = 1, zones = K10_ZONES },
 
-	-- World bosses (Spell.dbc only: no combat log of these fights yet)
+	-- World bosses (Spell.dbc only, but Ostarius: no combat log of these fights yet)
 	-- Azuregos (Azshara): Manastorm, 8 yd
 	[21097] = { name = "Manastorm", r = 0.5, g = 0.4, b = 1, zones = { "Azshara" } },
-	-- Ostarius (Tanaris): the Blizzards patch-O drew for him, 10 yd
-	[51180] = { name = "Blizzard (Ostarius)", r = 0.4, g = 0.7, b = 1, zones = { "Tanaris" } },
-	[57657] = { name = "Blizzard (Ostarius)", r = 0.4, g = 0.7, b = 1, zones = { "Tanaris" } },
+	-- Ostarius' Defense Sentries (Tanaris): 10 yd, 10 s, same recording. Neither he nor they cast
+	-- the Blizzards patch-O drew for him (51180, 57657).
+	[21367] = { name = "Blizzard (Ostarius)", r = 0.4, g = 0.7, b = 1, zones = { "Tanaris" } },
 	-- Taerar (Emerald Dragons' zones): Poison Cloud, 10 yd
 	[24840] = { name = "Poison Cloud (Taerar)", r = 0.4, g = 1, b = 0.1,
 	            zones = { "Ashenvale", "Duskwood", "The Hinterlands", "Feralas" } },
@@ -1044,50 +1032,12 @@ end
 --      Player role         --
 ------------------------------
 -- spec.roles = { ranged = true, healer = true }: drawn only for players of those
--- roles (big ranges that only matter to some, e.g. Magmadar's fear). The role is
--- the "role" setting, or with "auto" guessed from the class and the talent tree
--- with the most points (talent tabs in their 1.12 order).
-local talentRoles = {
-	WARRIOR = { "melee", "melee", "tank" },            -- Arms, Fury, Protection
-	PALADIN = { "healer", "tank", "melee" },           -- Holy, Protection, Retribution
-	PRIEST  = { "healer", "healer", "ranged" },        -- Discipline, Holy, Shadow
-	SHAMAN  = { "ranged", "melee", "healer" },         -- Elemental, Enhancement, Restoration
-	DRUID   = { "ranged", "melee", "healer" },         -- Balance, Feral (tank in Bear Form), Restoration
-}
-local classRoles = { ROGUE = "melee", HUNTER = "ranged", MAGE = "ranged", WARLOCK = "ranged" }
-local guessedRole, guessedAt = nil, nil
-
-local function guessRole()
-	local _, class = UnitClass("player")
-	if classRoles[class] then return classRoles[class] end
-	local roles = talentRoles[class]
-	if not roles then return "melee" end
-	local best, bestPoints = 1, -1
-	for tab = 1, 3 do
-		local ok, _, _, points = pcall(GetTalentTabInfo, tab)
-		if ok and type(points) == "number" and points > bestPoints then best, bestPoints = tab, points end
-	end
-	local role = roles[best]
-	if class == "DRUID" and best == 2 then
-		local ok, form = pcall(GetShapeshiftForm)
-		if ok and form == 1 then role = "tank" end -- Bear Form
-	end
-	return role
-end
-
-function BigWigsAreas:PlayerRole()
-	local set = self.db and self.db.profile.role
-	if set and set ~= "auto" then return set end
-	local now = GetTime()
-	if not guessedRole or now - guessedAt > 10 then -- talents or form may change
-		guessedRole, guessedAt = guessRole(), now
-	end
-	return guessedRole
-end
-
--- false when the spec is limited to roles the player doesn't have
+-- roles (big ranges that only matter to some, e.g. Magmadar's fear), see Roles.lua.
+-- false when the spec is limited to roles the player doesn't have (not known: drawn)
 local function forThisRole(spec)
-	return not spec.roles or spec.roles[BigWigsAreas:PlayerRole()] and true or false
+	if not spec.roles then return true end
+	local role = BigWigs:PlayerRole()
+	return not role or spec.roles[role] and true or false
 end
 
 -- Ground shapes (DrawAt, and spec.ground on a unit) are laid over the ground like the
@@ -1256,7 +1206,8 @@ function BigWigsAreas:Draw(owner, key, who, spec, duration, trust)
 end
 
 -- unit (optional): the unit this spot belongs to; the shape goes when it dies or despawns
-function BigWigsAreas:DrawAt(owner, key, x, y, z, spec, duration, unit)
+-- facing (optional): radians, where a cone or a rectangle points
+function BigWigsAreas:DrawAt(owner, key, x, y, z, spec, duration, unit, facing)
 	if not key or not spec or not self:CanDraw() then return nil end
 	if not forThisRole(spec) then return nil end
 	self:RemoveDrawn(owner, key)
@@ -1264,20 +1215,20 @@ function BigWigsAreas:DrawAt(owner, key, x, y, z, spec, duration, unit)
 		-- this frame's spawn budget is spent: drawn by the scanner next frame
 		local hasEnd = type(duration) == "number" and duration > 0
 		pendingSpots[owner] = pendingSpots[owner] or {}
-		pendingSpots[owner][key] = { x = x, y = y, z = z, spec = spec, unit = unit, hasEnd = hasEnd,
+		pendingSpots[owner][key] = { x = x, y = y, z = z, spec = spec, unit = unit, facing = facing, hasEnd = hasEnd,
 		                             expires = GetTime() + (hasEnd and duration or PENDING_NO_DURATION) }
 		return nil
 	end
 	local shapeSpec = makeSpec(spec)
 	local id = nil
 	if groundShapeAllowed() then
-		id = spawnSafe(DP_SpawnGroundShape, shapeSpec, x, y, z)
+		id = spawnSafe(DP_SpawnGroundShape, shapeSpec, x, y, z, facing)
 		if id then groundDrawn = groundDrawn + 1 end
 	end
 	if not id then
 		local path = spawnSafe(DP_ShapeModelPath, shapeSpec)
 		if not path then return nil end
-		id = safe(DP_SpawnModel, path, x, y, z)
+		id = safe(DP_SpawnModel, path, x, y, z, facing)
 		if not id then return nil end
 	end
 	self:PlaceArea(owner, key, id, duration, unit)
@@ -1374,7 +1325,7 @@ function BigWigsAreas:RetryPending()
 			else
 				list[key] = nil
 				-- (not busy, so DrawAt draws it now instead of putting it back here)
-				self:DrawAt(owner, key, p.x, p.y, p.z, p.spec, p.hasEnd and (p.expires - now) or nil, p.unit)
+				self:DrawAt(owner, key, p.x, p.y, p.z, p.spec, p.hasEnd and (p.expires - now) or nil, p.unit, p.facing)
 			end
 		end
 		if not next(list) then pendingSpots[owner] = nil end
@@ -1417,6 +1368,11 @@ function BigWigsAreas:TrackMobs(owner, key, name, spec, belowHp)
 	trackedMobs[owner] = trackedMobs[owner] or {}
 	self:UntrackMobs(owner, key)
 	trackedMobs[owner][key] = { name = name, spec = spec, guids = {}, belowHp = belowHp }
+end
+
+-- what a module keeps drawn and the mobs it follows (for Reload.lua): key -> { who, spec }, key -> { name, spec, belowHp }
+function BigWigsAreas:Of(owner)
+	return keptAreas[owner], trackedMobs[owner]
 end
 
 -- the mob's health in %, or nil when it can't be read
@@ -1712,6 +1668,13 @@ local instantDrawn = {} -- key -> GetTime() of the last draw (one draw per cast)
 local goAreas = {
 	[179784] = { zone = "Blackwing Lair", radius = 15, armed = 1,
 	             spec = { shape = "circle", radius = 15, r = 0.6, g = 0.4, b = 1, fill = 0.07, edge = 0.5 } },
+	-- Ostarius' Debilitating Devices (Tanaris, from 50% to 30% and from 15%, up to 30): every 2 s
+	-- Piercing Cold (57003) on whoever is within 10 yd and not stealthed (server script
+	-- go_uldum_suppression, recording of 26 Dec 2026). From edge to edge, so 10.8 yd between
+	-- centers: hit at 10.4, not at 11.2 in game. Disarmed: state 0, gone 3 s later. One outline
+	-- for all those that touch.
+	[3000271] = { zone = "Tanaris", radius = 10.8, armed = 1,
+	              spec = { shape = "circle", radius = 10.8, r = 0.3, g = 1, b = 0.5, fill = 0.06, edge = 0.6, merge = "ostarius" } },
 }
 local goFilter = {}
 for entry in pairs(goAreas) do goFilter[entry] = true end
@@ -1728,6 +1691,7 @@ end
 
 local function scanGameObjects()
 	local self = BigWigsAreas
+	self.objectsWait = nil
 	if type(DP_ScanGameObjects) ~= "function" or type(DP_SpawnGroundShape) ~= "function" then return end
 	local zone = currentZone()
 	local wanted = self.db and self.db.profile.draw and self.db.profile.ground and self:CanDraw()
@@ -1749,7 +1713,9 @@ local function scanGameObjects()
 		local info = o and goAreas[o.entry]
 		if info and info.zone == zone and o.state == info.armed and o.guid then
 			goSeen[o.guid] = true
-			if not goDrawn[o.guid] and not spawnBusy() then -- (busy: next scan)
+			if not goDrawn[o.guid] and spawnBusy() then
+				self.objectsWait = true -- next frame
+			elseif not goDrawn[o.guid] then
 				goDrawn[o.guid] = spawnSafe(DP_SpawnGroundShape, info.spec, o.x, o.y, o.z) or false
 			end
 		end
@@ -2385,6 +2351,7 @@ scanner:SetScript("OnUpdate", function()
 			retrySoon = false
 			BigWigsAreas:RetryPending()
 		end
+		if BigWigsAreas.objectsWait then scanGameObjects() end
 	end
 end)
 ------------------------------
@@ -2668,15 +2635,18 @@ if SUPERWOW_VERSION or SetAutoloot then
 	end)
 end
 
--- loading screen (zoning, reload): drop everything. After a reload the DLL has
--- already removed the models; removing an id that no longer exists is harmless.
+-- loading screen (zoning): drop everything. The first one of the session (login, /reload): there is
+-- nothing from before, the DLL has already removed the models; what is there was just given back to
+-- the fight that goes on, by Reload.lua in this same event.
+local inWorld
 scanner:RegisterEvent("PLAYER_ENTERING_WORLD")
 scanner:SetScript("OnEvent", function()
 	forgetSnapshot()
 	scanZone = nil
-	if BigWigsAreas.db then
+	if inWorld and BigWigsAreas.db then
 		BigWigsAreas:RemoveAll()
 	end
+	inWorld = true
 end)
 
 ------------------------------

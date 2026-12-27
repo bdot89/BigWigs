@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Gurubashi Bat Rider", "Zul'Gurub")
 module.revision = 20001
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"bigicon", "bars"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	bigicon = "sign",
+	bars = "bar",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 
@@ -71,13 +75,13 @@ end
 function module:Emote(msg)
 	if string.find(msg, L["explodingTrigger"], 1, true) or string.find(msg, L["explodingTrigger2"], 1, true) then
 		if self.db.profile.bars then
-			self:Bar(L["explodingBar"], timer.exploding, icon.exploding, true, "Red")
+			self:Ability("bars"):Bar(L["explodingBar"], timer.exploding, icon.exploding, true, "Red")
 		end
-		self:Message(L["explodingMsg"], "Important")
+		self:Message(L["explodingMsg"], "Important") -- no ability: it has no option
 		if self.db.profile.bigicon then
-			self:WarningSign(icon.exploding, 1)
+			self:Ability("bigicon"):WarningSign(icon.exploding, 1)
 		end
 		
-		self:Sound("RunAway")
+		self:Sound("RunAway") -- no ability: it has no option
 	end
 end

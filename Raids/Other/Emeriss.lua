@@ -5,6 +5,14 @@ local module, L = BigWigs:ModuleDeclaration("Emeriss", "Ashenvale")
 module.revision = 30087
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"tailsweep", "dreamfog", "noxiousbreath", "sporecloud", -1, "volatileinfection", "corruption", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	tailsweep = "message sound sign",
+	dreamfog = "message sound sign",
+	noxiousbreath = "bar message sound sign countdown",
+	sporecloud = "message sound sign",
+	volatileinfection = "bar message sound sign me for:disease",
+	corruption = "bar message sound sign countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Ashenvale"],
@@ -257,7 +265,8 @@ function module:OnEngage()
 	twentyFiveSoon = nil
 	
 	if self.db.profile.noxiousbreath then
-		self:Bar(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd, icon.noxiousBreath, true, color.noxiousBreathCd)
+		self:Ability("noxiousbreath"):Bar(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd, icon.noxiousBreath, true, color.noxiousBreathCd)
+		self:Ability("noxiousbreath"):Countdown(L["bar_noxiousBreathCd"], timer.noxiousBreathFirstCd)
 	end
 end
 
@@ -357,13 +366,13 @@ end
 
 
 function module:TailSweep()
-	self:Message(L["msg_tailSweepYou"], "Personal", false, nil, false)
-	self:WarningSign(icon.tailSweep, 1)
+	self:Ability("tailsweep"):Message(L["msg_tailSweepYou"], "Personal", false, nil, false)
+	self:Ability("tailsweep"):WarningSign(icon.tailSweep, 1)
 end
 
 function module:DreamFog()
-	self:Message(L["msg_dreamFogYou"], "Personal", false, nil, false)
-	self:DebuffSign("Sleep", UnitName("player"), icon.dreamFog, timer.dreamFog)
+	self:Ability("dreamfog"):Message(L["msg_dreamFogYou"], "Personal", false, nil, false)
+	self:Ability("dreamfog"):DebuffSign("Sleep", UnitName("player"), icon.dreamFog, timer.dreamFog)
 end
 
 function module:DreamFogFade()
@@ -371,15 +380,15 @@ function module:DreamFogFade()
 end
 
 function module:NoxiousBreath(rest)
-	self:IntervalBar(L["bar_noxiousBreathCd"], timer.noxiousBreathCd[1], timer.noxiousBreathCd[2], icon.noxiousBreath, true, color.noxiousBreathCd)
+	self:Ability("noxiousbreath"):IntervalBar(L["bar_noxiousBreathCd"], timer.noxiousBreathCd[1], timer.noxiousBreathCd[2], icon.noxiousBreath, true, color.noxiousBreathCd)
 	
 	if rest == UnitName("Player") then
 		for i=1,GetNumRaidMembers() do
 			if BigWigs:IsMob(UnitName("raid"..i.."Target"), "Emeriss") then
 				if UnitName("raid"..i.."TargetTarget") ~= UnitName("Player") then
-					self:Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
-					self:Sound("Beware")
-					self:WarningSign(icon.noxiousBreath, 1)
+					self:Ability("noxiousbreath"):Message(L["msg_noxiousBreathYou"], "Urgent", false, nil, false)
+					self:Ability("noxiousbreath"):Sound("Beware")
+					self:Ability("noxiousbreath"):WarningSign(icon.noxiousBreath, 1)
 				end
 				break
 			end
@@ -404,7 +413,7 @@ function module:NoxiousBreathStacks(rest)
 					self:RemoveBar(stacksPlayer.." ".."9"..L["bar_noxiousBreath"])
 					self:RemoveBar(stacksPlayer.." ".."10"..L["bar_noxiousBreath"])
 
-					self:DebuffBar("Noxious Breath", stacksPlayer, stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
+					self:Ability("noxiousbreath"):DebuffBar("Noxious Breath", stacksPlayer, stacksPlayer.." "..stacksQty..L["bar_noxiousBreath"], timer.noxiousBreathDur, icon.noxiousBreath, true, color.noxiousBreathDur)
 					break
 				end
 			end
@@ -424,44 +433,43 @@ function module:NoxiousBreathStacksFade(rest)
 end
 
 function module:SporeCloud()
-	self:Message(L["msg_sporeCloudYou"], "Personal", false, nil, false)
-	self:WarningSign(icon.sporeCloud, 0.7)
-	self:Sound("RunAway")
+	self:Ability("sporecloud"):Say("move"):Message(L["msg_sporeCloudYou"], "Personal", false, nil, false)
+	self:Ability("sporecloud"):WarningSign(icon.sporeCloud, 0.7)
+	self:Ability("sporecloud"):Say("move"):Sound("RunAway")
 end
 
 function module:Corruption()
-	self:Bar(L["bar_corruption"], timer.corruption, icon.corruption, true, color.corruption)
-	self:Message(L["msg_corruption"], "Urgent", false, nil, false)
-	self:Sound("Alarm")
-	self:WarningSign(icon.corruption, 1)
+	self:Ability("corruption"):Bar(L["bar_corruption"], timer.corruption, icon.corruption, true, color.corruption)
+	self:Ability("corruption"):Countdown(L["bar_corruption"], timer.corruption)
+	self:Ability("corruption"):Message(L["msg_corruption"], "Urgent", false, nil, false)
+	self:Ability("corruption"):Sound("Alarm")
+	self:Ability("corruption"):WarningSign(icon.corruption, 1)
 end
 
 function module:SeventyFiveSoon()
 	seventyFiveSoon = true
-	self:Message(L["msg_corruptionSoon"])
+	self:Ability("corruption"):Message(L["msg_corruptionSoon"])
 end
 
 function module:FiftySoon()
 	fiftySoon = true
-	self:Message(L["msg_corruptionSoon"])
+	self:Ability("corruption"):Message(L["msg_corruptionSoon"])
 end
 
 function module:TwentyFiveSoon()
 	twentyFiveSoon = true
-	self:Message(L["msg_corruptionSoon"])
+	self:Ability("corruption"):Message(L["msg_corruptionSoon"])
 end
 
 -- aura: kept until it fades, also when Emeriss dies first
 local volatileArea = { shape = "circle", radius = 10, r = 0.4, g = 1, b = 0.1, fill = 0.2, edge = 0.9, aura = "Volatile Infection" }
 
 function module:VolatileInfection(rest)
-	self:DebuffBar("Volatile Infection", rest, rest..L["bar_volatileInfection"], timer.volatileInfection, icon.volatileInfection, true, color.volatileInfection)
+	self:Ability("volatileinfection"):DebuffBar("Volatile Infection", rest, rest..L["bar_volatileInfection"], timer.volatileInfection, icon.volatileInfection, true, color.volatileInfection)
 	
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" then
-		self:Message(rest..L["msg_volatileInfection"], "Important", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.volatileInfection, 0.7)
-	end
+	self:AbilityFor("volatileinfection", rest, "disease"):Say("dispel"):Message(rest..L["msg_volatileInfection"], "Important", false, nil, false)
+	self:AbilityFor("volatileinfection", rest, "disease"):Say("dispel"):Sound("Info")
+	self:AbilityFor("volatileinfection", rest, "disease"):WarningSign(icon.volatileInfection, 0.7)
 	-- its damage (24929) also hits everyone within 10 yd of the infected player
 	self:DrawArea("volatile" .. rest, rest, volatileArea, timer.volatileInfection)
 end
@@ -470,3 +478,10 @@ function module:VolatileInfectionFade(rest)
 	self:RemoveBar(rest..L["bar_volatileInfection"])
 	self:RemoveArea("volatile" .. rest)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	seventyFiveSoon = keep("seventyFiveSoon", seventyFiveSoon)
+	fiftySoon = keep("fiftySoon", fiftySoon)
+	twentyFiveSoon = keep("twentyFiveSoon", twentyFiveSoon)
+end)

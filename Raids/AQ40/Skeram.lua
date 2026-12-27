@@ -3,6 +3,9 @@ local module, L = BigWigs:ModuleDeclaration("The Prophet Skeram", "Ahn'Qiraj")
 module.revision = 30067
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"mc", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	mc = "bar message sound me",
+}
 module.multipleMobs = true -- his images have his name: the death of one does not end the module (Core: CheckForBossDeath)
 
 L:RegisterTranslations("enUS", function()
@@ -150,11 +153,11 @@ end
 function module:MC(rest)
 	self:SetRaidTargetForPlayer(rest, 4)
 		
-	self:Bar(rest..L["bar_mc"].. " >Click Me<", timer.mc, icon.mc, true, color.mc)
+	self:Ability("mc"):Bar(rest..L["bar_mc"].. " >Click Me<", timer.mc, icon.mc, true, color.mc)
 	self:SetCandyBarOnClick("BigWigsBar " .. rest .. L["bar_mc"] .. " >Click Me<", function(name, button, extra)
 		TargetByName(extra, true)
 	end, rest)
-	self:Message(rest..L["msg_mc"], "Attention", false, nil, false)
+	self:Ability("mc", rest):Message(rest..L["msg_mc"], "Attention", false, nil, false)
 end
 
 function module:McFade(rest)
@@ -162,3 +165,8 @@ function module:McFade(rest)
 	
 	self:RestorePreviousRaidTargetForPlayer(rest)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	trueMaxHealth = keep("trueMaxHealth", trueMaxHealth)
+end)

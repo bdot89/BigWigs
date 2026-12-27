@@ -4,6 +4,15 @@ local module, L = BigWigs:ModuleDeclaration("Sulfuron Harbinger", "Molten Core")
 module.revision = 30078
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"heal", "knockback", "flamespear", "inspire", "shadowwordpain", "immolate", "adds", "drawareas", "worldicons", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	heal = "bar message sound sign for:interrupt",
+	knockback = "bar countdown",
+	flamespear = "bar",
+	inspire = "bar message sound",
+	shadowwordpain = "message sound sign for:magic",
+	immolate = "message sound sign for:magic",
+	adds = "message sound",
+}
 module.wipemobs = {"Flamewaker Priest"}
 
 L:RegisterTranslations("enUS", function() return {
@@ -162,13 +171,14 @@ function module:OnEngage()
 	addDead = 0
 	
 	if self.db.profile.knockback then
-		self:Bar(L["bar_handOfRagnarosCd"], timer.handOfRagnarosFirstCd, icon.handOfRagnaros, true, color.handOfRagnarosCd)
+		self:Ability("knockback"):Bar(L["bar_handOfRagnarosCd"], timer.handOfRagnarosFirstCd, icon.handOfRagnaros, true, color.handOfRagnarosCd)
+		self:Ability("knockback"):Countdown(L["bar_handOfRagnarosCd"], timer.handOfRagnarosFirstCd)
 	end
 	if self.db.profile.flamespear then
-		self:Bar(L["bar_flameSpearCd"], timer.flameSpearFirstCd, icon.flameSpear, true, color.flameSpearCd)
+		self:Ability("flamespear"):Bar(L["bar_flameSpearCd"], timer.flameSpearFirstCd, icon.flameSpear, true, color.flameSpearCd)
 	end
 	if self.db.profile.inspire then
-		self:Bar(L["bar_inspireCd"], timer.inspireFirstCd, icon.inspire, true, color.inspireCd)
+		self:Ability("inspire"):Bar(L["bar_inspireCd"], timer.inspireFirstCd, icon.inspire, true, color.inspireCd)
 	end
 	self:ScheduleHandArea(timer.handOfRagnarosFirstCd)
 end
@@ -181,9 +191,10 @@ local HAND_EARLY, HAND_LATE = 3, 3
 
 function module:ScheduleHandArea(due)
 	self:CancelScheduledEvent("SulfuronHandArea")
-	self:ScheduleEvent("SulfuronHandArea", function()
-		self:DrawArea("hand", module.translatedName, handArea, HAND_EARLY + HAND_LATE)
-	end, math.max(due - HAND_EARLY, 0))
+	self:ScheduleEvent("SulfuronHandArea", self.HandArea, math.max(due - HAND_EARLY, 0), self)
+end
+function module:HandArea()
+	self:DrawArea("hand", module.translatedName, handArea, HAND_EARLY + HAND_LATE)
 end
 
 function module:OnDisengage()
@@ -282,8 +293,9 @@ function module:HandOfRagnaros()
 	self:RemoveBar(L["bar_handOfRagnarosCd"])
 	
 	if self.db.profile.knockback then
-		self:Bar(L["bar_handOfRagnarosDur"], timer.handOfRagnarosDur, icon.handOfRagnaros, true, color.handOfRagnarosDur)
-		self:DelayedBar(timer.handOfRagnarosDur, L["bar_handOfRagnarosCd"], timer.handOfRagnarosCd, icon.handOfRagnaros, true, color.handOfRagnarosCd)
+		self:Ability("knockback"):Bar(L["bar_handOfRagnarosDur"], timer.handOfRagnarosDur, icon.handOfRagnaros, true, color.handOfRagnarosDur)
+		self:Ability("knockback"):DelayedBar(timer.handOfRagnarosDur, L["bar_handOfRagnarosCd"], timer.handOfRagnarosCd, icon.handOfRagnaros, true, color.handOfRagnarosCd)
+		self:Ability("knockback"):Countdown(L["bar_handOfRagnarosCd"], timer.handOfRagnarosDur + timer.handOfRagnarosCd)
 	end
 	-- it landed: the range goes until shortly before the next one
 	self:RemoveArea("hand")
@@ -291,47 +303,47 @@ function module:HandOfRagnaros()
 end
 
 function module:DarkMending()
-	self:Bar(L["bar_darkMending"], timer.darkMendingCast, icon.darkMending, true, color.darkMendingCast)
+	self:Ability("heal"):Bar(L["bar_darkMending"], timer.darkMendingCast, icon.darkMending, true, color.darkMendingCast)
 	
-	if UnitClass("Player") == "Rogue" or UnitClass("Player") == "Warrior" or UnitClass("Player") == "Mage" then
-		self:MobCastMessage(L["msg_darkMending"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.darkMending, 0.7)
-	end
+	self:AbilityFor("heal", nil, "interrupt"):Say("interrupt"):MobCastMessage(L["msg_darkMending"], "Urgent", false, nil, false)
+	self:AbilityFor("heal", nil, "interrupt"):Say("interrupt"):Sound("Info")
+	self:AbilityFor("heal", nil, "interrupt"):WarningSign(icon.darkMending, 0.7)
 end
 
 function module:FlameSpear()
 	self:RemoveBar(L["bar_flameSpearCd"])
 	
-	self:Bar(L["bar_flameSpearCast"], timer.flameSpearCast, icon.flameSpear, true, color.flameSpearCast)
-	self:DelayedIntervalBar(timer.flameSpearCast, L["bar_flameSpearCd"], timer.flameSpearCd[1], timer.flameSpearCd[2], icon.flameSpear, true, color.flameSpearCd)
+	self:Ability("flamespear"):Bar(L["bar_flameSpearCast"], timer.flameSpearCast, icon.flameSpear, true, color.flameSpearCast)
+	self:Ability("flamespear"):DelayedIntervalBar(timer.flameSpearCast, L["bar_flameSpearCd"], timer.flameSpearCd[1], timer.flameSpearCd[2], icon.flameSpear, true, color.flameSpearCd)
 end
 
 function module:Inspire()
 	self:RemoveBar(L["bar_inspireCd"])
 	self:CancelDelayedBar(L["bar_inspireCd"])
 
-	self:Bar(L["bar_inspireDur"], timer.inspireDur, icon.inspire, true, color.inspire)
-	self:DelayedIntervalBar(timer.inspireDur, L["bar_inspireCd"], timer.inspireCd[1], timer.inspireCd[2], icon.inspire, true, color.inspireCd)
-	self:Message(L["msg_inspire"], "Attention", false, nil, false)
+	self:Ability("inspire"):Bar(L["bar_inspireDur"], timer.inspireDur, icon.inspire, true, color.inspire)
+	self:Ability("inspire"):DelayedIntervalBar(timer.inspireDur, L["bar_inspireCd"], timer.inspireCd[1], timer.inspireCd[2], icon.inspire, true, color.inspireCd)
+	self:Ability("inspire"):Message(L["msg_inspire"], "Attention", false, nil, false)
 end
 
 function module:ShadowWordPain()
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:Message(L["msg_shadowWordPain"], "Important", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.shadowWordPain, 0.7)
-	end
+	self:AbilityFor("shadowwordpain", nil, "magic"):Say("dispel"):Message(L["msg_shadowWordPain"], "Important", false, nil, false)
+	self:AbilityFor("shadowwordpain", nil, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("shadowwordpain", nil, "magic"):WarningSign(icon.shadowWordPain, 0.7)
 end
 
 function module:Immolate()
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:Message(L["msg_immolate"], "Important", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.immolate, 0.7)
-	end
+	self:AbilityFor("immolate", nil, "magic"):Say("dispel"):Message(L["msg_immolate"], "Important", false, nil, false)
+	self:AbilityFor("immolate", nil, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("immolate", nil, "magic"):WarningSign(icon.immolate, 0.7)
 end
 
 function module:AddDead(rest)
-	self:Message(rest..L["msg_addDead"], "Positive", false, nil, false)
+	self:Ability("adds"):Message(rest..L["msg_addDead"], "Positive", false, nil, false)
 end
+
+-- after a /reload in the fight (Reload.lua)
+-- not kept: mendingIcon, set for each icon
+module:KeepOnReload(function(keep)
+	addDead = keep("addDead", addDead)
+end)

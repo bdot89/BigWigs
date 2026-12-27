@@ -4,6 +4,18 @@ local module, L = BigWigs:ModuleDeclaration("Razorgore the Untamed", "Blackwing 
 module.revision = 30141
 module.enabletrigger = {"Razorgore the Untamed", "Grethok the Controller"}
 module.toggleoptions = {"polymorph", "dominatemind", "slow", -1, "phase", "eggs", "orb", "mindexhaustion", -1, "volley", "conflagration", "warstomp", "drawareas", "worldicons", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	polymorph = "bar message sound sign me for:magic",
+	dominatemind = "bar message sound sign countdown me for:magic",
+	slow = "bar message sound sign countdown for:magic",
+	phase = "bar message sound countdown",
+	eggs = "bar message sound countdown",
+	orb = "bar message sound sign countdown me",
+	mindexhaustion = "bar",
+	volley = "bar message sound sign countdown",
+	conflagration = "bar message sound sign me",
+	warstomp = "bar countdown",
+}
 
 local eggsTotal = 20
 
@@ -336,13 +348,14 @@ function module:OnEngage()
 	stompFromConflag = nil
 
 	if self.db.profile.eggs then
-		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_eggsCounter"], eggsTotal, "Interface\\Icons\\"..icon.egg, true, color.eggBar)
+		self:Ability("eggs"):StartBar("BigWigs_StartCounterBar", L["bar_eggsCounter"], eggsTotal, "Interface\\Icons\\"..icon.egg, true, color.eggBar)
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_eggsCounter"], eggsDestroyed)
 	end
 	self:ScheduleRepeatingEvent("Razorgore_OrbControlCheck", self.OrbControlCheck, 0.5, self)
 	
 	if self.db.profile.phase then
-		self:Bar(L["bar_mobsSpawn"], timer.mobSpawn, icon.mobSpawn, true, color.mobSpawn)
+		self:Ability("phase"):Bar(L["bar_mobsSpawn"], timer.mobSpawn, icon.mobSpawn, true, color.mobSpawn)
+		self:Ability("phase"):Countdown(L["bar_mobsSpawn"], timer.mobSpawn)
 	end
 end
 
@@ -607,13 +620,11 @@ end
 
 --Phase 1
 function module:Polymorph(rest)
-	self:DebuffBar("Greater Polymorph", rest, rest..L["bar_poly"], timer.polymorph, icon.polymorph, true, color.polymorph)
+	self:Ability("polymorph"):DebuffBar("Greater Polymorph", rest, rest..L["bar_poly"], timer.polymorph, icon.polymorph, true, color.polymorph)
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then 
-		self:Message(rest..L["msg_poly"], "Important", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.polymorph, 1)
-	end
+	self:AbilityFor("polymorph", rest, "magic"):Say("dispel"):Message(rest..L["msg_poly"], "Important", false, nil, false)
+	self:AbilityFor("polymorph", rest, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("polymorph", rest, "magic"):WarningSign(icon.polymorph, 1)
 end
 function module:PolymorphFade(rest)
 	self:RemoveBar(rest..L["bar_poly"])
@@ -621,13 +632,12 @@ function module:PolymorphFade(rest)
 end
 
 function module:Mc(rest)
-	self:Bar(rest..L["bar_mc"], timer.mc, icon.mc, true, color.mc)
+	self:Ability("dominatemind"):Bar(rest..L["bar_mc"], timer.mc, icon.mc, true, color.mc)
+	self:Ability("dominatemind", rest):Countdown(rest..L["bar_mc"], timer.mc)
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then 
-		self:Message(rest..L["msg_mc"], "Important", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.mc, 1)
-	end
+	self:AbilityFor("dominatemind", rest, "magic"):Say("dispel"):Message(rest..L["msg_mc"], "Important", false, nil, false)
+	self:AbilityFor("dominatemind", rest, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("dominatemind", rest, "magic"):WarningSign(icon.mc, 1)
 end
 function module:McFade(rest)
 	self:RemoveBar(rest..L["bar_mc"])
@@ -635,13 +645,12 @@ function module:McFade(rest)
 end
 
 function module:Slow()
-	self:Bar(L["bar_slow"], timer.slow, icon.slow, true, color.slow)
+	self:Ability("slow"):Bar(L["bar_slow"], timer.slow, icon.slow, true, color.slow)
+	self:Ability("slow"):Countdown(L["bar_slow"], timer.slow)
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then 
-		self:Message(L["msg_slow"], "Important", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.slow, 1)
-	end
+	self:AbilityFor("slow", nil, "magic"):Say("dispel"):Message(L["msg_slow"], "Important", false, nil, false)
+	self:AbilityFor("slow", nil, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("slow", nil, "magic"):WarningSign(icon.slow, 1)
 end
 
 function module:OrbControlCheck()
@@ -668,8 +677,9 @@ function module:Orb(rest)
 	
 	self:RemoveWarningSign(icon.orb)
 	
-	self:Bar(rest..L["bar_orb"], timer.orb, icon.orb, true, color.orb)
-	self:Message(rest..L["msg_orb"], "Positive", false, nil, false)
+	self:Ability("orb"):Bar(rest..L["bar_orb"], timer.orb, icon.orb, true, color.orb)
+	self:Ability("orb", rest):Countdown(rest..L["bar_orb"], timer.orb)
+	self:Ability("orb", rest):Message(rest..L["msg_orb"], "Positive", false, nil, false)
 end
 function module:OrbFade(rest)
 	orbController = nil
@@ -677,14 +687,14 @@ function module:OrbFade(rest)
 	self:RemoveBar(rest..L["bar_orb"])
 	
 	if phase == "phase 1" then
-		self:Message(L["msg_orbFade"], "Urgent", false, nil, false)
-		self:WarningSign(icon.orb, 1)
-		self:Sound("Beware")
+		self:Ability("orb"):Message(L["msg_orbFade"], "Urgent", false, nil, false)
+		self:Ability("orb"):WarningSign(icon.orb, 1)
+		self:Ability("orb"):Sound("Beware")
 	end
 end
 
 function module:MindExhaustion(rest)
-	self:DebuffBar("Mind Exhaustion", rest, rest..L["bar_mindExhaustion"], timer.mindExhaustion, icon.mindExhaustion, true, color.mindExhaustion)
+	self:Ability("mindexhaustion"):DebuffBar("Mind Exhaustion", rest, rest..L["bar_mindExhaustion"], timer.mindExhaustion, icon.mindExhaustion, true, color.mindExhaustion)
 	table.insert(exhaustedMinds, rest)
 	
 	--can cast volley in p1, volley stops on orb control
@@ -716,9 +726,10 @@ function module:DestroyEggCast()
 	self:CancelDelayedBar(L["bar_destroyEggCd"])
 	self:RemoveBar(L["bar_destroyEggCd"])
 	
-	self:Bar(L["bar_destroyEggCast"], timer.eggCast, icon.egg, true, color.eggCast)
+	self:Ability("eggs"):Bar(L["bar_destroyEggCast"], timer.eggCast, icon.egg, true, color.eggCast)
 	
-	self:DelayedBar(timer.eggCast, L["bar_destroyEggCd"], timer.eggCd, icon.egg, true, color.eggCd)
+	self:Ability("eggs"):DelayedBar(timer.eggCast, L["bar_destroyEggCd"], timer.eggCd, icon.egg, true, color.eggCd)
+	self:Ability("eggs"):Countdown(L["bar_destroyEggCd"], timer.eggCast + timer.eggCd)
 end
 
 -- a report that may be a guess. count: the sender's total (nil: one more)
@@ -767,7 +778,7 @@ function module:SetEggs(count)
 	if more then eggAt = GetTime() end
 
 	if self.db.profile.eggs then
-		if more then self:Message(eggsDestroyed..L["msg_eggCounter"]) end
+		if more then self:Ability("eggs"):Message(eggsDestroyed..L["msg_eggCounter"]) end
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_eggsCounter"], eggsDestroyed)
 	end
 end
@@ -796,12 +807,13 @@ function module:Phase3()
 	self:RemoveBar(L["bar_destroyEggCd"])
 	
 	if self.db.profile.phase then
-		self:Message(L["msg_phase3"], "Important", false, nil, false)
-		self:Sound("Long")
+		self:Ability("phase"):Message(L["msg_phase3"], "Important", false, nil, false)
+		self:Ability("phase"):Sound("Long")
 	end
 	
 	if self.db.profile.volley then
-		self:Bar(L["bar_volleyCd"], timer.volleyFirstCd, icon.volley, true, color.volleyCd)
+		self:Ability("volley"):Bar(L["bar_volleyCd"], timer.volleyFirstCd, icon.volley, true, color.volleyCd)
+		self:Ability("volley"):Countdown(L["bar_volleyCd"], timer.volleyFirstCd)
 	end
 	
 	-- his first Conflagration may already have come (the emote can be late): its own
@@ -812,7 +824,7 @@ function module:Phase3()
 
 	if self.db.profile.conflagration and not conflagJustCame then
 		-- (was a Bar given both ends of the interval: a 5 s bar with a broken icon)
-		self:IntervalBar(L["bar_conflagrationCd"], timer.conflagrationFirst[1], timer.conflagrationFirst[2], icon.conflagration, true, color.conflagrationCd)
+		self:Ability("conflagration"):IntervalBar(L["bar_conflagrationCd"], timer.conflagrationFirst[1], timer.conflagrationFirst[2], icon.conflagration, true, color.conflagrationCd)
 	end
 	-- its cone, drawn on him until it comes (the Areas plugin only predicts a
 	-- Conflagration from the one before it; its "casts" option, like his later cones)
@@ -823,9 +835,11 @@ function module:Phase3()
 	if self.db.profile.warstomp then
 		if conflagJustCame then
 			stompFromConflag = true
-			self:Bar(L["bar_warStompCd"], timer.warStompAfterConflag - sinceConflag, icon.warStomp, true, color.warStompCd)
+			self:Ability("warstomp"):Bar(L["bar_warStompCd"], timer.warStompAfterConflag - sinceConflag, icon.warStomp, true, color.warStompCd)
+			self:Ability("warstomp"):Countdown(L["bar_warStompCd"], timer.warStompAfterConflag - sinceConflag)
 		else
-			self:Bar(L["bar_warStompCd"], timer.warStompFirstCd, icon.warStomp, true, color.warStompCd)
+			self:Ability("warstomp"):Bar(L["bar_warStompCd"], timer.warStompFirstCd, icon.warStomp, true, color.warStompCd)
+			self:Ability("warstomp"):Countdown(L["bar_warStompCd"], timer.warStompFirstCd)
 		end
 	end
 end
@@ -833,21 +847,21 @@ end
 function module:Volley()
 	self:RemoveBar(L["bar_volleyCd"])
 	
-	self:Bar(L["bar_volleyCast"], timer.volleyCast, icon.volley, true, color.volleyCast)
-	self:Message(L["msg_volley"], "Important", false, nil, false)
-	self:Sound("Alarm")
-	self:WarningSign(icon.volley, timer.volleyCast)
+	self:Ability("volley"):Bar(L["bar_volleyCast"], timer.volleyCast, icon.volley, true, color.volleyCast)
+	self:Ability("volley"):Message(L["msg_volley"], "Important", false, nil, false)
+	self:Ability("volley"):Sound("Alarm")
+	self:Ability("volley"):WarningSign(icon.volley, timer.volleyCast)
 	
-	self:DelayedIntervalBar(timer.volleyCast, L["bar_volleyCd"], timer.volleyCd[1], timer.volleyCd[2], icon.volley, true, color.volleyCd)
+	self:Ability("volley"):DelayedIntervalBar(timer.volleyCast, L["bar_volleyCd"], timer.volleyCd[1], timer.volleyCd[2], icon.volley, true, color.volleyCd)
 end
 
 function module:Conflagration(rest)
 	self:RemoveBar(L["bar_conflagrationCd"])
 	
-	self:DebuffBar("Conflagration", rest, rest..L["bar_conflagrationDur"], timer.conflagrationDur, icon.conflagration, true, color.conflagrationDur)
-	self:Message(rest..L["msg_conflagration"], "Urgent", false, nil, false)
+	self:Ability("conflagration"):DebuffBar("Conflagration", rest, rest..L["bar_conflagrationDur"], timer.conflagrationDur, icon.conflagration, true, color.conflagrationDur)
+	self:Ability("conflagration", rest):Message(rest..L["msg_conflagration"], "Urgent", false, nil, false)
 	
-	self:DelayedIntervalBar(timer.conflagrationDur, L["bar_conflagrationCd"], timer.conflagrationCd[1], timer.conflagrationCd[2], icon.conflagration, true, color.conflagrationCd)
+	self:Ability("conflagration"):DelayedIntervalBar(timer.conflagrationDur, L["bar_conflagrationCd"], timer.conflagrationCd[1], timer.conflagrationCd[2], icon.conflagration, true, color.conflagrationCd)
 end
 -- A player hit by Conflagration (23023) wanders for 10 s and burns everyone within
 -- 5 yd (16806, Spell.dbc 5 yd). Drawn on each of them, straight from this client's
@@ -866,7 +880,8 @@ function module:FirstStompAfterConflag()
 	if phase ~= "phase3" or stompFromConflag then return end
 	stompFromConflag = true
 	if self.db.profile.warstomp then
-		self:Bar(L["bar_warStompCd"], timer.warStompAfterConflag, icon.warStomp, true, color.warStompCd)
+		self:Ability("warstomp"):Bar(L["bar_warStompCd"], timer.warStompAfterConflag, icon.warStomp, true, color.warStompCd)
+		self:Ability("warstomp"):Countdown(L["bar_warStompCd"], timer.warStompAfterConflag)
 	end
 end
 
@@ -875,17 +890,18 @@ function module:ConflagrationFade(rest)
 end
 
 function module:ConflagHitYou()
-	self:Message(L["msg_conflagHitYou"], "Personal", false, nil, false)
-	self:Sound("Info")
-	self:WarningSign(icon.conflagration, 0.7)
+	self:Ability("conflagration"):Message(L["msg_conflagHitYou"], "Personal", false, nil, false)
+	self:Ability("conflagration"):Sound("Info")
+	self:Ability("conflagration"):WarningSign(icon.conflagration, 0.7)
 end
 
 function module:WarStomp()
 	-- (a Conflagration after it no longer sets the stomp bar)
 	if phase == "phase3" then stompFromConflag = true end
-	self:Bar(L["bar_warStompDur"], timer.warStompDur, icon.warStomp, true, color.warStompDur)
+	self:Ability("warstomp"):Bar(L["bar_warStompDur"], timer.warStompDur, icon.warStomp, true, color.warStompDur)
 	
-	self:DelayedBar(timer.warStompDur, L["bar_warStompCd"], timer.warStompCd, icon.warStomp, true, color.warStompCd)
+	self:Ability("warstomp"):DelayedBar(timer.warStompDur, L["bar_warStompCd"], timer.warStompCd, icon.warStomp, true, color.warStompCd)
+	self:Ability("warstomp"):Countdown(L["bar_warStompCd"], timer.warStompDur + timer.warStompCd)
 end
 
 -- /bwrazordebug: why the first Conflagration of phase 3 was or wasn't warned/drawn.
@@ -916,3 +932,22 @@ SlashCmdList["BWRAZORDEBUG"] = function(arg)
 		.. ", ExpectCast " .. tostring(BigWigsAreas and BigWigsAreas.ExpectCast ~= nil)
 		.. ", Areas casts " .. tostring(BigWigsAreas and BigWigsAreas.db and BigWigsAreas.db.profile.casts))
 end
+
+-- after a /reload in the fight (Reload.lua)
+-- not kept: dbg, the log for /dump
+module:KeepOnReload(function(keep)
+	conflagCastAt = keep("conflagCastAt", conflagCastAt)
+	phase = keep("phase", phase)
+	eggsDestroyed = keep("eggsDestroyed", eggsDestroyed)
+	eggAt = keep("eggAt", eggAt)
+	eggWatchedAt = keep("eggWatchedAt", eggWatchedAt)
+	eggsSure = keep("eggsSure", eggsSure)
+	eggsBase = keep("eggsBase", eggsBase)
+	pullAt = keep("pullAt", pullAt)
+	castEventEggs = keep("castEventEggs", castEventEggs)
+	castEggs = keep("castEggs", castEggs)
+	orbController = keep("orbController", orbController)
+	exhaustedMinds = keep("exhaustedMinds", exhaustedMinds)
+	lastConflagTime = keep("lastConflagTime", lastConflagTime)
+	stompFromConflag = keep("stompFromConflag", stompFromConflag)
+end)

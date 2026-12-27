@@ -4,6 +4,12 @@ local module, L = BigWigs:ModuleDeclaration("Princess Huhuran", "Ahn'Qiraj")
 module.revision = 30033
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"wyvernsting", "frenzy", "noxiouspoison", "berserk", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	wyvernsting = "bar sign countdown",
+	frenzy = "bar message sound sign countdown for:tranq",
+	noxiouspoison = "bar sign countdown",
+	berserk = "message sound sign",
+}
 
 module.defaultDB = {
 }
@@ -158,13 +164,13 @@ end
 
 function module:OnEngage()
 	if self.db.profile.wyvernsting then
-		self:IntervalBar(L["bar_wyvernStingCd"], timer.wyvernStingCdFirst[1], timer.wyvernStingCdFirst[2], icon.wyvernSting, true, color.wyvernStingCd)
+		self:Ability("wyvernsting"):IntervalBar(L["bar_wyvernStingCd"], timer.wyvernStingCdFirst[1], timer.wyvernStingCdFirst[2], icon.wyvernSting, true, color.wyvernStingCd)
 	end
 	if self.db.profile.frenzy then
-		self:IntervalBar(L["bar_frenzyCd"], timer.frenzyCd[1], timer.frenzyCd[2], icon.frenzy, true, color.frenzyCd)
+		self:Ability("frenzy"):IntervalBar(L["bar_frenzyCd"], timer.frenzyCd[1], timer.frenzyCd[2], icon.frenzy, true, color.frenzyCd)
 	end
 	if self.db.profile.noxiouspoison then
-		self:IntervalBar(L["bar_noxiousPoisonCd"], timer.noxiousPoisonCdFirst[1], timer.noxiousPoisonCdFirst[2], icon.noxiousPoison, true, color.noxiousPoisonCd)
+		self:Ability("noxiouspoison"):IntervalBar(L["bar_noxiousPoisonCd"], timer.noxiousPoisonCdFirst[1], timer.noxiousPoisonCdFirst[2], icon.noxiousPoison, true, color.noxiousPoisonCd)
 	end
 end
 function module:OnDisengage()
@@ -172,13 +178,17 @@ end
 
 function module:Event(msg)
 	if msg == L["trigger_noxiousPoisonYou"] then
-		self:DebuffSign("Noxious Poison", UnitName("player"), icon.noxiousPoison, timer.noxiousPoisonDuration)
+		if self.db.profile.noxiouspoison then
+			self:Ability("noxiouspoison"):DebuffSign("Noxious Poison", UnitName("player"), icon.noxiousPoison, timer.noxiousPoisonDuration)
+		end
 	elseif msg == L["trigger_noxiousPoisonYouFade"] then
 		self:RemoveWarningSign(icon.noxiousPoison)
 	end
 	
 	if msg == L["trigger_wyvernStingYou"] then
-		self:DebuffSign("Wyvern Sting", UnitName("player"), icon.wyvernSting, timer.wyvernStingDuration)
+		if self.db.profile.wyvernsting then
+			self:Ability("wyvernsting"):DebuffSign("Wyvern Sting", UnitName("player"), icon.wyvernSting, timer.wyvernStingDuration)
+		end
 	elseif msg == L["trigger_wyvernStingYouFade"] then
 		self:RemoveWarningSign(icon.wyvernSting)
 	end
@@ -218,22 +228,22 @@ end
 function module:WyvernSting()
 	self:RemoveBar(L["bar_wyvernStingCd"])
 	
-	self:Bar(L["bar_wyvernStingDuration"], timer.wyvernStingDuration, icon.wyvernSting, true, color.wyvernStingDuration)
-	self:DelayedIntervalBar(timer.wyvernStingDuration, L["bar_wyvernStingCd"], timer.wyvernStingCd[1], timer.wyvernStingCd[2], icon.wyvernSting, true, color.wyvernStingCd)
+	self:Ability("wyvernsting"):Bar(L["bar_wyvernStingDuration"], timer.wyvernStingDuration, icon.wyvernSting, true, color.wyvernStingDuration)
+	self:Ability("wyvernsting"):Countdown(L["bar_wyvernStingDuration"], timer.wyvernStingDuration)
+	self:Ability("wyvernsting"):DelayedIntervalBar(timer.wyvernStingDuration, L["bar_wyvernStingCd"], timer.wyvernStingCd[1], timer.wyvernStingCd[2], icon.wyvernSting, true, color.wyvernStingCd)
 end
 
 function module:FrenzyGain()
 	self:RemoveBar(L["bar_frenzyCd"])
 	
-	self:Bar(L["bar_frenzyDuration"], timer.frenzyDuration, icon.frenzy, true, color.frenzyDuration)
-	self:Message(L["msg_frenzy"], "Important", false, nil, false)
+	self:Ability("frenzy"):Bar(L["bar_frenzyDuration"], timer.frenzyDuration, icon.frenzy, true, color.frenzyDuration)
+	self:Ability("frenzy"):Countdown(L["bar_frenzyDuration"], timer.frenzyDuration)
+	self:Ability("frenzy"):Message(L["msg_frenzy"], "Important", false, nil, false)
 	
 	lastFrenzy = GetTime()
 	
-	if UnitClass("Player") == "Hunter" then
-		self:Sound("Info")
-		self:WarningSign(icon.tranq, timer.frenzyDuration)
-	end
+	self:AbilityFor("frenzy", nil, "tranq"):Sound("Info")
+	self:AbilityFor("frenzy", nil, "tranq"):WarningSign(icon.tranq, timer.frenzyDuration)
 end
 
 function module:FrenzyFade()
@@ -243,15 +253,16 @@ function module:FrenzyFade()
 	if lastFrenzy ~= 0 then
 		local NextTime = (lastFrenzy + timer.frenzyCd[1]) - GetTime()
 		local latestNextTime = (lastFrenzy + timer.frenzyCd[2]) - GetTime()
-		self:IntervalBar(L["bar_frenzyCd"], NextTime, latestNextTime, icon.frenzy, true, color.frenzyCd)
+		self:Ability("frenzy"):IntervalBar(L["bar_frenzyCd"], NextTime, latestNextTime, icon.frenzy, true, color.frenzyCd)
 	end
 end
 
 function module:NoxiousPoison()
 	self:RemoveBar(L["bar_noxiousPoisonCd"])
 	
-	self:Bar(L["bar_noxiousPoisonDuration"], timer.noxiousPoisonDuration, icon.noxiousPoison, true, color.noxiousPoisonDuration)
-	self:DelayedIntervalBar(timer.noxiousPoisonDuration, L["bar_noxiousPoisonCd"], timer.noxiousPoisonCd[1], timer.noxiousPoisonCd[2], icon.noxiousPoison, true, color.noxiousPoisonCd)
+	self:Ability("noxiouspoison"):Bar(L["bar_noxiousPoisonDuration"], timer.noxiousPoisonDuration, icon.noxiousPoison, true, color.noxiousPoisonDuration)
+	self:Ability("noxiouspoison"):Countdown(L["bar_noxiousPoisonDuration"], timer.noxiousPoisonDuration)
+	self:Ability("noxiouspoison"):DelayedIntervalBar(timer.noxiousPoisonDuration, L["bar_noxiousPoisonCd"], timer.noxiousPoisonCd[1], timer.noxiousPoisonCd[2], icon.noxiousPoison, true, color.noxiousPoisonCd)
 end
 
 function module:Berserk()
@@ -262,7 +273,12 @@ function module:Berserk()
 	self:RemoveWarningSign(icon.tranq)
 
 	
-	self:Message(L["msg_berserk"], "Urgent", false, nil, false)
-	self:Sound("Beware")
-	self:WarningSign(icon.berserk, 0.7)
+	self:Ability("berserk"):Message(L["msg_berserk"], "Urgent", false, nil, false)
+	self:Ability("berserk"):Sound("Beware")
+	self:Ability("berserk"):WarningSign(icon.berserk, 0.7)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lastFrenzy = keep("lastFrenzy", lastFrenzy)
+end)

@@ -5,6 +5,15 @@ module.revision = 30078
 module.enabletrigger = module.translatedName
 module.wipemobs = {"Ohgan"}
 module.toggleoptions = {"gaze", "cancelaction", -1, "whirlwind", "charge", "enrage", "sunder", "mortalstrike", -1, "levelup", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	gaze = "bar message sound sign countdown me",
+	whirlwind = "bar countdown",
+	charge = "bar countdown",
+	enrage = "bar message sound sign countdown",
+	sunder = "bar message sound sign",
+	mortalstrike = "bar countdown me",
+	levelup = "message sound",
+}
 module.defaultDB = {
 	mortalstrike = false,
 }
@@ -56,6 +65,7 @@ L:RegisterTranslations("enUS", function() return {
 	bar_gazeCd = "Threatening Gaze CD",
 	bar_gazeDur = " Gaze!",
 	msg_gaze = "Threatening Gaze - Stop all Actions ",
+	msg_gazeYou = "Threatening Gaze on you - STOP EVERYTHING!",
 	
 	trigger_whirlwind = "Bloodlord Mandokir gains Whirlwind.", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
 	bar_whirlwindCd = "Whirlwind CD",
@@ -131,6 +141,7 @@ L:RegisterTranslations("zhCN", function() return {
     bar_gazeCd = "威慑凝视冷却",
     bar_gazeDur = " 凝视！",
     msg_gaze = "威慑凝视 - 停止所有动作",
+    msg_gazeYou = "威慑凝视在你身上，停止一切动作！",
 	
 	trigger_whirlwind = "血领主曼多基尔获得了旋风斩的效果。", --CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS
     bar_whirlwindCd = "旋风斩冷却",
@@ -274,17 +285,20 @@ function module:OnEngage()
 	bossLevel = 63
 	
 	if self.db.profile.gaze then
-		self:Bar(L["bar_gazeCd"], timer.gazeFirstCd, icon.gaze, true, color.gazeCd)
+		self:Ability("gaze"):Bar(L["bar_gazeCd"], timer.gazeFirstCd, icon.gaze, true, color.gazeCd)
+		self:Ability("gaze"):Countdown(L["bar_gazeCd"], timer.gazeFirstCd)
 	end
 	
 	if self.db.profile.whirlwind then
-		self:Bar(L["bar_whirlwindCd"], timer.whirlwindFirstCd, icon.whirlwind, true, color.whirlwindCd)
+		self:Ability("whirlwind"):Bar(L["bar_whirlwindCd"], timer.whirlwindFirstCd, icon.whirlwind, true, color.whirlwindCd)
+		self:Ability("whirlwind"):Countdown(L["bar_whirlwindCd"], timer.whirlwindFirstCd)
 	end
 	-- the first one is due at 20 s: drawn from 3 s before until it should have hit
 	self:WhirlwindArea(timer.whirlwindFirstCd - WW_EARLY, WW_EARLY + timer.whirlwindCast + WW_HIT_MARGIN)
 	
 	if self.db.profile.charge then
-		self:Bar(L["bar_chargeCd"], timer.chargeFirstCd, icon.charge, true, color.chargeCd)
+		self:Ability("charge"):Bar(L["bar_chargeCd"], timer.chargeFirstCd, icon.charge, true, color.chargeCd)
+		self:Ability("charge"):Countdown(L["bar_chargeCd"], timer.chargeFirstCd)
 	end
 end
 
@@ -302,7 +316,7 @@ function module:CHAT_MSG_MONSTER_YELL(msg)
 		
 	elseif msg == L["trigger_levelUp"] and self.db.profile.levelup then
 		bossLevel = bossLevel + 1
-		self:Message(L["msg_levelUp"]..bossLevel)
+		self:Ability("levelup"):Message(L["msg_levelUp"]..bossLevel)
 	end
 end
 
@@ -370,8 +384,9 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.sunder and rest and self.db.profile.sunder then
 		self:Sunder(rest)
 	elseif sync == syncName.mortal and rest and self.db.profile.mortalstrike then
-		self:DebuffBar("Mortal Strike", rest, rest..L["bar_mortal"], timer.mortal, icon.mortal, true, color.mortal)
-		self:Bar(L["bar_mortalCd"], timer.mortalCd, icon.mortal, true, color.mortalCd)
+		self:Ability("mortalstrike"):DebuffBar("Mortal Strike", rest, rest..L["bar_mortal"], timer.mortal, icon.mortal, true, color.mortal)
+		self:Ability("mortalstrike"):Bar(L["bar_mortalCd"], timer.mortalCd, icon.mortal, true, color.mortalCd)
+		self:Ability("mortalstrike", rest):Countdown(L["bar_mortalCd"], timer.mortalCd)
 	end
 end
 
@@ -379,12 +394,12 @@ end
 function module:Gaze(rest)
 	self:RemoveBar(L["bar_gazeCd"])
 	
-	self:Bar(rest..L["bar_gazeDur"], timer.gazeDur, icon.gaze, true, color.gazeDur)
-	self:Message(L["msg_gaze"]..rest, "Urgent", false, nil, false)
+	self:Ability("gaze"):Bar(rest..L["bar_gazeDur"], timer.gazeDur, icon.gaze, true, color.gazeDur)
+	self:Ability("gaze", rest):Say("stopattacking"):OnYou(L["msg_gazeYou"], L["msg_gaze"]..rest, "Urgent")
 	
 	if rest == UnitName("Player") then
-		self:Sound("Beware")
-		self:WarningSign(icon.gaze, timer.gazeDur)
+		self:Ability("gaze", rest):Say("stopattacking"):Sound("Beware")
+		self:Ability("gaze", rest):WarningSign(icon.gaze, timer.gazeDur)
 		BigWigs:SendChat("Threatening Gaze on "..UnitName("Player").." !", "SAY")
 		
 		if self.db.profile.cancelaction then
@@ -402,7 +417,8 @@ function module:Gaze(rest)
 		end
 	end
 	
-	self:DelayedBar(timer.gazeDur, L["bar_gazeCd"], timer.gazeCd, icon.gaze, true, color.gazeCd)
+	self:Ability("gaze"):DelayedBar(timer.gazeDur, L["bar_gazeCd"], timer.gazeCd, icon.gaze, true, color.gazeCd)
+	self:Ability("gaze", rest):Countdown(L["bar_gazeCd"], timer.gazeDur + timer.gazeCd)
 end
 	function module:CancelAllAction()
 		if PlayerFrame.inCombat then AttackTarget() end
@@ -433,9 +449,9 @@ end
 function module:Whirlwind()
 	self:RemoveBar(L["bar_whirlwindCd"])
 	
-	self:Bar(L["bar_whirlwindCast"], timer.whirlwindCast, icon.whirlwind, true, color.whirlwindCast)
+	self:Ability("whirlwind"):Bar(L["bar_whirlwindCast"], timer.whirlwindCast, icon.whirlwind, true, color.whirlwindCast)
 	
-	self:DelayedIntervalBar(timer.whirlwindCast, L["bar_whirlwindCd"], timer.whirlwindCd[1], timer.whirlwindCd[2], icon.whirlwind, true, color.whirlwindCd)
+	self:Ability("whirlwind"):DelayedIntervalBar(timer.whirlwindCast, L["bar_whirlwindCd"], timer.whirlwindCd[1], timer.whirlwindCd[2], icon.whirlwind, true, color.whirlwindCd)
 end
 
 function module:WhirlwindAreas()
@@ -450,26 +466,28 @@ end
 
 function module:WhirlwindArea(delay, duration)
 	self:CancelScheduledEvent("MandokirWhirlwindArea")
-	self:ScheduleEvent("MandokirWhirlwindArea", function()
-		self:DrawArea("whirlwind", module.translatedName, whirlwindArea, duration)
-	end, delay)
+	self:ScheduleEvent("MandokirWhirlwindArea", self.WhirlwindAreaNow, delay, self, duration)
+end
+function module:WhirlwindAreaNow(duration)
+	self:DrawArea("whirlwind", module.translatedName, whirlwindArea, duration)
 end
 
 function module:Charge()
 	self:RemoveBar(L["bar_chargeCd"])
-	self:IntervalBar(L["bar_chargeCd"], timer.chargeCd[1], timer.chargeCd[2], icon.charge, true, color.chargeCd)
+	self:Ability("charge"):IntervalBar(L["bar_chargeCd"], timer.chargeCd[1], timer.chargeCd[2], icon.charge, true, color.chargeCd)
 end
 
 function module:Enrage()
-	self:Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
-	self:Message(L["msg_enrage"], "Urgent", false, nil, false)
-	self:Sound("RaidWarning")
-	self:WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
+	self:Ability("enrage"):Countdown(L["bar_enrage"], timer.enrage)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Urgent", false, nil, false)
+	self:Ability("enrage"):Sound("RaidWarning")
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 end
 
 function module:EnrageFade()
 	self:RemoveBar(L["bar_enrage"])
-	self:Message(L["msg_enrageFade"], "Urgent", false, nil, false)
+	self:Ability("enrage"):Message(L["msg_enrageFade"], "Urgent", false, nil, false)
 end
 
 function module:Sunder(rest)
@@ -488,10 +506,16 @@ function module:Sunder(rest)
 	self:RemoveBar(sunderPlayer.." ".."9"..L["bar_sunder"])
 	self:RemoveBar(sunderPlayer.." ".."10"..L["bar_sunder"])
 
-	self:DebuffBar("Sunder Armor", sunderPlayer, sunderPlayer.." "..sunderQty..L["bar_sunder"], timer.sunder, icon.sunder, true, color.sunder)
+	self:Ability("sunder"):DebuffBar("Sunder Armor", sunderPlayer, sunderPlayer.." "..sunderQty..L["bar_sunder"], timer.sunder, icon.sunder, true, color.sunder)
 	
 	if sunderPlayer == UnitName("Player") and sunderQty >= 5 then
-		self:WarningSign(icon.sunder, 0.7)
-		self:Message(sunderQty..L["msg_sunderHigh"], "Personal", false, nil, false)
+		self:Ability("sunder"):WarningSign(icon.sunder, 0.7)
+		self:Ability("sunder"):Message(sunderQty..L["msg_sunderHigh"], "Personal", false, nil, false)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	fightningMandokir = keep("fightningMandokir", fightningMandokir)
+	bossLevel = keep("bossLevel", bossLevel)
+end)

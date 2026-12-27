@@ -4,6 +4,15 @@ local module, L = BigWigs:ModuleDeclaration("Concavius", "Desolace")
 module.revision = 30094
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"addhp", -1, "shadowshock", "manaburn", "voidbolt", -1, "veilofshadow", "piercingshadow", -1, "vacuum", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	addhp = "bar",
+	shadowshock = "bar",
+	manaburn = "bar message sound sign countdown",
+	voidbolt = "bar",
+	veilofshadow = "bar message sound sign me for:curse",
+	piercingshadow = "bar message sound sign countdown me for:curse",
+	vacuum = "bar countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Desolace"],
@@ -308,22 +317,25 @@ function module:OnEngage()
 	piercingShadowCd = timer.piercingShadowCd_p1
 	
 	if self.db.profile.manaburn then
-		self:Bar(L["bar_manaBurnCd"], timer.manaBurnCd, icon.manaBurnCd, true, color.manaBurnCd)
+		self:Ability("manaburn"):Bar(L["bar_manaBurnCd"], timer.manaBurnCd, icon.manaBurnCd, true, color.manaBurnCd)
+		self:Ability("manaburn"):Countdown(L["bar_manaBurnCd"], timer.manaBurnCd)
 		
-		self:DelayedMessage(timer.manaBurnCd - 3, L["msg_manaBurn3"], "Urgent", false, nil, false)
-		self:DelayedSound(timer.manaBurnCd - 3, "RunAway")
+		self:Ability("manaburn"):Say("runaway"):DelayedMessage(timer.manaBurnCd - 3, L["msg_manaBurn3"], "Urgent", false, nil, false)
+		self:Ability("manaburn"):Say("runaway"):DelayedSound(timer.manaBurnCd - 3, "RunAway")
 	end
 	
 	if self.db.profile.voidbolt then
-		self:IntervalBar(L["bar_voidBoltCd"], timer.voidBoltCast + timer.voidBoltCd[1], timer.voidBoltCast + timer.voidBoltCd[2], icon.voidBoltCd, true, color.voidBoltCd)
+		self:Ability("voidbolt"):IntervalBar(L["bar_voidBoltCd"], timer.voidBoltCast + timer.voidBoltCd[1], timer.voidBoltCast + timer.voidBoltCd[2], icon.voidBoltCd, true, color.voidBoltCd)
 	end
 	
 	if self.db.profile.piercingshadow then
-		self:Bar(L["bar_piercingShadowCd"], piercingShadowCd + timer.piercingShadowCast, icon.piercingShadow, true, color.piercingShadowCd)
+		self:Ability("piercingshadow"):Bar(L["bar_piercingShadowCd"], piercingShadowCd + timer.piercingShadowCast, icon.piercingShadow, true, color.piercingShadowCd)
+		self:Ability("piercingshadow"):Countdown(L["bar_piercingShadowCd"], piercingShadowCd + timer.piercingShadowCast)
 	end
 	
 	if self.db.profile.vacuum then
-		self:Bar(L["bar_vacuum"], timer.vacuum_first, icon.vacuum, true, color.vacuum)
+		self:Ability("vacuum"):Bar(L["bar_vacuum"], timer.vacuum_first, icon.vacuum, true, color.vacuum)
+		self:Ability("vacuum"):Countdown(L["bar_vacuum"], timer.vacuum_first)
 	end
 end
 
@@ -455,7 +467,7 @@ function module:GozzoAlive()
 	gozzoDead = false
 	
 	self.gozzoHP = 100
-	self:TriggerEvent("BigWigs_StartHPBar", self, "Gozzo", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+	self:Ability("addhp"):StartBar("BigWigs_StartHPBar", "Gozzo", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
 	self:TriggerEvent("BigWigs_SetHPBar", self, "Gozzo", 0)
 	
 	self:WatchCreature("adds", { "Liang", "Gozzo" }, { health = "AddHealth" })
@@ -465,7 +477,7 @@ function module:LiangAlive()
 	liangDead = false
 	
 	self.liangHP = 100
-	self:TriggerEvent("BigWigs_StartHPBar", self, "Liang", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
+	self:Ability("addhp"):StartBar("BigWigs_StartHPBar", "Liang", 100, "Interface\\Icons\\"..icon.hpBar, true, color.hpBar)
 	self:TriggerEvent("BigWigs_SetHPBar", self, "Liang", 0)
 	
 	self:WatchCreature("adds", { "Liang", "Gozzo" }, { health = "AddHealth" })
@@ -497,7 +509,7 @@ function module:ShadowShock()
 		p2 = true
 		piercingShadowCd = timer.piercingShadowCd_p2
 		
-		self:Message(L["msg_shadowShocking"], "Attention", false, nil, false)
+		self:Message(L["msg_shadowShocking"], "Attention", false, nil, false) -- no ability: it has no option
 		
 		self:CancelDelayedMessage(L["msg_manaBurn3"])
 		self:CancelDelayedSound("RunAway")
@@ -513,13 +525,13 @@ function module:ShadowShock()
 					--if less than 12sec since last, recreate accurate timer -> this is the only case where we do a timer
 				--if more than 12sec since last, expect him to re-cast it right now so no timer (TBC)
 			if (GetTime() - lastPiercingShadowCast) < 12 and (GetTime() - lastPiercingShadowCast) > 1 then
-				self:Bar(L["bar_piercingShadowCd"], 12 - (GetTime() - lastPiercingShadowCast), icon.piercingShadow, true, color.piercingShadowCd)
+				self:Ability("piercingshadow"):Bar(L["bar_piercingShadowCd"], 12 - (GetTime() - lastPiercingShadowCast), icon.piercingShadow, true, color.piercingShadowCd)
 			end
 		end
 	end
 	
 	if self.db.profile.shadowshock then
-		self:IntervalBar(L["bar_shadowShock"], timer.shadowShock[1], timer.shadowShock[2], icon.shadowShock, true, color.shadowShock)
+		self:Ability("shadowshock"):IntervalBar(L["bar_shadowShock"], timer.shadowShock[1], timer.shadowShock[2], icon.shadowShock, true, color.shadowShock)
 	end
 end
 
@@ -530,25 +542,24 @@ function module:ManaBurnCd()
 	
 	self:RemoveBar(L["bar_manaBurnCd"])
 	
-	self:WarningSign(icon.manaBurnCd, 0.7)
-	self:DelayedBar(timer.manaBurnAfflic, L["bar_manaBurnCd"], timer.manaBurnCd - timer.manaBurnAfflic, icon.manaBurnCd, true, color.manaBurnCd)
+	self:Ability("manaburn"):WarningSign(icon.manaBurnCd, 0.7)
+	self:Ability("manaburn"):DelayedBar(timer.manaBurnAfflic, L["bar_manaBurnCd"], timer.manaBurnCd - timer.manaBurnAfflic, icon.manaBurnCd, true, color.manaBurnCd)
+	self:Ability("manaburn"):Countdown(L["bar_manaBurnCd"], timer.manaBurnAfflic + timer.manaBurnCd - timer.manaBurnAfflic)
 	
-	self:DelayedMessage(timer.manaBurnCd - 3, L["msg_manaBurn3"], "Urgent", false, nil, false)
-	self:DelayedSound(timer.manaBurnCd - 3, "RunAway")
+	self:Ability("manaburn"):Say("runaway"):DelayedMessage(timer.manaBurnCd - 3, L["msg_manaBurn3"], "Urgent", false, nil, false)
+	self:Ability("manaburn"):Say("runaway"):DelayedSound(timer.manaBurnCd - 3, "RunAway")
 end
 
 function module:ManaBurnAfflic()
-	self:Bar(L["bar_manaBurnAfflic"], timer.manaBurnAfflic, icon.manaBurnAfflic, true, color.manaBurnAfflic)
+	self:Ability("manaburn"):Bar(L["bar_manaBurnAfflic"], timer.manaBurnAfflic, icon.manaBurnAfflic, true, color.manaBurnAfflic)
 end
 
 function module:VeilOfShadow(rest)
-	self:DebuffBar("Veil of Shadow", rest, L["bar_veilOfShadow"].." "..rest, timer.veilOfShadow, icon.veilOfShadow, true, color.veilOfShadow)
+	self:Ability("veilofshadow"):DebuffBar("Veil of Shadow", rest, L["bar_veilOfShadow"].." "..rest, timer.veilOfShadow, icon.veilOfShadow, true, color.veilOfShadow)
 	
-	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
-		self:Message(L["msg_veilOfShadow"], "Personal", false, nil, false)
-		self:Sound("Info")
-		self:DebuffSign("Veil of Shadow", rest, icon.veilOfShadow, 3)
-	end
+	self:AbilityFor("veilofshadow", rest, "curse"):Say("dispel"):Message(L["msg_veilOfShadow"], "Personal", false, nil, false)
+	self:AbilityFor("veilofshadow", rest, "curse"):Say("dispel"):Sound("Info")
+	self:AbilityFor("veilofshadow", rest, "curse"):DebuffSign("Veil of Shadow", rest, icon.veilOfShadow, 3)
 end
 
 function module:VeilOfShadowFade(rest)
@@ -559,29 +570,28 @@ end
 function module:VoidBolt()
 	self:RemoveBar(L["bar_voidBoltCd"])
 	
-	self:Bar(L["bar_voidBoltCast"], timer.voidBoltCast, icon.voidBoltCast, true, color.voidBoltCast)
+	self:Ability("voidbolt"):Bar(L["bar_voidBoltCast"], timer.voidBoltCast, icon.voidBoltCast, true, color.voidBoltCast)
 	
-	self:DelayedIntervalBar(timer.voidBoltCast, L["bar_voidBoltCd"], timer.voidBoltCd[1], timer.voidBoltCd[2], icon.voidBoltCd, true, color.voidBoltCd)
+	self:Ability("voidbolt"):DelayedIntervalBar(timer.voidBoltCast, L["bar_voidBoltCd"], timer.voidBoltCd[1], timer.voidBoltCd[2], icon.voidBoltCd, true, color.voidBoltCd)
 end
 
 function module:PiercingShadowCast()
 	self:RemoveBar(L["bar_piercingShadowCd"])
 	
-	self:Bar(L["bar_piercingShadowCast"], timer.piercingShadowCast, icon.piercingShadow, true, color.piercingShadowCast)
+	self:Ability("piercingshadow"):Bar(L["bar_piercingShadowCast"], timer.piercingShadowCast, icon.piercingShadow, true, color.piercingShadowCast)
 	lastPiercingShadowCast = GetTime()
 	
 	--piercingShadowCd varies from p1 to p2
-	self:DelayedBar(timer.piercingShadowCast, L["bar_piercingShadowCd"], piercingShadowCd, icon.piercingShadow, true, color.piercingShadowCd)
+	self:Ability("piercingshadow"):DelayedBar(timer.piercingShadowCast, L["bar_piercingShadowCd"], piercingShadowCd, icon.piercingShadow, true, color.piercingShadowCd)
+	self:Ability("piercingshadow"):Countdown(L["bar_piercingShadowCd"], timer.piercingShadowCast + piercingShadowCd)
 end
 
 function module:PiercingShadowAfflic(rest)
-	self:DebuffBar("Piercing Shadow", rest, L["bar_piercingShadowAfflic"].." "..rest, timer.piercingShadowAfflic, icon.piercingShadow, true, color.piercingShadowAfflic)
+	self:Ability("piercingshadow"):DebuffBar("Piercing Shadow", rest, L["bar_piercingShadowAfflic"].." "..rest, timer.piercingShadowAfflic, icon.piercingShadow, true, color.piercingShadowAfflic)
 	
-	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
-		self:Message(L["msg_piercingShadow"], "Personal", false, nil, false)
-		self:Sound("Info")
-		self:DebuffSign("Piercing Shadow", rest, icon.piercingShadow, 3)
-	end
+	self:AbilityFor("piercingshadow", rest, "curse"):Say("dispel"):Message(L["msg_piercingShadow"], "Personal", false, nil, false)
+	self:AbilityFor("piercingshadow", rest, "curse"):Say("dispel"):Sound("Info")
+	self:AbilityFor("piercingshadow", rest, "curse"):DebuffSign("Piercing Shadow", rest, icon.piercingShadow, 3)
 end
 
 function module:PiercingShadowFade(rest)
@@ -590,5 +600,15 @@ function module:PiercingShadowFade(rest)
 end
 
 function module:Vacuum()
-	self:Bar(L["bar_vacuum"], timer.vacuum, icon.vacuum, true, color.vacuum)
+	self:Ability("vacuum"):Bar(L["bar_vacuum"], timer.vacuum, icon.vacuum, true, color.vacuum)
+	self:Ability("vacuum"):Countdown(L["bar_vacuum"], timer.vacuum)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	gozzoDead = keep("gozzoDead", gozzoDead)
+	liangDead = keep("liangDead", liangDead)
+	p2 = keep("p2", p2)
+	lastPiercingShadowCast = keep("lastPiercingShadowCast", lastPiercingShadowCast)
+	piercingShadowCd = keep("piercingShadowCd", piercingShadowCd)
+end)

@@ -4,6 +4,12 @@ local module, L = BigWigs:ModuleDeclaration("Gri'lek", "Zul'Gurub")
 module.revision = 30057
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"avatar", "puticon", "stun", "groundtremor", "roots", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	avatar = "bar message sound sign countdown",
+	stun = "bar",
+	groundtremor = "bar countdown",
+	roots = "bar sound sign me for:magic",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Grilek",
@@ -175,11 +181,13 @@ end
 
 function module:OnEngage()
 	if self.db.profile.avatar then
-		self:Bar(L["bar_avatarCd"], timer.firstAvatar, icon.avatar, true, color.avatarCd)
+		self:Ability("avatar"):Bar(L["bar_avatarCd"], timer.firstAvatar, icon.avatar, true, color.avatarCd)
+		self:Ability("avatar"):Countdown(L["bar_avatarCd"], timer.firstAvatar)
 	end
 	
 	if self.db.profile.groundtremor then
-		self:Bar(L["bar_groundTremorCd"], timer.firstGroundTremor, icon.groundTremor, true, color.groundTremor)
+		self:Ability("groundtremor"):Bar(L["bar_groundTremorCd"], timer.firstGroundTremor, icon.groundTremor, true, color.groundTremor)
+		self:Ability("groundtremor"):Countdown(L["bar_groundTremorCd"], timer.firstGroundTremor)
 	end
 	
 	if self.db.profile.puticon then
@@ -254,19 +262,20 @@ end
 function module:Avatar()
 	self:RemoveBar(L["bar_avatarCd"])
 	
-	self:Bar(L["bar_avatarDur"], timer.avatarDur, icon.avatar, true, color.avatarDur)
-	self:Message(L["msg_avatar"], "Urgent", false, nil, false)
-	self:WarningSign(icon.avatar, 1)
-	self:Sound("RunAway")
+	self:Ability("avatar"):Bar(L["bar_avatarDur"], timer.avatarDur, icon.avatar, true, color.avatarDur)
+	self:Ability("avatar"):Say("runaway"):Message(L["msg_avatar"], "Urgent", false, nil, false)
+	self:Ability("avatar"):WarningSign(icon.avatar, 1)
+	self:Ability("avatar"):Say("runaway"):Sound("RunAway")
 end
 
 function module:AvatarOver()
 	self:RemoveBar(L["bar_avatarDur"])
-	self:Bar(L["bar_avatarCd"], timer.avatarCd, icon.avatar, true, color.avatarCd)
+	self:Ability("avatar"):Bar(L["bar_avatarCd"], timer.avatarCd, icon.avatar, true, color.avatarCd)
+	self:Ability("avatar"):Countdown(L["bar_avatarCd"], timer.avatarCd)
 end
 
 function module:Stun()
-	self:Bar(L["bar_stun"], timer.stun, icon.stun, true, color.stun)
+	self:Ability("stun"):Bar(L["bar_stun"], timer.stun, icon.stun, true, color.stun)
 end
 
 function module:StunFade()
@@ -275,21 +284,20 @@ end
 
 function module:GroundTremor()
 	self:RemoveBar(L["bar_groundTremorCd"])
-	self:Bar(L["bar_groundTremorDur"], timer.groundTremorDur, icon.groundTremor, true, color.groundTremor)
+	self:Ability("groundtremor"):Bar(L["bar_groundTremorDur"], timer.groundTremorDur, icon.groundTremor, true, color.groundTremor)
 end
 
 function module:GroundTremorFade()
 	self:RemoveBar(L["bar_groundTremorDur"])
-	self:Bar(L["bar_groundTremorCd"], timer.groundTremorCd, icon.groundTremor, true, color.groundTremor)
+	self:Ability("groundtremor"):Bar(L["bar_groundTremorCd"], timer.groundTremorCd, icon.groundTremor, true, color.groundTremor)
+	self:Ability("groundtremor"):Countdown(L["bar_groundTremorCd"], timer.groundTremorCd)
 end
 
 function module:Roots(rest)
-	self:DebuffBar("Entangling Roots", rest, rest..L["bar_roots"], timer.roots, icon.roots, true, color.roots)
+	self:Ability("roots"):DebuffBar("Entangling Roots", rest, rest..L["bar_roots"], timer.roots, icon.roots, true, color.roots)
 	
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" then
-		self:WarningSign(icon.roots, 0.7)
-		self:Sound("Info")
-	end
+	self:AbilityFor("roots", rest, "magic"):WarningSign(icon.roots, 0.7)
+	self:AbilityFor("roots", rest, "magic"):Say("dispel"):Sound("Info")
 end
 
 function module:RootsFade(rest)

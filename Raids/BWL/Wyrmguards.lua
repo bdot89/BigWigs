@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Death Talon Wyrmguard", "Blackwing 
 module.revision = 20043
 module.enabletrigger = {module.translatedName, "Death Talon Overseer"} -- Overseers carry the same vulnerability buffs
 module.toggleoptions = {"vulnerability", "brood", "bronze", "warstomp", "worldicons"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	vulnerability = "bar",
+	bronze = "bar message sound sign",
+	warstomp = "bar countdown",
+}
 module.trashMod = true
 module.plateEnable = true -- SuperWoW + nampower: enabled by a nameplate (Plugins/TargetMonitor.lua)
 
@@ -353,7 +358,11 @@ function module:GuidVulnerability(guid, school, mark, brood)
 	if self.db.profile.vulnerability or isBronze then
 		-- click: announce in raid chat (BarClicked); Alt-click: target that exact mob (SuperWoW)
 		local target = SUPERWOW_VERSION and guid or nil
-		self:ClickBar(text, timer.vulnerability, isBronze and icon.bronze or icon[string.lower(school)], target, nil, true, isBronze and "orange" or vulnColor[school])
+		if isBronze then
+			self:Ability("vulnerability+bronze"):ClickBar(text, timer.vulnerability, icon.bronze, target, nil, true, "orange")
+		else
+			self:Ability("vulnerability"):ClickBar(text, timer.vulnerability, icon[string.lower(school)], target, nil, true, vulnColor[school])
+		end
 		-- live raid mark for SuperWoW users, mark at detection time for the others
 		self:TriggerEvent("BigWigs_SetBarRaidMark", self, text, SUPERWOW_VERSION and guid or nil, mark)
 	end
@@ -362,9 +371,9 @@ function module:GuidVulnerability(guid, school, mark, brood)
 		bronzeShown[guid] = true
 		local who = raidMarkNames[LiveMark(guid) or mark] or L["no_mark"]
 		self:MobText(format(L["bronze_message"], who), guid, 1)
-		self:Message(format(L["bronze_message"], who), "Important", false, nil, false)
-		self:WarningSign(icon.bronze, 4, true, format(L["bronze_sign"], who))
-		self:Sound("Alarm")
+		self:Ability("bronze"):Message(format(L["bronze_message"], who), "Important", false, nil, false)
+		self:Ability("bronze"):WarningSign(icon.bronze, 4, true, format(L["bronze_sign"], who))
+		self:Ability("bronze"):Sound("Alarm")
 	end
 end
 
@@ -427,7 +436,7 @@ function module:Stomp(guid)
 	if stompSeen[guid] and now - stompSeen[guid] < 3 then return end
 	stompSeen[guid] = now
 	local text = self:StompText(guid)
-	self:IntervalBar(text, timer.warstomp[1], timer.warstomp[2], icon.warstomp)
+	self:Ability("warstomp"):IntervalBar(text, timer.warstomp[1], timer.warstomp[2], icon.warstomp)
 	self:TriggerEvent("BigWigs_SetBarRaidMark", self, text, guid)
 end
 
@@ -470,7 +479,8 @@ function module:OnEngage()
 		for guid in pairs(wyrmguards) do
 			if not stompText[guid] then
 				local text = self:StompText(guid)
-				self:Bar(text, timer.warstompFirst, icon.warstomp)
+				self:Ability("warstomp"):Bar(text, timer.warstompFirst, icon.warstomp)
+				self:Ability("warstomp"):Countdown(text, timer.warstompFirst)
 				self:TriggerEvent("BigWigs_SetBarRaidMark", self, text, guid)
 			end
 		end
@@ -677,7 +687,7 @@ function module:BigWigs_RecvSync( sync, rest, nick )
 end
 			
 function module:WarStomp(number)
-	self:IntervalBar(L["warstomp_bar"]..number, timer.warstomp[1], timer.warstomp[2], icon.warstomp)
+	self:Ability("warstomp"):IntervalBar(L["warstomp_bar"]..number, timer.warstomp[1], timer.warstomp[2], icon.warstomp)
 end
 
 
@@ -691,24 +701,35 @@ function module:IdentifyVulnerability(school)
 	local markName = raidMarkNames[markIndex] or "No Icon"
 
 	if vulnerability == "Nature" and bwWyrmguardsNatureBar == false then
-		self:Bar(markName .. " " .. format(L["vuln_bar"], school), timer.vulnerability, icon.nature, true, "green")
+		self:Ability("vulnerability"):Bar(markName .. " " .. format(L["vuln_bar"], school), timer.vulnerability, icon.nature, true, "green")
 		bwWyrmguardsNatureBar = true
 	end
 	if vulnerability == "Frost" and bwWyrmguardsFrostBar == false then
-		self:Bar(markName .. " " .. format(L["vuln_bar"], school), timer.vulnerability, icon.frost, true, "blue")
+		self:Ability("vulnerability"):Bar(markName .. " " .. format(L["vuln_bar"], school), timer.vulnerability, icon.frost, true, "blue")
 		bwWyrmguardsFrostBar = true
 	end
 	if vulnerability == "Fire" and bwWyrmguardsFireBar == false then
-		self:Bar(markName .. " " .. format(L["vuln_bar"], school), timer.vulnerability, icon.fire, true, "red")
+		self:Ability("vulnerability"):Bar(markName .. " " .. format(L["vuln_bar"], school), timer.vulnerability, icon.fire, true, "red")
 		bwWyrmguardsFireBar = true
 	end
 	if vulnerability == "Arcane" and bwWyrmguardsArcaneBar == false then
-		self:Bar(markName .. " " .. format(L["vuln_bar"], school), timer.vulnerability, icon.arcane, true, "pink")
+		self:Ability("vulnerability"):Bar(markName .. " " .. format(L["vuln_bar"], school), timer.vulnerability, icon.arcane, true, "pink")
 		bwWyrmguardsArcaneBar = true
 	end
 	if vulnerability == "Shadow" and bwWyrmguardsShadowBar == false then
-		self:Bar(markName .. " " .. format(L["vuln_bar"], school), timer.vulnerability, icon.shadow, true, "black")
+		self:Ability("vulnerability"):Bar(markName .. " " .. format(L["vuln_bar"], school), timer.vulnerability, icon.shadow, true, "black")
 		bwWyrmguardsShadowBar = true
 	end
 end
 
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	trackedVulns = keep("trackedVulns", trackedVulns)
+	wyrmguards = keep("wyrmguards", wyrmguards)
+	stompText = keep("stompText", stompText)
+	stompSeen = keep("stompSeen", stompSeen)
+	stompCount = keep("stompCount", stompCount)
+	bronzeShown = keep("bronzeShown", bronzeShown)
+	vulnerability = keep("vulnerability", vulnerability)
+	stompNumber = keep("stompNumber", stompNumber)
+end)

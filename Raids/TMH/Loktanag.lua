@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Loktanag the Vile", "Timbermaw Hold
 module.revision = 30000
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"secretion", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	secretion = "bar",
+}
 module.zonename = AceLibrary("Babble-Zone-2.2")["Timbermaw Hold"]
 
 L:RegisterTranslations("enUS", function() return {
@@ -63,7 +66,7 @@ end
 
 function module:Secretion()
 	self:RemoveBar(L["bar_secretion"])
-	self:IntervalBar(L["bar_secretion"], timer.secretion[1], timer.secretion[2], icon.secretion, true, color.secretion)
+	self:Ability("secretion"):IntervalBar(L["bar_secretion"], timer.secretion[1], timer.secretion[2], icon.secretion, true, color.secretion)
 end
 
 -- Spoofs real combat-log strings through Event() so the full parse -> sync
@@ -74,7 +77,7 @@ function module:Test()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Loktanag the Vile test started", "Positive")
+	self:Message("Loktanag the Vile test started", "Positive") -- no ability: the test
 
 	local castMsg = "Loktanag the Vile casts Infected Secretion(52813) on "..UnitName("player").."."
 	for i = 1, 5 do
@@ -83,7 +86,7 @@ function module:Test()
 
 	self:ScheduleEvent("LoktanagTestEnd", function()
 		module:RemoveBar(L["bar_secretion"])
-		module:Message("Loktanag the Vile test complete", "Positive")
+		module:Message("Loktanag the Vile test complete", "Positive") -- no ability: the test
 	end, 5 * 12.5 + 3)
 	return true
 end

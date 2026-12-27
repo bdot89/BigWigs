@@ -4,6 +4,12 @@ local module, L = BigWigs:ModuleDeclaration("Grobbulus", "Naxxramas")
 module.revision = 30090
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"slimespray", "inject", "cloud", "icon", "worldicons", -1, "enrage", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	slimespray = "bar",
+	inject = "bar message sound sign countdown me",
+	cloud = "bar message sound sign countdown",
+	enrage = "bar message sound sign countdown",
+}
 module.defaultDB = {
 	enrage = false,
 }
@@ -50,6 +56,8 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_injectFade = "Mutating Injection fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_injected = " Injected",
 	msg_inject = " Injected",
+	msg_injectYou = "You are injected - GET AWAY!",
+	msg_cloudYou = "Poison cloud under you - MOVE!",
 	
 	trigger_cloudCast = "Grobbulus casts Poison Cloud.",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF
 	bar_cloudCD = "Poison Cloud CD",
@@ -104,6 +112,8 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_injectFade = "变异注射效果从(.+)身上消失了。",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY // CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_injected = " 注射",
     msg_inject = " 注射",
+    msg_injectYou = "你被注射了，远离人群！",
+    msg_cloudYou = "毒云在你脚下，快离开！",
 	
 	trigger_cloudCast = "格罗布鲁斯施放了毒性云雾。",--CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF
     bar_cloudCD = "毒云冷却",
@@ -179,17 +189,19 @@ function module:OnEngage()
 	-- (amInjected stays: an injection can outlive a wipe)
 	
 	if self.db.profile.enrage then
-		self:Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
-		self:DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Important", false, nil, false)
-		self:DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Important", false, nil, false)
+		self:Ability("enrage"):Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
+		self:Ability("enrage"):Countdown(L["bar_enrage"], timer.enrage)
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Important", false, nil, false)
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Important", false, nil, false)
 	end
 	
 	if self.db.profile.slimespray then
-		self:IntervalBar(L["bar_slimeSprayCD"], timer.firstSlimeSpray[1], timer.firstSlimeSpray[2], icon.slimeSpray, true, color.slimeSpray)
+		self:Ability("slimespray"):IntervalBar(L["bar_slimeSprayCD"], timer.firstSlimeSpray[1], timer.firstSlimeSpray[2], icon.slimeSpray, true, color.slimeSpray)
 	end
 	
 	if self.db.profile.cloud then
-		self:Bar(L["bar_cloudCD"], timer.cloudCD, icon.cloud, true, color.cloud)
+		self:Ability("cloud"):Bar(L["bar_cloudCD"], timer.cloudCD, icon.cloud, true, color.cloud)
+		self:Ability("cloud"):Countdown(L["bar_cloudCD"], timer.cloudCD)
 	end
 end
 
@@ -234,8 +246,10 @@ function module:Event(msg)
 		self:Sync(syncName.cloud)
 		
 	elseif string.find(msg, L["trigger_cloudHitsYou"]) then
-		self:WarningSign(icon.cloud, 0.7)
-		self:Sound("Info")
+		if self.db.profile.cloud then
+			self:Ability("cloud"):WarningSign(icon.cloud, 0.7)
+			self:Ability("cloud"):Sound("Info")
+		end
 	end
 end
 
@@ -293,19 +307,20 @@ function module:Enrage()
 	self:CancelDelayedMessage(L["msg_enrage60"])
 	self:CancelDelayedMessage(L["msg_enrage10"])
 	
-	self:WarningSign(icon.enrage, 0.7)
-	self:Message(L["msg_enrage"], "Important", false, nil, false)
-	self:Sound("RunAway")
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Say("runaway"):Message(L["msg_enrage"], "Important", false, nil, false)
+	self:Ability("enrage"):Say("runaway"):Sound("RunAway")
 end
 
 function module:SlimeSpray()
 	self:RemoveBar(L["bar_slimeSprayCD"])
-	self:IntervalBar(L["bar_slimeSprayCD"], timer.slimeSprayCD[1], timer.slimeSprayCD[2], icon.slimeSpray, true, color.slimeSpray)
+	self:Ability("slimespray"):IntervalBar(L["bar_slimeSprayCD"], timer.slimeSprayCD[1], timer.slimeSprayCD[2], icon.slimeSpray, true, color.slimeSpray)
 end
 
 function module:Inject(rest)
-	self:Bar(rest..L["bar_injected"], timer.injectDuration, icon.inject, true, color.inject)
-	self:Message(rest..L["msg_inject"], "Urgent", false, nil, false)
+	self:Ability("inject"):Bar(rest..L["bar_injected"], timer.injectDuration, icon.inject, true, color.inject)
+	self:Ability("inject", rest):Countdown(rest..L["bar_injected"], timer.injectDuration)
+	self:Ability("inject", rest):Say("runaway"):OnYou(L["msg_injectYou"], rest..L["msg_inject"], "Urgent")
 	
 	if self.db.profile.icon then
 		self:SetRaidTargetForPlayer(rest, 8)
@@ -314,8 +329,8 @@ function module:Inject(rest)
 	if rest == UnitName("Player") then
 		BigWigs:SendChat("Inject on "..UnitName("Player").."!","SAY")
 		self:SayCountdown("inject", "Cloud in", timer.injectDuration, injectAura)
-		self:Sound("Beware")
-		self:WarningSign(icon.inject, 3)
+		self:Ability("inject", rest):Sound("Beware")
+		self:Ability("inject", rest):WarningSign(icon.inject, 3)
 		amInjected = true
 	end
 	-- its bar and your warnings last as long as it does, also when Grobbulus dies first:
@@ -335,19 +350,27 @@ function module:InjectFade(rest)
 	if rest == UnitName("Player") and amInjected then
 		self:RemoveWarningSign(icon.inject)
 		BigWigs:SendChat("Poison Cloud under Me!","SAY")
-		self:WarningSign(icon.cleanse, 1)
-		self:Sound("Long")
+		self:Ability("inject"):Say("move"):UnderYou(L["msg_cloudYou"], nil, "Personal", true)
+		self:Ability("inject"):WarningSign(icon.cleanse, 1)
+		self:Ability("inject"):Say("move"):Sound("Long")
 		amInjected = nil
 	end
 end
 
 function module:Cloud()
-	self:Message(L["msg_cloudCast"], "Important", false, nil, false)
-	self:Bar(L["bar_cloudCD"], timer.cloudCD, icon.cloud, true, color.cloud)
+	self:Ability("cloud"):Message(L["msg_cloudCast"], "Important", false, nil, false)
+	self:Ability("cloud"):Bar(L["bar_cloudCD"], timer.cloudCD, icon.cloud, true, color.cloud)
+	self:Ability("cloud"):Countdown(L["bar_cloudCD"], timer.cloudCD)
 end
 
 function module:LowHp()
 	lowHp = true
 	
-	self:Message(L["msg_lowHp"], "Important", false, nil, false)
+	self:Ability("inject"):Message(L["msg_lowHp"], "Important", false, nil, false)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lowHp = keep("lowHp", lowHp)
+	amInjected = keep("amInjected", amInjected)
+end)

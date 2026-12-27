@@ -4,6 +4,15 @@ local module, L = BigWigs:ModuleDeclaration("King", "Karazhan")
 module.revision = 30003
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "subservience", "kingsfury", "charmingpresence", "decursebow", "marksubservience", "markmindcontrol", "throttlebow", "bishoptonguesalert", "voidzone", "shieldbashbar", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	subservience = "bar message sound sign me",
+	kingsfury = "bar message sound countdown",
+	charmingpresence = "bar countdown",
+	decursebow = "bar",
+	bishoptonguesalert = "message sound",
+	voidzone = "message sound sign",
+	shieldbashbar = "bar countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -25,6 +34,7 @@ module.defaultDB = {
 	voidzone = true,
 	shieldbashbar = false,
 }
+module.leaderOn = { charmingpresence = true, decursebow = true }
 
 -- localization
 L:RegisterTranslations("enUS", function()
@@ -232,7 +242,8 @@ function module:OnEngage()
 	end
 
 	if self.db.profile.shieldbashbar then
-		self:Bar(L["bar_shieldbash"], timer.shieldbash, icon.shieldbash)
+		self:Ability("shieldbashbar"):Bar(L["bar_shieldbash"], timer.shieldbash, icon.shieldbash)
+		self:Ability("shieldbashbar"):Countdown(L["bar_shieldbash"], timer.shieldbash)
 	end
 end
 
@@ -365,7 +376,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.subservienceFailed and rest then
 		self:SubservienceFailed(rest)
 	elseif sync == syncName.charmingPresence then
-		if self.db.profile.charmingpresence then
+		if self:IsOn("charmingpresence") then
 			self:StartCharmingPresenceTimer()
 		end
 	elseif sync == syncName.bishopNoCurse then
@@ -380,16 +391,18 @@ end
 function module:ShieldBash()
 	if self.db.profile.shieldbashbar then
 		self:RemoveBar(L["bar_shieldbash"])
-		self:Bar(L["bar_shieldbash"], timer.shieldbash, icon.shieldbash)
+		self:Ability("shieldbashbar"):Bar(L["bar_shieldbash"], timer.shieldbash, icon.shieldbash)
+		self:Ability("shieldbashbar"):Countdown(L["bar_shieldbash"], timer.shieldbash)
 	end
 end
 
 function module:StartCharmingPresenceTimer()
-	if not self.db.profile.charmingpresence then
+	if not self:IsOn("charmingpresence") then
 		return
 	end
 
-	self:Bar(L["bar_charmingpresence"], timer.charmingpresence, icon.charmingpresence)
+	self:Ability("charmingpresence"):Bar(L["bar_charmingpresence"], timer.charmingpresence, icon.charmingpresence)
+	self:Ability("charmingpresence"):Countdown(L["bar_charmingpresence"], timer.charmingpresence)
 end
 
 function module:QueenCastingSubservience(playerName)
@@ -398,7 +411,7 @@ function module:QueenCastingSubservience(playerName)
 	end
 	self.queenTarget = playerName
 
-	self:Message(string.format(L["msg_queenCastingSubservience"], playerName), "Attention", nil, "Info")
+	self:Ability("subservience", playerName):Message(string.format(L["msg_queenCastingSubservience"], playerName), "Attention", nil, "Info")
 end
 
 function module:SubservienceFailed(playerName)
@@ -406,7 +419,7 @@ function module:SubservienceFailed(playerName)
 		return
 	end
 
-	self:Message(string.format(L["msg_queenSubservienceTotem"], playerName), "Positive")
+	self:Ability("subservience", playerName):Message(string.format(L["msg_queenSubservienceTotem"], playerName), "Positive")
 end
 
 function module:Subservience(player)
@@ -425,9 +438,9 @@ function module:Subservience(player)
 		end
 
 		self.lastSubservience = GetTime()
-		self:Message(L["msg_subservienceYou"], "Important")
-		self:DebuffSign("Dark Subservience", player, icon.subservience, timer.subservience, true, L["warning_bow"])
-		self:DebuffBar("Dark Subservience", player, L["bar_subservience"], timer.subservience, icon.subservience)
+		self:Ability("subservience", player):Message(L["msg_subservienceYou"], "Important")
+		self:Ability("subservience", player):DebuffSign("Dark Subservience", player, icon.subservience, timer.subservience, true, L["warning_bow"])
+		self:Ability("subservience"):DebuffBar("Dark Subservience", player, L["bar_subservience"], timer.subservience, icon.subservience)
 
 		-- Set the bar to target Queen and bow when clicked
 		self:SetCandyBarOnClick("BigWigsBar " .. L["bar_subservience"], function()
@@ -435,12 +448,12 @@ function module:Subservience(player)
 			DoEmote("bow")
 		end)
 
-		self:Sound("GoBow")
+		self:Ability("subservience", player):Sound("GoBow")
 	else
-		self:Message(string.format(L["msg_subservienceOther"], player), "Important")
+		self:Ability("subservience", player):Message(string.format(L["msg_subservienceOther"], player), "Important")
 
 		-- Check for King's Curse directly if decursebow is enabled
-		if self.db.profile.decursebow then
+		if self:IsOn("decursebow") then
 			-- Find the player in raid
 			local raidTarget = nil
 			for i = 1, 40 do
@@ -470,13 +483,13 @@ function module:Subservience(player)
 end
 
 function module:DecurseReminder(player, raidTarget)
-	if not self.db.profile.decursebow then
+	if not self:IsOn("decursebow") then
 		return
 	end
 
 	-- Create a bar with decurse functionality
 	local barText = string.format(L["bar_decursebow"], player)
-	self:DebuffBar("Dark Subservience", player, barText, timer.subservience, icon.kingscurse)
+	self:Ability("decursebow"):DebuffBar("Dark Subservience", player, barText, timer.subservience, icon.kingscurse)
 
 	-- Set the bar to target player and cast Remove Curse when clicked
 	self:SetCandyBarOnClick("BigWigsBar " .. barText, function(name, button, playerName, target)
@@ -501,8 +514,9 @@ function module:KingCastFury()
 	if not self.db.profile.kingsfury then
 		return
 	end
-	self:Message(L["msg_kingCastFury"], "Attention", nil, "Info")
-	self:Bar(L["bar_kingsfury"], timer.kingsfury, icon.kingsfury)
+	self:Ability("kingsfury"):Message(L["msg_kingCastFury"], "Attention", nil, "Info")
+	self:Ability("kingsfury"):Bar(L["bar_kingsfury"], timer.kingsfury, icon.kingsfury)
+	self:Ability("kingsfury"):Countdown(L["bar_kingsfury"], timer.kingsfury)
 end
 
 function module:VoidZoneAlert(player)
@@ -511,9 +525,9 @@ function module:VoidZoneAlert(player)
 	end
 
 	if player == UnitName("player") then
-		self:Message(L["msg_voidzone"], "Important", nil, "Alarm")
-		self:WarningSign(icon.voidzone, timer.voidzone, true, L["msg_voidzone"])
-		self:Sound("VoidZoneMove")
+		self:Ability("voidzone"):Say("move"):UnderYou(L["msg_voidzone"], nil, "Important", nil, "Alarm")
+		self:Ability("voidzone"):WarningSign(icon.voidzone, timer.voidzone, true, L["msg_voidzone"])
+		self:Ability("voidzone"):Say("move"):Sound("VoidZoneMove")
 		BigWigs:SendChat("Void Zone On Me!", "SAY")
 	end
 end
@@ -552,7 +566,7 @@ function module:BishopNeedsCurseOfTongues()
 	if self.db.profile.bishoptonguesalert then
 		if IsRaidLeader() or playerClass == "WARLOCK" then
 			-- Alert warlocks that the Bishop needs to be cursed
-			self:Message("Bishop needs Curse of Tongues!", "Important", nil, "Alert")
+			self:Ability("bishoptonguesalert"):Message("Bishop needs Curse of Tongues!", "Important", nil, "Alert")
 		end
 	end
 end
@@ -756,9 +770,14 @@ function module:Test()
 		self:ScheduleEvent("ChessEventTest" .. i, event.func, event.time)
 	end
 
-	self:Message("Chess Event test started", "Positive")
+	self:Message("Chess Event test started", "Positive") -- no ability: the test
 	return true
 end
 
 -- Test command:
 -- /run local m=BigWigs:GetModule("King"); BigWigs:SetupModule("King");m:Test();
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	bowed = keep("bowed", bowed)
+end)

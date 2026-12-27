@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Brood Queen Araxxna", "Karazhan")
 module.revision = 30037
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"volley", "leechingbite", "egg", "worldicons", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	volley = "bar sign",
+	leechingbite = "bar",
+	egg = "bar message sound countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -141,10 +146,11 @@ end
 
 function module:OnEngage()
 	if self.db.profile.volley then
-		self:IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
+		self:Ability("volley"):IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
 	end
 	if self.db.profile.egg then
-		self:Bar(L["bar_eggSpawn"], timer.eggFirst, icon.eggHatch, true, color.eggSpawn)
+		self:Ability("egg"):Bar(L["bar_eggSpawn"], timer.eggFirst, icon.eggHatch, true, color.eggSpawn)
+		self:Ability("egg"):Countdown(L["bar_eggSpawn"], timer.eggFirst)
 	end
 end
 
@@ -193,15 +199,15 @@ end
 
 
 function module:Volley()
-	self:IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
+	self:Ability("volley"):IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
 	
 	if UnitClass("Player") == "Shaman" then
-		self:WarningSign(icon.volley, 0.7)
+		self:Ability("volley"):WarningSign(icon.volley, 0.7)
 	end
 end
 
 function module:LeechingBite(rest)
-	self:DebuffBar("Leeching Bite", rest, rest..L["bar_leechingBite"], timer.leechingBite, icon.leechingBite, true, color.leechingBite)
+	self:Ability("leechingbite"):DebuffBar("Leeching Bite", rest, rest..L["bar_leechingBite"], timer.leechingBite, icon.leechingBite, true, color.leechingBite)
 end
 
 function module:LeechingBiteFade(rest)
@@ -228,14 +234,14 @@ function module:EggSpawn()
 	end
 	
 	self:RemoveBar(L["bar_eggSpawn"])
-	self:Bar(L["bar_eggHatch"], timer.eggHatch, icon.eggHatch, true, color.eggHatch)
+	self:Ability("egg"):Bar(L["bar_eggHatch"], timer.eggHatch, icon.eggHatch, true, color.eggHatch)
 	eggsHatchAt = GetTime() + timer.eggHatch
 	eggsFound, eggsFoundCount = {}, 0
 	if self:CanShowWorldIcons() and self.db.profile.worldicons ~= false then
 		self:OnCreatureAppear("AraxxnaEggs", { "Skitterweb Egg" }, "EggAppears", timer.eggsSearchFor)
 	end
-	self:IntervalBar(L["bar_eggSpawn"], timer.eggNext[1], timer.eggNext[2], icon.eggHatch, true, color.eggSpawn)
-	self:Message(L["msg_eggSpawn"], "Urgent", false, nil, false)
+	self:Ability("egg"):IntervalBar(L["bar_eggSpawn"], timer.eggNext[1], timer.eggNext[2], icon.eggHatch, true, color.eggSpawn)
+	self:Ability("egg"):Message(L["msg_eggSpawn"], "Urgent", false, nil, false)
 end
 
 -- an egg of the pair just spawned: its icon, with the same end as the bar however late it
@@ -250,3 +256,11 @@ function module:EggAppears(guid)
 	self:WorldIcon("egg" .. guid, guid, eggIcon, left + 0.5)
 	if eggsFoundCount >= eggCount then self:CancelCreatureAppear("AraxxnaEggs") end
 end
+
+-- after a /reload in the fight (Reload.lua)
+-- not kept: eggIcon, set for each icon
+module:KeepOnReload(function(keep)
+	eggsHatchAt = keep("eggsHatchAt", eggsHatchAt)
+	eggsFound = keep("eggsFound", eggsFound)
+	eggsFoundCount = keep("eggsFoundCount", eggsFoundCount)
+end)

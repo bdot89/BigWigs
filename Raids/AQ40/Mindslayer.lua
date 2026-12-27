@@ -5,6 +5,11 @@ local module, L = BigWigs:ModuleDeclaration("Qiraji Mindslayer", "Ahn'Qiraj")
 module.revision = 30075
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"mc", "mindflay", "disorient"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	mc = "bar message sound sign me",
+	mindflay = "bar",
+	disorient = "bar message sound",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
@@ -208,15 +213,15 @@ end
 
 
 function module:Mc(rest)
-	self:Bar(rest..L["bar_mc"].." >Click Me<", timer.mc, icon.mc, true, color.mc)
+	self:Ability("mc"):Bar(rest..L["bar_mc"].." >Click Me<", timer.mc, icon.mc, true, color.mc)
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_mc"].. " >Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)
-	self:Message(L["msg_mc"]..rest, "Attention", false, nil, false)
+	self:Ability("mc", rest):Message(L["msg_mc"]..rest, "Attention", false, nil, false)
 	
 	self:SetRaidTargetForPlayer(rest, 4)
 	
 	if UnitClass("Player") == "Mage" then
-		self:WarningSign(icon.mc, 1)
-		self:Sound("Info")
+		self:Ability("mc", rest):WarningSign(icon.mc, 1)
+		self:Ability("mc", rest):Sound("Info")
 	end
 end
 
@@ -227,7 +232,7 @@ function module:McFade(rest)
 end
 
 function module:MindFlay(rest)
-	self:Bar(rest..L["bar_mindFlay"], timer.mindFlay, icon.mindFlay, true, color.mindFlay)
+	self:Ability("mindflay"):Bar(rest..L["bar_mindFlay"], timer.mindFlay, icon.mindFlay, true, color.mindFlay)
 end
 
 function module:MindFlayFade(rest)
@@ -235,7 +240,7 @@ function module:MindFlayFade(rest)
 end
 
 function module:Disorient()
-	self:Bar(L["bar_disorient"], timer.disorient, icon.disorient, true, color.disorient)
+	self:Ability("disorient"):Bar(L["bar_disorient"], timer.disorient, icon.disorient, true, color.disorient)
 end
 
 function module:DisorientSoon()
@@ -243,10 +248,16 @@ function module:DisorientSoon()
 	
 	-- told by another player: only if a single one around is that low
 	local guid = lowMindslayer or BigWigs:OnlyMob("Qiraji Mindslayer", isLow)
-	self:Message(self:MobLine(L["msg_disorientSoon"], guid), "Urgent", false, nil, false)
+	self:Ability("disorient"):Message(self:MobLine(L["msg_disorientSoon"], guid), "Urgent", false, nil, false)
 	self:ScheduleEvent("EnableDisorientSoonCheck", self.EnableDisorientSoonCheck, 5, self)
 end
 
 function module:EnableDisorientSoonCheck()
 	disorientSoonCheck = true
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	disorientSoonCheck = keep("disorientSoonCheck", disorientSoonCheck)
+	lowMindslayer = keep("lowMindslayer", lowMindslayer)
+end)

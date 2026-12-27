@@ -13,6 +13,8 @@ UnitExists = function(u) if UnitName(u) then return 1 end end
 UnitAffectingCombat = function() return 1 end
 UnitIsDeadOrGhost = function() end
 UnitClass = function() return "Hunter", "HUNTER" end
+-- (what this class learns: Roles.lua reads the spellbook)
+table.insert(wow.spellTabs, { name = "Class", spells = { { name = "Tranquilizing Shot" } } })
 GetRaidRosterInfo = function(i) return group[i], 0, 1, 60, "Hunter", "HUNTER", "" end
 GetNumRaidMembers = function() return 3 end
 IsRaidLeader = function() return 1 end
@@ -34,7 +36,7 @@ local function with(name, off)
 	wow.advance(30)
 	local m = BigWigs:GetModule(name)
 	for _, k in ipairs(m.toggleoptions) do if type(k) == "string" then m.db.profile[k] = true end end
-	for _, k in ipairs(off) do m.db.profile[k] = false end
+	for _, k in ipairs(off) do m:SetOption(k, false) end -- (by hand: you lead the raid here)
 	if not BigWigs:IsModuleActive(m) then BigWigs:EnableModule(name) end
 	seen = {}
 	for _, call in ipairs(CALLS) do

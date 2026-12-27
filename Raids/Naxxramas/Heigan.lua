@@ -3,6 +3,12 @@ local module, L = BigWigs:ModuleDeclaration("Heigan the Unclean", "Naxxramas")
 module.revision = 30038
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "fundance", "disease", "manaBurn", "teleport", "eruption", -1, "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	disease = "bar message sound sign countdown for:disease",
+	manaBurn = "bar message sound sign countdown",
+	teleport = "bar message sound countdown",
+	eruption = "bar countdown",
+}
 module.defaultDB = {
 	fundance = false,
 }
@@ -170,14 +176,17 @@ function module:OnEngage()
 	bwHeiganTimeFloorStarted = GetTime()
 
 	if self.db.profile.disease then
-		self:Bar(L["bar_disease"], timer.firstDiseaseCD, icon.disease, true, "Green")
+		self:Ability("disease"):Bar(L["bar_disease"], timer.firstDiseaseCD, icon.disease, true, "Green")
+		self:Ability("disease"):Countdown(L["bar_disease"], timer.firstDiseaseCD)
 	end
 	if self.db.profile.manaBurn then
-		self:Bar(L["bar_manaBurn"], timer.firstManaBurnCD, icon.manaBurn, true, "Blue")
+		self:Ability("manaBurn"):Bar(L["bar_manaBurn"], timer.firstManaBurnCD, icon.manaBurn, true, "Blue")
+		self:Ability("manaBurn"):Countdown(L["bar_manaBurn"], timer.firstManaBurnCD)
 	end
 	if self.db.profile.teleport then
-		self:Bar(L["bar_fighting"], timer.fightDuration, icon.fightDuration, true, "White")
-		self:DelayedBar(timer.fightDuration - 10, L["bar_dancingSoon"], timer.dancingSoon, icon.dancing, true, "Cyan")
+		self:Ability("teleport"):Bar(L["bar_fighting"], timer.fightDuration, icon.fightDuration, true, "White")
+		self:Ability("teleport"):Countdown(L["bar_fighting"], timer.fightDuration)
+		self:Ability("teleport"):DelayedBar(timer.fightDuration - 10, L["bar_dancingSoon"], timer.dancingSoon, icon.dancing, true, "Cyan")
 	end
 
 	eruption_count = 1
@@ -185,7 +194,8 @@ function module:OnEngage()
 	timer.eruption = timer.eruptionSlow
 	self:ScheduleEvent("HeiganEruption", self.Eruption, timer.firstEruption, self)
 	if self.db.profile.eruption then
-		self:Bar(L["bar_eruption"] .. eruption_help(eruption_count), timer.firstEruption, icon.eruption, true, "Red")
+		self:Ability("eruption"):Bar(L["bar_eruption"] .. eruption_help(eruption_count), timer.firstEruption, icon.eruption, true, "Red")
+		self:Ability("eruption"):Countdown(L["bar_eruption"] .. eruption_help(eruption_count), timer.firstEruption)
 	end
 end
 
@@ -196,8 +206,8 @@ function module:Event(msg)
 	if string.find(msg, L["trigger_manaBurnYou"]) then
 		if self.db.profile.manaBurn then
 			if UnitClass("Player") ~= "Rogue" and UnitClass("Player") ~= "Warrior" then
-				self:Message(L["msg_manaBurnYou"], "Important", nil, "Info")
-				self:WarningSign(icon.manaBurn, 0.7)
+				self:Ability("manaBurn"):Message(L["msg_manaBurnYou"], "Important", nil, "Info")
+				self:Ability("manaBurn"):WarningSign(icon.manaBurn, 0.7)
 			end
 		end
 	end
@@ -223,18 +233,16 @@ end
 function module:Disease()
 	--start a bar only if enough time left before dancing
 	if timer.diseaseCD[1] < (timer.fightDuration - (GetTime() - bwHeiganTimeFloorStarted)) then
-		self:IntervalBar(L["bar_disease"], timer.diseaseCD[1], timer.diseaseCD[2], icon.disease, true, "Green")
+		self:Ability("disease"):IntervalBar(L["bar_disease"], timer.diseaseCD[1], timer.diseaseCD[2], icon.disease, true, "Green")
 	end
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Priest" then
-		self:Message(L["msg_disease"], "Important", nil, "Info")
-		self:WarningSign(icon.disease, 0.7)
-	end
+	self:AbilityFor("disease", nil, "disease"):Message(L["msg_disease"], "Important", nil, "Info")
+	self:AbilityFor("disease", nil, "disease"):WarningSign(icon.disease, 0.7)
 end
 
 function module:ManaBurn()
 	--start a bar only if enough time left before dancing
 	if timer.manaBurnCD < (timer.fightDuration - (GetTime() - bwHeiganTimeFloorStarted)) then
-		self:Bar(L["bar_manaBurn"], timer.manaBurnCD, icon.manaBurn, true, "Blue")
+		self:Ability("manaBurn"):Bar(L["bar_manaBurn"], timer.manaBurnCD, icon.manaBurn, true, "Blue")
 	end
 end
 
@@ -253,8 +261,9 @@ function module:DanceStart()
 	self:ScheduleEvent("bwHeiganToFloor", self.FightStart, timer.danceDuration, self)
 
 	if self.db.profile.teleport then
-		self:Message(L["msg_danceStart"], "Attention")
-		self:Bar(L["bar_dancing"], timer.danceDuration, icon.danceDuration, true, "White")
+		self:Ability("teleport"):Message(L["msg_danceStart"], "Attention")
+		self:Ability("teleport"):Bar(L["bar_dancing"], timer.danceDuration, icon.danceDuration, true, "White")
+		self:Ability("teleport"):Countdown(L["bar_dancing"], timer.danceDuration)
 		if self.db.profile.fundance then
 			BigWigsSound:BigWigs_Sound("FunDance")
 		else
@@ -262,7 +271,7 @@ function module:DanceStart()
 		end
 	end
 	if self.db.profile.eruption then
-		self:Bar(L["bar_eruption"] .. eruption_help(eruption_count), timer.firstDanceEruption, icon.eruption, true, "Red")
+		self:Ability("eruption"):Bar(L["bar_eruption"] .. eruption_help(eruption_count), timer.firstDanceEruption, icon.eruption, true, "Red")
 	end
 end
 
@@ -277,18 +286,21 @@ function module:FightStart()
 	self:ScheduleEvent("HeiganEruption", self.Eruption, timer.eruption, self)
 
 	if self.db.profile.teleport then
-		self:Message(L["msg_fightStart"], "Attention")
-		self:Bar(L["bar_fighting"], timer.fightDuration, icon.fightDuration, true, "White")
-		self:DelayedBar(timer.fightDuration - 10, L["bar_dancingSoon"], timer.dancingSoon, icon.dancing, true, "Cyan")
+		self:Ability("teleport"):Message(L["msg_fightStart"], "Attention")
+		self:Ability("teleport"):Bar(L["bar_fighting"], timer.fightDuration, icon.fightDuration, true, "White")
+		self:Ability("teleport"):Countdown(L["bar_fighting"], timer.fightDuration)
+		self:Ability("teleport"):DelayedBar(timer.fightDuration - 10, L["bar_dancingSoon"], timer.dancingSoon, icon.dancing, true, "Cyan")
 	end
 	if self.db.profile.disease then
-		self:Bar(L["bar_disease"], timer.firstDiseaseAfterDanceCD, icon.disease, true, "Green")
+		self:Ability("disease"):Bar(L["bar_disease"], timer.firstDiseaseAfterDanceCD, icon.disease, true, "Green")
+		self:Ability("disease"):Countdown(L["bar_disease"], timer.firstDiseaseAfterDanceCD)
 	end
 	if self.db.profile.manaBurn then
-		self:Bar(L["bar_manaBurn"], timer.firstManaBurnAfterDanceCD, icon.manaBurn, true, "Blue")
+		self:Ability("manaBurn"):Bar(L["bar_manaBurn"], timer.firstManaBurnAfterDanceCD, icon.manaBurn, true, "Blue")
+		self:Ability("manaBurn"):Countdown(L["bar_manaBurn"], timer.firstManaBurnAfterDanceCD)
 	end
 	if self.db.profile.eruption then
-		self:Bar(L["bar_eruption"] .. eruption_help(eruption_count), timer.eruption, icon.eruption, true, "Red")
+		self:Ability("eruption"):Bar(L["bar_eruption"] .. eruption_help(eruption_count), timer.eruption, icon.eruption, true, "Red")
 	end
 end
 
@@ -306,19 +318,27 @@ function module:Eruption()
 		local remaining = time - elapsed
 		if timer.eruption + 1 < remaining then
 			if self.db.profile.eruption then
-				self:Bar(L["bar_eruption"] .. eruption_help(eruption_count), timer.eruption, icon.eruption, true, "Red")
+				self:Ability("eruption"):Bar(L["bar_eruption"] .. eruption_help(eruption_count), timer.eruption, icon.eruption, true, "Red")
 			end
 			self:ScheduleEvent("HeiganEruption", self.Eruption, timer.eruption, self)
 		else
 			if self.db.profile.teleport then
-				self:Sound("Beware")
-				self:Bar(L["bar_dancingSoon"], timer.dancingSoon, icon.dancing, true, "Blue")
+				self:Ability("teleport"):Sound("Beware")
+				self:Ability("teleport"):Bar(L["bar_dancingSoon"], timer.dancingSoon, icon.dancing, true, "Blue")
 			end
 		end
 	else
 		if self.db.profile.eruption then
-			self:Bar(L["bar_eruption"] .. eruption_help(eruption_count), timer.eruption, icon.eruption, true, "Red")
+			self:Ability("eruption"):Bar(L["bar_eruption"] .. eruption_help(eruption_count), timer.eruption, icon.eruption, true, "Red")
 		end
 		self:ScheduleEvent("HeiganEruption", self.Eruption, timer.eruption, self)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	timer = keep("timer", timer)
+	eruption_count = keep("eruption_count", eruption_count)
+	eruption_dir = keep("eruption_dir", eruption_dir)
+	bwHeiganTimeFloorStarted = keep("bwHeiganTimeFloorStarted", bwHeiganTimeFloorStarted)
+end)

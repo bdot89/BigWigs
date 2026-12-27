@@ -4,6 +4,12 @@ local module, L = BigWigs:ModuleDeclaration("Anub'Rekhan", "Naxxramas")
 module.revision = 30067
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"locust", "impale", -1, "enrage", "web", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	locust = "bar message sound sign countdown",
+	impale = "bar",
+	enrage = "message sound sign",
+	web = "bar countdown",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Anubrekhan",
@@ -190,8 +196,9 @@ end
 
 function module:OnEngage()
 	if self.db.profile.locust then
-		self:IntervalBar(L["bar_locustSwarmCd"], timer.firstLocustSwarm[1], timer.firstLocustSwarm[2], icon.locust, true, color.locustCd)
-		self:DelayedBar(timer.firstLocustSwarm[1], L["bar_locustSwarmOffCd"], timer.readyFirstLocustSwarm, icon.locust, true, color.locustOffCd)
+		self:Ability("locust"):IntervalBar(L["bar_locustSwarmCd"], timer.firstLocustSwarm[1], timer.firstLocustSwarm[2], icon.locust, true, color.locustCd)
+		self:Ability("locust"):DelayedBar(timer.firstLocustSwarm[1], L["bar_locustSwarmOffCd"], timer.readyFirstLocustSwarm, icon.locust, true, color.locustOffCd)
+		self:Ability("locust"):Countdown(L["bar_locustSwarmOffCd"], timer.firstLocustSwarm[1] + timer.readyFirstLocustSwarm)
 	end
 	
 	if self.db.profile.impale then
@@ -199,7 +206,8 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.web then
-		self:Bar(L["bar_webCd"], timer.webCd, icon.web, true, color.webCd)
+		self:Ability("web"):Bar(L["bar_webCd"], timer.webCd, icon.web, true, color.webCd)
+		self:Ability("web"):Countdown(L["bar_webCd"], timer.webCd)
 	end
 end
 
@@ -256,22 +264,23 @@ function module:LocustCast()
 	self:CancelDelayedBar(L["bar_locustSwarmOffCd"])
 	self:RemoveBar(L["bar_locustSwarmOffCd"])
 	
-	self:Bar(L["bar_locustSwarmCasting"], timer.locustSwarmCastTime, icon.locust, true, color.locustCasting)
-	self:WarningSign(icon.locust, timer.locustSwarmCastTime)
-	self:Message(L["msg_locustSwarmCasting"], "Urgent", false, nil, false)
-	self:Sound("Beware")
+	self:Ability("locust"):Bar(L["bar_locustSwarmCasting"], timer.locustSwarmCastTime, icon.locust, true, color.locustCasting)
+	self:Ability("locust"):WarningSign(icon.locust, timer.locustSwarmCastTime)
+	self:Ability("locust"):Message(L["msg_locustSwarmCasting"], "Urgent", false, nil, false)
+	self:Ability("locust"):Sound("Beware")
 end
 
 function module:LocustGain()
 	self:RemoveBar(L["bar_locustSwarmCasting"])
 	self:RemoveWarningSign(icon.locust)
-	self:Bar(L["bar_locustSwarmIsUp"], timer.locustSwarmDuration, icon.locust, true, color.locustCasting)
+	self:Ability("locust"):Bar(L["bar_locustSwarmIsUp"], timer.locustSwarmDuration, icon.locust, true, color.locustCasting)
 end
 
 function module:LocustEnds()
 	self:RemoveBar(L["bar_locustSwarmIsUp"])
-	self:IntervalBar(L["bar_locustSwarmCd"], timer.locustSwarmInterval[1], timer.locustSwarmInterval[2], icon.locust, true, color.locustCd)
-	self:DelayedBar(timer.locustSwarmInterval[1], L["bar_locustSwarmOffCd"], timer.readySwarmInterval, icon.locust, true, color.locustOffCd)
+	self:Ability("locust"):IntervalBar(L["bar_locustSwarmCd"], timer.locustSwarmInterval[1], timer.locustSwarmInterval[2], icon.locust, true, color.locustCd)
+	self:Ability("locust"):DelayedBar(timer.locustSwarmInterval[1], L["bar_locustSwarmOffCd"], timer.readySwarmInterval, icon.locust, true, color.locustOffCd)
+	self:Ability("locust"):Countdown(L["bar_locustSwarmOffCd"], timer.locustSwarmInterval[1] + timer.readySwarmInterval)
 	
 	if self.db.profile.impale then
 		self:Impale()
@@ -279,9 +288,9 @@ function module:LocustEnds()
 end
 
 function module:LocustYou()
-	self:Sound("Info")
-	self:WarningSign(icon.locust, timer.locustAfflicted)
-	self:Message(L["msg_locustYou"], "Personal", false, nil, false)
+	self:Ability("locust"):Sound("Info")
+	self:Ability("locust"):WarningSign(icon.locust, timer.locustAfflicted)
+	self:Ability("locust"):Message(L["msg_locustYou"], "Personal", false, nil, false)
 end
 
 function module:LocustYouFade()
@@ -289,21 +298,21 @@ function module:LocustYouFade()
 end
 
 function module:Impale()
-	self:IntervalBar(L["bar_impale"], timer.impale[1], timer.impale[2], icon.impale, true, color.impale)
+	self:Ability("impale"):IntervalBar(L["bar_impale"], timer.impale[1], timer.impale[2], icon.impale, true, color.impale)
 end
 
 function module:Enrage(guid, n, fresh)
 	if not fresh then return end
-	self:Message(self:MobLine(L["msg_enrage"], guid), "Important", false, nil, false)
-	self:Sound("Alarm")
+	self:Ability("enrage"):Message(self:MobLine(L["msg_enrage"], guid), "Important", false, nil, false)
+	self:Ability("enrage"):Sound("Alarm")
 	if BigWigs:IsMob(UnitName("Target"), "Crypt Guard") then
-		self:WarningSign(icon.enrage, 0.7)
+		self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
 	end
 end
 
 function module:Web(guid, n, fresh)
 	if fresh then
-		self:Bar(L["bar_webDur"], timer.webDur, icon.web, true, color.webDur)
+		self:Ability("web"):Bar(L["bar_webDur"], timer.webDur, icon.web, true, color.webDur)
 	end
-	self:Bar(self:MobLine(L["bar_webCd"], guid, n), timer.webCd, icon.web, true, color.webCd)
+	self:Ability("web"):Bar(self:MobLine(L["bar_webCd"], guid, n), timer.webCd, icon.web, true, color.webCd)
 end

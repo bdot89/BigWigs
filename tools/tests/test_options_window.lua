@@ -119,6 +119,141 @@ wow.test("a boss's toggle, the count of changes, and its defaults with a confirm
 	W:ResetBoss(garr)
 end)
 
+wow.test("your role and the alerts that call for an answer (issue #212)", function()
+	W:SelectBoss(W:FindBoss("MC", BB["Lucifron"]))
+	local lucifron = BigWigs:GetModule(BB["Lucifron"])
+	local function panel()
+		for _, f in ipairs(W.shown) do
+			if f.row.kind == "ability" then return f end
+		end
+	end
+	local function open(key)
+		for _, f in ipairs(W.shown) do
+			if f.row.kind == "toggle" and f.row.key == key then click(f.more) return panel() end
+		end
+	end
+	local p = open("mc")
+	wow.ok(p.fields.everyone:IsShown() and not p.fields.everyone.check:IsShown(), "offered, off by default")
+	wow.ok(string.find(p.fields.everyone.help:GetText(), "interrupt or dispel magic", 1, true), "it says what for: " .. p.fields.everyone.help:GetText())
+	wow.ok(string.find(p.fields.everyone.help:GetText(), "Right now you can't.", 1, true), p.fields.everyone.help:GetText())
+	local members, lead = GetNumRaidMembers, IsRaidLeader
+	GetNumRaidMembers, IsRaidLeader = function() return 20 end, function() return 1 end
+	W:Refresh()
+	p = panel()
+	wow.ok(string.find(p.fields.everyone.help:GetText(), "you lead the raid", 1, true), p.fields.everyone.help:GetText())
+	GetNumRaidMembers, IsRaidLeader = members, lead
+	W:Refresh()
+	p = panel()
+	click(p.fields.everyone)
+	wow.eq(lucifron.db.profile.abilitySettings.mc.everyone, true)
+	local seen
+	for _, f in ipairs(W.shown) do
+		if f.custom and f.custom:GetText() == "Customized: even when I can't answer it" then seen = true end
+	end
+	wow.ok(seen, "told under the line")
+	click(panel().fields.everyone)
+	wow.eq(lucifron.db.profile.abilitySettings, nil)
+	local now = BigWigs.cmdtable.args.role.now
+	BigWigs:SetRoleSetting("healer")
+	wow.eq(now(), "Now: healer.")
+	BigWigs:SetRoleSetting("auto")
+	W:Refresh() -- (as on PLAYER_ROLES_ASSIGNED)
+end)
+
+wow.test("the settings of an ability: opened under its line, one at a time, set and put back", function()
+	local geddon = BigWigs:GetModule(BB["Baron Geddon"])
+	W:SelectBoss(W:FindBoss("MC", BB["Baron Geddon"]))
+	local function row(key)
+		for i, f in ipairs(W.shown) do
+			if f.row.kind == "toggle" and f.row.key == key then return f, W.shown[i + 1] end
+		end
+	end
+	local function panel()
+		local found, n = nil, 0
+		for _, f in ipairs(W.shown) do
+			if f.row.kind == "ability" then found, n = f, n + 1 end
+		end
+		wow.ok(n <= 1, "one at a time")
+		return found
+	end
+	local lines = table.getn(W.shown)
+	wow.ok(not panel(), "closed at first")
+	wow.ok(row("bomb").more:IsShown() and line("Boss death") and not line("Boss death").more:IsShown(), "a button only where there is something to set")
+
+	click(row("bomb").more)
+	local _, under = row("bomb")
+	local p = panel()
+	wow.ok(p and under == p, "right under its line")
+	wow.eq(table.getn(W.shown), lines + 1)
+	wow.eq(row("bomb").more:GetText(), "Close")
+	for _, field in ipairs({ "bar", "message", "sign", "countdown", "me", "sound", "color" }) do wow.ok(p.fields[field]:IsShown(), field) end
+	wow.ok(string.find(p.fields.me.help:GetText(), "bar stays", 1, true), "what it does with someone else's is said")
+	wow.ok(p.fields.bar.check:IsShown() and not p.fields.me.check:IsShown() and not p.fields.countdown.check:IsShown(), "the defaults")
+
+	click(p.fields.bar)
+	wow.eq(BigWigs:GetAbilitySetting(geddon, "bomb", "bar"), false)
+	click(panel().fields.me)
+	local sounds = 0
+	local own = BigWigsSound.BigWigs_Sound
+	BigWigsSound.BigWigs_Sound = function(_, sound) sounds = sounds + (sound == "Alarm" and 1 or 100) end
+	click(panel().fields.sound.button)
+	for _, choice in ipairs(W.choices.items) do
+		if choice.text == "Alarm" then choice.click() break end
+	end
+	BigWigsSound.BigWigs_Sound = own
+	wow.eq(sounds, 1, "heard when chosen")
+	click(panel().fields.color.button)
+	for _, choice in ipairs(W.choices.items) do
+		if choice.text == "Red" then choice.click() break end
+	end
+	local set = geddon.db.profile.abilitySettings.bomb
+	wow.ok(set.bar == false and set.me == true and set.sound == "Alarm" and set.color == "red")
+	wow.eq(row("bomb").custom:GetText(), "Customized: no bar, only on me, sound: Alarm, Red")
+	wow.eq(panel().fields.sound.chosen:GetText(), "Alarm")
+	local _, changed = W:CountOptions(geddon)
+	wow.eq(changed, 1, "one option of the boss is changed")
+	wow.ok(geddon.db.profile.bomb, "and it is still on")
+
+	-- the option off: its settings are kept, and can't be changed
+	click(row("bomb"))
+	click(panel().fields.bar)
+	wow.eq(set.bar, false)
+	click(row("bomb"))
+	click(panel().fields.bar)
+	wow.eq(set.bar, nil)
+
+	click(row("inferno").more)
+	wow.eq(panel().row.key, "inferno")
+	wow.ok(not panel().fields.me:IsShown(), "not where the module doesn't know who it is on")
+	BigWigs:SetAbilitySetting(geddon, "inferno", "sound", false)
+	W:Refresh()
+	click(panel().reset)
+	wow.ok(not BigWigs:IsAbilityChanged(geddon, "inferno") and BigWigs:IsAbilityChanged(geddon, "bomb"), "this ability alone")
+	click(row("inferno").more)
+	wow.ok(not panel(), "closed")
+
+	click(W.frame.defaults)
+	StaticPopupDialogs["BIGWIGS_BOSS_DEFAULTS"].OnAccept()
+	wow.eq(geddon.db.profile.abilitySettings, nil, "the boss's defaults take them too")
+	wow.eq((row("bomb").custom:GetText()) or "", "")
+end)
+
+wow.test("every ability of the raids that have them opens, without a name missing", function()
+	local n = 0
+	for _, boss in ipairs(W.raidByKey.MC.bosses) do
+		W:SelectBoss(boss)
+		for key in pairs(boss.module.abilities or {}) do
+			W:OpenAbility({ module = boss.module, key = key })
+			local found
+			for _, f in ipairs(W.shown) do found = found or f.row.kind == "ability" and f end
+			wow.ok(found and found:GetHeight() < W.scroll:GetHeight() - 60, boss.name .. " " .. key .. ": there, and room for one more line")
+			n = n + 1
+		end
+	end
+	wow.ok(n > 45, "abilities: " .. n)
+	W:SelectBoss(W:FindBoss("MC", BB["Baron Geddon"]))
+end)
+
 wow.test("an option changed by /bw while the window is open: its box and the counts follow", function()
 	local geddon = BigWigs:GetModule(BB["Baron Geddon"])
 	local key = geddon.toggleoptions[1]

@@ -4,6 +4,15 @@ local module, L = BigWigs:ModuleDeclaration("Lucifron", "Molten Core")
 module.revision = 30085
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"curse", "doom", "mc", "mcdamage", "worldicons", -1, "shock", -1, "adds", "enrage", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	curse = "bar message sound sign countdown for:curse",
+	doom = "bar message sound sign countdown for:magic",
+	mc = "bar message sound sign me for:interrupt+magic",
+	mcdamage = "message sound sign",
+	shock = "bar",
+	adds = "message sound",
+	enrage = "message sound",
+}
 module.wipemobs = {"Flamewaker Protector"}
 
 L:RegisterTranslations("enUS", function() return {
@@ -192,19 +201,20 @@ function module:OnEngage()
 	enrageSoon = nil
 
 	if self.db.profile.curse then
-		self:Bar(L["bar_curseCd"], timer.curseFirstCd, icon.curse, true, color.curse)
+		self:Ability("curse"):Bar(L["bar_curseCd"], timer.curseFirstCd, icon.curse, true, color.curse)
+		self:Ability("curse"):Countdown(L["bar_curseCd"], timer.curseFirstCd)
 	end
 	
 	if self.db.profile.doom then
-		self:Bar(L["bar_doomCd"], timer.impendingDoomCd, icon.impendingDoom, true, color.impendingDoomCd)
+		self:Ability("doom"):Bar(L["bar_doomCd"], timer.impendingDoomCd, icon.impendingDoom, true, color.impendingDoomCd)
 	end
 	
 	if self.db.profile.mc then
-		self:IntervalBar(L["bar_mcCd"], timer.mcFirstCd[1], timer.mcFirstCd[2], icon.mc, true, color.mcCd)
+		self:Ability("mc"):IntervalBar(L["bar_mcCd"], timer.mcFirstCd[1], timer.mcFirstCd[2], icon.mc, true, color.mcCd)
 	end
 	
 	if self.db.profile.shock then
-		self:IntervalBar(L["bar_shadowShockCd"], timer.shadowShockFirstCd[1], timer.shadowShockFirstCd[2], icon.shadowShock, true, color.shadowShockCd)
+		self:Ability("shock"):IntervalBar(L["bar_shadowShockCd"], timer.shadowShockFirstCd[1], timer.shadowShockFirstCd[2], icon.shadowShock, true, color.shadowShockCd)
 	end
 end
 
@@ -286,9 +296,9 @@ function module:McDamage(msg)
 	if now - lastMcDamage < 3 then return end
 	lastMcDamage = now
 
-	self:Message(string.format(L["msg_mcDamage"], name), "Personal", true, nil, false)
-	self:WarningSign(icon.mc, 2, true, L["sign_mcDamage"])
-	self:Sound("Beware")
+	self:Ability("mcdamage"):Say("stopattacking"):Message(string.format(L["msg_mcDamage"], name), "Personal", true, nil, false)
+	self:Ability("mcdamage"):WarningSign(icon.mc, 2, true, L["sign_mcDamage"])
+	self:Ability("mcdamage"):Say("stopattacking"):Sound("Beware")
 end
 
 function module:Event(msg)
@@ -388,35 +398,31 @@ end
 
 
 function module:Curse()
-	self:Bar(L["bar_curseCd"], timer.curseCd, icon.curse, true, color.curse)
-	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
-		self:Message(L["msg_curse"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.curse, 1)
-	end
+	self:Ability("curse"):Bar(L["bar_curseCd"], timer.curseCd, icon.curse, true, color.curse)
+	self:Ability("curse"):Countdown(L["bar_curseCd"], timer.curseCd)
+	self:AbilityFor("curse", nil, "curse"):Say("dispel"):Message(L["msg_curse"], "Urgent", false, nil, false)
+	self:AbilityFor("curse", nil, "curse"):Say("dispel"):Sound("Info")
+	self:AbilityFor("curse", nil, "curse"):WarningSign(icon.curse, 1)
 end
 
 function module:ImpendingDoom()
 	self:RemoveBar(L["bar_doomCd"])
 	
-	self:Bar(L["bar_doomDmg"], timer.impendingDoomDur, icon.impendingDoom, true, color.impendingDoomDur)
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:Message(L["msg_doom"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.impendingDoom, 1)
-	end
+	self:Ability("doom"):Bar(L["bar_doomDmg"], timer.impendingDoomDur, icon.impendingDoom, true, color.impendingDoomDur)
+	self:Ability("doom"):Countdown(L["bar_doomDmg"], timer.impendingDoomDur)
+	self:AbilityFor("doom", nil, "magic"):Say("dispel"):Message(L["msg_doom"], "Urgent", false, nil, false)
+	self:AbilityFor("doom", nil, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("doom", nil, "magic"):WarningSign(icon.impendingDoom, 1)
 	
-	self:DelayedBar(timer.impendingDoomDur, L["bar_doomCd"], timer.impendingDoomCd, icon.impendingDoom, true, color.impendingDoomCd)
+	self:Ability("doom"):DelayedBar(timer.impendingDoomDur, L["bar_doomCd"], timer.impendingDoomCd, icon.impendingDoom, true, color.impendingDoomCd)
 end
 
 function module:McCast()
 	self:RemoveBar(L["bar_mcCd"])
 	
-	self:Bar(L["bar_mcCast"], timer.mcCast, icon.mc, true, color.mcCast)
-	if UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue" or UnitClass("Player") == "Mage" then
-		self:MobCastMessage(L["msg_mcCast"], "Important", false, nil, false)
-		self:WarningSign(icon.mc, 0.7)
-	end
+	self:Ability("mc"):Bar(L["bar_mcCast"], timer.mcCast, icon.mc, true, color.mcCast)
+	self:AbilityFor("mc", nil, "interrupt"):Say("interrupt"):MobCastMessage(L["msg_mcCast"], "Important", false, nil, false)
+	self:AbilityFor("mc", nil, "interrupt"):WarningSign(icon.mc, 0.7)
 end
 
 function module:Mc(rest)
@@ -427,14 +433,12 @@ function module:Mc(rest)
 		self:ScheduleEvent("LucifronMcMark" .. rest, self.McMarkFade, timer.mc + 1, self, rest)
 	end
 
-	self:Bar(rest..L["bar_mc"].. ">Click Me<", timer.mc, icon.mc, true, color.mc)
+	self:Ability("mc", rest):Bar(rest..L["bar_mc"].. ">Click Me<", timer.mc, icon.mc, true, color.mc)
 	self:SetCandyBarOnClick("BigWigsBar "..rest..L["bar_mc"].. ">Click Me<", function(name, button, extra) TargetByName(extra, true) end, rest)
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:Message(rest..L["msg_mc"], "Attention", false, nil, false)
-		self:Sound("Beware")
-		self:WarningSign(icon.mc, 0.7)
-	end
+	self:AbilityFor("mc", rest, "magic"):Say("dispel"):Message(rest..L["msg_mc"], "Attention", false, nil, false)
+	self:AbilityFor("mc", rest, "magic"):Say("dispel"):Sound("Beware")
+	self:AbilityFor("mc", rest, "magic"):WarningSign(icon.mc, 0.7)
 end
 
 function module:McFade(rest)
@@ -450,20 +454,28 @@ function module:McMarkFade(player)
 end
 
 function module:ShadowShock()
-	self:Bar(L["bar_shadowShockCd"], timer.shadowShockCd, icon.shadowShock, true, color.shadowShockCd)
+	self:Ability("shock"):Bar(L["bar_shadowShockCd"], timer.shadowShockCd, icon.shadowShock, true, color.shadowShockCd)
 end
 
 function module:AddDead(rest)
-	self:Message(rest..L["msg_addDead"], "Positive", false, nil, false)
+	self:Ability("adds"):Message(rest..L["msg_addDead"], "Positive", false, nil, false)
 end
 
 function module:AddEnrageSoon()
 	enrageSoon = true
-	self:Message(L["msg_addEnrageSoon"], "Attention", false, nil, false)
+	self:Ability("enrage"):Message(L["msg_addEnrageSoon"], "Attention", false, nil, false)
 end
 
 function module:AddEnrage()
 	enrageSoon = true
-	self:Message(L["msg_addEnrage"], "Urgent", false, nil, false)
-	self:Sound("Beware")
+	self:Ability("enrage"):Message(L["msg_addEnrage"], "Urgent", false, nil, false)
+	self:Ability("enrage"):Sound("Beware")
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	addDead = keep("addDead", addDead)
+	enrageSoon = keep("enrageSoon", enrageSoon)
+	mcNames = keep("mcNames", mcNames)
+	lastMcDamage = keep("lastMcDamage", lastMcDamage)
+end)

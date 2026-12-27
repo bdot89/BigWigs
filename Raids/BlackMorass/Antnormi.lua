@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Antnormi", "The Black Morass")
 module.revision = 30035
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"fear", "shadowshock", "enrage", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	fear = "bar sign countdown",
+	shadowshock = "bar countdown",
+	enrage = "message sound sign",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["The Black Morass"],
 	AceLibrary("Babble-Zone-2.2")["The Black Morass"],
@@ -131,7 +136,8 @@ end
 
 function module:OnEngage()
 	if self.db.profile.fear then
-		self:Bar(L["bar_fearCd"], timer.firstFearCd, icon.fear, true, color.fearCd)
+		self:Ability("fear"):Bar(L["bar_fearCd"], timer.firstFearCd, icon.fear, true, color.fearCd)
+		self:Ability("fear"):Countdown(L["bar_fearCd"], timer.firstFearCd)
 	end
 end
 
@@ -179,27 +185,29 @@ local roarArea = { shape = "circle", radius = 10, r = 0.6, g = 0.2, b = 1, fill 
 
 function module:FearCastStart()
 	self:RemoveBar(L["bar_fearCd"])
-	self:Bar(L["bar_fearCast"], timer.fearCast, icon.fear, true, color.fearCast)
+	self:Ability("fear"):Bar(L["bar_fearCast"], timer.fearCast, icon.fear, true, color.fearCast)
 	self:DrawArea("roar", module.translatedName, roarArea, timer.fearCast + 1)
 	if UnitClass("Player") == "Shaman" then
-		self:WarningSign("spell_nature_tremortotem", 0.7)
+		self:Ability("fear"):WarningSign("spell_nature_tremortotem", 0.7)
 	end
 end
 
 function module:FearCastEnd()
 	self:RemoveArea("roar")
 	self:RemoveBar(L["bar_fearCast"])
-	self:Bar(L["bar_fearDuration"], timer.fearDuration, icon.fear, true, color.fearDuration)
-	self:DelayedBar(timer.fearDuration, L["bar_fearCd"], timer.fearCd, icon.fear, true, color.fearCd)
+	self:Ability("fear"):Bar(L["bar_fearDuration"], timer.fearDuration, icon.fear, true, color.fearDuration)
+	self:Ability("fear"):DelayedBar(timer.fearDuration, L["bar_fearCd"], timer.fearCd, icon.fear, true, color.fearCd)
+	self:Ability("fear"):Countdown(L["bar_fearCd"], timer.fearDuration + timer.fearCd)
 end
 
 function module:ShadowShock()
 	self:RemoveBar(L["bar_shadowShockCd"])
-	self:Bar(L["bar_shadowShockCd"], timer.shadowShockCd, icon.shadowShock, true, color.shadowShock)
+	self:Ability("shadowshock"):Bar(L["bar_shadowShockCd"], timer.shadowShockCd, icon.shadowShock, true, color.shadowShock)
+	self:Ability("shadowshock"):Countdown(L["bar_shadowShockCd"], timer.shadowShockCd)
 end
 
 function module:Enrage()
-	self:Message(L["msg_enrage"], "Attention", false, nil, false)
-	self:WarningSign(icon.enrage, 0.7)
-	self:Sound("Beware")
+	self:Ability("enrage"):Message(L["msg_enrage"], "Attention", false, nil, false)
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Sound("Beware")
 end

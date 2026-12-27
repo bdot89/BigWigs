@@ -3,6 +3,13 @@ local module, L = BigWigs:ModuleDeclaration("Mephistroth", "Karazhan")
 module.revision = 30002
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "shacklescast", "shacklesdebuff", "shackleshatter", "shardscd", "shardschannel", "markdoom", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	shacklescast = "bar sound sign",
+	shacklesdebuff = "bar sound sign",
+	shackleshatter = "message sound me",
+	shardscd = "bar message sound countdown",
+	shardschannel = "bar sound countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Tower of Karazhan"],
 	AceLibrary("Babble-Zone-2.2")["Tower of Karazhan"],
@@ -253,9 +260,9 @@ function module:ShacklesCast(castTime)
 		return
 	end
 	local dur = castTime or timer.shacklesCast
-	self:Sound("Beware")
-	self:WarningSign(icon.shackles, dur, true, L.msg_shacklesCastAlert)
-	self:Bar(L.bar_shacklesCast, dur, icon.shackles, true, "Red")
+	self:Ability("shacklescast"):Sound("Beware")
+	self:Ability("shacklescast"):WarningSign(icon.shackles, dur, true, L.msg_shacklesCastAlert)
+	self:Ability("shacklescast"):Bar(L.bar_shacklesCast, dur, icon.shackles, true, "Red")
 end
 
 function module:ShacklesDebuff(player)
@@ -264,10 +271,10 @@ function module:ShacklesDebuff(player)
 	end
 	-- 0.5 leeway added to encourage people not to move too early
 	if player == UnitName("player") then
-		self:DebuffSign("Shackles of the Legion", player, icon.shackles, timer.shacklesDebuff + 0.5, true, L.msg_shacklesDebuffYou)
-		self:Sound("Alarm")
+		self:Ability("shacklesdebuff"):DebuffSign("Shackles of the Legion", player, icon.shackles, timer.shacklesDebuff + 0.5, true, L.msg_shacklesDebuffYou)
+		self:Ability("shacklesdebuff"):Sound("Alarm")
 	end
-	self:DebuffBar("Shackles of the Legion", player, L.bar_shacklesDebuff, timer.shacklesDebuff + 0.5, icon.shackles)
+	self:Ability("shacklesdebuff"):DebuffBar("Shackles of the Legion", player, L.bar_shacklesDebuff, timer.shacklesDebuff + 0.5, icon.shackles)
 end
 
 function module:ShackleShatter(player)
@@ -275,7 +282,7 @@ function module:ShackleShatter(player)
 		return
 	end
 	player = player == UnitName("player") and "You" or player
-	self:Message(player .. L.msg_shackleShatter, "Important", false, nil, false)
+	self:Ability("shackleshatter", player):Message(player .. L.msg_shackleShatter, "Important", false, nil, false)
 end
 
 function module:ShardsCD()
@@ -283,8 +290,9 @@ function module:ShardsCD()
 		return
 	end
 	self:RemoveBar(L.bar_shardsCD)
-	self:Message(L.msg_shardsCast, "Important", false, nil, false)
-	self:DelayedBar(timer.shardsCD_bar_delay, L.bar_shardsCD, timer.shardsCD-timer.shardsCD_bar_delay, icon.shardsCD, true, "Orange")
+	self:Ability("shardscd"):Message(L.msg_shardsCast, "Important", false, nil, false)
+	self:Ability("shardscd"):DelayedBar(timer.shardsCD_bar_delay, L.bar_shardsCD, timer.shardsCD-timer.shardsCD_bar_delay, icon.shardsCD, true, "Orange")
+	self:Ability("shardscd"):Countdown(L.bar_shardsCD, timer.shardsCD_bar_delay + timer.shardsCD-timer.shardsCD_bar_delay)
 end
 
 function module:ShardsChannel(castTime)
@@ -292,8 +300,9 @@ function module:ShardsChannel(castTime)
 		return
 	end
 	local dur = castTime or timer.shardsChannel
-	self:Sound("Alarm")
-	self:Bar(L.bar_shardsChannel, dur, icon.shardsChannel, true, "Red")
+	self:Ability("shardschannel"):Sound("Alarm")
+	self:Ability("shardschannel"):Bar(L.bar_shardsChannel, dur, icon.shardsChannel, true, "Red")
+	self:Ability("shardschannel"):Countdown(L.bar_shardsChannel, dur)
 end
 
 --------------------------------------------------------------------------------
@@ -389,3 +398,8 @@ function module:Test()
 	BigWigs:Print("Mephistroth Shackles self‑test running...")
 end
 -- /run BigWigs:GetModule("Mephistroth"):Test()
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	fail_shards = keep("fail_shards", fail_shards)
+end)

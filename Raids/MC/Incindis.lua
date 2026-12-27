@@ -3,6 +3,10 @@ local module, L = BigWigs:ModuleDeclaration("Incindis", "Molten Core")
 module.revision = 30001
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"firenova", "eggs", "drawareas", "worldicons", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	firenova = "bar message sound sign countdown",
+	eggs = "bar message sound countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Molten Core"],
 	AceLibrary("Babble-Zone-2.2")["Molten Core"],
@@ -178,7 +182,7 @@ function module:OnEngage()
 	eggsSoonSent = nil
 	eggsSeen = nil
 	if self.db.profile.firenova then
-		self:IntervalBar(L["bar_stompCd"], timer.stompFirstCd[1], timer.stompFirstCd[2], icon.fireNova, true, color.stompCd)
+		self:Ability("firenova"):IntervalBar(L["bar_stompCd"], timer.stompFirstCd[1], timer.stompFirstCd[2], icon.fireNova, true, color.stompCd)
 	end
 end
 
@@ -226,24 +230,25 @@ end
 
 function module:QuakingStomp()
 	self:RemoveBar(L["bar_fireNova"])
-	self:IntervalBar(L["bar_stompCd"], timer.stompCd[1], timer.stompCd[2], icon.fireNova, true, color.stompCd)
+	self:Ability("firenova"):IntervalBar(L["bar_stompCd"], timer.stompCd[1], timer.stompCd[2], icon.fireNova, true, color.stompCd)
 
-	self:Message(L["msg_fireNova"], "Urgent", false, nil, false)
-	self:Bar(L["bar_fireNova"], timer.fireNova, icon.fireNova, true, color.fireNova)
+	self:Ability("firenova"):Say("runaway"):Message(L["msg_fireNova"], "Urgent", false, nil, false)
+	self:Ability("firenova"):Bar(L["bar_fireNova"], timer.fireNova, icon.fireNova, true, color.fireNova)
+	self:Ability("firenova"):Countdown(L["bar_fireNova"], timer.fireNova)
 	-- from the stomp until the nova should have gone off, unless the cast events
 	-- (SuperWoW) already drew it
 	if not (self.novaDrawnAt and GetTime() - self.novaDrawnAt < timer.fireNova) then
 		self:DrawNova(module.translatedName, timer.fireNova)
 	end
-	self:Sound("RunAway")
-	self:WarningSign(icon.fireNova, timer.fireNova)
+	self:Ability("firenova"):Say("runaway"):Sound("RunAway")
+	self:Ability("firenova"):WarningSign(icon.fireNova, timer.fireNova)
 end
 
 function module:EggsSoon()
 	if eggsSeen then return end
 	eggsSoonSent = true
 	if self.db.profile.eggs then
-		self:Message(L["msg_eggsSoon"], "Attention", false, nil, false)
+		self:Ability("eggs"):Message(L["msg_eggsSoon"], "Attention", false, nil, false)
 	end
 end
 
@@ -280,11 +285,12 @@ function module:Eggs()
 	eggsSeen = true
 	eggsSoonSent = true
 	if self.db.profile.eggs then
-		self:Bar(L["bar_eggsHatch"], timer.eggsHatch, icon.eggs, true, color.eggsHatch)
-		self:Message(L["msg_eggs"], "Important", false, nil, false)
-		self:Sound("Alarm")
-		self:DelayedMessage(timer.eggsHatch - timer.eggsWarning, L["msg_eggsHatch"], "Urgent", false, nil, false)
-		self:DelayedSound(timer.eggsHatch - timer.eggsWarning, "RunAway", "eggs")
+		self:Ability("eggs"):Bar(L["bar_eggsHatch"], timer.eggsHatch, icon.eggs, true, color.eggsHatch)
+		self:Ability("eggs"):Countdown(L["bar_eggsHatch"], timer.eggsHatch)
+		self:Ability("eggs"):Say("runaway"):Message(L["msg_eggs"], "Important", false, nil, false)
+		self:Ability("eggs"):Say("runaway"):Sound("Alarm")
+		self:Ability("eggs"):Say("runaway"):DelayedMessage(timer.eggsHatch - timer.eggsWarning, L["msg_eggsHatch"], "Urgent", false, nil, false)
+		self:Ability("eggs"):Say("runaway"):DelayedSound(timer.eggsHatch - timer.eggsWarning, "RunAway", "eggs")
 
 		eggsHatchAt = GetTime() + timer.eggsHatch
 		eggsFound, eggsFoundCount = {}, 0
@@ -318,3 +324,13 @@ function module:TestEggs()
 	end, 3)
 end
 -- /run BigWigs:GetModule("Incindis"):TestEggs()
+
+-- after a /reload in the fight (Reload.lua)
+-- not kept: worldIcon, set for each icon
+module:KeepOnReload(function(keep)
+	eggsSoonSent = keep("eggsSoonSent", eggsSoonSent)
+	eggsSeen = keep("eggsSeen", eggsSeen)
+	eggsHatchAt = keep("eggsHatchAt", eggsHatchAt)
+	eggsFound = keep("eggsFound", eggsFound)
+	eggsFoundCount = keep("eggsFoundCount", eggsFoundCount)
+end)

@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Atiesh", "Stratholme")
 module.revision = 30092
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"unholyaura", "shadowbolt", "breathofsargeras", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	unholyaura = "bar",
+	shadowbolt = "bar",
+	breathofsargeras = "bar message sound sign me for:curse",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Stratholme"],
@@ -178,11 +183,11 @@ end
 
 function module:OnEngage()	
 	if self.db.profile.unholyaura then
-		self:Bar(L["bar_unholyAura"], timer.unholyAura, icon.unholyAura, true, color.unholyAura)
+		self:Ability("unholyaura"):Bar(L["bar_unholyAura"], timer.unholyAura, icon.unholyAura, true, color.unholyAura)
 	end
 	
 	if self.db.profile.breathofsargeras then
-		self:IntervalBar(L["bar_breathOfSargerasCd"], timer.breathOfSargerasCd[1], timer.breathOfSargerasCd[2], icon.breathOfSargeras, true, color.breathOfSargerasCd)
+		self:Ability("breathofsargeras"):IntervalBar(L["bar_breathOfSargerasCd"], timer.breathOfSargerasCd[1], timer.breathOfSargerasCd[2], icon.breathOfSargeras, true, color.breathOfSargerasCd)
 	end
 end
 
@@ -270,35 +275,31 @@ end
 function module:UnholyAura()
 	self:RemoveBar(L["bar_unholyAura"])
 	
-	self:Bar(L["bar_unholyAura"], timer.unholyAura, icon.unholyAura, true, color.unholyAura)
+	self:Ability("unholyaura"):Bar(L["bar_unholyAura"], timer.unholyAura, icon.unholyAura, true, color.unholyAura)
 end
 
 function module:ShadowBolt()
 	self:RemoveBar(L["bar_shadowBoltCd"])
 	
-	self:Bar(L["bar_shadowBoltCast"], timer.shadowBoltCast, icon.shadowBolt, true, color.shadowBoltCast)
+	self:Ability("shadowbolt"):Bar(L["bar_shadowBoltCast"], timer.shadowBoltCast, icon.shadowBolt, true, color.shadowBoltCast)
 	
-	self:DelayedIntervalBar(timer.shadowBoltCast, L["bar_shadowBoltCd"], timer.shadowBoltCd[1], timer.shadowBoltCd[2], icon.shadowBolt, true, color.shadowBoltCd)
+	self:Ability("shadowbolt"):DelayedIntervalBar(timer.shadowBoltCast, L["bar_shadowBoltCd"], timer.shadowBoltCd[1], timer.shadowBoltCd[2], icon.shadowBolt, true, color.shadowBoltCd)
 end
 
 function module:BreathOfSargerasCast()
 	self:RemoveBar(L["bar_breathOfSargerasCd"])
 	
-	self:Bar(L["bar_breathOfSargerasCast"], timer.breathOfSargerasCast, icon.breathOfSargeras, true, color.breathOfSargerasCast)
+	self:Ability("breathofsargeras"):Bar(L["bar_breathOfSargerasCast"], timer.breathOfSargerasCast, icon.breathOfSargeras, true, color.breathOfSargerasCast)
 	
-	self:DelayedIntervalBar(timer.breathOfSargerasCast, L["bar_breathOfSargerasCd"], timer.breathOfSargerasCd[1], timer.breathOfSargerasCd[2], icon.breathOfSargeras, true, color.breathOfSargerasCd)
+	self:Ability("breathofsargeras"):DelayedIntervalBar(timer.breathOfSargerasCast, L["bar_breathOfSargerasCd"], timer.breathOfSargerasCd[1], timer.breathOfSargerasCd[2], icon.breathOfSargeras, true, color.breathOfSargerasCd)
 	
-	if UnitClass("Player") == "Druid" or UnitClass("Player") == "Mage" then
-		self:DelayedMessage(timer.breathOfSargerasCast, L["msg_breathOfSargeras"], "Important", false, nil, false)
-	end
+	self:AbilityFor("breathofsargeras", nil, "curse"):Say("dispel"):DelayedMessage(timer.breathOfSargerasCast, L["msg_breathOfSargeras"], "Important", false, nil, false)
 end
 
 function module:BreathOfSargerasAfflic(rest)	
-	self:DebuffBar("Breath of Sargeras", rest, rest..L["bar_breathOfSargerasAfflic"], timer.breathOfSargerasAfflic, icon.breathOfSargeras, true, color.breathOfSargerasAfflic)
+	self:Ability("breathofsargeras"):DebuffBar("Breath of Sargeras", rest, rest..L["bar_breathOfSargerasAfflic"], timer.breathOfSargerasAfflic, icon.breathOfSargeras, true, color.breathOfSargerasAfflic)
 	
-	if UnitClass("Player") == "Druid" or UnitClass("Player") == "Mage" then
-		self:WarningSign(icon.breathOfSargeras, 1)
-	end
+	self:AbilityFor("breathofsargeras", rest, "curse"):WarningSign(icon.breathOfSargeras, 1)
 end
 
 function module:BreathOfSargerasFade(rest)
@@ -306,9 +307,9 @@ function module:BreathOfSargerasFade(rest)
 end
 
 function module:EyeOfNaxx()
-	self:Bar(L["bar_eyeOfNaxx"], timer.eyeOfNaxx, icon.eyeOfNaxx, true, color.eyeOfNaxx)
-	self:WarningSign(icon.eyeOfNaxx, timer.eyeOfNaxx)
-	self:Sound("Beware")
+	self:Bar(L["bar_eyeOfNaxx"], timer.eyeOfNaxx, icon.eyeOfNaxx, true, color.eyeOfNaxx) -- no ability: it has no option
+	self:WarningSign(icon.eyeOfNaxx, timer.eyeOfNaxx) -- no ability: it has no option
+	self:Sound("Beware") -- no ability: it has no option
 end
 
 function module:EyeOfNaxxDead()

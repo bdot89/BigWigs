@@ -3,6 +3,13 @@ local module, L = BigWigs:ModuleDeclaration("Sorcerer-Thane Thaurissan", "Molten
 module.revision = 30003
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "runetimers", "runeofdetonation", "runeofcombustion", "floorwarn", "image", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	runetimers = "bar countdown",
+	runeofdetonation = "message sound sign",
+	runeofcombustion = "message sound sign",
+	floorwarn = "message sound",
+	image = "message sound",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Molten Core"],
 	AceLibrary("Babble-Zone-2.2")["Molten Core"],
@@ -138,7 +145,7 @@ function module:OnEngage()
 	imageUp = nil
 
 	if self.db.profile.runetimers then
-		self:IntervalBar(L["bar_detonationNext"], timer.runeCooldown[1], timer.runeCooldown[2], icon.runeDetonation, true, color.runeUpcoming)
+		self:Ability("runetimers"):IntervalBar(L["bar_detonationNext"], timer.runeCooldown[1], timer.runeCooldown[2], icon.runeDetonation, true, color.runeUpcoming)
 	end
 	if self.db.profile.floorwarn then
 		self:WatchCreature("boss", module.translatedName, { health = "CheckHealth", every = 0.25 })
@@ -159,9 +166,9 @@ function module:Event(msg)
 			hasRuneOfDetonation = true
 
 			if self.db.profile.runeofdetonation then
-				self:Message(L["msg_detonation"], "Personal")
-				self:Sound("RunAway")
-				self:DebuffSign("Rune of Detonation", UnitName("player"), icon.runeDetonation, timer.runeDuration, false, L["warn_detonation"])
+				self:Ability("runeofdetonation"):Say("runaway"):Message(L["msg_detonation"], "Personal")
+				self:Ability("runeofdetonation"):Say("runaway"):Sound("RunAway")
+				self:Ability("runeofdetonation"):DebuffSign("Rune of Detonation", UnitName("player"), icon.runeDetonation, timer.runeDuration, false, L["warn_detonation"])
 			end
 		end
 	elseif string.find(msg, L["trigger_runeOfDetonationFade"]) then
@@ -177,9 +184,9 @@ function module:Event(msg)
 			hasRuneOfCombustion = true
 
 			if self.db.profile.runeofcombustion then
-				self:Message(L["msg_combustion"], "Personal")
-				self:Sound("Beware")
-				self:DebuffSign("Rune of Combustion", UnitName("player"), icon.runeCombustion, timer.runeDuration, false, L["warn_combustion"])
+				self:Ability("runeofcombustion"):Message(L["msg_combustion"], "Personal")
+				self:Ability("runeofcombustion"):Sound("Beware")
+				self:Ability("runeofcombustion"):DebuffSign("Rune of Combustion", UnitName("player"), icon.runeCombustion, timer.runeDuration, false, L["warn_combustion"])
 			end
 		end
 	elseif string.find(msg, L["trigger_runeOfCombustionFade"]) then
@@ -187,13 +194,13 @@ function module:Event(msg)
 		-- Rune of Power (floor zone)
 	elseif string.find(msg, L["trigger_runeOfPowerYou"]) then
 		if hasRuneOfDetonation and self.db.profile.runeofdetonation then
-			self:Message(L["msg_detonation_in_zone"], "Personal")
-			self:Sound("RunAway")
+			self:Ability("runeofdetonation"):Say("runaway"):Message(L["msg_detonation_in_zone"], "Personal")
+			self:Ability("runeofdetonation"):Say("runaway"):Sound("RunAway")
 		end
 	elseif string.find(msg, L["trigger_runeOfPowerFade"]) then
 		if hasRuneOfCombustion and self.db.profile.runeofcombustion then
-			self:Message(L["msg_combustion_out_of_zone"], "Personal")
-			self:Sound("Beware")
+			self:Ability("runeofcombustion"):Message(L["msg_combustion_out_of_zone"], "Personal")
+			self:Ability("runeofcombustion"):Sound("Beware")
 		end
 	end
 end
@@ -206,14 +213,14 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.imageSoon then
 		imageSoon = true
 		if self.db.profile.image then
-			self:Message(L["msg_imageSoon"], "Attention", false, nil, false)
+			self:Ability("image"):Message(L["msg_imageSoon"], "Attention", false, nil, false)
 		end
 	elseif sync == syncName.image then
 		imageSoon = true
 		imageUp = true
 		if self.db.profile.image then
-			self:Message(L["msg_image"], "Urgent", false, nil, false)
-			self:Sound("Alert")
+			self:Ability("image"):Message(L["msg_image"], "Urgent", false, nil, false)
+			self:Ability("image"):Sound("Alert")
 		end
 	end
 end
@@ -223,9 +230,10 @@ function module:CombustionCast()
 	self:RemoveBar(L["bar_combustionNext"])
 	if self.db.profile.runetimers then
 		-- accurate timer for current rune
-		self:Bar(L["bar_runeCombustion"], timer.runeDuration, icon.runeCombustion, true, color.runeCombustion)
+		self:Ability("runetimers"):Bar(L["bar_runeCombustion"], timer.runeDuration, icon.runeCombustion, true, color.runeCombustion)
+		self:Ability("runetimers"):Countdown(L["bar_runeCombustion"], timer.runeDuration)
 		-- schedule next opposite rune
-		self:DelayedIntervalBar(timer.runeDuration, L["bar_detonationNext"], timer.runeCooldown[1] - timer.runeDuration, timer.runeCooldown[2] - timer.runeDuration, icon.runeDetonation, true, color.runeUpcoming)
+		self:Ability("runetimers"):DelayedIntervalBar(timer.runeDuration, L["bar_detonationNext"], timer.runeCooldown[1] - timer.runeDuration, timer.runeCooldown[2] - timer.runeDuration, icon.runeDetonation, true, color.runeUpcoming)
 	end
 end
 
@@ -234,9 +242,10 @@ function module:DetonationCast()
 	self:RemoveBar(L["bar_detonationNext"])
 	if self.db.profile.runetimers then
 		-- accurate timer for current rune
-		self:Bar(L["bar_runeDetonation"], timer.runeDuration, icon.runeDetonation, true, color.runeDetonation)
+		self:Ability("runetimers"):Bar(L["bar_runeDetonation"], timer.runeDuration, icon.runeDetonation, true, color.runeDetonation)
+		self:Ability("runetimers"):Countdown(L["bar_runeDetonation"], timer.runeDuration)
 		-- schedule next opposite rune
-		self:DelayedIntervalBar(timer.runeDuration, L["bar_combustionNext"], timer.runeCooldown[1] - timer.runeDuration, timer.runeCooldown[2] - timer.runeDuration, icon.runeCombustion, true, color.runeUpcoming)
+		self:Ability("runetimers"):DelayedIntervalBar(timer.runeDuration, L["bar_combustionNext"], timer.runeCooldown[1] - timer.runeDuration, timer.runeCooldown[2] - timer.runeDuration, icon.runeCombustion, true, color.runeUpcoming)
 	end
 end
 
@@ -245,7 +254,7 @@ function module:CheckHealth(boss)
 	local percent = math.floor(boss.percent)
 	while nextFloorWarn > 0 and percent <= nextFloorWarn + floorWarn do
 		if self.db.profile.floorwarn then
-			self:Message(string.format(L["msg_floorwarn"], nextFloorWarn), "Attention")
+			self:Ability("floorwarn"):Message(string.format(L["msg_floorwarn"], nextFloorWarn), "Attention")
 		end
 		nextFloorWarn = nextFloorWarn - 25
 	end
@@ -440,10 +449,19 @@ function module:Test()
 		self:ScheduleEvent("ThaurissanTest" .. i, event.func, event.time)
 	end
 
-	self:Message("Thaurissan comprehensive test started - 7 test cases", "Positive")
+	self:Message("Thaurissan comprehensive test started - 7 test cases", "Positive") -- no ability: the test
 	print("Test will run for 70 seconds and cover all Event() logic paths")
 	return true
 end
 
 -- Test command:
 -- /run local m=BigWigs:GetModule("Sorcerer-Thane Thaurissan"); BigWigs:SetupModule("Sorcerer-Thane Thaurissan");m:Test();
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	hasRuneOfDetonation = keep("hasRuneOfDetonation", hasRuneOfDetonation)
+	hasRuneOfCombustion = keep("hasRuneOfCombustion", hasRuneOfCombustion)
+	nextFloorWarn = keep("nextFloorWarn", nextFloorWarn)
+	imageSoon = keep("imageSoon", imageSoon)
+	imageUp = keep("imageUp", imageUp)
+end)

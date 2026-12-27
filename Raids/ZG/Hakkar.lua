@@ -3,6 +3,16 @@ local module, L = BigWigs:ModuleDeclaration("Hakkar", "Zul'Gurub")
 module.revision = 30077
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "mc", "siphon", "enrage", -1, "aspectjeklik", "aspectvenoxis", "aspectmarli", "aspectthekal", "aspectarlokk", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	mc = "bar message sound sign countdown me for:magic",
+	siphon = "bar message sound sign countdown",
+	enrage = "bar message sound sign countdown",
+	aspectjeklik = "bar sound sign countdown for:magic",
+	aspectvenoxis = "bar countdown",
+	aspectmarli = "bar countdown",
+	aspectthekal = "bar message sound sign countdown for:tranq",
+	aspectarlokk = "bar countdown",
+}
 
 module.defaultDB = {
 	enrage = false,
@@ -241,8 +251,7 @@ local timer = {
 }
 local icon = {
 	causeInsanity = "Spell_Shadow_ShadowWordDominate",
-	priestDispel = "spell_holy_dispelmagic",
-	paladinDispel = "spell_holy_renew",
+	dispel = "spell_holy_dispelmagic",
 
 	bloodSiphon = "Spell_Shadow_LifeDrain",
 	serpent = "Ability_Hunter_Pet_WindSerpent",
@@ -368,21 +377,24 @@ function module:OnEngage()
 	updateBars = nil
 
 	if self.db.profile.enrage then
-		self:Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
-		self:DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Urgent", false, nil, false)
-		self:DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Attention", false, nil, false)
+		self:Ability("enrage"):Bar(L["bar_enrage"], timer.enrage, icon.enrage, true, color.enrage)
+		self:Ability("enrage"):Countdown(L["bar_enrage"], timer.enrage)
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 60, L["msg_enrage60"], "Urgent", false, nil, false)
+		self:Ability("enrage"):DelayedMessage(timer.enrage - 10, L["msg_enrage10"], "Attention", false, nil, false)
 	end
 
 	if self.db.profile.siphon then
-		self:Bar(L["bar_bloodSiphonCd"], timer.bloodSiphonCd, icon.bloodSiphon, true, color.bloodSiphon)
-		self:DelayedMessage(timer.bloodSiphonCd - 30, L["msg_bloodSiphon30"], "Urgent", false, nil, false)
-		self:DelayedWarningSign(timer.bloodSiphonCd - 30, icon.serpent, 3)
-		self:DelayedSound(timer.bloodSiphonCd - 30, "Beware")
+		self:Ability("siphon"):Bar(L["bar_bloodSiphonCd"], timer.bloodSiphonCd, icon.bloodSiphon, true, color.bloodSiphon)
+		self:Ability("siphon"):Countdown(L["bar_bloodSiphonCd"], timer.bloodSiphonCd)
+		self:Ability("siphon"):DelayedMessage(timer.bloodSiphonCd - 30, L["msg_bloodSiphon30"], "Urgent", false, nil, false)
+		self:Ability("siphon"):DelayedWarningSign(timer.bloodSiphonCd - 30, icon.serpent, 3)
+		self:Ability("siphon"):DelayedSound(timer.bloodSiphonCd - 30, "Beware")
 		self:ScheduleEvent("EnableSonDeathTracking", self.EnableSonDeathTracking, timer.bloodSiphonCd - 30, self)
 	end
 
 	if self.db.profile.mc then
-		self:Bar(L["bar_causeInsanityCd"], timer.causeInsanityFirstCd, icon.causeInsanity, true, color.causeInsanityCd)
+		self:Ability("mc"):Bar(L["bar_causeInsanityCd"], timer.causeInsanityFirstCd, icon.causeInsanity, true, color.causeInsanityCd)
+		self:Ability("mc"):Countdown(L["bar_causeInsanityCd"], timer.causeInsanityFirstCd)
 	end
 end
 
@@ -531,19 +543,19 @@ function module:CauseInsanity(rest)
 	self:RemoveBar(L["bar_causeInsanityCd"])
 
 	if rest == "Grounded!" then
-		self:Bar("Grounded -" .. L["bar_causeInsanity"], timer.causeInsanityDur, icon.causeInsanity, true, color.causeInsanityDur)
-		self:DelayedBar(timer.causeInsanityDur, L["bar_causeInsanityCd"], timer.causeInsanityCd, icon.causeInsanity, true, color.causeInsanityCd)
+		self:Ability("mc"):Bar("Grounded -" .. L["bar_causeInsanity"], timer.causeInsanityDur, icon.causeInsanity, true, color.causeInsanityDur)
+		self:Ability("mc"):DelayedBar(timer.causeInsanityDur, L["bar_causeInsanityCd"], timer.causeInsanityCd, icon.causeInsanity, true, color.causeInsanityCd)
+		self:Ability("mc", rest):Countdown(L["bar_causeInsanityCd"], timer.causeInsanityDur + timer.causeInsanityCd)
 	else
-		self:Bar(rest .. L["bar_causeInsanity"] .. " >Click Me<", timer.causeInsanityDur, icon.causeInsanity, true, color.causeInsanityDur)
+		self:Ability("mc"):Bar(rest .. L["bar_causeInsanity"] .. " >Click Me<", timer.causeInsanityDur, icon.causeInsanity, true, color.causeInsanityDur)
 		self:SetCandyBarOnClick("BigWigsBar " .. rest .. L["bar_causeInsanity"] .. " >Click Me<", function(name, button, extra)
 			TargetByName(extra, true)
 		end, rest)
 
-		if UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock" then
-			self:Message(rest .. L["msg_causeInsanity"], "Attention", false, nil, false)
-			self:Sound("Info")
-			self:WarningSign(icon.causeInsanity, 0.7)
-		end
+		local controls = UnitClass("Player") == "Mage" or UnitClass("Player") == "Warlock"
+		self:AbilityFor("mc", rest, controls):Message(rest .. L["msg_causeInsanity"], "Attention", false, nil, false)
+		self:AbilityFor("mc", rest, controls):Sound("Info")
+		self:AbilityFor("mc", rest, controls):WarningSign(icon.causeInsanity, 0.7)
 
 		if (IsRaidLeader() or IsRaidOfficer()) then
 			for i = 1, GetNumRaidMembers() do
@@ -566,24 +578,21 @@ function module:CauseInsanityFade(rest)
 		end
 	end
 
-	self:Bar(L["bar_causeInsanityCd"], timer.causeInsanityCd, icon.causeInsanity, true, color.causeInsanityCd)
+	self:Ability("mc"):Bar(L["bar_causeInsanityCd"], timer.causeInsanityCd, icon.causeInsanity, true, color.causeInsanityCd)
+	self:Ability("mc"):Countdown(L["bar_causeInsanityCd"], timer.causeInsanityCd)
 
-	if UnitClass("Player") == "Priest" then
-		self:WarningSign(icon.priestDispel, 0.7)
-		self:Sound("Info")
-	elseif UnitClass("Player") == "Paladin" then
-		self:WarningSign(icon.paladinDispel, 0.7)
-		self:Sound("Info")
-	end
+	self:AbilityFor("mc", nil, "magic"):WarningSign(icon.dispel, 0.7)
+	self:AbilityFor("mc", nil, "magic"):Say("dispel"):Sound("Info")
 end
 
 function module:BloodSiphon()
 	if self.db.profile.siphon then
 		sonDeathTracking = nil
-		self:Bar(L["bar_bloodSiphonDur"], timer.bloodSiphonDur, icon.bloodSiphon, true, color.bloodSiphon)
-		self:DelayedBar(timer.bloodSiphonDur, L["bar_bloodSiphonCd"], timer.bloodSiphonCd - timer.bloodSiphonDur, icon.bloodSiphon, true, color.bloodSiphon)
-		self:DelayedMessage(timer.bloodSiphonCd - 30, L["msg_bloodSiphon30"], "Urgent", false, nil, false)
-		self:DelayedWarningSign(timer.bloodSiphonCd - 30, icon.serpent, 3)
+		self:Ability("siphon"):Bar(L["bar_bloodSiphonDur"], timer.bloodSiphonDur, icon.bloodSiphon, true, color.bloodSiphon)
+		self:Ability("siphon"):DelayedBar(timer.bloodSiphonDur, L["bar_bloodSiphonCd"], timer.bloodSiphonCd - timer.bloodSiphonDur, icon.bloodSiphon, true, color.bloodSiphon)
+		self:Ability("siphon"):Countdown(L["bar_bloodSiphonCd"], timer.bloodSiphonDur + timer.bloodSiphonCd - timer.bloodSiphonDur)
+		self:Ability("siphon"):DelayedMessage(timer.bloodSiphonCd - 30, L["msg_bloodSiphon30"], "Urgent", false, nil, false)
+		self:Ability("siphon"):DelayedWarningSign(timer.bloodSiphonCd - 30, icon.serpent, 3)
 		self:ScheduleEvent("RemovePoisonousBar", self.RemovePoisonousBar, 5, self)
 		self:ScheduleEvent("EnableSonDeathTracking", self.EnableSonDeathTracking, timer.bloodSiphonCd - 30, self)
 	end
@@ -609,38 +618,39 @@ end
 function module:Enrage()
 	self:RemoveBar(L["bar_enrage"])
 
-	self:Message(L["msg_enrage"], "Urgent", false, nil, false)
-	self:Sound("Beware")
-	self:WarningSign(icon.enrage, 1)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Urgent", false, nil, false)
+	self:Ability("enrage"):Sound("Beware")
+	self:Ability("enrage"):WarningSign(icon.enrage, 1)
 end
 
 --aspects
 function module:AspectJeklik()
 	self:RemoveBar(L["bar_aspectOfJeklikCd"])
 
-	self:Bar(L["bar_aspectOfJeklikDur"], timer.jeklikDur, icon.jeklik, true, color.jeklikDur)
-	self:DelayedBar(timer.jeklikDur, L["bar_aspectOfJeklikCd"], timer.jeklikCd, icon.jeklik, true, color.jeklikCd)
+	self:Ability("aspectjeklik"):Bar(L["bar_aspectOfJeklikDur"], timer.jeklikDur, icon.jeklik, true, color.jeklikDur)
+	self:Ability("aspectjeklik"):DelayedBar(timer.jeklikDur, L["bar_aspectOfJeklikCd"], timer.jeklikCd, icon.jeklik, true, color.jeklikCd)
+	self:Ability("aspectjeklik"):Countdown(L["bar_aspectOfJeklikCd"], timer.jeklikDur + timer.jeklikCd)
 
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:WarningSign(icon.jeklik, 0.7)
-		self:Sound("Info")
-	end
+	self:AbilityFor("aspectjeklik", nil, "magic"):WarningSign(icon.jeklik, 0.7)
+	self:AbilityFor("aspectjeklik", nil, "magic"):Say("dispel"):Sound("Info")
 end
 
 function module:AspectVenoxis()
-	self:Bar(L["bar_aspectOfVenoxisCd"], timer.venoxisCd, icon.venoxis, true, color.venoxis)
+	self:Ability("aspectvenoxis"):Bar(L["bar_aspectOfVenoxisCd"], timer.venoxisCd, icon.venoxis, true, color.venoxis)
+	self:Ability("aspectvenoxis"):Countdown(L["bar_aspectOfVenoxisCd"], timer.venoxisCd)
 end
 
 function module:AspectMarli(rest)
-	self:DebuffBar("Aspect of Mar'li", rest, rest .. L["bar_aspectOfMarliDur"], timer.marliDur, icon.marli, true, color.marliDur)
+	self:Ability("aspectmarli"):DebuffBar("Aspect of Mar'li", rest, rest .. L["bar_aspectOfMarliDur"], timer.marliDur, icon.marli, true, color.marliDur)
 end
 function module:AspectMarliFade(rest)
 	self:RemoveBar(rest .. L["bar_aspectOfMarliDur"])
 
-	self:Bar(L["bar_aspectOfMarliCd"], timer.marliCd, icon.marli, true, color.marliCd)
+	self:Ability("aspectmarli"):Bar(L["bar_aspectOfMarliCd"], timer.marliCd, icon.marli, true, color.marliCd)
 end
 function module:AspectMarliAvoid()
-	self:Bar(L["bar_aspectOfMarliCd"], timer.marliAvoid, icon.marli, true, color.marliCd)
+	self:Ability("aspectmarli"):Bar(L["bar_aspectOfMarliCd"], timer.marliAvoid, icon.marli, true, color.marliCd)
+	self:Ability("aspectmarli"):Countdown(L["bar_aspectOfMarliCd"], timer.marliAvoid)
 end
 
 function module:AspectThekalStart()
@@ -648,13 +658,11 @@ function module:AspectThekalStart()
 
 	thekalStart = GetTime()
 
-	self:Bar(L["bar_aspectOfThekalDur"], timer.thekalDur, icon.thekal, true, color.thekalDur)
+	self:Ability("aspectthekal"):Bar(L["bar_aspectOfThekalDur"], timer.thekalDur, icon.thekal, true, color.thekalDur)
 
-	if UnitClass("Player") == "Hunter" then
-		self:Message(L["msg_aspectOfThekal"], "Important", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.thekal, 1)
-	end
+	self:AbilityFor("aspectthekal", nil, "tranq"):Message(L["msg_aspectOfThekal"], "Important", false, nil, false)
+	self:AbilityFor("aspectthekal", nil, "tranq"):Sound("Info")
+	self:AbilityFor("aspectthekal", nil, "tranq"):WarningSign(icon.thekal, 1)
 end
 function module:AspectThekalStop()
 	self:RemoveBar(L["bar_aspectOfThekalDur"])
@@ -662,21 +670,24 @@ function module:AspectThekalStop()
 	thekalStop = GetTime()
 	thekalNext = timer.thekalCd - (thekalStop - thekalStart)
 
-	self:Bar(L["bar_aspectOfThekalCd"], thekalNext, icon.thekal, true, color.thekalCd)
+	self:Ability("aspectthekal"):Bar(L["bar_aspectOfThekalCd"], thekalNext, icon.thekal, true, color.thekalCd)
+	self:Ability("aspectthekal"):Countdown(L["bar_aspectOfThekalCd"], thekalNext)
 end
 
 function module:AspectArlokk(rest)
 	self:RemoveBar(L["bar_aspectOfArlokkCd"])
 
-	self:DebuffBar("Aspect of Arlokk", rest, rest .. L["bar_aspectOfArlokkDur"], timer.arlokkDur, icon.arlokk, true, color.arlokkDur)
+	self:Ability("aspectarlokk"):DebuffBar("Aspect of Arlokk", rest, rest .. L["bar_aspectOfArlokkDur"], timer.arlokkDur, icon.arlokk, true, color.arlokkDur)
 end
 function module:AspectArlokkFade(rest)
 	self:RemoveBar(rest .. L["bar_aspectOfArlokkDur"])
 
-	self:Bar(L["bar_aspectOfArlokkCd"], timer.arlokkCd, icon.arlokk, true, color.arlokkCd)
+	self:Ability("aspectarlokk"):Bar(L["bar_aspectOfArlokkCd"], timer.arlokkCd, icon.arlokk, true, color.arlokkCd)
+	self:Ability("aspectarlokk"):Countdown(L["bar_aspectOfArlokkCd"], timer.arlokkCd)
 end
 function module:AspectArlokkAvoid()
-	self:Bar(L["bar_aspectOfArlokkCd"], timer.arlokkAvoid, icon.arlokk, true, color.arlokkCd)
+	self:Ability("aspectarlokk"):Bar(L["bar_aspectOfArlokkCd"], timer.arlokkAvoid, icon.arlokk, true, color.arlokkCd)
+	self:Ability("aspectarlokk"):Countdown(L["bar_aspectOfArlokkCd"], timer.arlokkAvoid)
 end
 
 function module:EnableSonDeathTracking()
@@ -687,7 +698,7 @@ function module:SonDead()
 	sonDeathTracking = nil
 	poisonned = 0
 
-	self:TriggerEvent("BigWigs_StartCounterBar", self, "/" .. numRaidMembers .. L["bar_poisonousBlood"], numRaidMembers, "Interface\\Icons\\" .. icon.poisonousBlood, true, color.poisonousBlood)
+	self:TriggerEvent("BigWigs_StartCounterBar", self, "/" .. numRaidMembers .. L["bar_poisonousBlood"], numRaidMembers, "Interface\\Icons\\" .. icon.poisonousBlood, true, color.poisonousBlood) -- no ability: it has no option
 	self:TriggerEvent("BigWigs_SetCounterBar", self, "/" .. numRaidMembers .. L["bar_poisonousBlood"], (numRaidMembers - 0.1))
 
 	updateBars = true
@@ -708,3 +719,14 @@ function module:RemovePoisonousBar()
 	poisonned = 0
 	self:TriggerEvent("BigWigs_StopCounterBar", self, "/" .. numRaidMembers .. L["bar_poisonousBlood"])
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	thekalStart = keep("thekalStart", thekalStart)
+	thekalStop = keep("thekalStop", thekalStop)
+	thekalNext = keep("thekalNext", thekalNext)
+	sonDeathTracking = keep("sonDeathTracking", sonDeathTracking)
+	poisonned = keep("poisonned", poisonned)
+	numRaidMembers = keep("numRaidMembers", numRaidMembers)
+	updateBars = keep("updateBars", updateBars)
+end)

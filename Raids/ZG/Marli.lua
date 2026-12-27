@@ -5,6 +5,14 @@ local watchForSpawn -- was an accidental global
 module.revision = 30078
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"webs", "charge", "drain", "phase", "spider", "volley", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	webs = "bar sound sign countdown",
+	charge = "bar",
+	drain = "bar message sound sign countdown for:interrupt+magic",
+	phase = "bar countdown",
+	spider = "bar message sound countdown",
+	volley = "bar sound sign countdown",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Marli",
@@ -217,11 +225,13 @@ function module:OnEngage()
 	end
 	
 	if self.db.profile.volley then
-		self:Bar(L["bar_poisonVolleyCd"], timer.poisonVolleyFirstCd, icon.poisonVolley, true, color.poisonVolley)
+		self:Ability("volley"):Bar(L["bar_poisonVolleyCd"], timer.poisonVolleyFirstCd, icon.poisonVolley, true, color.poisonVolley)
+		self:Ability("volley"):Countdown(L["bar_poisonVolleyCd"], timer.poisonVolleyFirstCd)
 	end
 	
 	if self.db.profile.spider then
-		self:Bar(L["bar_addsCd"], timer.spiderAddCd, icon.spiderAdd, true, color.spiderAdd)
+		self:Ability("spider"):Bar(L["bar_addsCd"], timer.spiderAddCd, icon.spiderAdd, true, color.spiderAdd)
+		self:Ability("spider"):Countdown(L["bar_addsCd"], timer.spiderAddCd)
 	end
 	
 	addsDead = 0
@@ -254,7 +264,7 @@ function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
 		if addsDead < 4 then
 			addsDead = addsDead + 1
 			if self.db.profile.spider then
-				self:Message(addsDead..L["msg_addsDead"], "Positive", false, nil, false)
+				self:Ability("spider"):Message(addsDead..L["msg_addsDead"], "Positive", false, nil, false)
 			end
 		end
 		if addsDead >= 4 then
@@ -317,26 +327,25 @@ end
 
 function module:Webs()
 	self:RemoveBar(L["bar_websCd"])
-	self:IntervalBar(L["bar_websCd"], timer.websCd[1], timer.websCd[2], icon.webs, true, color.websCd)
+	self:Ability("webs"):IntervalBar(L["bar_websCd"], timer.websCd[1], timer.websCd[2], icon.webs, true, color.websCd)
 	if UnitClass("Player") == "Paladin" then
-		self:WarningSign(icon.webs, 0.7)
-		self:Sound("Info")
+		self:Ability("webs"):WarningSign(icon.webs, 0.7)
+		self:Ability("webs"):Sound("Info")
 	end
 end
 
 function module:Charge()
 	self:RemoveBar(L["bar_chargeCd"])
-	self:IntervalBar(L["bar_chargeCd"], timer.chargeCd[1], timer.chargeCd[2], icon.charge, true, color.chargeCd)
+	self:Ability("charge"):IntervalBar(L["bar_chargeCd"], timer.chargeCd[1], timer.chargeCd[2], icon.charge, true, color.chargeCd)
 end
 
 function module:DrainStart()
-	self:Bar(L["bar_drainLife"], timer.drainLife, icon.drainLife, true, color.drainLife)
-	self:Message(L["msg_drainLife"], "Attention", false, nil, false)
+	self:Ability("drain"):Bar(L["bar_drainLife"], timer.drainLife, icon.drainLife, true, color.drainLife)
+	self:Ability("drain"):Countdown(L["bar_drainLife"], timer.drainLife)
+	self:Ability("drain", nil, "interrupt+magic"):Say(BigWigs:Can("interrupt") ~= false and "interrupt" or "dispel"):Message(L["msg_drainLife"], "Attention", false, nil, false)
 	
-	if UnitClass("Player") == "Rogue" or UnitClass("Player") == "Warrior" or UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" or UnitClass("Player") == "Shaman" or UnitClass("Player") == "Mage" then
-		self:WarningSign(icon.drainLife, timer.drainLife)
-		self:Sound("Beware")
-	end
+	self:AbilityFor("drain", nil, "interrupt+magic"):WarningSign(icon.drainLife, timer.drainLife)
+	self:AbilityFor("drain", nil, "interrupt+magic"):Say(BigWigs:Can("interrupt") ~= false and "interrupt" or "dispel"):Sound("Beware")
 end
 
 function module:DrainOver()
@@ -350,12 +359,14 @@ function module:SpiderPhase()
 	self:RemoveBar(L["bar_trollPhaseTimer"])
 	
 	if self.db.profile.webs then
-		self:Bar(L["bar_websCd"], timer.websFirstCd, icon.webs, true, color.websCd)
+		self:Ability("webs"):Bar(L["bar_websCd"], timer.websFirstCd, icon.webs, true, color.websCd)
+		self:Ability("webs"):Countdown(L["bar_websCd"], timer.websFirstCd)
 	end
 	
 	-- the phase bars and the troll phase sync stay with "Phase Change Alert", as before
 	if self.db.profile.phase then
-		self:Bar(L["bar_spiderPhaseTimer"], timer.spiderPhase, icon.spiderPhase, true, color.spiderPhase)
+		self:Ability("phase"):Bar(L["bar_spiderPhaseTimer"], timer.spiderPhase, icon.spiderPhase, true, color.spiderPhase)
+		self:Ability("phase"):Countdown(L["bar_spiderPhaseTimer"], timer.spiderPhase)
 		self:DelayedSync(timer.spiderPhase, syncName.trollPhase)
 	end
 end
@@ -367,7 +378,8 @@ function module:TrollPhase()
 	self:RemoveBar(L["bar_spiderPhaseTimer"])
 	
 	if self.db.profile.phase then
-		self:Bar(L["bar_trollPhaseTimer"], timer.trollPhase, icon.trollPhase, true, color.trollPhase)
+		self:Ability("phase"):Bar(L["bar_trollPhaseTimer"], timer.trollPhase, icon.trollPhase, true, color.trollPhase)
+		self:Ability("phase"):Countdown(L["bar_trollPhaseTimer"], timer.trollPhase)
 	end
 end
 
@@ -377,11 +389,11 @@ function module:SpidersSpawn()
 	if SUPERWOW_VERSION then
 		-- the time for the leader's skull to come back from the server: the mark of a message is
 		-- the one worn when it is shown
-		self:DelayedMessage(0.4, L["msg_spidersSpawn"], "Attention", false, nil, false)
+		self:Ability("spider"):DelayedMessage(0.4, L["msg_spidersSpawn"], "Attention", false, nil, false)
 	else
-		self:Message(L["msg_spidersSpawn"], "Attention", false, nil, false)
+		self:Ability("spider"):Message(L["msg_spidersSpawn"], "Attention", false, nil, false)
 	end
-	self:Sound("RaidWarning")
+	self:Ability("spider"):Sound("RaidWarning")
 	
 	self:ScheduleEvent("EnableSpiderAddCheck", self.EnableSpiderAddCheck, timer.spiderAddCd - 5, self)
 end
@@ -391,9 +403,15 @@ function module:EnableSpiderAddCheck()
 end
 
 function module:PoisonVolley()
-	self:IntervalBar(L["bar_poisonVolleyCd"], timer.poisonVolleyCd[1], timer.poisonVolleyCd[2], icon.poisonVolley, true, color.poisonVolley)
+	self:Ability("volley"):IntervalBar(L["bar_poisonVolleyCd"], timer.poisonVolleyCd[1], timer.poisonVolleyCd[2], icon.poisonVolley, true, color.poisonVolley)
 	if UnitClass("Player") == "Shaman" then
-		self:WarningSign(icon.poisonVolley, 0.7)
-		self:Sound("Info")
+		self:Ability("volley"):WarningSign(icon.poisonVolley, 0.7)
+		self:Ability("volley"):Sound("Info")
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	watchForSpawn = keep("watchForSpawn", watchForSpawn)
+	addsDead = keep("addsDead", addsDead)
+end)

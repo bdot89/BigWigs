@@ -5,6 +5,11 @@ module.revision = 30041
 module.enabletrigger = module.translatedName
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.toggleoptions = {"fear", "knock", "thunderclap"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	fear = "bar",
+	knock = "bar",
+	thunderclap = "bar",
+}
 module.trashMod = true
 module.defaultDB = {
 	bosskill = nil,
@@ -123,13 +128,13 @@ end
 
 function module:OnEngage()
 	if self.db.profile.fear then
-		self:Bar(L["bar_fear"], timer.firstFear, icon.fear, true, color.fear)
+		self:Ability("fear"):Bar(L["bar_fear"], timer.firstFear, icon.fear, true, color.fear)
 	end
 	if self.db.profile.knock then
-		self:Bar(L["bar_knockAway"], timer.firstKnock, icon.knockAway, true, color.knockAway)
+		self:Ability("knock"):Bar(L["bar_knockAway"], timer.firstKnock, icon.knockAway, true, color.knockAway)
 	end
 	if self.db.profile.thunderclap then
-		self:Bar(L["bar_thunderclap"], timer.firstThunderclap, icon.thunderclap, true, color.thunderclap)
+		self:Ability("thunderclap"):Bar(L["bar_thunderclap"], timer.firstThunderclap, icon.thunderclap, true, color.thunderclap)
 	end
 end
 
@@ -157,13 +162,13 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Fear(guid, n)
-	self:Bar(self:MobLine(L["bar_fear"], guid, n), timer.fear, icon.fear, true, color.fear)
+	self:Ability("fear"):Bar(self:MobLine(L["bar_fear"], guid, n), timer.fear, icon.fear, true, color.fear)
 end
 
 function module:KnockAway(guid, n)
-	self:Bar(self:MobLine(L["bar_knockAway"], guid, n), timer.knockAway, icon.knockAway, true, color.knockAway)
+	self:Ability("knock"):Bar(self:MobLine(L["bar_knockAway"], guid, n), timer.knockAway, icon.knockAway, true, color.knockAway)
 end
 
 function module:Thunderclap(guid, n)
-	self:Bar(self:MobLine(L["bar_thunderclap"], guid, n), timer.thunderclap, icon.thunderclap, true, color.thunderclap)
+	self:Ability("thunderclap"):Bar(self:MobLine(L["bar_thunderclap"], guid, n), timer.thunderclap, icon.thunderclap, true, color.thunderclap)
 end

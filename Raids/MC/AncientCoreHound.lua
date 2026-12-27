@@ -5,6 +5,9 @@ module.revision = 30074
 module.enabletrigger = module.translatedName
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.toggleoptions = {"bars"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	bars = "bar message sound sign for:magic+curse",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Corehound",
@@ -128,7 +131,7 @@ end
 
 function module:OnEngage()
 	if self.db.profile.bars and not perHoundBars() then
-		self:Bar(L["bar_debuff"], timer.debuffFirst, icon.debuff, true, color.debuff)
+		self:Ability("bars"):Bar(L["bar_debuff"], timer.debuffFirst, icon.debuff, true, color.debuff)
 	end
 end
 
@@ -170,7 +173,7 @@ function module:CheckHoundPulls()
 			local label = (okMark and mark and MARK_NAMES[mark]) or ("#" .. houndCount)
 			local text = L["bar_debuff"] .. " (" .. label .. ")"
 			self:MobText(text, guid) -- (its raid mark, kept up to date: the text has the one of the pull)
-			self:Bar(text, timer.debuffFirst, icon.debuff, true, color.debuff)
+			self:Ability("bars"):Bar(text, timer.debuffFirst, icon.debuff, true, color.debuff)
 		end
 	end
 end
@@ -217,45 +220,44 @@ function module:Debuff(rest)
 	self:RemoveBar(L["bar_debuff"])
 
 	if rest == L["s_ancientdread"] then
-		self:Bar(L["bar_debuff"], timer.debuff, icon.debuff, true, color.debuff)
-		if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-			self:Message(L["msg_ancientDread"], "Urgent", false, nil, false)
-			self:Sound("Info")
-			self:WarningSign(icon.ancientDread, 1)
-		end
+		self:Ability("bars"):Bar(L["bar_debuff"], timer.debuff, icon.debuff, true, color.debuff)
+		self:AbilityFor("bars", nil, "magic"):Say("dispel"):Message(L["msg_ancientDread"], "Urgent", false, nil, false)
+		self:AbilityFor("bars", nil, "magic"):Say("dispel"):Sound("Info")
+		self:AbilityFor("bars", nil, "magic"):WarningSign(icon.ancientDread, 1)
 
 	elseif rest == L["s_ancientdespair"] then
-		self:Bar(L["bar_ancientDespair"], timer.ancientDespair, icon.ancientDespair, true, color.ancientDespair)
-		self:WarningSign(icon.ancientDespair, 1)
-		self:DelayedBar(timer.ancientDespair, L["bar_debuff"], timer.debuff - timer.ancientDespair, icon.debuff, true, color.debuff)
+		self:Ability("bars"):Bar(L["bar_ancientDespair"], timer.ancientDespair, icon.ancientDespair, true, color.ancientDespair)
+		self:Ability("bars"):WarningSign(icon.ancientDespair, 1)
+		self:Ability("bars"):DelayedBar(timer.ancientDespair, L["bar_debuff"], timer.debuff - timer.ancientDespair, icon.debuff, true, color.debuff)
 
 	elseif rest == L["s_groundstomp"] then
-		self:Bar(L["bar_groundStomp"], timer.groundStomp, icon.groundStomp, true, color.groundStomp)
-		self:WarningSign(icon.groundStomp, 1)
-		self:DelayedBar(timer.groundStomp, L["bar_debuff"], timer.debuff - timer.groundStomp, icon.debuff, true, color.debuff)
+		self:Ability("bars"):Bar(L["bar_groundStomp"], timer.groundStomp, icon.groundStomp, true, color.groundStomp)
+		self:Ability("bars"):WarningSign(icon.groundStomp, 1)
+		self:Ability("bars"):DelayedBar(timer.groundStomp, L["bar_debuff"], timer.debuff - timer.groundStomp, icon.debuff, true, color.debuff)
 
 	elseif rest == L["s_cauterizingflames"] then
-		self:Bar(L["bar_debuff"], timer.debuff, icon.debuff, true, color.debuff)
-		if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-			self:Message(L["msg_cauterizingFlames"], "Urgent", false, nil, false)
-			self:Sound("Info")
-			self:WarningSign(icon.cauterizingFlames, 1)
-		end
+		self:Ability("bars"):Bar(L["bar_debuff"], timer.debuff, icon.debuff, true, color.debuff)
+		self:AbilityFor("bars", nil, "magic"):Say("dispel"):Message(L["msg_cauterizingFlames"], "Urgent", false, nil, false)
+		self:AbilityFor("bars", nil, "magic"):Say("dispel"):Sound("Info")
+		self:AbilityFor("bars", nil, "magic"):WarningSign(icon.cauterizingFlames, 1)
 
 	elseif rest == L["s_witheringheat"] then
-		self:Bar(L["bar_debuff"], timer.debuff, icon.debuff, true, color.debuff)
-		if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-			self:Message(L["msg_witheringHeat"], "Urgent", false, nil, false)
-			self:Sound("Info")
-			self:WarningSign(icon.witheringHeat, 1)
-		end
+		self:Ability("bars"):Bar(L["bar_debuff"], timer.debuff, icon.debuff, true, color.debuff)
+		self:AbilityFor("bars", nil, "magic"):Say("dispel"):Message(L["msg_witheringHeat"], "Urgent", false, nil, false)
+		self:AbilityFor("bars", nil, "magic"):Say("dispel"):Sound("Info")
+		self:AbilityFor("bars", nil, "magic"):WarningSign(icon.witheringHeat, 1)
 
 	elseif rest == L["s_ancienthysteria"] then
-		self:Bar(L["bar_debuff"], timer.debuff, icon.debuff, true, color.debuff)
-		if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
-			self:Message(L["msg_ancientHysteria"], "Urgent", false, nil, false)
-			self:Sound("Info")
-			self:WarningSign(icon.ancientHysteria, 1)
-		end
+		self:Ability("bars"):Bar(L["bar_debuff"], timer.debuff, icon.debuff, true, color.debuff)
+		self:AbilityFor("bars", nil, "curse"):Say("dispel"):Message(L["msg_ancientHysteria"], "Urgent", false, nil, false)
+		self:AbilityFor("bars", nil, "curse"):Say("dispel"):Sound("Info")
+		self:AbilityFor("bars", nil, "curse"):WarningSign(icon.ancientHysteria, 1)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	houndPulledAt = keep("houndPulledAt", houndPulledAt)
+	houndCount = keep("houndCount", houndCount)
+	hounds = keep("hounds", hounds)
+end)

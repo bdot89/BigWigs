@@ -5,6 +5,9 @@ module.revision = 30074
 module.enabletrigger = module.translatedName
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.toggleoptions = {"surge"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	surge = "message sound sign me",
+}
 module.trashMod = true
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Molten Core"],
@@ -117,18 +120,23 @@ function module:Surge(target, surger)
 	if not self.db.profile.surge then return end
 	if target == UnitName("Player") then
 		self:MobText(L["msg_surgeYou"], surger, 1) -- (its raid mark)
-		self:Message(L["msg_surgeYou"], "Personal", false, nil, false)
-		self:Sound("Beware")
-		self:WarningSign(icon.surge, 0.7)
+		self:Ability("surge", target):Message(L["msg_surgeYou"], "Personal", false, nil, false)
+		self:Ability("surge", target):Sound("Beware")
+		self:Ability("surge", target):WarningSign(icon.surge, 0.7)
 	else
 		self:MobText(target..L["msg_surge"], surger, 1)
-		self:Message(target..L["msg_surge"], "Important", false, nil, false)
+		self:Ability("surge", target):Message(target..L["msg_surge"], "Important", false, nil, false)
 	end
 end
 
 function module:SurgeUnknown()
 	lastAlert = GetTime()
 	if self.db.profile.surge then
-		self:Message(L["msg_surgeUnknown"], "Important", false, nil, false)
+		self:Ability("surge"):Message(L["msg_surgeUnknown"], "Important", false, nil, false)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lastAlert = keep("lastAlert", lastAlert)
+end)

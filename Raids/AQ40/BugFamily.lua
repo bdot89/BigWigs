@@ -8,6 +8,14 @@ local vem = AceLibrary("Babble-Boss-2.2")["Vem"]
 module.revision = 30077
 module.enabletrigger = {kri, yauj, vem}
 module.toggleoptions = {"panic", "volley", "heal", "enrage", "vapors", "deathspecials", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	panic = "bar countdown",
+	volley = "bar",
+	heal = "bar message sound sign for:interrupt",
+	enrage = "message sound",
+	vapors = "message sound sign",
+	deathspecials = "message sound",
+}
 
 module.defaultDB = {
 	enrage = false,
@@ -257,11 +265,11 @@ function module:OnEngage()
 	castingHeal = false
 	
 	if self.db.profile.panic then
-		self:IntervalBar(L["bar_panic"], timer.earliestFirstPanic, timer.latestFirstPanic, icon.panic, true, color.panic)
+		self:Ability("panic"):IntervalBar(L["bar_panic"], timer.earliestFirstPanic, timer.latestFirstPanic, icon.panic, true, color.panic)
 	end
 	
 	if self.db.profile.volley then
-		self:IntervalBar(L["bar_volley"], timer.earliestFirstVolley, timer.latestFirstVolley, icon.volley, true, color.volley)
+		self:Ability("volley"):IntervalBar(L["bar_volley"], timer.earliestFirstVolley, timer.latestFirstVolley, icon.volley, true, color.volley)
 	end
 end
 
@@ -336,22 +344,20 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 end
 
 function module:Volley()
-	self:IntervalBar(L["bar_volley"], timer.earliestVolley, timer.latestVolley, icon.volley, true, color.volley)
+	self:Ability("volley"):IntervalBar(L["bar_volley"], timer.earliestVolley, timer.latestVolley, icon.volley, true, color.volley)
 end
 
 function module:Heal()
 	castingHeal = true
 	
-	self:Bar(L["bar_heal"], timer.heal, icon.heal, true, color.heal)
-	self:Message(L["msg_heal"], "Attention", false, nil, false)
+	self:Ability("heal"):Bar(L["bar_heal"], timer.heal, icon.heal, true, color.heal)
+	self:Ability("heal", nil, "interrupt"):Say("interrupt"):Message(L["msg_heal"], "Attention", false, nil, false)
 	
-	if UnitClass("Player") == "Rogue" or UnitClass("Player") == "Warrior" or UnitClass("Player") == "Mage" then
-		if BigWigs:IsMob(UnitName("Target"), "Princess Yauj") then
-			self:WarningSign(icon.heal, timer.heal)
-			self:Sound("Beware")
-		else
-			self:Sound("Alert")
-		end
+	if BigWigs:IsMob(UnitName("Target"), "Princess Yauj") then
+		self:Ability("heal", nil, "interrupt"):WarningSign(icon.heal, timer.heal)
+		self:Ability("heal", nil, "interrupt"):Say("interrupt"):Sound("Beware")
+	else
+		self:Ability("heal", nil, "interrupt"):Say("interrupt"):Sound("Alert")
 	end
 end
 
@@ -364,11 +370,12 @@ end
 
 function module:Panic()
 	self:RemoveBar(L["bar_panic"])
-	self:Bar(L["bar_panic"], timer.panic, icon.panic, true, color.panic)
+	self:Ability("panic"):Bar(L["bar_panic"], timer.panic, icon.panic, true, color.panic)
+	self:Ability("panic"):Countdown(L["bar_panic"], timer.panic)
 end
 
 function module:Enrage()
-	self:Message(L["msg_enrage"], "Important", false, nil, false)
+	self:Ability("enrage"):Message(L["msg_enrage"], "Important", false, nil, false)
 end
 
 function module:KriDead()
@@ -380,7 +387,7 @@ function module:KriDead()
 			self:RemoveBar(L["bar_volley"])
 		end
 		if self.db.profile.deathspecials then
-			self:Message(L["msg_kriDead"], "Positive", false, nil, false)
+			self:Ability("deathspecials"):Message(L["msg_kriDead"], "Positive", false, nil, false)
 		end
 	end
 end
@@ -397,7 +404,7 @@ function module:YaujDead()
 			self:RemoveBar(L["bar_panic"])
 		end
 		if self.db.profile.deathspecials then
-			self:Message(L["msg_yaujDead"], "Positive", false, nil, false)
+			self:Ability("deathspecials"):Message(L["msg_yaujDead"], "Positive", false, nil, false)
 		end
 	end	
 end
@@ -408,17 +415,25 @@ function module:VemDead()
 		self:Sync(syncName.allDead)
 	else
 		if self.db.profile.deathspecials then
-			self:Message(L["msg_vemDead"], "Positive", false, nil, false)
+			self:Ability("deathspecials"):Message(L["msg_vemDead"], "Positive", false, nil, false)
 		end
 	end	
 end
 
 function module:ToxicVapors()
-	self:DebuffSign("Toxic Vapors", UnitName("player"), icon.toxicVapors, 10)
-	self:Sound("RunAway")
-	self:Message(L["msg_toxicVapors"], "Urgent", false, nil, false)
+	self:Ability("vapors"):DebuffSign("Toxic Vapors", UnitName("player"), icon.toxicVapors, 10)
+	self:Ability("vapors"):Say("move"):Sound("RunAway")
+	self:Ability("vapors"):Say("move"):Message(L["msg_toxicVapors"], "Urgent", false, nil, false)
 end
 
 function module:ToxicVaporsFade()
 	self:RemoveWarningSign(icon.toxicVapors)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	kriDead = keep("kriDead", kriDead)
+	yaujDead = keep("yaujDead", yaujDead)
+	vemDead = keep("vemDead", vemDead)
+	castingHeal = keep("castingHeal", castingHeal)
+end)

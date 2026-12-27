@@ -58,6 +58,19 @@ L:RegisterTranslations("enUS", function() return {
 
 	["Enable"] = true,
 	["Enable pulltimer."] = true,
+
+	["Big numbers"] = true,
+	["The last 5 seconds are shown as a big digit in a medallion, in the middle of the screen, in place of the messages \"Pull in 5\" to \"Pull in 1\". Turn it off to get these messages back."] = true,
+	["Show anchor"] = true,
+	["Show the anchor of the medallion, to move it. The medallion sits on top of it."] = true,
+	["Scale"] = true,
+	["Size of the medallion."] = true,
+	["Test"] = true,
+	["A 6 second countdown on your screen only: nothing is sent to the raid."] = true,
+	["Reset"] = true,
+	["Put the medallion back to its place and its size."] = true,
+	["Edit"] = true,
+	["Close"] = true,
 } end )
 
 L:RegisterTranslations("esES", function() return {
@@ -80,6 +93,19 @@ L:RegisterTranslations("esES", function() return {
 
 	["Enable"] = "Activar",
 	["Enable pulltimer."] = "Activar Temporizador de Tirar",
+
+	["Big numbers"] = "Números grandes",
+	["The last 5 seconds are shown as a big digit in a medallion, in the middle of the screen, in place of the messages \"Pull in 5\" to \"Pull in 1\". Turn it off to get these messages back."] = "Los últimos 5 segundos se muestran como un número grande en un medallón, en el centro de la pantalla, en lugar de los mensajes \"Tira en 5\" a \"Tira en 1\". Desactívalo para recuperar esos mensajes.",
+	["Show anchor"] = "Mostrar ancla",
+	["Show the anchor of the medallion, to move it. The medallion sits on top of it."] = "Muestra el ancla del medallón para moverlo. El medallón se coloca encima.",
+	["Scale"] = "Escala",
+	["Size of the medallion."] = "Tamaño del medallón.",
+	["Test"] = "Probar",
+	["A 6 second countdown on your screen only: nothing is sent to the raid."] = "Una cuenta atrás de 6 segundos solo en tu pantalla: no se envía nada a la banda.",
+	["Reset"] = "Restablecer",
+	["Put the medallion back to its place and its size."] = "Devuelve el medallón a su lugar y a su tamaño.",
+	["Edit"] = "Editar",
+	["Close"] = "Cerrar",
 } end )
 
 -----------------------------------------------------------------------
@@ -90,6 +116,9 @@ BigWigsPulltimer = BigWigs:NewModule(L["Pull Timer"], "AceConsole-2.0")
 BigWigsPulltimer.revision = 20003
 BigWigsPulltimer.defaultDB = {
 	enable = true,
+	bignumbers = true, -- the medallion of Plugins/PullMedallion.lua for the last 5 seconds
+	scale = 0.5, -- (1: twice as big, the size it had in 2.0.82 and 2.0.83; AceDB saved no scale left at 1 then)
+	-- posx, posy: where the player dragged the medallion's anchor; none = the default place
 }
 BigWigsPulltimer.consoleCmd = L["pulltimer"]
 BigWigsPulltimer.consoleOptions = {
@@ -106,6 +135,62 @@ BigWigsPulltimer.consoleOptions = {
 			set = function(v)
 				BigWigsPulltimer.db.profile.enable = v
 				if not v then BigWigsPulltimer:BigWigs_StopPulltimer() end
+			end,
+		},
+		bignumbers = {
+			type = "toggle",
+			name = L["Big numbers"],
+			desc = L["The last 5 seconds are shown as a big digit in a medallion, in the middle of the screen, in place of the messages \"Pull in 5\" to \"Pull in 1\". Turn it off to get these messages back."],
+			order = 2,
+			get = function() return BigWigsPulltimer.db.profile.bignumbers end,
+			set = function(v)
+				BigWigsPulltimer.db.profile.bignumbers = v
+				if not v then
+					BigWigsPullMedallion:Stop()
+					BigWigsPullMedallion:HideAnchor()
+				end
+			end,
+		},
+		anchor = {
+			type = "toggle",
+			name = L["Show anchor"],
+			desc = L["Show the anchor of the medallion, to move it. The medallion sits on top of it."],
+			order = 3,
+			get = function() return BigWigsPullMedallion:IsAnchorShown() end,
+			set = function(v)
+				if v then
+					BigWigsPullMedallion:ShowAnchor()
+				else
+					BigWigsPullMedallion:HideAnchor()
+				end
+			end,
+		},
+		scale = {
+			type = "range",
+			name = L["Scale"],
+			desc = L["Size of the medallion."],
+			order = 4,
+			min = 0.3,
+			max = 2.0,
+			step = 0.1,
+			get = function() return BigWigsPullMedallion:GetScale() end,
+			set = function(v) BigWigsPullMedallion:SetScale(v) end,
+		},
+		test = {
+			type = "execute",
+			name = L["Test"],
+			desc = L["A 6 second countdown on your screen only: nothing is sent to the raid."],
+			order = 5,
+			func = function() BigWigsPulltimer:Test() end,
+		},
+		reset = {
+			type = "execute",
+			name = L["Reset"],
+			desc = L["Put the medallion back to its place and its size."],
+			order = 6,
+			func = function()
+				BigWigsPullMedallion:ResetPosition()
+				BigWigsPullMedallion:SetScale(BigWigsPulltimer.defaultDB.scale)
 			end,
 		},
 	},
@@ -165,6 +250,11 @@ end
 function BigWigsPulltimer:OnSetup()
 end
 
+function BigWigsPulltimer:OnDisable()
+	BigWigsPullMedallion:Stop()
+	BigWigsPullMedallion:HideAnchor()
+end
+
 -----------------------------------------------------------------------
 --      Event Handlers
 -----------------------------------------------------------------------
@@ -190,7 +280,8 @@ function BigWigsPulltimer:BigWigs_RecvSync(sync, rest, nick)
 	end
 	if sync == syncName.reqtimer then
 		local _, time, elapsed, running = self:BarStatus(L["Pull"])
-		if ((IsRaidLeader() or IsRaidOfficer()) and running) then
+		-- (a test runs on this screen only: it is not a countdown to hand to a newcomer)
+		if ((IsRaidLeader() or IsRaidOfficer()) and running and not self.testing) then
 			local dur = time - elapsed
 			if dur > 0 then
 				self:DoPull(dur, true)
@@ -233,7 +324,16 @@ function BigWigsPulltimer:BigWigs_PullCommand(seconds)
 	end
 end
 
+-- The countdown as a /pull 6 shows it, on this screen only: nothing is sent.
+function BigWigsPulltimer:Test()
+	if not self.db.profile.enable then return end
+	self:BigWigs_Pulltimer(6, UnitName("player"))
+	self.testing = true
+end
+
 function BigWigsPulltimer:BigWigs_StopPulltimer()
+	self.testing = nil
+	BigWigsPullMedallion:Stop()
 	self:TriggerEvent("BigWigs_StopBar", self, L["Pull"])
 	self:CancelDelayedSound("One")
 	self:CancelDelayedSound("Two")
@@ -269,23 +369,40 @@ function BigWigsPulltimer:BigWigs_Pulltimer(duration, requester, soft)
 		BigWigsFlash:Flash()
 	end
 
+	-- The last 5 seconds: the voice, and either the medallion or the messages "Pull in 5" to
+	-- "Pull in 1", never both. The voice and the medallion follow the same clock.
+	local big = self.db.profile.bignumbers
+	if big then
+		BigWigsPullMedallion:Start(timer.pulltimer)
+	end
+
 	self:DelayedMessage(timer.pulltimer, L["pull0_message"], "Important", false)
 	self:DelayedSound(timer.pulltimer - 1, "One")
-	self:DelayedMessage(timer.pulltimer - 1, L["pull1_message"], "Attention", false, false, true)
+	if not big then
+		self:DelayedMessage(timer.pulltimer - 1, L["pull1_message"], "Attention", false, false, true)
+	end
 	if not (timer.pulltimer < 2.2) then
 		self:DelayedSound(timer.pulltimer - 2, "Two")
-		self:DelayedMessage(timer.pulltimer - 2, L["pull2_message"], "Attention", false, false, true)
+		if not big then
+			self:DelayedMessage(timer.pulltimer - 2, L["pull2_message"], "Attention", false, false, true)
+		end
 	end
 	if not (timer.pulltimer < 3.2) then
 		self:DelayedSound(timer.pulltimer - 3, "Three")
-		self:DelayedMessage(timer.pulltimer - 3, L["pull3_message"], "Attention", false, false, true)
+		if not big then
+			self:DelayedMessage(timer.pulltimer - 3, L["pull3_message"], "Attention", false, false, true)
+		end
 	end
 	if not (timer.pulltimer < 4.2) then
 		self:DelayedSound(timer.pulltimer - 4, "Four")
-		self:DelayedMessage(timer.pulltimer - 4, L["pull4_message"], "Attention", false, false, true)
+		if not big then
+			self:DelayedMessage(timer.pulltimer - 4, L["pull4_message"], "Attention", false, false, true)
+		end
 	end
 	if not (timer.pulltimer < 5.2) then
 		self:DelayedSound(timer.pulltimer - 5, "Five")
-		self:DelayedMessage(timer.pulltimer - 5, L["pull5_message"], "Attention", false, false, true)
+		if not big then
+			self:DelayedMessage(timer.pulltimer - 5, L["pull5_message"], "Attention", false, false, true)
+		end
 	end
 end

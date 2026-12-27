@@ -5,6 +5,11 @@ local p2 -- phase flag: OnEngage's 'local p2' shadowed it, so it was never reset
 module.revision = 30069
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"bigicon", "sacrifice", "enrage", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	bigicon = "sign me",
+	sacrifice = "bar message sound countdown me",
+	enrage = "message sound",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Ayamiss",
@@ -119,7 +124,10 @@ end
 
 function module:OnEngage()
 	p2 = nil
-	self:Bar(L["nextlarva_bar"], timer.larvacd, icon.sacrifice, true, "white")
+	if self.db.profile.sacrifice then
+		self:Ability("sacrifice"):Bar(L["nextlarva_bar"], timer.larvacd, icon.sacrifice, true, "white")
+		self:Ability("sacrifice"):Countdown(L["nextlarva_bar"], timer.larvacd)
+	end
 end
 
 function module:OnDisengage()
@@ -175,17 +183,17 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 	elseif sync == syncName.larvaend and self.db.profile.sacrifice then
 		self:LarvaEnd()
 	elseif sync == syncName.enrage and self.db.profile.enrage then
-		self:Message(L["msg_enrage"], "Attention")
+		self:Ability("enrage"):Message(L["msg_enrage"], "Attention")
 	end
 end
 
 function module:Sacrifice(rest)
-	self:Message(rest..L["msg_sacrifice"], "Urgent", false, "Beware")
-	self:Bar(L["larva_bar"], timer.sacrifice, icon.sacrifice, true, "red")
+	self:Ability("sacrifice", rest):Message(rest..L["msg_sacrifice"], "Urgent", false, "Beware")
+	self:Ability("sacrifice"):Bar(L["larva_bar"], timer.sacrifice, icon.sacrifice, true, "red")
 	self:SetCandyBarOnClick("BigWigsBar "..L["larva_bar"], function(name, button, extra) TargetByName(BigWigs:MobName("Hive'Zara Larva"), true) end, rest)
 	
 	if self.db.profile.bigicon then
-		self:WarningSign(icon.sacrifice, 0.7)
+		self:Ability("bigicon", rest):WarningSign(icon.sacrifice, 0.7)
 	end
 	
 	bwPlayerIsAttacking = nil
@@ -204,14 +212,20 @@ function module:Sacrifice(rest)
 		end
 	end
 	
-	self:Bar(L["nextlarva_bar"], timer.larvacd, icon.sacrifice, true, "white")
+	self:Ability("sacrifice"):Bar(L["nextlarva_bar"], timer.larvacd, icon.sacrifice, true, "white")
+	self:Ability("sacrifice", rest):Countdown(L["nextlarva_bar"], timer.larvacd)
 end
 
 function module:Phase2()
-	self:Message(L["p2_msg"], "Attention")
+	self:Message(L["p2_msg"], "Attention") -- no ability: it has no option
 	p2 = true
 end
 
 function module:LarvaEnd()
 	self:RemoveBar(L["larva_bar"])
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	p2 = keep("p2", p2)
+end)

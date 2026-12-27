@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Erennius", "Emerald Sanctum")
 module.revision = 30020
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"wailoferennius", "howloferennius", "volley", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	wailoferennius = "bar countdown",
+	howloferennius = "bar countdown",
+	volley = "bar sign",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Erennius",
@@ -114,7 +119,8 @@ end
 
 function module:OnEngage()
 	if self.db.profile.howloferennius then
-		self:Bar(L["bar_howlOfErenniusCD"], timer.firstHowlOfErennius, icon.howlOfErennius, true, color.howlOfErennius)
+		self:Ability("howloferennius"):Bar(L["bar_howlOfErenniusCD"], timer.firstHowlOfErennius, icon.howlOfErennius, true, color.howlOfErennius)
+		self:Ability("howloferennius"):Countdown(L["bar_howlOfErenniusCD"], timer.firstHowlOfErennius)
 	end
 end
 
@@ -147,21 +153,22 @@ end
 
 function module:WailOfErenniusCast()
 	self:RemoveBar(L["bar_wailOfErenniusCd"])
-	self:Bar(L["bar_wailOfErenniusCast"], timer.wailOfErenniusCast, icon.wailOfErenniusCast, true, color.wailOfErenniusCast)
-	self:DelayedBar(timer.wailOfErenniusCast, L["bar_wailOfErenniusAfflicted"], timer.wailOfErenniusAfflicted, icon.wailOfErenniusAfflicted, true, color.wailOfErenniusAfflicted)
-	self:DelayedBar(9, L["bar_wailOfErenniusCd"], timer.wailOfErenniusCd, icon.wailOfErenniusCd, true, color.wailOfErenniusCd)
+	self:Ability("wailoferennius"):Bar(L["bar_wailOfErenniusCast"], timer.wailOfErenniusCast, icon.wailOfErenniusCast, true, color.wailOfErenniusCast)
+	self:Ability("wailoferennius"):DelayedBar(timer.wailOfErenniusCast, L["bar_wailOfErenniusAfflicted"], timer.wailOfErenniusAfflicted, icon.wailOfErenniusAfflicted, true, color.wailOfErenniusAfflicted)
+	self:Ability("wailoferennius"):DelayedBar(9, L["bar_wailOfErenniusCd"], timer.wailOfErenniusCd, icon.wailOfErenniusCd, true, color.wailOfErenniusCd)
+	self:Ability("wailoferennius"):Countdown(L["bar_wailOfErenniusCd"], 9 + timer.wailOfErenniusCd)
 end
 
 function module:HowlOfErennius()
 	self:RemoveBar(L["bar_howlOfErenniusCD"])
-	self:Bar(L["bar_howlOfErenniusAfflicted"], timer.howlOfErenniusAfflicted, icon.howlOfErennius, true, color.howlOfErennius)
-	self:DelayedIntervalBar(timer.howlOfErenniusAfflicted, L["bar_howlOfErenniusCD"], timer.howlOfErenniusCd[1], timer.howlOfErenniusCd[2], icon.howlOfErennius, true, color.howlOfErennius)
+	self:Ability("howloferennius"):Bar(L["bar_howlOfErenniusAfflicted"], timer.howlOfErenniusAfflicted, icon.howlOfErennius, true, color.howlOfErennius)
+	self:Ability("howloferennius"):DelayedIntervalBar(timer.howlOfErenniusAfflicted, L["bar_howlOfErenniusCD"], timer.howlOfErenniusCd[1], timer.howlOfErenniusCd[2], icon.howlOfErennius, true, color.howlOfErennius)
 end
 
 function module:Volley()
-	self:IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
+	self:Ability("volley"):IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
 	
 	if UnitClass("Player") == "Shaman" then
-		self:WarningSign(icon.volley, 0.7)
+		self:Ability("volley"):WarningSign(icon.volley, 0.7)
 	end
 end

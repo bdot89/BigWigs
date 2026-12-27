@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Magmadar", "Molten Core")
 module.revision = 30073
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"panic", "frenzy", "conflagration", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	panic = "bar message sound sign countdown for:magic",
+	frenzy = "bar message sound sign for:tranq",
+	conflagration = "sign",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Magmadar",
@@ -113,17 +118,18 @@ function module:OnEngage()
 	frenzyEndTime = 0
 	
 	if self.db.profile.panic then
-		self:Bar(L["bar_panicCd"], timer.panicFirstCd, icon.panic, true, color.panicCd)
+		self:Ability("panic"):Bar(L["bar_panicCd"], timer.panicFirstCd, icon.panic, true, color.panicCd)
+		self:Ability("panic"):Countdown(L["bar_panicCd"], timer.panicFirstCd)
 		
 		if UnitClass("Player") == "Warrior" then
-			self:WarningSign(icon.berserkerRage, 0.7)
+			self:Ability("panic"):WarningSign(icon.berserkerRage, 0.7)
 		elseif UnitClass("Player") == "Shaman" then
-			self:DelayedWarningSign(5, icon.tremor, 0.7)
+			self:Ability("panic"):DelayedWarningSign(5, icon.tremor, 0.7)
 		end
 	end
 	
 	if self.db.profile.frenzy then
-		self:IntervalBar(L["bar_frenzyCd"], timer.frenzyFirstCd[1], timer.frenzyFirstCd[2], icon.frenzy, true, color.frenzyCd)
+		self:Ability("frenzy"):IntervalBar(L["bar_frenzyCd"], timer.frenzyFirstCd[1], timer.frenzyFirstCd[2], icon.frenzy, true, color.frenzyCd)
 	end
 end
 
@@ -166,32 +172,29 @@ function module:Panic()
 	self:CancelDelayedWarningSign(icon.tremor)
 	self:RemoveWarningSign(icon.tremor)
 	
-	self:Bar(L["bar_panicCd"], timer.panicCd, icon.panic, true, color.panicCd)
-	if UnitClass("Player") == "Priest" or  UnitClass("Player") == "Paladin" then
-		self:Message(L["msg_panic"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.panic, 0.7)
-	end
+	self:Ability("panic"):Bar(L["bar_panicCd"], timer.panicCd, icon.panic, true, color.panicCd)
+	self:Ability("panic"):Countdown(L["bar_panicCd"], timer.panicCd)
+	self:AbilityFor("panic", nil, "magic"):Say("dispel"):Message(L["msg_panic"], "Urgent", false, nil, false)
+	self:AbilityFor("panic", nil, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("panic", nil, "magic"):WarningSign(icon.panic, 0.7)
 	
-	self:DelayedBar(timer.panicCd, L["bar_panicSoon"], timer.panicSoon, icon.panic, true, color.panicSoon)
+	self:Ability("panic"):DelayedBar(timer.panicCd, L["bar_panicSoon"], timer.panicSoon, icon.panic, true, color.panicSoon)
 	
 	if UnitClass("Player") == "Warrior" then
-		self:DelayedWarningSign(timer.panicCd + timer.panicSoon - 10, icon.berserkerRage, 0.7)
+		self:Ability("panic"):DelayedWarningSign(timer.panicCd + timer.panicSoon - 10, icon.berserkerRage, 0.7)
 	elseif UnitClass("Player") == "Shaman" then
-		self:DelayedWarningSign(timer.panicCd, icon.tremor, 0.7)
+		self:Ability("panic"):DelayedWarningSign(timer.panicCd, icon.tremor, 0.7)
 	end
 end
 
 function module:Frenzy()
 	self:RemoveBar(L["bar_frenzyCd"])
 	
-	if UnitClass("Player") == "Hunter" then
-		self:Message(L["msg_frenzy"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.tranquil, 1)
-	end
+	self:AbilityFor("frenzy", nil, "tranq"):Message(L["msg_frenzy"], "Urgent", false, nil, false)
+	self:AbilityFor("frenzy", nil, "tranq"):Sound("Info")
+	self:AbilityFor("frenzy", nil, "tranq"):WarningSign(icon.tranquil, 1)
 	
-	self:Bar(L["bar_frenzyDur"], timer.frenzyDur, icon.frenzy, true, color.frenzyDur)
+	self:Ability("frenzy"):Bar(L["bar_frenzyDur"], timer.frenzyDur, icon.frenzy, true, color.frenzyDur)
 	frenzyStartTime = GetTime()
 end
 
@@ -201,9 +204,15 @@ function module:FrenzyFade()
 	
 	frenzyEndTime = GetTime()
 	
-	self:IntervalBar(L["bar_frenzyCd"], timer.frenzyCd[1] - (frenzyEndTime - frenzyStartTime), timer.frenzyCd[2] - (frenzyEndTime - frenzyStartTime), icon.frenzy, true, color.frenzyCd)
+	self:Ability("frenzy"):IntervalBar(L["bar_frenzyCd"], timer.frenzyCd[1] - (frenzyEndTime - frenzyStartTime), timer.frenzyCd[2] - (frenzyEndTime - frenzyStartTime), icon.frenzy, true, color.frenzyCd)
 end
 
 function module:Conflagration()
-	self:WarningSign(icon.fireProtPot, 1)
+	self:Ability("conflagration"):WarningSign(icon.fireProtPot, 1)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	frenzyStartTime = keep("frenzyStartTime", frenzyStartTime)
+	frenzyEndTime = keep("frenzyEndTime", frenzyEndTime)
+end)

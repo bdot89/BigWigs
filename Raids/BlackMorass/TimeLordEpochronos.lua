@@ -3,6 +3,13 @@ local module, L = BigWigs:ModuleDeclaration("Time-Lord Epochronos", "The Black M
 module.revision = 30035
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "sandbreath", "banish", "dnd", "devouringplague", "deathcoil", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	sandbreath = "bar countdown",
+	banish = "bar message sound countdown",
+	dnd = "bar message sound sign for:interrupt",
+	devouringplague = "bar",
+	deathcoil = "bar",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["The Black Morass"],
 	AceLibrary("Babble-Zone-2.2")["The Black Morass"],
@@ -286,13 +293,15 @@ end
 
 function module:SandBreath()
 	self:RemoveBar(L["bar_sandBreathCd"])
-	self:Bar(L["bar_sandBreathCast"], timer.sandBreathCast, icon.sandBreath, true, color.sandBreathCast)
-	self:DelayedBar(timer.sandBreathCast, L["bar_sandBreathCd"], timer.sandBreathCd, icon.sandBreath, true, color.sandBreathCd)
+	self:Ability("sandbreath"):Bar(L["bar_sandBreathCast"], timer.sandBreathCast, icon.sandBreath, true, color.sandBreathCast)
+	self:Ability("sandbreath"):DelayedBar(timer.sandBreathCast, L["bar_sandBreathCd"], timer.sandBreathCd, icon.sandBreath, true, color.sandBreathCd)
+	self:Ability("sandbreath"):Countdown(L["bar_sandBreathCd"], timer.sandBreathCast + timer.sandBreathCd)
 end
 
 function module:Banish()
-	self:Bar(L["bar_banish"], timer.banish, icon.banish, true, color.banish)
-	self:Message(L["msg_banish"], "Positive", false, nil, false)
+	self:Ability("banish"):Bar(L["bar_banish"], timer.banish, icon.banish, true, color.banish)
+	self:Ability("banish"):Countdown(L["bar_banish"], timer.banish)
+	self:Ability("banish"):Message(L["msg_banish"], "Positive", false, nil, false)
 	self:RemoveBar(L["bar_sandBreathCast"])
 	self:RemoveBar(L["bar_sandBreathCd"])
 	self:CancelDelayedBar(L["bar_sandBreathCd"])
@@ -303,18 +312,18 @@ function module:BanishFade()
 end
 
 function module:DndCast()
-	self:Bar(L["bar_dndCast"], timer.dndCast, icon.dndCast, true, color.dndCast)
-	self:Message(L["msg_dndCast"], "Urgent", false, nil, false)
-	self:Sound("Info")
+	self:Ability("dnd"):Bar(L["bar_dndCast"], timer.dndCast, icon.dndCast, true, color.dndCast)
+	self:Ability("dnd", nil, "interrupt"):Say("interrupt"):Message(L["msg_dndCast"], "Urgent", false, nil, false)
+	self:Ability("dnd", nil, "interrupt"):Say("interrupt"):Sound("Info")
 end
 
 function module:DndDamage()
-	self:WarningSign(icon.dndCast, 0.7)
-	self:Sound("Info")
+	self:Ability("dnd"):WarningSign(icon.dndCast, 0.7)
+	self:Ability("dnd"):Sound("Info")
 end
 
 function module:DevouringPlague(rest)
-	self:DebuffBar("Devouring Plague", rest, rest .. L["bar_devouringPlague"], timer.devouringPlague, icon.devouringPlague, true, color.devouringPlague)
+	self:Ability("devouringplague"):DebuffBar("Devouring Plague", rest, rest .. L["bar_devouringPlague"], timer.devouringPlague, icon.devouringPlague, true, color.devouringPlague)
 end
 
 function module:DevouringPlagueFade(rest)
@@ -322,9 +331,14 @@ function module:DevouringPlagueFade(rest)
 end
 
 function module:DeathCoil(rest)
-	self:DebuffBar("Death Coil", rest, rest .. L["bar_deathCoil"], timer.deathCoil, icon.deathCoil, true, color.deathCoil)
+	self:Ability("deathcoil"):DebuffBar("Death Coil", rest, rest .. L["bar_deathCoil"], timer.deathCoil, icon.deathCoil, true, color.deathCoil)
 end
 
 function module:DeathCoilFade(rest)
 	self:RemoveBar(rest .. L["bar_deathCoil"])
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	banishStart = keep("banishStart", banishStart)
+end)

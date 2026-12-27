@@ -4,6 +4,9 @@ local module, L = BigWigs:ModuleDeclaration("Flame Imp", "Molten Core")
 module.revision = 30074
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"respawn"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	respawn = "bar",
+}
 module.trashMod = true
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Molten Core"],
@@ -72,5 +75,10 @@ end
 
 function module:StartTimer()
 	packDeadCount = packDeadCount + 1
-	self:Bar("Imp Pack "..packDeadCount..L["bar_respawn"], timer.respawn, icon.respawn, true, color.respawn)
+	self:Ability("respawn"):Bar("Imp Pack "..packDeadCount..L["bar_respawn"], timer.respawn, icon.respawn, true, color.respawn)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	packDeadCount = keep("packDeadCount", packDeadCount)
+end)

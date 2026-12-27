@@ -8,6 +8,11 @@ local module, L = BigWigs:ModuleDeclaration("King Gordok", "Dire Maul")
 module.revision = 20002
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"stomp", "ms", "charge", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	stomp = "bar countdown",
+	ms = "bar",
+	charge = "bar",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Dire Maul"],
 	AceLibrary("Babble-Zone-2.2")["Dire Maul"],
@@ -167,16 +172,17 @@ end
 -- called after boss is engaged
 function module:OnEngage()
 	if self.db.profile.stomp then
-		self:Bar(L["warStomp_bar"], timer.firstWarStomp, icon.warStomp, true, "Red")
+		self:Ability("stomp"):Bar(L["warStomp_bar"], timer.firstWarStomp, icon.warStomp, true, "Red")
+		self:Ability("stomp"):Countdown(L["warStomp_bar"], timer.firstWarStomp)
 	end
 	if self.db.profile.stomp then
-		self:IntervalBar(L["warStomp2_bar"], timer.secondWarStomp[1], timer.secondWarStomp[2], icon.warStomp, true, "Red")
+		self:Ability("stomp"):IntervalBar(L["warStomp2_bar"], timer.secondWarStomp[1], timer.secondWarStomp[2], icon.warStomp, true, "Red")
 	end
 	if self.db.profile.ms then
-		self:IntervalBar(L["ms_bar"], timer.firstMortalStrike[1], timer.firstMortalStrike[2], icon.mortalStrike, true, "Black")
+		self:Ability("ms"):IntervalBar(L["ms_bar"], timer.firstMortalStrike[1], timer.firstMortalStrike[2], icon.mortalStrike, true, "Black")
 	end
 	if self.db.profile.charge then
-		self:IntervalBar(L["charge_bar"], timer.firstCharge[1], timer.firstCharge[2], icon.charge, true, "Yellow")
+		self:Ability("charge"):IntervalBar(L["charge_bar"], timer.firstCharge[1], timer.firstCharge[2], icon.charge, true, "Yellow")
 	end
 end
 
@@ -209,10 +215,17 @@ end
 function module:BigWigs_RecvSync( sync, rest, nick )
 	if sync == syncName.warStomp and self.db.profile.stomp then
 		self:RemoveBar(L["warStomp2_bar"])
-		self:IntervalBar(L["warStomp_bar"], timer.warStomp[1], timer.warStomp[2], icon.warStomp, true, "Red")
+		self:Ability("stomp"):IntervalBar(L["warStomp_bar"], timer.warStomp[1], timer.warStomp[2], icon.warStomp, true, "Red")
 	elseif sync == syncName.mortalStrike and self.db.profile.ms then
-		self:IntervalBar(L["ms_bar"], timer.mortalStrike[1], timer.mortalStrike[2], icon.mortalStrike, true, "Black")
+		self:Ability("ms"):IntervalBar(L["ms_bar"], timer.mortalStrike[1], timer.mortalStrike[2], icon.mortalStrike, true, "Black")
 	elseif sync == syncName.charge and self.db.profile.charge then
-		self:IntervalBar(L["charge_bar"], timer.charge[1], timer.charge[2], icon.charge, true, "Yellow")
+		self:Ability("charge"):IntervalBar(L["charge_bar"], timer.charge[1], timer.charge[2], icon.charge, true, "Yellow")
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lastWarStomp = keep("lastWarStomp", lastWarStomp)
+	lastMortalStrike = keep("lastMortalStrike", lastMortalStrike)
+	lastCharge = keep("lastCharge", lastCharge)
+end)

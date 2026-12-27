@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Anubisath Sentinel", "Ahn'Qiraj")
 module.revision = 30082
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"abilities", "selfreflect"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	abilities = "bar message sound",
+	selfreflect = "message sound",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 module.defaultDB = {
@@ -371,7 +375,7 @@ end
 function module:AbilityBar(ability, rest)
 	local guid = self:WhoHas(ability, rest)
 	local who = guid and BigWigsMobMarks and BigWigsMobMarks.db.profile.show and L["mob"] or rest
-	self:Bar(self:MobLine(who .. L["bar_" .. ability], guid), timer[ability], icon[ability], true, color[ability])
+	self:Ability("abilities"):Bar(self:MobLine(who .. L["bar_" .. ability], guid), timer[ability], icon[ability], true, color[ability])
 end
 
 function module:ManaBurn(rest)
@@ -381,7 +385,7 @@ function module:ManaBurn(rest)
 		self:AbilityBar("manaBurn", rest)
 		if BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and UnitName("TargetTarget") == UnitName("Player") then
 			if rest == (markNames[GetRaidTargetIndex("Target") or 0] or "NoIcon") then
-				self:Message("Mana Burn - Pull "..rest.." Away!", "Urgent", false, nil, false)
+				self:Ability("abilities"):Message("Mana Burn - Pull "..rest.." Away!", "Urgent", false, nil, false)
 			end
 		end
 	end
@@ -410,7 +414,7 @@ function module:ShadowStorm(rest)
 		self:AbilityBar("shadowStorm", rest)
 		if BigWigs:IsMob(UnitName("Target"), "Anubisath Sentinel") and UnitName("TargetTarget") == UnitName("Player") then
 			if rest == (markNames[GetRaidTargetIndex("Target") or 0] or "NoIcon") then
-				self:Message("Shadow Storm - Stack "..rest.." on Casters!", "Urgent", false, nil, false)
+				self:Ability("abilities"):Message("Shadow Storm - Stack "..rest.." on Casters!", "Urgent", false, nil, false)
 			end
 		end
 	end
@@ -459,6 +463,12 @@ end
 
 
 function module:SelfReflect()
-	self:Message(L["msg_selfReflect"], "Personal", false, nil, false)
-	self:Sound("Beware")
+	self:Ability("selfreflect"):Say("stopattacking"):Message(L["msg_selfReflect"], "Personal", false, nil, false)
+	self:Ability("selfreflect"):Say("stopattacking"):Sound("Beware")
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	found = keep("found", found)
+	unmarkedSince = keep("unmarkedSince", unmarkedSince)
+end)

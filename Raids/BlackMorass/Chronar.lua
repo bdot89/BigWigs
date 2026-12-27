@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Chronar", "The Black Morass")
 module.revision = 30029
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"reflect", "ms", "enrage", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	reflect = "bar message sound sign countdown",
+	ms = "bar",
+	enrage = "message sound sign",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["The Black Morass"],
 	AceLibrary("Babble-Zone-2.2")["The Black Morass"],
@@ -170,13 +175,13 @@ end
 
 
 function module:Reflect()
-	self:Bar(L["bar_reflect"], timer.reflect, icon.reflect, true, color.reflect)
+	self:Ability("reflect"):Bar(L["bar_reflect"], timer.reflect, icon.reflect, true, color.reflect)
+	self:Ability("reflect"):Countdown(L["bar_reflect"], timer.reflect)
 	
-	if UnitClass("Player") ~= "Warrior" and UnitClass("Player") ~= "Rogue" then
-		self:WarningSign(icon.reflect, 0.7)
-		self:Sound("Info")
-		self:Message(L["msg_reflect"], "Urgent", false, nil, false)
-	end
+	local casts = UnitClass("Player") ~= "Warrior" and UnitClass("Player") ~= "Rogue"
+	self:AbilityFor("reflect", nil, casts):WarningSign(icon.reflect, 0.7)
+	self:AbilityFor("reflect", nil, casts):Sound("Info")
+	self:AbilityFor("reflect", nil, casts):Message(L["msg_reflect"], "Urgent", false, nil, false)
 end
 
 function module:ReflectFade()
@@ -184,7 +189,7 @@ function module:ReflectFade()
 end
 
 function module:Ms(rest)
-	self:DebuffBar("Mortal Strike", rest, rest..L["bar_ms"], timer.ms, icon.ms, true, color.ms)
+	self:Ability("ms"):DebuffBar("Mortal Strike", rest, rest..L["bar_ms"], timer.ms, icon.ms, true, color.ms)
 end
 
 function module:MsFade(rest)
@@ -192,7 +197,7 @@ function module:MsFade(rest)
 end
 
 function module:Enrage()
-	self:Message(L["msg_enrage"], "Attention", false, nil, false)
-	self:WarningSign(icon.enrage, 0.7)
-	self:Sound("Beware")
+	self:Ability("enrage"):Message(L["msg_enrage"], "Attention", false, nil, false)
+	self:Ability("enrage"):WarningSign(icon.enrage, 0.7)
+	self:Ability("enrage"):Sound("Beware")
 end

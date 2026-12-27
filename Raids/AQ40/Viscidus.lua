@@ -2,6 +2,14 @@ local module, L = BigWigs:ModuleDeclaration("Viscidus", "Ahn'Qiraj")
 module.revision = 30067
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "volley", "toxin", "freezestages", "freezecount", "pokecount", "glob", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	volley = "bar sign for:poison",
+	toxin = "message sound sign",
+	freezestages = "message sound sign",
+	freezecount = "bar",
+	pokecount = "bar",
+	glob = "bar",
+}
 
 L:RegisterTranslations("enUS", function()
 	return {
@@ -255,7 +263,7 @@ function module:OnEngage()
 	globsSeen = nil
 
 	if self.db.profile.freezecount then
-		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_frostDmg"], maxFreezeCount, "Interface\\Icons\\" .. icon.frostDmg, true, color.frostDmg)
+		self:Ability("freezecount"):StartBar("BigWigs_StartCounterBar", L["bar_frostDmg"], maxFreezeCount, "Interface\\Icons\\" .. icon.frostDmg, true, color.frostDmg)
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_frostDmg"], frostDmgCount)
 	end
 
@@ -327,17 +335,15 @@ end
 
 
 function module:Volley()
-	self:IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
+	self:Ability("volley"):IntervalBar(L["bar_volley"], timer.volley[1], timer.volley[2], icon.volley, true, color.volley)
 
-	if UnitClass("Player") == "Shaman" or UnitClass("Player") == "Druid" or UnitClass("Player") == "Paladin" then
-		self:WarningSign(icon.volley, 0.7)
-	end
+	self:AbilityFor("volley", nil, "poison"):WarningSign(icon.volley, 0.7)
 end
 
 function module:Toxin()
-	self:Message(L["msg_toxin"], "Personal", false, nil, false)
-	self:Sound("Info")
-	self:DebuffSign("Toxin", UnitName("player"), icon.toxin, timer.toxin)
+	self:Ability("toxin"):Say("move"):Message(L["msg_toxin"], "Personal", false, nil, false)
+	self:Ability("toxin"):Say("move"):Sound("Info")
+	self:Ability("toxin"):DebuffSign("Toxin", UnitName("player"), icon.toxin, timer.toxin)
 end
 
 function module:ToxinFade()
@@ -351,13 +357,13 @@ function module:Slow()
 	globDeathCount = 0
 
 	if self.db.profile.freezestages then
-		self:Message(L["msg_slow"], "Attention", false, nil, false)
+		self:Ability("freezestages"):Message(L["msg_slow"], "Attention", false, nil, false)
 	end
 end
 
 function module:Freezing()
 	if self.db.profile.freezestages then
-		self:Message(L["msg_freezing"], "Attention", false, nil, false)
+		self:Ability("freezestages"):Message(L["msg_freezing"], "Attention", false, nil, false)
 	end
 end
 
@@ -373,13 +379,13 @@ function module:Frozen()
 	self:TriggerEvent("BigWigs_StopCounterBar", self, L["bar_frostDmg"])
 
 	if self.db.profile.pokecount then
-		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_poke"], maxPokeCount, "Interface\\Icons\\" .. icon.poke, true, color.poke)
+		self:Ability("pokecount"):StartBar("BigWigs_StartCounterBar", L["bar_poke"], maxPokeCount, "Interface\\Icons\\" .. icon.poke, true, color.poke)
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_poke"], pokeCount)
 	end
 
 	if self.db.profile.freezestages then
-		self:Message(L["msg_frozen"], "Attention", false, nil, false)
-		self:WarningSign(icon.poke, 0.7)
+		self:Ability("freezestages"):Message(L["msg_frozen"], "Attention", false, nil, false)
+		self:Ability("freezestages"):WarningSign(icon.poke, 0.7)
 	end
 end
 
@@ -402,7 +408,7 @@ function module:Crack()
 	end
 
 	if self.db.profile.freezestages then
-		self:Message(L["msg_crack"], "Attention", false, nil, false)
+		self:Ability("freezestages"):Message(L["msg_crack"], "Attention", false, nil, false)
 	end
 end
 
@@ -413,7 +419,7 @@ function module:Shatter()
 	end
 
 	if self.db.profile.freezestages then
-		self:Message(L["msg_shatter"], "Attention", false, nil, false)
+		self:Ability("freezestages"):Message(L["msg_shatter"], "Attention", false, nil, false)
 	end
 
 	if self:IsWatchingCreatures("ViscidusShattered") then return end -- (told twice)
@@ -447,7 +453,7 @@ function module:StartGlobBar()
 	self:TriggerEvent("BigWigs_StopCounterBar", self, L["bar_frostDmg"])
 
 	if self.db.profile.glob then
-		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_glob"], maxGlobDeathCount, "Interface\\Icons\\"..icon.glob, true, color.glob)
+		self:Ability("glob"):StartBar("BigWigs_StartCounterBar", L["bar_glob"], maxGlobDeathCount, "Interface\\Icons\\"..icon.glob, true, color.glob)
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_glob"], globDeathCount)
 	end
 end
@@ -457,7 +463,7 @@ function module:StartFostDmgBar()
 	self:TriggerEvent("BigWigs_StopCounterBar", self, L["bar_glob"])
 
 	if self.db.profile.freezecount then
-		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_frostDmg"], maxFreezeCount, "Interface\\Icons\\" .. icon.frostDmg, true, color.frostDmg)
+		self:Ability("freezecount"):StartBar("BigWigs_StartCounterBar", L["bar_frostDmg"], maxFreezeCount, "Interface\\Icons\\" .. icon.frostDmg, true, color.frostDmg)
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_frostDmg"], frostDmgCount)
 	end
 end
@@ -497,3 +503,13 @@ function module:Glob()
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_glob"], globDeathCount)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	frostDmgCount = keep("frostDmgCount", frostDmgCount)
+	pokeCount = keep("pokeCount", pokeCount)
+	globDeathCount = keep("globDeathCount", globDeathCount)
+	checkPhysical = keep("checkPhysical", checkPhysical)
+	checkFrost = keep("checkFrost", checkFrost)
+	globsSeen = keep("globsSeen", globsSeen)
+end)

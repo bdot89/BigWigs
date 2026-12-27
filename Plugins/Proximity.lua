@@ -276,6 +276,11 @@ function BigWigsProximity:Unlock()
 	end
 end
 
+-- (for Reload.lua)
+function BigWigsProximity:IsOpenFor(module)
+	return active and activeModule == module and true or false
+end
+
 function BigWigsProximity:BigWigs_ShowProximity(moduleName)
 	--[[if active then
 	error("The proximity module is already running for another boss module.")

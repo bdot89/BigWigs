@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Hive'Zara Soldier", "Ruins of Ahn'Q
 module.revision = 30040
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"retaliationgain" , "retaliationhityou"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	retaliationgain = "message sound",
+	retaliationhityou = "message sound sign",
+}
 module.trashMod = true
 module.multipleMobs = true -- several at a time: only the last death ends the module (Core: CheckForBossDeath)
 
@@ -96,12 +100,12 @@ end
 
 function module:RetaliationGain(guid, n, fresh)
 	if fresh then
-		self:Message(self:MobLine(L["msg_retaliationGain"], guid), "Attention", false, nil, false)
+		self:Ability("retaliationgain"):Message(self:MobLine(L["msg_retaliationGain"], guid), "Attention", false, nil, false)
 	end
 end
 
 function module:HitYou()
-	self:Message(L["msg_retaliationHitYou"], "Personal", false, nil, false)
-	self:WarningSign(icon.retaliation, 0.7)
-	self:Sound("Info")
+	self:Ability("retaliationhityou"):Say("stopattacking"):Message(L["msg_retaliationHitYou"], "Personal", false, nil, false)
+	self:Ability("retaliationhityou"):WarningSign(icon.retaliation, 0.7)
+	self:Ability("retaliationhityou"):Say("stopattacking"):Sound("Info")
 end

@@ -4,6 +4,13 @@ local module, L = BigWigs:ModuleDeclaration("Ouro", "Ahn'Qiraj")
 module.revision = 30084
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"sweep", "sandblast", "popcorn", "emerge", "berserk", -1, "targeticon", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	sweep = "bar message sound sign countdown",
+	sandblast = "bar message sound",
+	popcorn = "bar sound sign countdown",
+	emerge = "bar message sound sign countdown",
+	berserk = "message sound sign",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Ouro",
@@ -200,12 +207,12 @@ function module:OnEngage()
 	submergeCastAt = nil
 
 	if self.db.profile.sweep then
-		self:IntervalBar(L["bar_sweepCd"], timer.firstSweep[1], timer.firstSweep[2], icon.sweep, true, color.sweep)
-		self:DelayedWarningSign(timer.firstSweep[1] - 3, icon.sweep, 0.7)
+		self:Ability("sweep"):IntervalBar(L["bar_sweepCd"], timer.firstSweep[1], timer.firstSweep[2], icon.sweep, true, color.sweep)
+		self:Ability("sweep"):DelayedWarningSign(timer.firstSweep[1] - 3, icon.sweep, 0.7)
 	end
 
 	if self.db.profile.sandblast then
-		self:IntervalBar(L["bar_sandBlastCd"], timer.firstSandBlast[1], timer.firstSandBlast[2], icon.sandBlast, true, color.sandBlast)
+		self:Ability("sandblast"):IntervalBar(L["bar_sandBlastCd"], timer.firstSandBlast[1], timer.firstSandBlast[2], icon.sandBlast, true, color.sandBlast)
 	end
 
 	if self.db.profile.emerge then
@@ -274,7 +281,7 @@ function module:UNIT_HEALTH(msg)
 		local healthPct = UnitHealth(msg) * 100 / UnitHealthMax(msg)
 		if healthPct > 20 and healthPct <= 23 and not berserkAnnounced then
 			if self.db.profile.berserk then
-				self:Message(L["msg_berserkSoon"], "Important", false, nil, false)
+				self:Ability("berserk"):Message(L["msg_berserkSoon"], "Important", false, nil, false)
 			end
 			berserkAnnounced = true
 		elseif healthPct > 30 and berserkAnnounced then
@@ -323,27 +330,27 @@ end
 function module:Sweep()
 	self:RemoveBar(L["bar_sweepCd"])
 
-	self:Bar(L["bar_sweepCast"], timer.sweepCast, icon.sweep, true, color.sweep)
-	self:Message(L["msg_sweep"], "Important", false, nil, false)
-	self:Sound("Alarm")
+	self:Ability("sweep"):Bar(L["bar_sweepCast"], timer.sweepCast, icon.sweep, true, color.sweep)
+	self:Ability("sweep"):Message(L["msg_sweep"], "Important", false, nil, false)
+	self:Ability("sweep"):Sound("Alarm")
 
-	self:DelayedBar(timer.sweepCast, L["bar_sweepCd"], timer.sweepCd - timer.sweepCast, icon.sweep, true, color.sweep)
-	self:DelayedWarningSign(timer.sweepCast + timer.sweepCd - timer.sweepCast - 3, icon.sweep, 0.7)
+	self:Ability("sweep"):DelayedBar(timer.sweepCast, L["bar_sweepCd"], timer.sweepCd - timer.sweepCast, icon.sweep, true, color.sweep)
+	self:Ability("sweep"):DelayedWarningSign(timer.sweepCast + timer.sweepCd - timer.sweepCast - 3, icon.sweep, 0.7)
 end
 
 function module:SandBlast()
 	self:RemoveBar(L["bar_sandBlastCd"])
 
-	self:Bar(L["bar_sandBlastCast"], timer.sandBlastCast, icon.sandBlast, true, color.sandBlast)
-	self:Message(L["msg_sandBlast"], "Important", false, nil, false)
-	self:Sound("Alert")
+	self:Ability("sandblast"):Bar(L["bar_sandBlastCast"], timer.sandBlastCast, icon.sandBlast, true, color.sandBlast)
+	self:Ability("sandblast"):Message(L["msg_sandBlast"], "Important", false, nil, false)
+	self:Ability("sandblast"):Sound("Alert")
 
-	self:DelayedIntervalBar(timer.sandBlastCast, L["bar_sandBlastCd"], timer.sandBlastCd[1] - timer.sandBlastCast, timer.sandBlastCd[2] - timer.sandBlastCast, icon.sandBlast, true, color.sandBlast)
+	self:Ability("sandblast"):DelayedIntervalBar(timer.sandBlastCast, L["bar_sandBlastCd"], timer.sandBlastCd[1] - timer.sandBlastCast, timer.sandBlastCd[2] - timer.sandBlastCast, icon.sandBlast, true, color.sandBlast)
 end
 
 function module:Popcorn()
-	self:WarningSign(icon.popcorn, 0.7)
-	self:Sound("Info")
+	self:Ability("popcorn"):WarningSign(icon.popcorn, 0.7)
+	self:Ability("popcorn"):Sound("Info")
 end
 
 function module:Emerge()
@@ -357,25 +364,27 @@ function module:Emerge()
 	self:RemoveBar(L["bar_submergeDuration"])
 
 	if self.db.profile.sweep then
-		self:Bar(L["bar_sweepCd"], timer.sweepCd, icon.sweep, true, color.sweep)
-		self:DelayedWarningSign(timer.sweepCd - 3, icon.sweep, 0.7)
+		self:Ability("sweep"):Bar(L["bar_sweepCd"], timer.sweepCd, icon.sweep, true, color.sweep)
+		self:Ability("sweep"):Countdown(L["bar_sweepCd"], timer.sweepCd)
+		self:Ability("sweep"):DelayedWarningSign(timer.sweepCd - 3, icon.sweep, 0.7)
 	end
 
 	if self.db.profile.sandblast then
-		self:IntervalBar(L["bar_sandBlastCd"], timer.sandBlastCd[1], timer.sandBlastCd[2], icon.sandBlast, true, color.sandBlast)
+		self:Ability("sandblast"):IntervalBar(L["bar_sandBlastCd"], timer.sandBlastCd[1], timer.sandBlastCd[2], icon.sandBlast, true, color.sandBlast)
 	end
 
 	if self.db.profile.emerge then
-		self:Message(L["msg_emerge"], "Important", false, nil, false)
-		self:Sound("Beware")
+		self:Ability("emerge"):Message(L["msg_emerge"], "Important", false, nil, false)
+		self:Ability("emerge"):Sound("Beware")
 		self:PossibleSubmerge()
 	end
 end
 
 function module:PossibleSubmerge()
-	self:Bar(L["bar_submergePossible"], timer.nextSubmerge, icon.submerge, true, color.submerge)
-	self:DelayedWarningSign(timer.nextSubmerge - 3, icon.submerge, 0.7)
-	self:DelayedSound(timer.nextSubmerge - 3, "RunAway")
+	self:Ability("emerge"):Bar(L["bar_submergePossible"], timer.nextSubmerge, icon.submerge, true, color.submerge)
+	self:Ability("emerge"):Countdown(L["bar_submergePossible"], timer.nextSubmerge)
+	self:Ability("emerge"):DelayedWarningSign(timer.nextSubmerge - 3, icon.submerge, 0.7)
+	self:Ability("emerge"):Say("runaway"):DelayedSound(timer.nextSubmerge - 3, "RunAway")
 end
 
 function module:Submerge()
@@ -396,12 +405,13 @@ function module:Submerge()
 		if submergeCastAt and GetTime() - submergeCastAt < 5 then
 			nextEmerge = timer.emergeAfterCast
 		end
-		self:Bar(L["bar_submergeDuration"], nextEmerge, icon.submerge, true, color.submerge)
-		self:Message(L["msg_submerge"], "Important", false, nil, false)
-		self:Sound("RunAway")
+		self:Ability("emerge"):Bar(L["bar_submergeDuration"], nextEmerge, icon.submerge, true, color.submerge)
+		self:Ability("emerge"):Countdown(L["bar_submergeDuration"], nextEmerge)
+		self:Ability("emerge"):Say("runaway"):Message(L["msg_submerge"], "Important", false, nil, false)
+		self:Ability("emerge"):Say("runaway"):Sound("RunAway")
 
-		self:DelayedWarningSign(nextEmerge - 10, icon.collapse, 0.7)
-		self:DelayedMessage(nextEmerge - 10, L["msg_collapse"], "Urgent", false, nil, false)
+		self:Ability("emerge"):DelayedWarningSign(nextEmerge - 10, icon.collapse, 0.7)
+		self:Ability("emerge"):Say("runaway"):DelayedMessage(nextEmerge - 10, L["msg_collapse"], "Urgent", false, nil, false)
 	end
 end
 
@@ -415,9 +425,9 @@ function module:Berserk()
 	self:CancelDelayedSound("RunAway")
 
 	if self.db.profile.berserk then
-		self:Message(L["msg_berserk"], "Urgent", false, nil, false)
-		self:Sound("Beware")
-		self:WarningSign(icon.enrage, 0.7)
+		self:Ability("berserk"):Message(L["msg_berserk"], "Urgent", false, nil, false)
+		self:Ability("berserk"):Sound("Beware")
+		self:Ability("berserk"):WarningSign(icon.enrage, 0.7)
 	end
 	if self.db.profile.popcorn then
 		self:BerserkPopcorn()
@@ -426,5 +436,15 @@ function module:Berserk()
 end
 
 function module:BerserkPopcorn()
-	self:Bar(L["bar_berserkPopcorn"], timer.berserkPopcorn, icon.popcorn, true, color.popcorn)
+	self:Ability("popcorn"):Bar(L["bar_berserkPopcorn"], timer.berserkPopcorn, icon.popcorn, true, color.popcorn)
+	self:Ability("popcorn"):Countdown(L["bar_berserkPopcorn"], timer.berserkPopcorn)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	berserkAnnounced = keep("berserkAnnounced", berserkAnnounced)
+	ouroCurrentTarget = keep("ouroCurrentTarget", ouroCurrentTarget)
+	ouroMarked = keep("ouroMarked", ouroMarked)
+	phase = keep("phase", phase)
+	submergeCastAt = keep("submergeCastAt", submergeCastAt)
+end)

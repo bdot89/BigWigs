@@ -53,9 +53,9 @@ end
 function module:BigWigs_RecvSync(sync, rest, nick)
 	if sync == syncName.consume then
 		if rest == UnitName("player") then
-			self:DebuffBar("Consume", rest, string.format(UnitName("player") .. L["consume_bar"]), timer.consume, icon.consume)
+			self:DebuffBar("Consume", rest, string.format(UnitName("player") .. L["consume_bar"]), timer.consume, icon.consume) -- no ability: it has no option
 		else
-			self:DebuffBar("Consume", rest, string.format(rest .. L["consume_bar"] .. " >Click Me!<"), timer.consume, icon.consume)
+			self:DebuffBar("Consume", rest, string.format(rest .. L["consume_bar"] .. " >Click Me!<"), timer.consume, icon.consume) -- no ability: it has no option
 			self:SetCandyBarOnClick("BigWigsBar "..string.format(rest .. L["consume_bar"] .. " >Click Me!<"), function(name, button, extra) TargetByName(extra, true) end, rest)
 		end
 	end

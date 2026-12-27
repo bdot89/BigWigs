@@ -3,6 +3,13 @@ local module, L = BigWigs:ModuleDeclaration("Jin'do the Hexxer", "Zul'Gurub")
 module.revision = 30077
 module.enabletrigger = module.translatedName
 module.toggleoptions = { "curse", "hex", "brainwash", "healingward", "banish", "autotarget", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	curse = "bar message sound sign",
+	hex = "bar message sound sign me for:magic",
+	brainwash = "message sound sign",
+	healingward = "message sound sign",
+	banish = "bar message sound sign me",
+}
 module.defaultDB = {
 	autotarget = false,
 }
@@ -205,7 +212,7 @@ end
 function module:OnEngage()
 	lastBanish = 0
 	if self.db.profile.banish then
-		self:IntervalBar(L["bar_banish"], timer.banishFirst[1], timer.banishFirst[2], icon.banish, true, color.banish)
+		self:Ability("banish"):IntervalBar(L["bar_banish"], timer.banishFirst[1], timer.banishFirst[2], icon.banish, true, color.banish)
 	end
 end
 
@@ -285,12 +292,12 @@ end
 
 function module:Curse(rest)
 	if rest == UnitName("Player") then
-		self:WarningSign(icon.curse, 1)
-		self:Message(L["msg_curseYou"], "Personal", false, nil, false)
-		self:Sound("Beware")
+		self:Ability("curse"):WarningSign(icon.curse, 1)
+		self:Ability("curse"):Message(L["msg_curseYou"], "Personal", false, nil, false)
+		self:Ability("curse"):Sound("Beware")
 	end
 
-	self:DebuffBar("Delusions of Jin'do", rest, rest .. L["bar_curse"], timer.curseDuration, icon.curse, true, color.curse)
+	self:Ability("curse"):DebuffBar("Delusions of Jin'do", rest, rest .. L["bar_curse"], timer.curseDuration, icon.curse, true, color.curse)
 end
 
 function module:CurseFade(rest)
@@ -298,17 +305,15 @@ function module:CurseFade(rest)
 end
 
 function module:CurseDispel()
-	self:Message(L["msg_curseDispel"], "Urgent", false, nil, false)
+	self:Ability("curse"):Message(L["msg_curseDispel"], "Urgent", false, nil, false)
 end
 
 function module:Hex(rest)
-	self:DebuffBar("Hex", rest, rest .. L["bar_hex"], timer.hexDuration, icon.hex, true, color.hex)
+	self:Ability("hex"):DebuffBar("Hex", rest, rest .. L["bar_hex"], timer.hexDuration, icon.hex, true, color.hex)
 
-	if UnitClass("Player") == "Paladin" or UnitClass("Player") == "Priest" then
-		self:Message(rest .. L["msg_hex"], "Important", false, nil, false)
-		self:Sound("Info")
-		self:WarningSign(icon.hex, 0.7)
-	end
+	self:AbilityFor("hex", rest, "magic"):Say("dispel"):Message(rest .. L["msg_hex"], "Important", false, nil, false)
+	self:AbilityFor("hex", rest, "magic"):Say("dispel"):Sound("Info")
+	self:AbilityFor("hex", rest, "magic"):WarningSign(icon.hex, 0.7)
 end
 
 function module:HexFade(rest)
@@ -320,22 +325,22 @@ function module:Banish(player)
 	if lastBanish > 0 and GetTime() - lastBanish < 3 then return end -- the same one, told by another
 	lastBanish = GetTime()
 
-	self:IntervalBar(L["bar_banish"], timer.banish[1], timer.banish[2], icon.banish, true, color.banish)
+	self:Ability("banish"):IntervalBar(L["bar_banish"], timer.banish[1], timer.banish[2], icon.banish, true, color.banish)
 	if player == UnitName("Player") then
-		self:Message(L["msg_banishYou"], "Personal", false, nil, false)
-		self:WarningSign(icon.banish, 1)
-		self:Sound("Beware")
+		self:Ability("banish", player):Message(L["msg_banishYou"], "Personal", false, nil, false)
+		self:Ability("banish", player):WarningSign(icon.banish, 1)
+		self:Ability("banish", player):Sound("Beware")
 	elseif player and player ~= "" then
-		self:Message(string.format(L["msg_banish"], player), "Attention", false, nil, false)
+		self:Ability("banish", player):Message(string.format(L["msg_banish"], player), "Attention", false, nil, false)
 	else
-		self:Message(L["msg_banishUnknown"], "Attention", false, nil, false)
+		self:Ability("banish"):Message(L["msg_banishUnknown"], "Attention", false, nil, false)
 	end
 end
 
 function module:BrainWash()
-	self:WarningSign(icon.brainWash, 0.7)
-	self:Message(L["msg_brainWash"], "Attention", false, nil, false)
-	self:Sound("Alarm")
+	self:Ability("brainwash"):WarningSign(icon.brainWash, 0.7)
+	self:Ability("brainwash"):Message(L["msg_brainWash"], "Attention", false, nil, false)
+	self:Ability("brainwash"):Sound("Alarm")
 
 	if BigWigs:IsMob(UnitName("Target"), "Jin'do the Hexxer") and UnitName("TargetTarget") == UnitName("Player") then
 		return
@@ -359,9 +364,9 @@ function module:BrainWash()
 end
 
 function module:HealingWard()
-	self:WarningSign(icon.healingWard, 0.7)
-	self:Message(L["msg_healingWard"], "Attention", false, nil, false)
-	self:Sound("Alarm")
+	self:Ability("healingward"):WarningSign(icon.healingWard, 0.7)
+	self:Ability("healingward"):Message(L["msg_healingWard"], "Attention", false, nil, false)
+	self:Ability("healingward"):Sound("Alarm")
 
 	if BigWigs:IsMob(UnitName("Target"), "Brain Wash Totem") then
 		return
@@ -382,3 +387,8 @@ function module:HealingWard()
 		TargetByName(BigWigs:MobName("Powerful Healing Ward"), true)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	lastBanish = keep("lastBanish", lastBanish)
+end)

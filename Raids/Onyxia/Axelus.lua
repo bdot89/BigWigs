@@ -10,7 +10,15 @@ end
 -- module variables
 module.revision = 30144
 module.enabletrigger = { module.translatedName, "Broodcommander Axelus", "Axelus" }
-module.toggleoptions = { "chains", "chainsmark", "chainsyou", "chainssay", "wipewarning", "warder", "wardermark", "tankdot", "worldicons", "bosskill" }
+module.toggleoptions = { "chains", "chainsmark", "chainsyou", "chainssay", "wipewarning", "warder", "wardermark", "tankdot", "shout", "drawareas", "worldicons", "bosskill" }
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	chains = "bar message sound countdown",
+	chainsyou = "message sound sign",
+	wipewarning = "message sound sign",
+	warder = "bar message sound countdown",
+	tankdot = "bar message sound sign me",
+	shout = "bar message sound",
+}
 
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Onyxia's Lair"],
@@ -27,6 +35,8 @@ module.defaultDB = {
 	warder = true,
 	wardermark = true,
 	tankdot = true,
+	shout = true,
+	drawareas = true,
 	worldicons = true,
 	bosskill = true,
 }
@@ -68,6 +78,14 @@ L:RegisterTranslations("enUS", function()
 		tankdot_name = "Tank DoT Warnings",
 		tankdot_desc = "Warns for Tank DoT (47403) afflictions and durations",
 
+		shout_cmd = "shout",
+		shout_name = "Commanding Shout",
+		shout_desc = "Bar until the next Commanding Shout is possible (12 to 18s after the last one), exact when it comes right after the Chains cast. It interrupts every cast within 10 yards of Axelus: a healer or a caster damage dealer that close is told once when it becomes possible. Exact distance with DucielPerf or UnitXP_SP3.",
+
+		drawareas_cmd = "drawareas",
+		drawareas_name = "Draw Danger Areas",
+		drawareas_desc = "Draw the Commanding Shout range (10 yd) around Axelus from the moment it is possible until he shouts: only for healers and caster damage dealers, close to him or not. Needs the DucielPerf DLL; does nothing without it.",
+
 		worldicons_cmd = "worldicons",
 		worldicons_name = "Searing Chains World Icon",
 		worldicons_desc = "Show the Searing Chains icon over the 2 chained players, with their name and the time left. No raid lead or assist needed. Needs the DucielPerf DLL 1.2 or newer, 1.4 for the time; does nothing without it.",
@@ -92,6 +110,8 @@ L:RegisterTranslations("enUS", function()
 		trigger_tankDotFadeYou = "Searing Wound fades from you",
 		trigger_tankDotFadeOther = "Searing Wound fades from (.+)%.",
 
+		trigger_shout = "Commanding Shout",
+
 		-- Messages & Bars
 		bar_chainsCast = "Casting Chains (5s)",
 		msg_chainsCast = "Casting Chains - 5 sec cast!",
@@ -114,6 +134,10 @@ L:RegisterTranslations("enUS", function()
 		bar_tankDot = "%s - Tank DoT",
 		msg_tankDot = "Tank DoT on %s!",
 		warn_tankDotYou = "TANK DOT - HEALS / DEFENSIVES!",
+
+		bar_shoutPossible = "Possible Shout",
+		bar_shoutChains = "Shout after Chains",
+		msg_shoutPossible = "Commanding Shout possible - stop casting",
 	}
 end)
 
@@ -126,7 +150,19 @@ local timer = {
 	warderCd = 45,       -- then at 60s, 105s, 150s (logs, 23 fights); one more comes with his yell, in mid-fight
 	chainsDur = 12,      -- Searing Chains (47406); broken after 5.3s in the median in logs
 	tankDotDur = 5,      -- Searing Wound debuff duration is exactly 5s (ticks twice for 1575 dmg)
+	-- Commanding Shout: 12.0 - 18.2 s after the pull and after each one (logs, 24 fights, 142 shouts). Never
+	-- during the Chains cast (129 casts). When that ends 13 s or more after the last shout, the next one
+	-- follows it: within 1.2 s in 66 cases out of 66, within 0.6 s in 57.
+	shoutFirst = 12,
+	shoutLast = 18,
+	shoutAfterChains = 13,
+	shoutWarning = 3,    -- before the end of the Chains cast
 }
+-- from his centre to the player's, neither one's size is added (logs, distance at the shout: 9.6-10.0 yd
+-- 71 hit of 80, 10.0-10.2 yd 7 of 31, 10.2-11 yd 2 of 124): the circle and the check are the same 10 yd
+local shoutRange = 10
+local shoutArea = { shape = "circle", radius = shoutRange, r = 1, g = 0.2, b = 0.1, fill = 0.12, edge = 0.9 }
+local notCasters = { WARRIOR = true, ROGUE = true, HUNTER = true }
 
 local icon = {
 	chainsCast = "Spell_Nature_ChainLightning",
@@ -135,6 +171,7 @@ local icon = {
 	meltedChains = "Spell_Fire_SelfDestruct",
 	warder = "Spell_Fire_Fire",
 	tankDot = "Spell_Fire_Immolation",
+	shout = "Ability_Warrior_WarCry",
 }
 
 local color = {
@@ -142,6 +179,7 @@ local color = {
 	chainsCd = "Cyan",
 	warder = "Yellow",
 	tankDot = "Magenta",
+	shout = "Red",
 }
 
 local spellId = {
@@ -149,6 +187,7 @@ local spellId = {
 	searingChains = 47406,
 	tankDot = 47403,
 	meltedChains = 48312,
+	shout = 47404,
 }
 
 -- over each chained player (Plugins/WorldIcons.lua)
@@ -164,11 +203,13 @@ local syncName = {
 	warderSpawn = "AxelusWarderSpawn" .. module.revision,
 	tankDot = "AxelusTankDot" .. module.revision,
 	tankDotFade = "AxelusTankDotFade" .. module.revision,
+	shout = "AxelusShout" .. module.revision,
 }
 
 -- Tracking state
 local activeChainsTargets = {}
 local activeChainsMarks = {}
+local lastShout = nil -- GetTime() of the last Commanding Shout, or of the pull
 
 local function ResolvePlayerName(guidOrName)
 	if not guidOrName then return nil end
@@ -242,10 +283,12 @@ function module:OnEnable()
 	self:ThrottleSync(5, syncName.warderSpawn)
 	self:ThrottleSync(1, syncName.tankDot)
 	self:ThrottleSync(1, syncName.tankDotFade)
+	self:ThrottleSync(6, syncName.shout)
 end
 
 function module:OnSetup()
 	self.started = nil
+	lastShout = nil
 	activeChainsTargets = {}
 	activeChainsMarks = {}
 end
@@ -263,15 +306,19 @@ function module:OnEngage()
 	activeChainsMarks = {}
 
 	if self.db.profile.chains then
-		self:Bar(L["bar_chainsCd"], timer.chainsFirst, icon.chainsCd, true, color.chainsCd)
-		self:DelayedMessage(timer.chainsFirst - 3, L["msg_chainsSoon"], "Attention", false, nil, false)
+		self:Ability("chains"):Bar(L["bar_chainsCd"], timer.chainsFirst, icon.chainsCd, true, color.chainsCd)
+		self:Ability("chains"):Countdown(L["bar_chainsCd"], timer.chainsFirst)
+		self:Ability("chains"):DelayedMessage(timer.chainsFirst - 3, L["msg_chainsSoon"], "Attention", false, nil, false)
 	end
 
 	if self.db.profile.warder then
-		self:Bar(L["bar_warderSpawn"], timer.warderFirst, icon.warder, true, color.warder)
-		self:DelayedMessage(timer.warderFirst - 5, L["msg_warderSoon"], "Attention", false, nil, false)
+		self:Ability("warder"):Bar(L["bar_warderSpawn"], timer.warderFirst, icon.warder, true, color.warder)
+		self:Ability("warder"):Countdown(L["bar_warderSpawn"], timer.warderFirst)
+		self:Ability("warder"):DelayedMessage(timer.warderFirst - 5, L["msg_warderSoon"], "Attention", false, nil, false)
 		self:ScheduleEvent("AxelusWarderStart", self.StartWarderLoop, timer.warderFirst, self)
 	end
+
+	self:WaitForShout()
 
 	if self.db.profile.wardermark then
 		self:MarkCreatures("warders", "Onyxian Warder", warderMarkOrder)
@@ -281,6 +328,9 @@ end
 function module:OnDisengage()
 	self:CancelScheduledEvent("AxelusWarderStart")
 	self:CancelScheduledEvent("AxelusWarderTimer")
+	self:CancelScheduledEvent("AxelusShout")
+	self:CancelScheduledEvent("AxelusShoutOver")
+	self:RemoveArea("shout")
 	for i = 1, 15 do
 		self:CancelScheduledEvent("AxelusTest" .. i)
 	end
@@ -289,6 +339,8 @@ function module:OnDisengage()
 	self:RemoveBar(L["bar_chainsCast"])
 	self:RemoveBar(L["bar_chainsCd"])
 	self:RemoveBar(L["bar_warderSpawn"])
+	self:RemoveBar(L["bar_shoutPossible"])
+	self:RemoveBar(L["bar_shoutChains"])
 	self:RemoveWarningSign(icon.chains)
 	self:RemoveWarningSign(icon.meltedChains)
 
@@ -313,6 +365,11 @@ function module:CastEvent(msg)
 	-- Melted Chains wipe ability
 	if string.find(msg, L["trigger_meltedChains"]) then
 		self:Sync(syncName.meltedChains)
+	end
+
+	-- Commanding Shout, a hit or a resist on anyone (without SuperWoW)
+	if string.find(msg, L["trigger_shout"], 1, true) then
+		self:Sync(syncName.shout)
 	end
 end
 
@@ -413,6 +470,12 @@ function module:UNIT_CASTEVENT(caster, target, action, spell, castTime)
 		return
 	end
 
+	-- Spell 47404: Commanding Shout, also when it hits nobody
+	if spell == spellId.shout then
+		if action == "CAST" then self:Sync(syncName.shout) end
+		return
+	end
+
 	-- Spell 47403: Tank DoT
 	if spell == spellId.tankDot then
 		if target then
@@ -441,6 +504,8 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:TankDot(rest)
 	elseif sync == syncName.tankDotFade and rest then
 		self:TankDotFade(rest)
+	elseif sync == syncName.shout then
+		self:WaitForShout()
 	end
 end
 
@@ -448,12 +513,13 @@ end
 function module:ChainsCast()
 	if self.db.profile.chains then
 		self:RemoveBar(L["bar_chainsCd"])
-		self:Bar(L["bar_chainsCast"], timer.chainsCast, icon.chainsCast, true, color.chainsCast)
-		self:Message(L["msg_chainsCast"], "Urgent", false, nil, false)
+		self:Ability("chains"):Bar(L["bar_chainsCast"], timer.chainsCast, icon.chainsCast, true, color.chainsCast)
+		self:Ability("chains"):Message(L["msg_chainsCast"], "Urgent", false, nil, false)
 
 		-- Start recurring 14.5s cooldown for next Chains (measured start-to-start in logs)
-		self:Bar(L["bar_chainsCd"], timer.chainsCd, icon.chainsCd, true, color.chainsCd)
-		self:DelayedMessage(timer.chainsCd - 3, L["msg_chainsSoon"], "Attention", false, nil, false)
+		self:Ability("chains"):Bar(L["bar_chainsCd"], timer.chainsCd, icon.chainsCd, true, color.chainsCd)
+		self:Ability("chains"):Countdown(L["bar_chainsCd"], timer.chainsCd)
+		self:Ability("chains"):DelayedMessage(timer.chainsCd - 3, L["msg_chainsSoon"], "Attention", false, nil, false)
 	end
 
 	-- Clean up any lingering marks from prior wave before reassigning
@@ -464,6 +530,8 @@ function module:ChainsCast()
 	end
 	activeChainsTargets = {}
 	activeChainsMarks = {}
+
+	self:ShoutAfterChains()
 end
 
 -- 2. Automatic 2-Player Raid Target Marking & 3. Personal Alert
@@ -490,9 +558,11 @@ function module:ChainsHit(player)
 		-- Announce chained players (established BigWigs pattern like Geddon/Vaelastrasz/Hakkar)
 		if self.db.profile.chains then
 			if activeChainsMarks[8] and activeChainsMarks[7] then
-				self:Message(string.format(L["msg_chainsOther"], activeChainsMarks[8], activeChainsMarks[7]), "Important", false, nil, false)
+				self:Ability("chains"):Message(string.format(L["msg_chainsOther"], activeChainsMarks[8], activeChainsMarks[7]), "Important", false, nil, false)
 			else
-				self:Message(string.format(L["msg_chainsSingle"], player, markName), "Urgent", false, nil, false)
+				-- (about you alone: the large text below says it, the raid is still told)
+				local mine = player == UnitName("player") and self.db.profile.chainsyou and self:Ability("chainsyou"):HasOnYou()
+				self:Ability("chains"):Message(string.format(L["msg_chainsSingle"], player, markName), "Urgent", false, nil, mine)
 			end
 		end
 	end
@@ -500,9 +570,9 @@ function module:ChainsHit(player)
 	-- Personal Alert: Screen warning sign + alarm sound + /say bubble
 	if player == UnitName("player") then
 		if self.db.profile.chainsyou then
-			self:Message(L["msg_chainsYou"], "Personal", true, "Alarm")
-			self:WarningSign(icon.chains, 5, true, L["warn_chainsYou"])
-			self:Sound("Alarm")
+			self:Ability("chainsyou"):OnYou(L["msg_chainsYou"], nil, "Personal", true, "Alarm")
+			self:Ability("chainsyou"):WarningSign(icon.chains, 5, true, L["warn_chainsYou"])
+			self:Ability("chainsyou"):Sound("Alarm")
 		end
 		if self.db.profile.chainssay then
 			BigWigs:SendChat(L["say_chains"], "SAY")
@@ -587,9 +657,9 @@ end
 function module:MeltedChains()
 	if not self.db.profile.wipewarning then return end
 
-	self:Message(L["msg_meltedChains"], "Important", false, nil, false)
-	self:WarningSign(icon.meltedChains, 4, true, L["warn_meltedChains"])
-	self:Sound("Beware")
+	self:Ability("wipewarning"):Message(L["msg_meltedChains"], "Important", false, nil, false)
+	self:Ability("wipewarning"):WarningSign(icon.meltedChains, 4, true, L["warn_meltedChains"])
+	self:Ability("wipewarning"):Sound("Beware")
 end
 
 -- 6. Warder Spawn Timers
@@ -601,14 +671,15 @@ end
 
 function module:WarderSpawnLoop()
 	if not self.db.profile.warder then return end
-	self:Bar(L["bar_warderSpawn"], timer.warderCd, icon.warder, true, color.warder)
-	self:DelayedMessage(timer.warderCd - 5, L["msg_warderSoon"], "Attention", false, nil, false)
+	self:Ability("warder"):Bar(L["bar_warderSpawn"], timer.warderCd, icon.warder, true, color.warder)
+	self:Ability("warder"):Countdown(L["bar_warderSpawn"], timer.warderCd)
+	self:Ability("warder"):DelayedMessage(timer.warderCd - 5, L["msg_warderSoon"], "Attention", false, nil, false)
 end
 
 function module:WarderSpawned()
 	if not self.db.profile.warder then return end
 	-- (one more than the others: their bar goes on)
-	self:Message(L["msg_warderSpawn"], "Important", false, nil, false)
+	self:Ability("warder"):Message(L["msg_warderSpawn"], "Important", false, nil, false)
 end
 
 -- 6. Tank DoT (47403) Warnings
@@ -617,12 +688,12 @@ function module:TankDot(player)
 
 	local barText = string.format(L["bar_tankDot"], player)
 	self:RemoveBar(barText)
-	self:DebuffBar("Searing Wound", player, barText, timer.tankDotDur, icon.tankDot, true, color.tankDot)
-	self:Message(string.format(L["msg_tankDot"], player), "Important", false, nil, false)
+	self:Ability("tankdot"):DebuffBar("Searing Wound", player, barText, timer.tankDotDur, icon.tankDot, true, color.tankDot)
+	self:Ability("tankdot", player):Message(string.format(L["msg_tankDot"], player), "Important", false, nil, false)
 
 	if player == UnitName("player") then
-		self:DebuffSign("Searing Wound", player, icon.tankDot, 3, false, L["warn_tankDotYou"])
-		self:Sound("Info")
+		self:Ability("tankdot", player):DebuffSign("Searing Wound", player, icon.tankDot, 3, false, L["warn_tankDotYou"])
+		self:Ability("tankdot", player):Sound("Info")
 	end
 end
 
@@ -634,6 +705,89 @@ function module:TankDotFade(player)
 
 	if player == UnitName("player") then
 		self:RemoveWarningSign(icon.tankDot)
+	end
+end
+
+-- 7. Commanding Shout (47404): it goes off in 0.05 s, so it is told ahead
+-- from the pull, then from each shout
+function module:WaitForShout()
+	lastShout = GetTime()
+	self:RemoveBar(L["bar_shoutChains"])
+	self:RemoveArea("shout")
+	self:ScheduleEvent("AxelusShout", self.WarnOfShout, timer.shoutFirst, self)
+	-- (a shout nobody saw: the circle does not stay)
+	self:ScheduleEvent("AxelusShoutOver", self.RemoveArea, timer.shoutLast + timer.chainsCast + 1, self, "shout")
+	if not self.db.profile.shout then return end
+	self:Ability("shout"):IntervalBar(L["bar_shoutPossible"], timer.shoutFirst, timer.shoutLast, icon.shout, true, color.shout)
+end
+
+-- the Chains cast starts: he can't shout before its end, and does then if a shout is due
+function module:ShoutAfterChains()
+	if not lastShout then return end
+	local wait = GetTime() + timer.chainsCast - lastShout
+	-- (longer than ever seen: a shout was missed)
+	if wait < timer.shoutAfterChains or wait > timer.shoutLast + timer.chainsCast + 1 then return end
+	if self.db.profile.shout then
+		self:RemoveBar(L["bar_shoutPossible"])
+		self:Ability("shout"):Bar(L["bar_shoutChains"], timer.chainsCast, icon.shout, true, color.shout)
+	end
+	-- one warning for each shout: at the better time if it was still to come
+	if self:IsEventScheduled("AxelusShout") then
+		self:ScheduleEvent("AxelusShout", self.WarnOfShout, timer.chainsCast - timer.shoutWarning, self)
+	end
+end
+
+local function isAxelus(unit)
+	local name = UnitName(unit)
+	return name and BigWigs:IsMob(name, "Broodcommander Axelus") and not UnitIsDead(unit)
+end
+local function findAxelus()
+	local guid = BigWigsAreas and BigWigsAreas:FindNearbyCreature("Broodcommander Axelus")
+	if guid then return guid end
+	if isAxelus("target") then return "target" end
+	for i = 1, GetNumRaidMembers() do
+		if isAxelus("raid" .. i .. "target") then return "raid" .. i .. "target" end
+	end
+	for i = 1, GetNumPartyMembers() do
+		if isAxelus("party" .. i .. "target") then return "party" .. i .. "target" end
+	end
+end
+
+-- is the player close enough for his shout? Without DucielPerf nor UnitXP_SP3: the client's own 9.9 yd
+-- check. He can't be found: no, the bar is enough.
+function module:IsInShoutRange()
+	local unit = findAxelus()
+	if not unit then return false end
+	local distance = BigWigs:GetCenterDistance(unit)
+	if distance then return distance <= shoutRange end
+	return BigWigs:CheckInteractDistance(unit, 3)
+end
+
+-- healers and caster damage dealers, casting right now or not: a long cast is not to be started either
+function module:PlaysCaster()
+	local _, class = UnitClass("player")
+	if notCasters[class] then return false end
+	local role = BigWigs:PlayerRole()
+	return role ~= "melee" and role ~= "tank" -- (not known: yes)
+end
+
+-- the shout can come: the circle for every caster, so that those outside stay there; the alert for those in it
+function module:WarnOfShout()
+	if not self:PlaysCaster() then return end
+	self:KeepArea("shout", module.translatedName, shoutArea)
+	if not self.db.profile.shout or UnitIsDeadOrGhost("player") or not self:IsInShoutRange() then return end
+	-- (about where this player stands: not for the raid warnings)
+	self:Ability("shout"):OnYou(L["msg_shoutPossible"], nil, "Urgent", true, "Info")
+end
+
+-- the circle goes, or comes back, with its option
+function module:OnOptionSet(key)
+	if key ~= "drawareas" then return end
+	if not self.db.profile.drawareas then
+		self:RemoveArea("shout")
+	elseif self.engaged and lastShout and not self:IsEventScheduled("AxelusShout") and self:IsEventScheduled("AxelusShoutOver")
+		and self:PlaysCaster() then
+		self:KeepArea("shout", module.translatedName, shoutArea)
 	end
 end
 
@@ -666,6 +820,12 @@ function module:Test()
 			print("Test [8s]: Searing Chains hits " .. player .. " and " .. friend)
 			self:TriggerEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "You are afflicted by Searing Chains.")
 			self:TriggerEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", friend .. " is afflicted by Searing Chains.")
+		end },
+
+		-- 13s: Commanding Shout
+		{ time = 13, func = function()
+			print("Test [13s]: Commanding Shout")
+			self:TriggerEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "Broodcommander Axelus's Commanding Shout hits you for 1500.")
 		end },
 
 		-- 14s: Chains Fade -> Raid markers removed, Warning sign cleared
@@ -717,8 +877,15 @@ function module:Test()
 		self:ScheduleEvent("AxelusTest" .. i, event.func, event.time)
 	end
 
-	self:Message(module.translatedName .. " simulation test started (35s sequence)", "Positive")
+	self:Message(module.translatedName .. " simulation test started (35s sequence)", "Positive") -- no ability: the test
 	return true
 end
 -- /run BigWigs:GetModule("Axelus"):Test()
 -- /run BigWigs:GetModule("Broodcommander Axelus"):Test()
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	activeChainsTargets = keep("activeChainsTargets", activeChainsTargets)
+	activeChainsMarks = keep("activeChainsMarks", activeChainsMarks)
+	lastShout = keep("lastShout", lastShout)
+end)

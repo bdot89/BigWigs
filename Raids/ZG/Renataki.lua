@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Renataki", "Zul'Gurub")
 module.revision = 30067
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"vanish", "enrage", "gouge", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	vanish = "bar message sound countdown",
+	enrage = "message sound sign",
+	gouge = "bar sound countdown",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Renataki",
@@ -120,11 +125,13 @@ function module:OnEngage()
 	vanishTime = 0
 	
 	if self.db.profile.vanish then
-		self:Bar(L["bar_nextVanish"], timer.nextVanish, icon.nextVanish, true, color.vanish)
+		self:Ability("vanish"):Bar(L["bar_nextVanish"], timer.nextVanish, icon.nextVanish, true, color.vanish)
+		self:Ability("vanish"):Countdown(L["bar_nextVanish"], timer.nextVanish)
 	end
 	
 	if self.db.profile.gouge then
-		self:Bar(L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)
+		self:Ability("gouge"):Bar(L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)
+		self:Ability("gouge"):Countdown(L["bar_gouge"], timer.gouge)
 	end
 	
 	self:ScheduleRepeatingEvent("CheckIfVanish", self.CheckIfVanish, 0.5, self)
@@ -167,8 +174,9 @@ function module:Vanish()
 	if self.db.profile.vanish then
 		self:RemoveBar(L["bar_nextVanish"])
 		
-		self:Bar(L["bar_nextReturn"], timer.nextReturn, icon.nextReturn, true, color.vanish)
-		self:Message(L["msg_vanish"], "Attention", false, nil, false)
+		self:Ability("vanish"):Bar(L["bar_nextReturn"], timer.nextReturn, icon.nextReturn, true, color.vanish)
+		self:Ability("vanish"):Countdown(L["bar_nextReturn"], timer.nextReturn)
+		self:Ability("vanish"):Message(L["msg_vanish"], "Attention", false, nil, false)
 	end
 	
 	self:ScheduleRepeatingEvent("CheckIfVanishFade", self.CheckIfVanishFade, 0.5, self)
@@ -185,26 +193,29 @@ function module:VanishFade()
 	if self.db.profile.vanish then
 		self:RemoveBar(L["bar_nextReturn"])
 		
-		self:Bar(L["bar_nextVanish"], timer.nextVanish, icon.nextVanish, true, color.vanish)
-		self:Message(L["msg_vanishFade"], "Attention", false, nil, false)
+		self:Ability("vanish"):Bar(L["bar_nextVanish"], timer.nextVanish, icon.nextVanish, true, color.vanish)
+		self:Ability("vanish"):Countdown(L["bar_nextVanish"], timer.nextVanish)
+		self:Ability("vanish"):Message(L["msg_vanishFade"], "Attention", false, nil, false)
 	end
 	
 	self:ScheduleRepeatingEvent("CheckIfVanish", self.CheckIfVanish, 0.5, self)
 	
 	if self.db.profile.gouge then
-		self:Bar(L["bar_gouge"], timer.gouge - (vanishTime - gougeTime), icon.gouge, true, color.gouge)
+		self:Ability("gouge"):Bar(L["bar_gouge"], timer.gouge - (vanishTime - gougeTime), icon.gouge, true, color.gouge)
+		self:Ability("gouge"):Countdown(L["bar_gouge"], timer.gouge - (vanishTime - gougeTime))
 	end
 end
 
 function module:Enrage()
-	self:WarningSign(icon.enrage, 1)
-	self:Sound("Beware")
-	self:Message(L["msg_enrage"], "Urgent", false, nil, false)
+	self:Ability("enrage"):WarningSign(icon.enrage, 1)
+	self:Ability("enrage"):Sound("Beware")
+	self:Ability("enrage"):Message(L["msg_enrage"], "Urgent", false, nil, false)
 end
 
 function module:Gouge()
-	self:Sound("Info")
-	self:Bar(L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)
+	self:Ability("gouge"):Sound("Info")
+	self:Ability("gouge"):Bar(L["bar_gouge"], timer.gouge, icon.gouge, true, color.gouge)
+	self:Ability("gouge"):Countdown(L["bar_gouge"], timer.gouge)
 	gougeTime = GetTime()
 end
 
@@ -235,3 +246,9 @@ function module:IsRenatakiVisible()
 
 	return false
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	gougeTime = keep("gougeTime", gougeTime)
+	vanishTime = keep("vanishTime", vanishTime)
+end)

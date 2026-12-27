@@ -4,6 +4,11 @@ local module, L = BigWigs:ModuleDeclaration("Twilight Corrupter", "Duskwood")
 module.revision = 30087
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"creatureofnightmare", "soulcorruption", "swellofsouls", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	creatureofnightmare = "bar message sound countdown me",
+	soulcorruption = "bar sound sign countdown",
+	swellofsouls = "bar countdown",
+}
 module.zonename = {
 	AceLibrary("AceLocale-2.2"):new("BigWigs")["Outdoor Raid Bosses Zone"],
 	AceLibrary("Babble-Zone-2.2")["Duskwood"],
@@ -30,6 +35,7 @@ L:RegisterTranslations("enUS", function() return {
 	trigger_creatureOfNightmareYou = "You are afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_creatureOfNightmareFade = "Creature of Nightmare fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY //CHAT_MSG_SPELL_AURA_GONE_OTHER
 	bar_creatureOfNightmareAfflic = " MC",
+	msg_creatureOfNightmareYou = "Creature of Nightmare on you!",
 	bar_creatureOfNightmareCd = "MC CD",
 	
 		--AoE, 40yd, 15sec DoT + knockback, cd is min20 max30sec
@@ -66,6 +72,7 @@ L:RegisterTranslations("zhCN", function() return {
 	trigger_creatureOfNightmareYou = "You are afflicted by Creature of Nightmare.",--CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE
 	trigger_creatureOfNightmareFade = "Creature of Nightmare fades from (.+).",--CHAT_MSG_SPELL_AURA_GONE_SELF // CHAT_MSG_SPELL_AURA_GONE_PARTY //CHAT_MSG_SPELL_AURA_GONE_OTHER
     bar_creatureOfNightmareAfflic = " 精神控制",
+    msg_creatureOfNightmareYou = "梦魇之生物在你身上！",
     bar_creatureOfNightmareCd = "精神控制 CD",
 	
 		--AoE, 40yd, 15sec DoT + knockback, cd is min20 max30sec
@@ -136,8 +143,9 @@ function module:OnEngage()
 	swellOfSoulsAmount = 0
 	
 	if self.db.profile.soulcorruption then
-		self:Bar(L["bar_soulCorruptionCd"], timer.soulCorruptionCd, icon.soulCorruption, true, color.soulCorruptionCd)
-		self:DelayedBar(timer.soulCorruptionCd, L["bar_soulCorruptionSoon"], timer.soulCorruptionSoon, icon.soulCorruption, true, color.soulCorruptionSoon)
+		self:Ability("soulcorruption"):Bar(L["bar_soulCorruptionCd"], timer.soulCorruptionCd, icon.soulCorruption, true, color.soulCorruptionCd)
+		self:Ability("soulcorruption"):Countdown(L["bar_soulCorruptionCd"], timer.soulCorruptionCd)
+		self:Ability("soulcorruption"):DelayedBar(timer.soulCorruptionCd, L["bar_soulCorruptionSoon"], timer.soulCorruptionSoon, icon.soulCorruption, true, color.soulCorruptionSoon)
 	end
 end
 
@@ -223,13 +231,15 @@ function module:CreatureOfNightmare(rest)
 	self:RemoveBar(L["bar_creatureOfNightmareAfflic"])
 	self:RemoveBar(L["bar_creatureOfNightmareCd"])
 	
-	self:Bar(rest.." "..L["bar_creatureOfNightmareAfflic"].." >Click Me!<", timer.creatureOfNightmareAfflic, icon.creatureOfNightmare, true, color.creatureOfNightmareAfflic)
+	self:Ability("creatureofnightmare"):Bar(rest.." "..L["bar_creatureOfNightmareAfflic"].." >Click Me!<", timer.creatureOfNightmareAfflic, icon.creatureOfNightmare, true, color.creatureOfNightmareAfflic)
 	self:SetCandyBarOnClick("BigWigsBar "..rest.." "..L["bar_creatureOfNightmareAfflic"].." >Click Me!<", function(name, button, extra) TargetByName(extra, true) end, rest)
 	
-	self:DelayedBar(timer.creatureOfNightmareAfflic, L["bar_creatureOfNightmareCd"], timer.creatureOfNightmareCd, icon.creatureOfNightmare, true, color.creatureOfNightmareCd)
+	self:Ability("creatureofnightmare"):DelayedBar(timer.creatureOfNightmareAfflic, L["bar_creatureOfNightmareCd"], timer.creatureOfNightmareCd, icon.creatureOfNightmare, true, color.creatureOfNightmareCd)
+	self:Ability("creatureofnightmare", rest):Countdown(L["bar_creatureOfNightmareCd"], timer.creatureOfNightmareAfflic + timer.creatureOfNightmareCd)
 	
 	if rest == UnitName("Player") then
 		BigWigs:SendChat(UnitName("player").." will eat you alive!","SAY")
+		self:Ability("creatureofnightmare", rest):OnYou(L["msg_creatureOfNightmareYou"], nil, "Urgent", true)
 	end
 	
 	self:SetRaidTargetForPlayer(rest, 4)
@@ -247,11 +257,12 @@ function module:SoulCorruption()
 	self:RemoveBar(L["bar_soulCorruptionCd"])
 	self:RemoveBar(L["bar_soulCorruptionSoon"])
 	
-	self:Bar(L["bar_soulCorruptionCd"], timer.soulCorruptionCd, icon.soulCorruption, true, color.soulCorruptionCd)
-	self:DelayedBar(timer.soulCorruptionCd, L["bar_soulCorruptionSoon"], timer.soulCorruptionSoon, icon.soulCorruption, true, color.soulCorruptionSoon)
+	self:Ability("soulcorruption"):Bar(L["bar_soulCorruptionCd"], timer.soulCorruptionCd, icon.soulCorruption, true, color.soulCorruptionCd)
+	self:Ability("soulcorruption"):Countdown(L["bar_soulCorruptionCd"], timer.soulCorruptionCd)
+	self:Ability("soulcorruption"):DelayedBar(timer.soulCorruptionCd, L["bar_soulCorruptionSoon"], timer.soulCorruptionSoon, icon.soulCorruption, true, color.soulCorruptionSoon)
 	
-	self:WarningSign(icon.soulCorruption, 0.7)
-	self:Sound("Info")
+	self:Ability("soulcorruption"):WarningSign(icon.soulCorruption, 0.7)
+	self:Ability("soulcorruption"):Sound("Info")
 end
 
 function module:SwellOfSouls(rest)
@@ -261,6 +272,13 @@ function module:SwellOfSouls(rest)
 		deadPlayers = tonumber(rest)
 		swellOfSoulsAmount = deadPlayers * 75
 	
-		self:Bar(swellOfSoulsAmount..L["bar_swellOfSouls"], timer.swellOfSouls, icon.swellOfSouls, true, color.swellOfSouls)
+		self:Ability("swellofsouls"):Bar(swellOfSoulsAmount..L["bar_swellOfSouls"], timer.swellOfSouls, icon.swellOfSouls, true, color.swellOfSouls)
+		self:Ability("swellofsouls"):Countdown(swellOfSoulsAmount..L["bar_swellOfSouls"], timer.swellOfSouls)
 	end
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	deadPlayers = keep("deadPlayers", deadPlayers)
+	swellOfSoulsAmount = keep("swellOfSoulsAmount", swellOfSoulsAmount)
+end)

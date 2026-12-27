@@ -132,6 +132,20 @@ function BigWigsComm:BigWigs_SendSync(msg)
 end
 
 
+-- when the syncs still held back went through (for Reload.lua)
+function BigWigsComm:GetTimes()
+	local out, now = {}, GetTime()
+	for key, t in pairs(times) do
+		if t + maxThrottle > now then out[key] = t end
+	end
+	return out
+end
+function BigWigsComm:SetTimes(saved)
+	for key, t in pairs(saved or {}) do
+		if not times[key] then times[key] = t end
+	end
+end
+
 -- nameOnly: throttle this sync by its name only, whatever its argument
 -- (for an argument that changes all the time: health, threat...)
 function BigWigsComm:BigWigs_ThrottleSync(msg, time, nameOnly)

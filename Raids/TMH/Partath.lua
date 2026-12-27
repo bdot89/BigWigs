@@ -4,6 +4,10 @@ local module, L = BigWigs:ModuleDeclaration("Chieftain Partath", "Timbermaw Hold
 module.revision = 30000
 module.enabletrigger = module.translatedName
 module.toggleoptions = {"might", "immune", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	might = "bar",
+	immune = "bar message sound countdown",
+}
 module.zonename = AceLibrary("Babble-Zone-2.2")["Timbermaw Hold"]
 
 L:RegisterTranslations("enUS", function() return {
@@ -72,7 +76,8 @@ end
 
 function module:StartNextImmuneBar()
 	self:RemoveBar(L["bar_nextImmune"])
-	self:Bar(L["bar_nextImmune"], timer.immuneCycle, icon.immuneCycle, true, "Blue")
+	self:Ability("immune"):Bar(L["bar_nextImmune"], timer.immuneCycle, icon.immuneCycle, true, "Blue")
+	self:Ability("immune"):Countdown(L["bar_nextImmune"], timer.immuneCycle)
 end
 
 function module:OnDisengage()
@@ -115,7 +120,7 @@ function module:UpdateMight(stacks)
 	if stacks > timer.mightCap then stacks = timer.mightCap end
 
 	if prev == 0 then
-		self:TriggerEvent("BigWigs_StartCounterBar", self, L["bar_might"], timer.mightCap, "Interface\\Icons\\"..icon.might, true, "White")
+		self:Ability("might"):StartBar("BigWigs_StartCounterBar", L["bar_might"], timer.mightCap, "Interface\\Icons\\"..icon.might, true, "White")
 	end
 	self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_might"], timer.mightCap - stacks)
 	self:ApplyMightTextColor(stacks)
@@ -134,13 +139,13 @@ end
 
 function module:ImmuneStart()
 	self:RemoveBar(L["bar_immune"])
-	self:Bar(L["bar_immune"], timer.immune, icon.immune, true, "Black")
-	self:Message(L["msg_immune"], "Urgent", false, "Alarm")
+	self:Ability("immune"):Bar(L["bar_immune"], timer.immune, icon.immune, true, "Black")
+	self:Ability("immune"):Message(L["msg_immune"], "Urgent", false, "Alarm")
 end
 
 function module:ImmuneEnd()
 	self:RemoveBar(L["bar_immune"])
-	self:Message(L["msg_immuneOver"], "Positive")
+	self:Ability("immune"):Message(L["msg_immuneOver"], "Positive")
 end
 
 -- Spoofs real combat-log strings through Event() so the full parse -> sync
@@ -152,7 +157,7 @@ function module:Test()
 	self:OnSetup()
 	self:OnEnable()
 	self:SendEngageSync()
-	self:Message("Chieftain Partath test started", "Positive")
+	self:Message("Chieftain Partath test started", "Positive") -- no ability: the test
 
 	local stackEvents = {
 		{t = 2,  s = 2},
@@ -179,3 +184,8 @@ function module:Test()
 	self:ScheduleEvent("PartathTestEnd", self.OnDisengage, 32, self)
 	return true
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	timer = keep("timer", timer)
+end)

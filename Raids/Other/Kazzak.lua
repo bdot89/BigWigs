@@ -4,6 +4,14 @@ local module, L = BigWigs:ModuleDeclaration("Lord Kazzak", "Blasted Lands")
 module.revision = 30067
 module.enabletrigger = module.translatedName 
 module.toggleoptions = {"berserk", "markofkazzak", "puticon", "twistedreflection", "voidbolt", "corruptsoul", "lowmana", "drawareas", "bosskill"}
+module.abilities = { -- their settings, beyond on and off (Abilities.lua)
+	berserk = "bar message sound sign countdown",
+	markofkazzak = "bar message sound sign countdown me for:curse",
+	twistedreflection = "bar message sound sign countdown me for:magic",
+	voidbolt = "bar countdown",
+	corruptsoul = "message sound me",
+	lowmana = "message sound",
+}
 
 L:RegisterTranslations("enUS", function() return {
 	cmd = "Kazzak",
@@ -231,22 +239,26 @@ end
 
 function module:OnEngage()	
 	if self.db.profile.berserk then
-		self:Bar(L["bar_berserk"], timer.berserk, icon.berserk, true, color.berserk)
-		self:DelayedMessage(timer.berserk - 60, L["msg_berserk60"], "Attention", false, nil, false)
-		self:DelayedMessage(timer.berserk - 10, L["msg_berserk10"], "Important", false, nil, false)
+		self:Ability("berserk"):Bar(L["bar_berserk"], timer.berserk, icon.berserk, true, color.berserk)
+		self:Ability("berserk"):Countdown(L["bar_berserk"], timer.berserk)
+		self:Ability("berserk"):DelayedMessage(timer.berserk - 60, L["msg_berserk60"], "Attention", false, nil, false)
+		self:Ability("berserk"):DelayedMessage(timer.berserk - 10, L["msg_berserk10"], "Important", false, nil, false)
 		
 	end
 	
 	if self.db.profile.markofkazzak then
-		self:Bar(L["bar_markOfKazzakCd"], timer.markOfKazzakCd, icon.markOfKazzak, true, color.markOfKazzakCd)
+		self:Ability("markofkazzak"):Bar(L["bar_markOfKazzakCd"], timer.markOfKazzakCd, icon.markOfKazzak, true, color.markOfKazzakCd)
+		self:Ability("markofkazzak"):Countdown(L["bar_markOfKazzakCd"], timer.markOfKazzakCd)
 	end
 	
 	if self.db.profile.twistedreflection then
-		self:Bar(L["bar_twistedReflectionCd"], timer.firstTwistedReflectionCd, icon.twistedReflection, true, color.twistedReflectionCd)
+		self:Ability("twistedreflection"):Bar(L["bar_twistedReflectionCd"], timer.firstTwistedReflectionCd, icon.twistedReflection, true, color.twistedReflectionCd)
+		self:Ability("twistedreflection"):Countdown(L["bar_twistedReflectionCd"], timer.firstTwistedReflectionCd)
 	end
 	
 	if self.db.profile.voidbolt then
-		self:Bar(L["bar_voidBoltCd"], timer.voidBoltCd, icon.voidBolt, true, color.voidBoltCd)
+		self:Ability("voidbolt"):Bar(L["bar_voidBoltCd"], timer.voidBoltCd, icon.voidBolt, true, color.voidBoltCd)
+		self:Ability("voidbolt"):Countdown(L["bar_voidBoltCd"], timer.voidBoltCd)
 	end
 	
 	if self.db.profile.lowmana and not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue") then
@@ -257,7 +269,7 @@ end
 function module:CheckMana()
 	-- UnitMana is rage or energy in bear or cat form
 	if self.db.profile.lowmana and not UnitIsDeadOrGhost("Player") and UnitPowerType("Player") == 0 and UnitMana("Player") <= 1000 then
-		self:Message(L["msg_lowMana"], "Personal", false, nil, false)
+		self:Ability("lowmana"):Message(L["msg_lowMana"], "Personal", false, nil, false)
 	end
 end
 
@@ -365,9 +377,9 @@ function module:Berserk()
 	self:CancelDelayedMessage(L["msg_berserk60"])
 	self:CancelDelayedMessage(L["msg_berserk10"])
 	
-	self:Message(L["msg_berserk"], "Urgent", false, nil, false)
-	self:WarningSign(icon.berserk, 1)
-	self:Sound("Beware")
+	self:Ability("berserk"):Message(L["msg_berserk"], "Urgent", false, nil, false)
+	self:Ability("berserk"):WarningSign(icon.berserk, 1)
+	self:Ability("berserk"):Sound("Beware")
 end
 
 -- the mark explodes (21058) on everyone within 15 yd when the marked player runs out of mana
@@ -376,22 +388,21 @@ local markArea = { shape = "circle", radius = 15, r = 0.7, g = 0.2, b = 1, fill 
 
 function module:MarkOfKazzak(rest)
 	self:DrawArea("mark" .. rest, rest, markArea, timer.markOfKazzakDur)
-	self:DebuffBar("Mark of Kazzak", rest, rest..L["bar_markOfKazzakDur"], timer.markOfKazzakDur, icon.markOfKazzak, true, color.markOfKazzakDur)
-	self:Bar(L["bar_markOfKazzakCd"], timer.markOfKazzakCd, icon.markOfKazzak, true, color.markOfKazzakCd)
+	self:Ability("markofkazzak"):DebuffBar("Mark of Kazzak", rest, rest..L["bar_markOfKazzakDur"], timer.markOfKazzakDur, icon.markOfKazzak, true, color.markOfKazzakDur)
+	self:Ability("markofkazzak"):Bar(L["bar_markOfKazzakCd"], timer.markOfKazzakCd, icon.markOfKazzak, true, color.markOfKazzakCd)
+	self:Ability("markofkazzak", rest):Countdown(L["bar_markOfKazzakCd"], timer.markOfKazzakCd)
 	
 	if rest == UnitName("Player") and not (UnitClass("Player") == "Warrior" or UnitClass("Player") == "Rogue") then
-		self:Message(L["msg_markOfKazzakYou"], "Personal", false, nil, false)
-		self:Sound("Beware")
+		self:Ability("markofkazzak", rest):Message(L["msg_markOfKazzakYou"], "Personal", false, nil, false)
+		self:Ability("markofkazzak", rest):Sound("Beware")
 		markSignOf = rest
-		self:DebuffSign("Mark of Kazzak", rest, icon.markOfKazzak, timer.markOfKazzakDur)
+		self:Ability("markofkazzak", rest):DebuffSign("Mark of Kazzak", rest, icon.markOfKazzak, timer.markOfKazzakDur)
 	end
 	
-	if UnitClass("Player") == "Mage" or UnitClass("Player") == "Druid" then
-		self:Message(rest..L["msg_markOfKazzak"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		markSignOf = rest
-		self:DebuffSign("Mark of Kazzak", rest, icon.markOfKazzak, timer.markOfKazzakDur)
-	end
+	self:AbilityFor("markofkazzak", rest, "curse"):Say("dispel"):Message(rest..L["msg_markOfKazzak"], "Urgent", false, nil, false)
+	self:AbilityFor("markofkazzak", rest, "curse"):Say("dispel"):Sound("Info")
+	if self:AbilityFor("markofkazzak", rest, "curse"):Wants("sign") then markSignOf = rest end
+	self:AbilityFor("markofkazzak", rest, "curse"):DebuffSign("Mark of Kazzak", rest, icon.markOfKazzak, timer.markOfKazzakDur)
 	
 	if self.db.profile.puticon then
 		self:SetRaidTargetForPlayer(rest, 8)
@@ -412,15 +423,14 @@ function module:MarkOfKazzakFade(rest)
 end
 
 function module:TwistedReflection(rest)
-	self:DebuffBar("Twisted Reflection", rest, rest..L["bar_twistedReflectionDur"], timer.twistedReflectionDur, icon.twistedReflection, true, color.twistedReflectionDur)
-	self:Bar(L["bar_twistedReflectionCd"], timer.twistedReflectionCd, icon.twistedReflection, true, color.twistedReflectionCd)
+	self:Ability("twistedreflection"):DebuffBar("Twisted Reflection", rest, rest..L["bar_twistedReflectionDur"], timer.twistedReflectionDur, icon.twistedReflection, true, color.twistedReflectionDur)
+	self:Ability("twistedreflection"):Bar(L["bar_twistedReflectionCd"], timer.twistedReflectionCd, icon.twistedReflection, true, color.twistedReflectionCd)
+	self:Ability("twistedreflection", rest):Countdown(L["bar_twistedReflectionCd"], timer.twistedReflectionCd)
 	
-	if UnitClass("Player") == "Priest" or UnitClass("Player") == "Paladin" then
-		self:Message(rest..L["msg_twistedReflection"], "Urgent", false, nil, false)
-		self:Sound("Info")
-		reflectionSignOf = rest
-		self:DebuffSign("Twisted Reflection", rest, icon.twistedReflection, timer.twistedReflectionDur)
-	end
+	self:AbilityFor("twistedreflection", rest, "magic"):Say("dispel"):Message(rest..L["msg_twistedReflection"], "Urgent", false, nil, false)
+	self:AbilityFor("twistedreflection", rest, "magic"):Say("dispel"):Sound("Info")
+	if self:AbilityFor("twistedreflection", rest, "magic"):Wants("sign") then reflectionSignOf = rest end
+	self:AbilityFor("twistedreflection", rest, "magic"):DebuffSign("Twisted Reflection", rest, icon.twistedReflection, timer.twistedReflectionDur)
 	
 	self:SetRaidTargetForPlayer(rest, 6)
 end
@@ -438,8 +448,9 @@ end
 
 function module:VoidBolt()
 	self:RemoveBar(L["bar_voidBoltCd"])
-	self:Bar(L["bar_voidBoltCast"], timer.voidBoltCast, icon.voidBolt, true, color.voidBoltCast)
-	self:DelayedBar(timer.voidBoltCast, L["bar_voidBoltCd"], timer.voidBoltCd, icon.voidBolt, true, color.voidBoltCd)
+	self:Ability("voidbolt"):Bar(L["bar_voidBoltCast"], timer.voidBoltCast, icon.voidBolt, true, color.voidBoltCast)
+	self:Ability("voidbolt"):DelayedBar(timer.voidBoltCast, L["bar_voidBoltCd"], timer.voidBoltCd, icon.voidBolt, true, color.voidBoltCd)
+	self:Ability("voidbolt"):Countdown(L["bar_voidBoltCd"], timer.voidBoltCast + timer.voidBoltCd)
 end
 
 function module:RandomDeath(rest)
@@ -458,5 +469,11 @@ function module:RandomDeath(rest)
 end
 
 function module:CorruptSoul(rest)
-	self:Message(rest..L["msg_corruptSoul"], "Attention", false, nil, false)
+	self:Ability("corruptsoul", rest):Message(rest..L["msg_corruptSoul"], "Attention", false, nil, false)
 end
+
+-- after a /reload in the fight (Reload.lua)
+module:KeepOnReload(function(keep)
+	markSignOf = keep("markSignOf", markSignOf)
+	reflectionSignOf = keep("reflectionSignOf", reflectionSignOf)
+end)
