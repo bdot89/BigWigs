@@ -39,6 +39,14 @@ local TRIES = 3 -- raiders asked for the record
 local QUESTIONS = 2 -- when nobody answers
 local ONE_QUESTION = 2 -- seconds after a question during which another one is not answered
 local MAX_ASK = 25 -- seconds in all
+local BOSS_NEAR = 5 -- seconds to see the boss in combat, with the record that has just come
+-- Then he is far: nobody in sight targets him, and he is more than 100 yards away. He is waited for as long as it
+-- takes to run back from the entrance of a raid to most bosses (840 yards at 7 yards per second). The record is
+-- dropped, as it grows old unheard: a new one is asked once he is seen, and only of the fight the first one told of.
+local BOSS_FAR = 120
+local FAR_EVERY = .5 -- seconds between two looks
+local FAR_ASKS = 3 -- records asked after the first: he may be seen, then lost again while it comes
+local OUT_OF_COMBAT = 2 -- seconds without anyone fighting while he is waited for: it is over
 local SAME_FIGHT = 5 -- seconds between the starts two raiders saw
 local PART = 225 -- characters of the record in a message (255 at most with the prefix and the rest)
 local PART_EVERY = .15 -- seconds between two parts
@@ -1280,6 +1288,8 @@ end
 --   listen  the offers come
 --   chosen  a raider was asked; parts come
 --   check   the record is there: is the boss still fought?
+--   far     he was not seen: he is waited for, without a record. Seen: wait, listen, chosen, check again.
+-- Kept from the first record then: J.ask.starts (boss -> when its fight began), farUntil, farAsks.
 
 function J:EnterWorld()
 	if self.entered then return end
@@ -1318,6 +1328,8 @@ function J:Stop(why, release)
 	if not a then return end
 	self.ask = nil
 	self:StopRecorder()
+	-- (the raid had told of a fight before: it is not one that begins)
+	if a.starts then release = false end
 	R.last = why
 	BigWigs:DebugMessage("state: " .. why)
 	if not release then
@@ -1453,6 +1465,15 @@ function J:HearPart(sender, number, rest)
 		if not hereAndNow(f.module) then return self:NextRaider() end
 	end
 	if not agrees(a.offers[sender], told) then return self:NextRaider() end
+	-- asked again once the boss is in sight: not another try, nor another boss
+	if a.starts then
+		for _, f in ipairs(fights) do
+			local start = a.starts[f.module]
+			if not start or math.abs(start - f.engagedAt) > SAME_FIGHT then return self:Stop("another fight") end
+		end
+	end
+	a.told = {}
+	for i, f in ipairs(fights) do a.told[i] = f end
 	a.read, a.state, a.since, a.cut = fights, "check", now, got.first - math.min(math.max(fights.latency, 0), 2)
 	self:Check()
 end
@@ -1470,6 +1491,8 @@ function J:Check()
 			local state = fighting and bossState(f.module)
 			if a.over and a.over[f.module] then
 				a.read[i], a.why = false, "dead"
+			elseif a.restored and a.restored[f.module] then
+				a.read[i] = false -- (by the first record)
 			elseif fighting and (state == "combat" or state ~= "dead" and f.boss == "none") then
 				a.read[i] = false
 				self:Restore(f)
@@ -1480,6 +1503,46 @@ function J:Check()
 		end
 	end
 	if not left then self:Stop(a.done and "given" or a.why or "error", false) end
+end
+
+-- The boss was not seen in time: wait for him.
+function J:WaitFar(now)
+	local a = self.ask
+	if not a.starts then
+		a.starts, a.farUntil, a.farAsks = {}, now + BOSS_FAR, 0
+		for _, f in ipairs(a.told) do a.starts[f.module] = f.engagedAt end
+	end
+	self:StopRecorder()
+	a.read, a.got, a.state, a.since, a.lookAt, a.quietSince, a.deadSince = nil, nil, "far", now, now, nil, nil
+end
+
+function J:LookFar(now)
+	local a = self.ask
+	if now < a.lookAt then return end
+	a.lookAt = now + FAR_EVERY
+	if not BigWigs:IsRaidFighting() then
+		a.quietSince = a.quietSince or now
+		if now - a.quietSince >= OUT_OF_COMBAT then self:Stop("over") end
+		return
+	end
+	a.quietSince = nil
+	local left, seen, dead = false, false, false
+	for module in pairs(a.starts) do
+		if not (a.over and a.over[module]) and not (a.restored and a.restored[module]) then
+			local state = bossState(module)
+			if not hereAndNow(module) then return self:Stop("zone") end
+			left, seen, dead = true, seen or state == "combat", dead or state == "dead"
+		end
+	end
+	-- (a dead add someone still targets is soon left)
+	a.deadSince = dead and (a.deadSince or now) or nil
+	if dead and now - a.deadSince >= BOSS_NEAR then return self:Stop("dead") end
+	if not left then return self:Stop(a.done and "given" or "dead") end
+	if now >= a.farUntil or a.farAsks >= FAR_ASKS then return self:Stop(a.done and "given" or "boss") end
+	if not seen then return end
+	a.farAsks = a.farAsks + 1
+	a.start, a.asked, a.tries, a.questions = now, {}, 0, 0
+	a.state, a.since, a.due = "wait", now, now + chance() * START
 end
 
 function J:Restore(f)
@@ -1501,6 +1564,8 @@ function J:Restore(f)
 	if started then R.cost = debugprofilestop() - started end
 	if module.engaged then
 		a.done = true
+		a.restored = a.restored or {}
+		a.restored[module] = true
 		tell(module, a.giver)
 	end
 end
@@ -1605,7 +1670,9 @@ function J:Update(now)
 	if a and a.state == "look" then
 		self:Look(now)
 	elseif a then
-		if now - a.start > MAX_ASK then
+		if a.state == "far" then
+			self:LookFar(now)
+		elseif now - a.start > MAX_ASK then
 			self:Stop("too long")
 		elseif not BigWigs:IsRaidFighting() and a.state ~= "check" then
 			self:Stop("over", true)
@@ -1634,7 +1701,9 @@ function J:Update(now)
 			if now - a.since > (a.got and NEXT_PART or FIRST_PART) then self:NextRaider() end
 		elseif a.state == "check" then
 			self:Check()
-			if self.ask and now - a.since > 5 then self:Stop(a.why or "boss") end
+			if self.ask and now - a.since > BOSS_NEAR then
+				if a.why == "boss" then self:WaitFar(now) else self:Stop(a.why or "boss") end
+			end
 		end
 	end
 

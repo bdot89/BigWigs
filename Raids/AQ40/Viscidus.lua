@@ -175,7 +175,12 @@ local globsSeen = nil
 
 local maxFreezeCount = 200
 local maxPokeCount = 150
-local maxGlobDeathCount = 18
+-- The server makes one glob for each whole 5% of the health he has when he explodes (boss_viscidus.cpp:
+-- uint32(GetHealthPercent() / 5)), 20 at most; below 5% he dies. The client is sent his health, or that percent
+-- rounded down: the same number of globs. 18, as most logs have at the first explosion, if his health was never seen.
+local UNKNOWN_GLOBS = 18
+local bossPercent = nil -- the last one seen while he was alive
+local globTotal = nil -- of this explosion
 
 -- The server counts every physical hit, abilities too, and tells 50 (crack) and 100 (shatter): the
 -- count goes to these numbers with the emotes, what the combat log doesn't show is caught up there.
@@ -220,8 +225,6 @@ local frozenCount = 200
 199 total, close enough, wonder what is the 1 missing...
 ]]--
 
---local globCount = 18 --supposed to be 20, but log and video confirms 18
-
 function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event")--Debug
 
@@ -261,6 +264,10 @@ function module:OnEngage()
 	checkPhysical = nil
 	checkFrost = true
 	globsSeen = nil
+	bossPercent = nil
+	globTotal = nil
+
+	self:WatchCreature("ViscidusHealth", module.translatedName, { health = "BossHealth" })
 
 	if self.db.profile.freezecount then
 		self:Ability("freezecount"):StartBar("BigWigs_StartCounterBar", L["bar_frostDmg"], maxFreezeCount, "Interface\\Icons\\" .. icon.frostDmg, true, color.frostDmg)
@@ -273,6 +280,21 @@ function module:OnEngage()
 end
 
 function module:OnDisengage()
+end
+
+--(the server shows him dead when he explodes: not his health)
+function module:BossHealth(boss)
+	if not boss.dead and boss.percent and boss.percent > 0 then
+		bossPercent = boss.percent
+	end
+end
+
+--how many globs this explosion makes: known with the first glob, before one that dies takes 5% of his health
+function module:CountGlobs()
+	if not globTotal then
+		globTotal = bossPercent and math.max(1, math.floor(bossPercent / 5)) or UNKNOWN_GLOBS
+	end
+	return globTotal
 end
 
 function module:CHAT_MSG_COMBAT_HOSTILE_DEATH(msg)
@@ -371,6 +393,7 @@ function module:Frozen()
 	checkPhysical = true
 	checkFrost = false
 	globsSeen = nil
+	globTotal = nil
 
 	frostDmgCount = 0
 
@@ -453,7 +476,7 @@ function module:StartGlobBar()
 	self:TriggerEvent("BigWigs_StopCounterBar", self, L["bar_frostDmg"])
 
 	if self.db.profile.glob then
-		self:Ability("glob"):StartBar("BigWigs_StartCounterBar", L["bar_glob"], maxGlobDeathCount, "Interface\\Icons\\"..icon.glob, true, color.glob)
+		self:Ability("glob"):StartBar("BigWigs_StartCounterBar", L["bar_glob"], self:CountGlobs(), "Interface\\Icons\\"..icon.glob, true, color.glob)
 		self:TriggerEvent("BigWigs_SetCounterBar", self, L["bar_glob"], globDeathCount)
 	end
 end
@@ -497,6 +520,7 @@ end
 
 --update glob bar on glob death
 function module:Glob()
+	self:CountGlobs()
 	globDeathCount = globDeathCount + 1
 	
 	if self.db.profile.glob then
@@ -512,4 +536,6 @@ module:KeepOnReload(function(keep)
 	checkPhysical = keep("checkPhysical", checkPhysical)
 	checkFrost = keep("checkFrost", checkFrost)
 	globsSeen = keep("globsSeen", globsSeen)
+	bossPercent = keep("bossPercent", bossPercent)
+	globTotal = keep("globTotal", globTotal)
 end)

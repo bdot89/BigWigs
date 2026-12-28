@@ -7,6 +7,28 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.92 (2026-12-27)
+
+Three defects seen in game on 2026-12-27. From 2.0.90, /reload is enough.
+
+- **Incantagos, Guided Ley-Beam** (issue #56): the alert never started, as it waited for "gains" where the game writes
+  "is afflicted by". It now comes as the beam starts: "LEY-BEAM on YOU" in large letters with your /say, a usual message
+  when it is on someone else, and a bar of 10 s (13 before).
+  - The player comes from the cast itself (SuperWoW), else from the combat log 0.3 s later. The beam stays on the ground:
+    someone who walks into it is not taken for a new target, and starts neither the bar nor the /say again. If it is you,
+    "IN BEAM, MOVE" as before; that sign no longer comes on top of the large alert when the beam is on you.
+- **Viscidus, "Globs remaining"**: the bar always counted 18 globs. The server makes one for each whole 5% of the health he
+  has when he explodes: 19 at 97%, 8 at 43%. The bar counts those. If his health was never seen, 18 as before.
+- **Back after a disconnection, with the boss more than 100 yards away**: the bars were given up when nobody in sight had
+  him as a target for 5 s. He is now waited for during 2 minutes, the time to run back to him. Once he is seen, the raid is
+  asked again, so the bars are those of that moment and not the old ones. If the raid was out of combat meanwhile, if the
+  boss is dead or if the fight began at another time than the first answer said, nothing comes back.
+- Seen in game on test clients: two real beams on me with the cast, one with the combat log alone, then out of the beam and
+  in again; 8 globs at 43.7% (the explosion was started by a command); with two players, back at the entrance of Onyxia's
+  lair, 170 yards away: the bars came 4 s after I got near her, within 0.02 s, and nothing after a wipe meanwhile.
+  Not seen: the beam on someone else with the real boss, and none of it in a real raid.
+- Tests: `test_ley_beam.lua`, `test_viscidus_globs.lua`, and the far boss in `test_rejoin.lua`.
+
 ## 2.0.91 (2026-12-27)
 
 The alerts about you, second lot (issue #210): 43 more boss and trash modules show in large letters, with the frame and

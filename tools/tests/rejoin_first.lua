@@ -56,6 +56,9 @@ for _ = 1, 2 do wow.fire("CHAT_MSG_COMBAT_HOSTILE_DEATH", string.format(UNITDIES
 wow.advance(2)
 garr:DebuffBar("Test Curse", "Leader", "Leader: 1", 40, "Spell_Shadow_CurseOfTounges")
 give("garr", garr)
+-- the same fight, later: for who saw the boss only then
+wow.advance(22)
+give("garrLater", garr)
 
 -- who does not answer: another version; one who came in the middle of the fight; one who has it from another
 OTHERS = {}

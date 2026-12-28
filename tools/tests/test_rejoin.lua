@@ -563,8 +563,11 @@ wow.test("the fight is over meanwhile", function()
 	wow.units.raid2target = nil
 	for _, part in ipairs(records("garr")) do hear(forNumber(part, n)) end
 	wow.ok(J.ask, "waiting")
-	wow.advance(6)
+	wow.advance(110)
+	wow.ok(J.ask and not garr.engaged, "still waiting")
+	wow.advance(20)
 	nothing(garr, "boss")
+	wow.eq(table.getn(sent), 2, "the raid was asked once")
 	over(garr)
 	-- nobody fights: nothing is asked
 	garr = login("garr")
@@ -572,6 +575,148 @@ wow.test("the fight is over meanwhile", function()
 	wow.advance(10)
 	wow.eq(table.getn(sent), 0)
 	nothing(garr, "calm")
+	over(garr)
+end)
+
+-- back with the boss far away: the record comes, nobody in sight targets him
+local function far()
+	local garr = login("garr")
+	local n = asks()
+	hear(forNumber(MESSAGES.garr[1], n))
+	wow.advance(2.9)
+	local boss = wow.units.raid2target
+	wow.units.raid2target = nil
+	for _, part in ipairs(records("garr")) do hear(forNumber(part, n)) end
+	local start = GetTime() - 7.2 -- (since when he is fought, as the record tells)
+	wow.advance(10)
+	wow.eq(J.ask and J.ask.state, "far", "waited for (" .. tostring(BigWigsReload.last) .. ")")
+	wow.eq(table.getn(sent), 2)
+	wow.ok(not garr.engaged)
+	return garr, boss, start
+end
+-- the raider answers once more
+local function answers(text, age)
+	local n = asks()
+	wow.ok(n, "asked again")
+	if not n then return end
+	hear("O " .. n .. " Garr:" .. math.floor(age) .. ":2")
+	wow.advance(2.9)
+	wow.eq(sent[table.getn(sent)], "G " .. n .. " Leader")
+	local size = math.ceil(string.len(text) / 225)
+	for i = 1, size do hear("D " .. n .. " " .. i .. " " .. size .. " " .. string.sub(text, (i - 1) * 225 + 1, i * 225)) end
+end
+
+wow.test("the boss far away for a while: asked again once he is seen, with the bars of that moment", function()
+	local _, _, age = string.find(MESSAGES.garrLater[1], "Garr:(%d+)")
+	local garr, boss, start = far()
+	-- (the module starts nothing of its own meanwhile)
+	garr:Engage()
+	wow.ok(not garr.engaged, "held")
+	wow.advance(start + age - 1 - GetTime())
+	wow.eq(J.ask and J.ask.state, "far")
+	sent = {}
+	wow.units.raid2target = boss
+	answers(sum(whole("garrLater")), GetTime() - start)
+	wow.eq(BigWigsReload.last, "given", J.refused)
+	wow.ok(garr.engaged)
+	near(garr.engagedAt, start, "the same fight", 5)
+	local _, n = same(garr, "garrLater", (GetTime() - chosenAt) / 2)
+	wow.ok(n > 0 or GetLocale() ~= (wow.os.getenv("BWGIVER") or GetLocale()), "a bar to compare")
+	wow.eq(count(barsUp(garr)), count(GIVEN.garrLater.bars), "no bar of the first record")
+	wow.eq(table.concat(errors, "\n"), "")
+	over(garr)
+end)
+
+wow.test("the boss far away, then another try: nothing", function()
+	-- the raid was seen out of combat
+	local garr, boss = far()
+	fights(false)
+	wow.advance(3.5)
+	nothing(garr, "over")
+	fights(true)
+	wow.units.raid2target = boss
+	sent = {}
+	wow.advance(6)
+	wow.eq(table.getn(sent), 0, "nothing asked")
+	nothing(garr, "over")
+	over(garr)
+	-- it was not seen (out of sight itself): the raid tells of a fight that began later
+	local fresh = whole("garr")
+	garr, boss = far()
+	wow.advance(30)
+	sent = {}
+	wow.units.raid2target = boss
+	answers(sum(fresh), 7)
+	nothing(garr, "another fight")
+	garr:Engage()
+	wow.ok(not garr.engaged, "nor in the middle of it")
+	fights(false)
+	wow.advance(2)
+	fights(true)
+	garr:Engage()
+	wow.ok(garr.engaged, "the next one is free")
+	over(garr)
+end)
+
+wow.test("the boss far away, then dead, or nobody knows of him any more: nothing", function()
+	local garr, boss = far()
+	wow.fire("CHAT_MSG_ADDON", "BigWigs", "BossDeath Garr", "RAID", "Leader")
+	wow.advance(1)
+	wow.units.raid2target = boss
+	wow.advance(6)
+	nothing(garr, "dead")
+	over(garr)
+	-- his corpse is all there is to see
+	garr, boss = far()
+	boss.dead, boss.inCombat = true, nil
+	wow.units.raid2target = boss
+	wow.advance(6)
+	nothing(garr, "dead")
+	over(garr)
+	-- alive, out of combat: he went back home
+	garr, boss = far()
+	boss.inCombat = nil
+	wow.units.raid2target = boss
+	sent = {}
+	wow.advance(130)
+	wow.eq(table.getn(sent), 0)
+	nothing(garr, "boss")
+	over(garr)
+	-- seen, and no answer: the fight they told of is over for them
+	garr, boss = far()
+	wow.units.raid2target = boss
+	wow.advance(10)
+	nothing(garr, "nobody")
+	garr:Engage()
+	wow.ok(not garr.engaged, "not started in the middle")
+	over(garr)
+	-- seen for a moment only, each time: three more questions at most
+	garr, boss = far()
+	sent = {}
+	local text = whole("garr")
+	for _ = 1, 3 do
+		wow.units.raid2target = boss
+		wow.advance(0.6)
+		local n = asks()
+		wow.ok(n, "asked")
+		wow.units.raid2target = nil
+		if n then
+			local begun = 0
+			for _, at in pairs(J.ask.starts) do begun = GetTime() - at end
+			hear("O " .. n .. " Garr:" .. math.floor(begun) .. ":2")
+			wow.advance(2.9)
+			-- (a record of that moment, but for its bars)
+			local now = string.gsub(text, "^(#1;#%d+;[^#]*#%d+;#1;[^@]*)@%-[%d%.]+;", "%1@-" .. string.format("%.2f", begun + 2.9) .. ";", 1)
+			now = sum(now)
+			for i = 1, math.ceil(string.len(now) / 225) do hear("D " .. n .. " " .. i .. " " .. math.ceil(string.len(now) / 225) .. " " .. string.sub(now, (i - 1) * 225 + 1, i * 225)) end
+			wow.advance(6)
+			sent = {}
+		end
+	end
+	wow.units.raid2target = boss
+	wow.advance(3)
+	wow.eq(table.getn(sent), 0, "no more")
+	nothing(garr, "boss")
 	over(garr)
 end)
 

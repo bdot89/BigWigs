@@ -492,8 +492,8 @@ COMBAT_SENTENCES = {
 		{ "trigger_blueAffinity", "AURAADDEDOTHERHELPFUL", "Blue Affinity", "Blue Affinity" },
 		{ "trigger_manaAffinity", "AURAADDEDOTHERHELPFUL", "Mana Affinity", "Mana Affinity" },
 		{ "trigger_crystalAffinity", "AURAADDEDOTHERHELPFUL", "Crystal Affinity", "Crystal Affinity" },
-		{ "trigger_leyBeamGain", "AURAADDEDSELFHELPFUL", "Guided Ley-Beam" },
-		{ "trigger_leyBeamAfflicted", "AURAADDEDSELFHARMFUL", "Guided Ley-Beam" },
+		{ "trigger_leyBeam", "AURAADDEDSELFHARMFUL", "Guided Ley-Beam" },
+		{ "trigger_leyBeam", "AURAADDEDOTHERHARMFUL", "Joueur", "Guided Ley-Beam" },
 	},
 	["Kara Trash"] = {
 		{ "trigger_mana_buildup", "AURAADDEDSELFHARMFUL", "Mana Buildup" },

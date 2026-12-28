@@ -93,8 +93,7 @@ L:RegisterTranslations("enUS", function()
 		bar_manaAffinity = "Mana Affinity (Mages/Druids)",
 		bar_crystalAffinity = "Crystal Affinity (Melee/Hunters)",
 
-		trigger_leyBeamGain = "^(.+) gain.? Guided Ley",
-		trigger_leyBeamAfflicted = "afflicted by Guided Ley",
+		trigger_leyBeam = "^(.+) [ia][sr]e? afflicted by Guided Ley",
 		msg_leyBeam = "LEY-BEAM on %s - AVOID THEM!",
 		msg_leyBeamYou = "LEY-BEAM on YOU - GET AWAY FROM OTHERS!",
 		msg_leyBeamSay = "Guided Ley-Beam on me! STAY AWAY!",
@@ -110,7 +109,8 @@ local timer = {
 	leyLineCD = 30, -- in game: 30.0, 60.1, 90.1, 122.4 s after the pull (30 s in the server's script)
 	leyLineCast = 3,
 	affinity = 15,
-	beam = 13, -- 10 sec duration, starts 3 sec after initial targeting buff
+	beam = 10, -- in game: channeled for 10 s, the damage starts with it
+	beamLine = 0.3, -- for the cast to be told, before the combat log is believed
 }
 
 local icon = {
@@ -123,6 +123,8 @@ local icon = {
 	crystalAffinity = "INV_Sword_04",
 	beam = "Spell_Arcane_StarFire",
 }
+
+local LEY_BEAM = 51182
 
 local color = {
 	leyLine = "Blue",
@@ -155,7 +157,9 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS", "BuffEvent")
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "BuffEvent")
 
-	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE")
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "BeamEvent")
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE", "BeamEvent")
+	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "BeamEvent")
 
 	if SUPERWOW_VERSION then
 		self:RegisterCastEventsForUnitName("Ley-Watcher Incantagos", "IncantagosCastEvent")
@@ -176,6 +180,7 @@ end
 function module:OnSetup()
 	self.curseWarned = nil
 	self.bossHealth = 100
+	self:ForgetBeam()
 end
 
 function module:OnEngage()
@@ -190,6 +195,7 @@ function module:OnEngage()
 
 	self.curseWarned = nil
 	self.bossHealth = 100
+	self:ForgetBeam()
 
 	-- Start health monitoring
 	if self.db.profile.cursewarning then
@@ -205,6 +211,11 @@ function module:IncantagosCastEvent(casterGuid, targetGuid, eventType, spellId, 
 	if eventType == "CHANNEL" and spellId == 51187 then
 		if IsRaidLeader() or IsRaidOfficer() then
 			SetRaidTarget(targetGuid, 8)
+		end
+	elseif eventType == "CHANNEL" and spellId == LEY_BEAM then
+		local player = targetGuid and UnitName(targetGuid)
+		if player and self:IsRaider(player) then
+			self:Sync(syncName.beam .. " " .. player)
 		end
 	end
 end
@@ -244,17 +255,61 @@ function module:BuffEvent(msg)
 		self:Sync(syncName.manaAffinity)
 	elseif string.find(msg, L["trigger_crystalAffinity"]) then
 		self:Sync(syncName.crystalAffinity)
-	else
-		local _, _, player = string.find(msg, L["trigger_leyBeamGain"])
-		if player then
-			if player == "You" then player = UnitName("player") end
-			self:Sync(syncName.beam .. " " .. player)
+	end
+end
+
+-- The beam. Its cast names the player it is for (IncantagosCastEvent). It stays on the ground there: the
+-- line "afflicted by" comes for that player, and for whoever walks in later. So the line tells of a new beam
+-- only when none is running, and only once the cast had the time to be told (no SuperWoW, out of its reach).
+function module:ForgetBeam()
+	self.beamAt, self.beamPlayer, self.beamLine, self.beamLineMe = nil, nil, nil, nil
+end
+
+function module:IsRaider(name)
+	if name == UnitName("player") then return true end
+	for i = 1, GetNumRaidMembers() do
+		if UnitName("raid" .. i) == name then return true end
+	end
+	return false
+end
+
+function module:IsBeamRunning()
+	return self.beamAt and GetTime() - self.beamAt < timer.beam
+end
+
+function module:BeamEvent(msg)
+	local _, _, player = string.find(msg, L["trigger_leyBeam"])
+	if not player then return end
+	local me = player == "You" or player == UnitName("player")
+	if me then player = UnitName("player") end
+
+	if self:IsBeamRunning() then
+		if me then self:InBeam() end
+	elseif self:IsRaider(player) then -- (not a pet)
+		self.beamLineMe = self.beamLineMe or me
+		if not self.beamLine then
+			self.beamLine = player
+			self:ScheduleEvent("IncantagosBeamLine", self.BeamByLine, timer.beamLine, self)
 		end
 	end
 end
 
-function module:CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE(msg)
-	if self.db.profile.beam and string.find(msg, L["trigger_leyBeamAfflicted"]) then
+function module:BeamByLine()
+	local player, me = self.beamLine, self.beamLineMe
+	self.beamLine, self.beamLineMe = nil, nil
+	if not player then return end
+	if not self:IsBeamRunning() then
+		self:Sync(syncName.beam .. " " .. player)
+		me = me and player ~= UnitName("player")
+	end
+	if me then self:InBeam() end
+end
+
+-- This player is in the beam. The one it is for has just had an alert of their own: nothing more, unless they
+-- walk into it again.
+function module:InBeam()
+	if self.beamPlayer == UnitName("player") and GetTime() - self.beamAt < 1 then return end
+	if self.db.profile.beam then
 		self:Ability("beam"):WarningSign(icon.beam, 5, true, L["warningSign_beam"])
 	end
 end
@@ -278,8 +333,12 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 		self:ManaAffinity()
 	elseif sync == syncName.crystalAffinity and self.db.profile.affinity then
 		self:CrystalAffinity()
-	elseif sync == syncName.beam and self.db.profile.beam then
-		self:LeyBeamStarted(rest)
+	elseif sync == syncName.beam and rest and not self:IsBeamRunning() then
+		self.beamAt = GetTime()
+		self.beamPlayer = rest
+		if self.db.profile.beam then
+			self:LeyBeamStarted(rest)
+		end
 	end
 end
 
@@ -362,6 +421,9 @@ function module:LeyBeamStarted(player)
 	self:Ability("beam", player):Countdown(player .. ": " .. L["beam_name"], timer.beam)
 end
 
+-- a disconnection in the fight (Rejoin.lua)
+module.raidMarks = { beamAt = "time", beamLineMe = "mine" }
+
 function module:Test()
 	-- Initialize module state
 	self:OnSetup()
@@ -375,7 +437,7 @@ function module:Test()
 		end },
 		{ time = 5, func = function()
 			print("Test: You are afflicted by Guided Ley-Beam")
-			module:CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE("You are afflicted by Guided Ley-Beam (1).")
+			module:BeamEvent("You are afflicted by Guided Ley-Beam.")
 		end },
 		{ time = 6, func = function()
 			print("Test: simulate cast event")
@@ -390,24 +452,20 @@ function module:Test()
 			print("Test: Ley-Watcher Incantagos begins to cast Summon Manascale Ley-Seeker")
 			module:BeginsCastEvent("Ley-Watcher Incantagos begins to cast Summon Manascale Ley-Seeker.")
 		end },
-		-- Ley-Beam
 		{ time = 10, func = function()
-			print("Test: " .. UnitName("player") .. " gains Guided Ley-Beam")
-			module:BuffEvent(UnitName("player") .. " gains Guided Ley-Beam (1).")
-
-			-- clear skull
+			print("Test: clear the skull")
 			if IsRaidLeader() or IsRaidOfficer() then
 				SetRaidTarget("player", 0)
 			end
 		end },
-		{ time = 15, func = function()
-			print("Test: Stormhide gains Guided Ley-Beam")
-			module:BuffEvent("Stormhide gains Guided Ley-Beam (1).")
+		-- Ley-Beam on someone else, then this player walks into it
+		{ time = 16, func = function()
+			print("Test: Guided Ley-Beam on Stormhide")
+			module:Sync(syncName.beam .. " Stormhide")
 		end },
-
-		{ time = 20, func = function()
-			print("Test: You gain Guided Ley-Beam")
-			module:BuffEvent("You gain Guided Ley-Beam (1).")
+		{ time = 19, func = function()
+			print("Test: You are afflicted by Guided Ley-Beam")
+			module:BeamEvent("You are afflicted by Guided Ley-Beam.")
 		end },
 
 		-- Summon Whelps

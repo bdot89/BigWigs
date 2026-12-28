@@ -102,12 +102,13 @@ wow.test("Incantagos: the ley-beam is told, and its option turns all of it off",
 	local m, L = start("Ley-Watcher Incantagos", "Tower of Karazhan")
 	local signs = 0
 	m.WarningSign = function() signs = signs + 1 end
-	wow.fire("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_BUFFS", "Alice gains Guided Ley-Beam (1).")
+	wow.fire("CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE", "Alice is afflicted by Guided Ley-Beam.")
+	wow.advance(1)
 	wow.ok(saw(string.format(L["msg_leyBeam"], "Alice")), "beam on Alice")
-	wow.fire("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "You are afflicted by Guided Ley-Beam (1).")
+	wow.fire("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "You are afflicted by Guided Ley-Beam.")
 	wow.eq(signs, 1)
 	m.db.profile.beam = false
-	wow.fire("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "You are afflicted by Guided Ley-Beam (1).")
+	wow.fire("CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "You are afflicted by Guided Ley-Beam.")
 	wow.eq(signs, 1)
 	m.db.profile.beam = true
 	m.WarningSign = nil
