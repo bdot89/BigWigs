@@ -57,8 +57,6 @@ L:RegisterTranslations("enUS", function() return {
 
 	ossiLostSupreme = "Strength of Ossirian fades from Ossirian the Unscarred.",-- CHAT_MSG_SPELL_AURA_GONE_OTHER",
 
-	expose = "Expose",
-	
 	cyclone_trigger = "Enveloping Winds",
 	cyclone_bar = "Cyclone",
 	warstomp_trigger = "War Stomp",
@@ -118,8 +116,6 @@ L:RegisterTranslations("zhCN", function() return {
 
 	ossiLostSupreme = "无疤者奥斯里安的奥斯里安之力效果消失了。",-- CHAT_MSG_SPELL_AURA_GONE_OTHER",
 
-	expose = "虚弱",
-	
 	cyclone_trigger = "包围之风",
 	cyclone_bar = "飓风术",
 	warstomp_trigger = "战争践踏",
@@ -164,6 +160,9 @@ local syncName = {
 	warstomp = "OssirianWarstomp"..module.revision,
 	cyclone = "OssirianCyclone"..module.revision,
 }
+
+-- The five of the crystals. Players put others on him: Expose Weakness, Detect Weakness.
+local WEAKNESS = { Shadow = true, Fire = true, Frost = true, Nature = true, Arcane = true }
 
 local _, playerClass = UnitClass("player")
 local bwOssiWeaknessTime = GetTime()
@@ -227,12 +226,12 @@ function module:Event(msg)
 	end
 	
 	local _, _, debuffName = string.find(msg, L["debuff_trigger"])
-	if string.find(msg, L["debuff_trigger"]) and debuffName ~= L["expose"] then
+	if debuffName and WEAKNESS[debuffName] then
 		self:Sync(syncName.weakness .. " " .. debuffName)
 	end
 	
 	local _, _, debuffName = string.find(msg, L["debuff_trigger2"])
-	if string.find(msg, L["debuff_trigger2"]) and debuffName ~= L["expose"] then
+	if debuffName and WEAKNESS[debuffName] then
 		self:Sync(syncName.weakness .. " " .. debuffName)
 	end
 	
@@ -255,7 +254,7 @@ end
 
 function module:BigWigs_RecvSync(sync, rest, nick)
 	-- always handled: they keep the Supreme state up to date; each alert checks its own option
-	if sync == syncName.weakness and rest then
+	if sync == syncName.weakness and rest and WEAKNESS[rest] then
 		self:Weakness(rest)
 	elseif sync == syncName.supreme then
 		self:Supreme()

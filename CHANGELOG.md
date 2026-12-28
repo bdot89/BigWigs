@@ -7,6 +7,40 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.98 (2026-12-28)
+
+Clients not in English: twenty names of spells were missing in the table that puts the combat log into English (2.0.90).
+Found by playing back the combat logs of two raids of a Russian client, Molten Core and Ruins of Ahn'Qiraj. From 2.0.95,
+/reload is enough.
+
+- **Ossirian**: his weaknesses (Fire, Frost, Nature, Arcane, Shadow). No weakness alert, no Supreme bar and no "Crystal or
+  die" bar after a crystal.
+- **Ancient Core Hound**: its six debuffs. No bar and no alert after the first bar of the pull.
+- **Chromaggus** (his five breaths, and Curse of Doom, Starfire and Thunderfury for his vulnerability), **Death Talon
+  Wyrmguard** (the same three) and **Ley-Watcher Incantagos** (Ley-Line Disturbance): the same gap, found in the code. Not
+  in these logs.
+- The names come from the client's Spell.dbc, in its seven languages besides English.
+- **Ossirian, in every language**: "Detect Weakness", which players put on him, no longer starts the Supreme bar again.
+- In these two raids, the Russian client now gives the same bars, messages, signs and sounds from the combat log as an
+  English one. The logs hold no yells, and nothing was seen in game.
+- Tests: `test_spell_names_in_code.lua`, with lines of these logs.
+
+## 2.0.97 (2026-12-28)
+
+DucielPerf 2.0 or newer is now the recommended version. From 2.0.95, /reload is enough.
+
+- **One line in the chat at login when your DucielPerf is older than 2.0**, with the address of the releases. No window, no
+  sound, and not again at a /reload. Nothing without DucielPerf, nor with 2.0 (its release candidates included).
+  - It speaks of a crash only when ClassicAPI is missing or older than 1.17.9: the game then refuses the textures of the
+    drawings on the ground of DucielPerf before 2.0, and can crash later. Otherwise it only says that a newer version is
+    recommended.
+  - Nothing changes in what is drawn.
+- README: DucielPerf 2.0 and ClassicAPI 1.17.9 recommended, what each older DucielPerf gives in a table.
+- Seen in game on a test client, with the real DLLs. DucielPerf 1.0.1 without ClassicAPI (an empty DLL in its place): the
+  line about the crash at login and after the character screen, nothing at a /reload. 1.4 with ClassicAPI 1.17.8: the same
+  line; with 1.27.1: the other one. 2.0-rc5: nothing.
+- Tests: `test_ducielperf_notice.lua`, `test_ducielperf_notice_reload.lua`.
+
 ## 2.0.96 (2026-12-28)
 
 Death Talon Wyrmguard (Blackwing Lair): the War Stomp bar of the pull only for the Wyrmguards that are fighting. With

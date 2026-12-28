@@ -28,6 +28,17 @@ local VERSION_LENGTH = 16 -- 5 of them stay far below the 255 characters of an a
 local RECORD_MAX = 500
 local RECORD_DAYS = 30 -- what the summary covers
 
+-- The DucielPerf that is recommended, and the ClassicAPI from which an older one is safe: before it, or
+-- without it, the client refuses the 64x4 textures of the ground drawings, which can crash it later.
+local DUCIELPERF_RECOMMENDED = "2.0"
+local CLASSICAPI_SAFE = "1.17.9"
+local DUCIELPERF_RELEASES = "https://git.duciel.dev/duciel/DucielPerf/releases"
+local NOTICE_DELAY = 12 -- seconds in the world: after what the addons write at login (DucielPerf's own warnings: 10)
+
+-- At a login the client runs this file before the character exists, at a /reload after. (Not always with
+-- ClassicAPI and DucielPerf: PLAYER_ENTERING_WORLD tells there, see below.)
+local isLogin = (UnitLevel("player") or 0) == 0
+
 local isInitialQuery = true
 
 local fork = GetAddOnMetadata("BigWigs", "X-Fork")
@@ -82,6 +93,9 @@ L:RegisterTranslations("enUS", function()
 		["present"] = true,
 		["absent"] = true,
 		["DLLs: \"present\" = version not readable, \"?\" = unknown (no answer, or a Big Wigs too old to tell)."] = true,
+
+		["DucielPerf %s: its drawings on the ground can crash the game. Version %s or newer fixes it: %s"] = true,
+		["DucielPerf %s is installed, version %s or newer is recommended: %s"] = true,
 
 		["OutOfDate"] = "Your "..fork.." Big Wigs might be out of date!\nPlease visit "..website.." to get the latest version.",
 		["Close"] = true,
@@ -283,6 +297,54 @@ function BigWigsVersionQuery:OwnDlls()
 	for i = 1, table.getn(DLLS) do dlls[i] = readDll[i]() end
 	return dlls
 end
+
+-- Whether a version comes before another: number by number (1.10 is after 1.9, 2.0-rc5 counts as 2.0).
+-- nil if one of them has no number to read.
+function BigWigsVersionQuery:IsOlder(version, than)
+	local function numbers(text)
+		local _, _, digits = string.find(tostring(text or ""), "^[vV]?(%d[%d%.]*)")
+		if not digits then return end
+		local list = {}
+		for n in string.gfind(digits, "%d+") do table.insert(list, tonumber(n)) end
+		return list
+	end
+	local a, b = numbers(version), numbers(than)
+	if not a or not b then return end
+	for i = 1, math.max(table.getn(a), table.getn(b)) do
+		local x, y = a[i] or 0, b[i] or 0
+		if x ~= y then return x < y end
+	end
+	return false
+end
+
+-- The line for a player whose DucielPerf is older than the recommended one, else nil. Nothing without
+-- the DLL, nor when its version can't be read: all its releases tell it, so nothing says it is an old one.
+function BigWigsVersionQuery:DucielPerfNotice()
+	local dlls = self:OwnDlls()
+	local classicApi, ducielPerf = dlls[3], dlls[4]
+	if not self:IsOlder(ducielPerf, DUCIELPERF_RECOMMENDED) then return end
+	local risk = classicApi == ABSENT or self:IsOlder(classicApi, CLASSICAPI_SAFE)
+	return string.format(risk and L["DucielPerf %s: its drawings on the ground can crash the game. Version %s or newer fixes it: %s"]
+		or L["DucielPerf %s is installed, version %s or newer is recommended: %s"],
+		ducielPerf, DUCIELPERF_RECOMMENDED, DUCIELPERF_RELEASES)
+end
+
+-- Once per login, whether BigWigs is on or not (it is off outside a raid): a frame of its own.
+local loginFrame = CreateFrame("Frame")
+loginFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+loginFrame:SetScript("OnEvent", function()
+	loginFrame:UnregisterAllEvents()
+	-- (a recent ClassicAPI gives this event a first argument: true at a login)
+	if not isLogin and not (CLASSIC_API_VERSION and (arg1 == 1 or arg1 == true)) then return end
+	local left = NOTICE_DELAY
+	loginFrame:SetScript("OnUpdate", function()
+		left = left - arg1
+		if left > 0 then return end
+		loginFrame:SetScript("OnUpdate", nil)
+		local notice = BigWigsVersionQuery:DucielPerfNotice()
+		if notice then BigWigs:Print("%s", notice) end
+	end)
+end)
 
 -- The five entries of a text, nil for one that is missing or can't be read; nil if none can.
 local function parseDlls(text)
