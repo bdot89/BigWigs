@@ -17,11 +17,11 @@ L:RegisterTranslations("enUS", function() return {
 
 	warstomp_cmd = "warstomp",
 	warstomp_name = "War Stomp Alert",
-	warstomp_desc = "Warn for War Stomp (with SuperWoW: one bar per Wyrmguard)",
+	warstomp_desc = "Warn for War Stomp (with SuperWoW: one bar per Wyrmguard in combat)",
 
 	vulnerability_cmd = "vulnerability",
 	vulnerability_name = "Vulnerability",
-	vulnerability_desc = "A bar per Wyrmguard and Death Talon Overseer naming the school it is vulnerable to, read from its Elemental Shield as soon as someone targets, mouses over or sees its nameplate (SuperWoW and nampower; without them, guessed from the damage it takes). Click the bar to announce it in raid chat, Alt-click to target the mob.",
+	vulnerability_desc = "A bar per Wyrmguard and Death Talon Overseer that has a raid mark or is in combat, naming the school it is vulnerable to. It goes away 5 seconds after the mob is neither, or is out of sight. The school is read from its Elemental Shield as soon as someone targets, mouses over or sees its nameplate (SuperWoW and nampower; without them, guessed from the damage it takes). Click the bar to announce it in raid chat, Alt-click to target the mob.",
 
 	brood_cmd = "brood",
 	brood_name = "Brood Power color",
@@ -33,7 +33,7 @@ L:RegisterTranslations("enUS", function() return {
 
 	bronze_cmd = "bronze",
 	bronze_name = "Bronze Wyrmguard",
-	bronze_desc = "Warn which Wyrmguard has Brood Power: Bronze (it spins the tank): an orange bar, a warning sign and a sound",
+	bronze_desc = "Warn which Wyrmguard has Brood Power: Bronze (it spins the tank), once it has a raid mark or is in combat: an orange bar, a warning sign and a sound",
 
 	hit = "hits",
 	crit = "crits",
@@ -121,8 +121,21 @@ local vulnColor = {
 	Shadow = "black",
 }
 local WAR_STOMP = 24375
-local trackedVulns = {} -- guid -> { school = , brood = , mark = , text = , dead = }
-local wyrmguards = {}   -- guid -> true: Wyrmguards seen alive (for the first War Stomp bar)
+-- A bar only for a mob with a raid mark or in combat: packs the raid walks around would fill the
+-- screen. The others are only remembered. A bar goes this long after the mob was last seen so: an
+-- instant without a mark or unreadable doesn't blink, and one left behind doesn't keep its bar.
+local HOLD = 5
+-- without SuperWoW it is only seen while someone targets it
+local HOLD_BY_TARGETS = 30
+local trackedVulns = {} -- guid -> { school = , brood = , mark = , dead =, and with a bar: text = , index = }
+local wantedAt = {}     -- guid -> GetTime() when it was last seen marked or in combat
+-- The first War Stomp comes warstompFirst after that mob's own pull: no bar for those of the other packs,
+-- marked or not, nor for one whose pull was not seen (first seen in combat, or out of sight until then).
+local PULL_SEEN = 1     -- it was out of combat at most this long ago (looked at every 0.5 s)
+local FIGHT_OVER = 1.2  -- out of combat this long: evaded (an instant so doesn't take the bar off)
+-- guid -> { fighting = , at = GetTime() when it was last seen so, first = its bar is that of the pull };
+-- false: an Overseer (no War Stomp)
+local pulls = {}
 local stompText = {}    -- guid -> text of that mob's War Stomp bar
 local stompSeen = {}    -- guid -> GetTime() of its last stomp (START and CAST of one stomp)
 local stompCount = 0    -- numbers the unmarked mobs' stomp bars
@@ -207,6 +220,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PET_DAMAGE", "PlayerDamageEvents")
 	self:RegisterEvent("CHAT_MSG_SPELL_PARTY_DAMAGE", "PlayerDamageEvents")
 	self:RegisterEvent("CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE", "PlayerDamageEvents")
+	self:RegisterEvent("RAID_TARGET_UPDATE", "CheckVulns")
 	if SUPERWOW_VERSION then
 		-- each stomp names its caster: one bar per mob
 		self:RegisterEvent("UNIT_CASTEVENT")
@@ -236,8 +250,9 @@ end
 
 function module:StartVulnScan()
 	self:TrackAuraIcons("vuln", vulnIcons)
-	if not SUPERWOW_VERSION or self:IsEventScheduled("WyrmguardVulnScan") then return end
-	if self.db.profile.vulnerability or self.db.profile.brood or self.db.profile.bronze or self.db.profile.warstomp then
+	if self:IsEventScheduled("WyrmguardVulnScan") then return end
+	-- (without SuperWoW: only for the bars of the schools the others send)
+	if self.db.profile.vulnerability or self.db.profile.bronze or SUPERWOW_VERSION and (self.db.profile.brood or self.db.profile.warstomp) then
 		self:ScheduleRepeatingEvent("WyrmguardVulnScan", self.VulnScan, 0.5, self)
 	end
 end
@@ -261,7 +276,10 @@ function module:ScanUnit(unit)
 		self:MobDied(guid)
 		return
 	end
-	if BigWigs:IsMob(name, module.translatedName) then wyrmguards[guid] = true end
+	if not pulls[guid] and BigWigs:IsMob(name, module.translatedName) then
+		pulls[guid] = {}
+		self:CheckPull(guid, pulls[guid])
+	end
 	if trackedVulns[guid] then return end
 
 	local school, brood = ReadShield(unit)
@@ -271,11 +289,12 @@ function module:ScanUnit(unit)
 	local rest = school .. " " .. (mark or 0)
 	if brood then rest = rest .. " " .. brood end
 	self:Sync(syncName.vuln .. guid .. " " .. rest)
-	-- shown at once here, whatever the sync round trip
+	-- known at once here, whatever the sync round trip
 	self:GuidVulnerability(guid, school, mark, brood)
 end
 
 function module:VulnScan()
+	if not SUPERWOW_VERSION then return self:CheckVulns() end
 	self:ScanUnit("target")
 	self:ScanUnit("mouseover")
 	for i = 1, GetNumRaidMembers() do
@@ -291,12 +310,8 @@ function module:VulnScan()
 			end
 		end
 	end
-	-- drop the bars of a mob once it's seen dead
-	for guid, info in pairs(trackedVulns) do
-		if not info.dead and UnitExists(guid) and UnitIsDead(guid) then
-			self:MobDied(guid)
-		end
-	end
+	self:CheckVulns()
+	self:CheckPulls()
 	for guid in pairs(stompText) do
 		if UnitExists(guid) and UnitIsDead(guid) then
 			self:MobDied(guid)
@@ -304,17 +319,126 @@ function module:VulnScan()
 	end
 end
 
+-- Without SuperWoW a mob is read through whoever targets it: the units that are one of ours
+local function TargetedMobs()
+	local found = {}
+	local tokens, n = BigWigsCreatureAppear.Tokens()
+	for i = 1, n do
+		local name = UnitName(tokens[i])
+		if name and (BigWigs:IsMob(name, "Death Talon Wyrmguard") or BigWigs:IsMob(name, "Death Talon Overseer")) then
+			table.insert(found, tokens[i])
+		end
+	end
+	return found
+end
+
+-- The unit to read this mob with, nil when nothing shows it now. Without any GUID (no ClassicAPI
+-- either) the one alive that wears the mark told by the sync, or none as told, is taken for it.
+local function UnitOf(guid, info, targeted)
+	if SUPERWOW_VERSION then return UnitExists(guid) and guid or nil end
+	for _, unit in ipairs(targeted) do
+		local its = UnitGuidOf(unit)
+		if its == guid or not its and not UnitIsDead(unit) and GetRaidTargetIndex(unit) == info.mark then return unit end
+	end
+end
+
+-- Every mob remembered: shows the bar of those marked or in combat, takes off that of the others.
+function module:CheckVulns()
+	if not next(trackedVulns) then return end
+	local targeted = not SUPERWOW_VERSION and TargetedMobs() or nil
+	for guid, info in pairs(trackedVulns) do
+		if not info.dead then self:CheckVuln(guid, info, UnitOf(guid, info, targeted)) end
+	end
+end
+
+function module:CheckVuln(guid, info, unit)
+	local now = GetTime()
+	if unit then
+		if UnitIsDead(unit) then
+			self:MobDied(guid)
+			return
+		end
+		local mark = GetRaidTargetIndex(unit)
+		if mark ~= info.mark then
+			info.mark = mark
+			-- (with SuperWoW the bar follows the mark by itself)
+			if info.text and not SUPERWOW_VERSION then
+				self:TriggerEvent("BigWigs_SetBarRaidMark", self, info.text, nil, mark)
+			end
+		end
+		if mark or UnitAffectingCombat(unit) then
+			wantedAt[guid] = now
+			if not info.text then self:ShowVuln(guid, info) end
+			return
+		end
+	end
+	if not info.text then return end
+	-- (none after a /reload: counted from now)
+	wantedAt[guid] = wantedAt[guid] or now
+	if now - wantedAt[guid] >= (SUPERWOW_VERSION and HOLD or HOLD_BY_TARGETS) then self:HideVuln(info) end
+end
+
+-- SuperWoW: every Wyrmguard known, for the bar of its first War Stomp
+function module:CheckPulls()
+	-- those told by another raider, or remembered from before
+	for guid, info in pairs(trackedVulns) do
+		if pulls[guid] == nil and not info.dead and UnitExists(guid) then
+			pulls[guid] = BigWigs:IsMob(UnitName(guid), module.translatedName) and {}
+		end
+	end
+	for guid, pull in pairs(pulls) do
+		if pull then self:CheckPull(guid, pull) end
+	end
+end
+
+function module:CheckPull(guid, pull)
+	-- (after a /reload no bar can start yet, and what was saved is about to come back)
+	if self.restoring or BigWigsReload:IsBusy() or not UnitExists(guid) then return end
+	if UnitIsDead(guid) then
+		self:MobDied(guid)
+		return
+	end
+	local now = GetTime()
+	local fighting = UnitAffectingCombat(guid) and true or false
+	if fighting and not pull.fighting then
+		if pull.at and now - pull.at <= PULL_SEEN then self:FirstStomp(guid, pull) end
+	elseif pull.fighting and not fighting then
+		if now - pull.at < FIGHT_OVER then return end
+		if pull.first then self:RemoveStompBar(guid) end
+		pull.first = nil
+	end
+	pull.fighting, pull.at = fighting, now
+end
+
+function module:FirstStomp(guid, pull)
+	if not self.db.profile.warstomp then return end
+	pull.first = true
+	local text = self:StompText(guid)
+	self:Ability("warstomp"):Bar(text, timer.warstompFirst, icon.warstomp)
+	self:Ability("warstomp"):Countdown(text, timer.warstompFirst)
+	self:TriggerEvent("BigWigs_SetBarRaidMark", self, text, guid)
+end
+
+function module:RemoveStompBar(guid)
+	if not stompText[guid] then return end
+	self:RemoveBar(stompText[guid])
+	stompText[guid] = nil
+end
+
+function module:HideVuln(info)
+	if info.text then self:RemoveBar(info.text) end
+	info.text, info.index = nil, nil
+end
+
 function module:MobDied(guid)
 	local info = trackedVulns[guid]
 	if info and not info.dead then
 		info.dead = true
-		self:RemoveBar(info.text)
+		self:HideVuln(info)
 	end
-	if stompText[guid] then
-		self:RemoveBar(stompText[guid])
-		stompText[guid] = nil
-	end
-	wyrmguards[guid] = nil
+	bronzeShown[guid] = nil
+	self:RemoveStompBar(guid)
+	pulls[guid] = nil
 end
 
 -- smallest free number among the live bars of this school: "Nature Vulnerability", "... 2"
@@ -325,7 +449,7 @@ local function VulnText(school)
 	while taken do
 		taken = false
 		for _, info in pairs(trackedVulns) do
-			if not info.dead and info.school == school and info.index == index then
+			if info.text and info.school == school and info.index == index then
 				taken = true
 				break
 			end
@@ -335,9 +459,36 @@ local function VulnText(school)
 	return index == 1 and base or (base .. " " .. index), index
 end
 
-function module:GuidVulnerability(guid, school, mark, brood)
-	if trackedVulns[guid] or not vulnColor[school] then return end
+-- What a mob is vulnerable to, read here or told by a sync: remembered, and shown if it is time.
+-- told: by another raider, who saw this mark on it
+function module:GuidVulnerability(guid, school, mark, brood, told)
+	if not guid or not vulnColor[school] then return end
+	-- (known without a bar: maybe from before it died and came back with another school)
+	local known = trackedVulns[guid]
+	if known and (known.dead or known.text or not told) then return end
 	if brood and not broodColors[brood] then brood = nil end
+	local info = { school = school, brood = brood, mark = mark }
+	trackedVulns[guid] = info
+	if told and mark and not SUPERWOW_VERSION then
+		-- nobody may be targeting it for this client to see the mark
+		wantedAt[guid] = GetTime()
+		self:ShowVuln(guid, info)
+	else
+		self:CheckVuln(guid, info, UnitOf(guid, info, not SUPERWOW_VERSION and TargetedMobs() or nil))
+	end
+end
+
+function module:ShowVuln(guid, info)
+	-- (just after a /reload no bar can start: the next look shows it)
+	if BigWigsReload:IsBusy() then return end
+	-- a mob that died and came back since it was remembered may have another one
+	if SUPERWOW_VERSION then
+		local school, brood = ReadShield(guid)
+		if school and vulnColor[school] and (school ~= info.school or brood ~= info.brood) then
+			info.school, info.brood, bronzeShown[guid] = school, brood, nil
+		end
+	end
+	local school, brood, mark = info.school, info.brood, info.mark
 	local text, index = VulnText(school)
 	local isBronze = brood == "Bronze" and self.db.profile.bronze
 	if isBronze then
@@ -345,15 +496,7 @@ function module:GuidVulnerability(guid, school, mark, brood)
 	elseif brood and self.db.profile.brood then
 		text = text .. format(L["brood_suffix"], brood)
 	end
-	trackedVulns[guid] = { school = school, brood = brood, mark = mark, text = text, index = index }
-
-	-- the chat-damage guess would add a duplicate bar for this school
-	if school == "Nature" then bwWyrmguardsNatureBar = true
-	elseif school == "Frost" then bwWyrmguardsFrostBar = true
-	elseif school == "Fire" then bwWyrmguardsFireBar = true
-	elseif school == "Arcane" then bwWyrmguardsArcaneBar = true
-	elseif school == "Shadow" then bwWyrmguardsShadowBar = true
-	end
+	info.text, info.index = text, index
 
 	if self.db.profile.vulnerability or isBronze then
 		-- click: announce in raid chat (BarClicked); Alt-click: target that exact mob (SuperWoW)
@@ -435,6 +578,7 @@ function module:Stomp(guid)
 	local now = GetTime()
 	if stompSeen[guid] and now - stompSeen[guid] < 3 then return end
 	stompSeen[guid] = now
+	if pulls[guid] then pulls[guid].first = nil end
 	local text = self:StompText(guid)
 	self:Ability("warstomp"):IntervalBar(text, timer.warstomp[1], timer.warstomp[2], icon.warstomp)
 	self:TriggerEvent("BigWigs_SetBarRaidMark", self, text, guid)
@@ -442,25 +586,33 @@ end
 
 function module:ResetState()
 	for _, info in pairs(trackedVulns) do
-		self:RemoveBar(info.text)
+		self:HideVuln(info)
 	end
 	for _, text in pairs(stompText) do
 		self:RemoveBar(text)
 	end
-	trackedVulns = {}
-	wyrmguards = {}
+	-- the living ones stay remembered: the next pack may be marked, with nobody looking at it
+	-- (not without any GUID: any other mob in combat would be taken for each of them)
+	for guid, info in pairs(trackedVulns) do
+		if info.dead or not (SUPERWOW_VERSION or UnitGUID) then trackedVulns[guid] = nil end
+	end
+	for _, pull in pairs(pulls) do
+		if pull then pull.first = nil end
+	end
+	wantedAt = {}
 	stompText = {}
 	stompSeen = {}
 	stompCount = 0
-	bronzeShown = {}
+	-- (bronzeShown stays until the mob dies: a marked one waiting is not told again after each pack)
 end
 
 function module:OnSetup()
 	self:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
 	stompNumber = 1
-	-- a reboot (wipe, or the pack is dead) starts clean; the scan finds the live mobs again
+	-- a reboot (wipe, or the pack is dead): the bars of the live mobs still marked come back at once
 	self:ResetState()
 	self:StartVulnScan()
+	self:CheckVulns()
 end
 
 function module:OnEngage()
@@ -474,17 +626,8 @@ function module:OnEngage()
 	-- bars read before the pull stay: the mobs and their shields are the same
 	self:StartVulnScan() -- Disengage cancels scheduled events
 
-	-- every Wyrmguard seen before the pull: a bar for its first stomp
-	if SUPERWOW_VERSION and self.db.profile.warstomp then
-		for guid in pairs(wyrmguards) do
-			if not stompText[guid] then
-				local text = self:StompText(guid)
-				self:Ability("warstomp"):Bar(text, timer.warstompFirst, icon.warstomp)
-				self:Ability("warstomp"):Countdown(text, timer.warstompFirst)
-				self:TriggerEvent("BigWigs_SetBarRaidMark", self, text, guid)
-			end
-		end
-	end
+	-- the one just pulled, without waiting for the next look
+	if SUPERWOW_VERSION then self:CheckPulls() end
 end
 
 function module:OnDisengage()
@@ -670,7 +813,7 @@ function module:BigWigs_RecvSync( sync, rest, nick )
 			if mark == 0 then mark = nil end
 			if brood == "" then brood = nil end
 			if school then
-				self:GuidVulnerability(normalGuid(vulnGuid), school, mark, brood)
+				self:GuidVulnerability(normalGuid(vulnGuid), school, mark, brood, true)
 			end
 		end
 		return
@@ -695,6 +838,10 @@ function module:IdentifyVulnerability(school)
 	if not self.db.profile.vulnerability or type(school) ~= "string" then return end
 	-- SuperWoW + nampower read the shield aura directly (VulnScan): skip the damage guess
 	if SUPERWOW_VERSION and GetUnitField then return end
+	-- a bar already names a mob of this school (its shield, read by another raider)
+	for _, info in pairs(trackedVulns) do
+		if info.text and info.school == school then return end
+	end
 	vulnerability = school
 
 	local markIndex = GetRaidTargetIndex("Target")
@@ -725,7 +872,8 @@ end
 -- after a /reload in the fight (Reload.lua)
 module:KeepOnReload(function(keep)
 	trackedVulns = keep("trackedVulns", trackedVulns, "text")
-	wyrmguards = keep("wyrmguards", wyrmguards)
+	-- not kept: wantedAt, a bar that comes back is held from then on
+	pulls = keep("pulls", pulls, "time:at")
 	stompText = keep("stompText", stompText, "text")
 	stompSeen = keep("stompSeen", stompSeen, "time")
 	stompCount = keep("stompCount", stompCount)

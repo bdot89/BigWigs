@@ -1,9 +1,11 @@
 # Draws the textures of the /pull medallion (Plugins/PullMedallion.lua):
 #   Textures/PullMedallion.tga        the medallion, its ring dark (512 px)
 #   Textures/PullMedallionRing.tga    the gold ring cut into 60 sectors (8 x 8 cells of 64 px)
-#   Textures/PullMedallionDigits.tga  5 4 3 2 1, the swords, the glow, the whole gold ring (cells of 256 px)
+#   Textures/PullMedallionDigits1.tga 5 4 3 2 (2 x 2 cells of 256 px)
+#   Textures/PullMedallionDigits2.tga 1, the swords, the glow, the whole gold ring (the same cells)
 #   Textures/PullMedallion...Small.tga  each of them at half its size, for a small medallion
-# and prints the RING table of PullMedallion.lua (top left corner of each sector).
+# No side above 512 px: the client without ClassicAPI refuses the file (tools/tests/test_textures.lua).
+# And prints the RING table of PullMedallion.lua (top left corner of each sector).
 #
 #   py tools/pull_medallion_textures.py <YesevaOne-Regular.ttf> <output folder>
 #
@@ -160,9 +162,9 @@ atlas = np.zeros((S, S, 4), dtype=np.float32)
 pos = []
 for i in range(N):
     a0, a1 = i * 360.0 / N, (i + 1) * 360.0 / N
-    mid = (a0 + a1) / 2; half = (a1 - a0) / 2 + 0.75
+    mid = (a0 + a1) / 2; reach = (a1 - a0) / 2 + 0.75
     da = np.abs(((ang - mid + 180) % 360) - 180)
-    m = aa((half - da) * dist * math.pi / 180 + 0.5) * ring
+    m = aa((reach - da) * dist * math.pi / 180 + 0.5) * ring
     cx = C + RM * math.sin(math.radians(mid)); cy = C - RM * math.cos(math.radians(mid))
     x0 = int(round(cx)) - SECTOR // 2; y0 = int(round(cy)) - SECTOR // 2
     ys, xs = np.where(m > 0.003)
@@ -178,11 +180,11 @@ print(
 
 # ---- digits, swords and glow
 D = 256
-sheet = np.zeros((512, 1024, 4), dtype=np.float32)
+sheets = [np.zeros((512, 512, 4), dtype=np.float32) for _ in range(2)]
 f = ImageFont.truetype(FONT, 400)
 def put(img, idx):
-    sx, sy = (idx % 4) * D, (idx // 4) * D
-    sheet[sy:sy + D, sx:sx + D] = img
+    sx, sy = (idx % 2) * D, (idx % 4 // 2) * D
+    sheets[idx // 4][sy:sy + D, sx:sx + D] = img
 for idx, d in enumerate('54321'):
     m = text_mask(d, f, cell=(D, D), target_h=214)
     put(bleed(shade(m, GOLD, bevel_r=7, outline=8, ocol=(34, 14, 0), shadow=6, rim=4), rounds=(2, 4, 8)), idx)
@@ -207,4 +209,5 @@ put(glow, 6)
 # their joints when they turn transparent)
 small = Image.fromarray((np.clip(lit, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').resize((D, D), Image.LANCZOS)
 put(np.asarray(small, dtype=np.float32) / 255, 7)
-save(sheet, 'PullMedallionDigits')
+for i, sheet in enumerate(sheets):
+    save(sheet, 'PullMedallionDigits%d' % (i + 1))

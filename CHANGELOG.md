@@ -7,6 +7,61 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.96 (2026-12-28)
+
+Death Talon Wyrmguard (Blackwing Lair): the War Stomp bar of the pull only for the Wyrmguards that are fighting. With
+SuperWoW; without it nothing changes. From 2.0.95, /reload is enough.
+
+- **No bar for the other packs.** At the pull, every Wyrmguard seen so far had a bar and a countdown of 7.9 seconds, also
+  those of a pack the raid walks around. Now a Wyrmguard has it when it enters combat itself. A raid mark is not enough,
+  unlike for the vulnerability bars: one that is not pulled does not stomp.
+- **Each from its own pull**: one pulled later has its own bar, of the right length. One whose pull was not seen (already
+  fighting when first seen, pulled out of sight or during a /reload) has none until its first real stomp.
+- The bar goes at death, and about a second after an evade. The bars that follow a real War Stomp are as before.
+- Works with the vulnerability and Bronze options off. The area on the ground already followed each mob's own pull.
+- Seen in game on a test client, alone, with summoned mobs: no bar for one marked but not pulled, and one for each of two
+  pulled 4 seconds apart, whose stomps came 8.0 s after their own pull; gone after an evade and at death. Not seen: a
+  /reload in the fight, the real packs of the place, a real raid.
+- Tests: `test_wyrmguard_bars.lua`.
+
+## 2.0.95 (2026-12-28)
+
+New texture files: restart the game after the update. Without ClassicAPI a /reload is not enough: the medallion has no
+digit at any size until the restart.
+
+- **Medallion of the /pull without ClassicAPI**: made larger than 260 pixels on the screen (the default is about 160 on a
+  1080p screen), it had no digit, no swords and no glow, only its ring. The 1.12 client without ClassicAPI refuses a
+  texture with a side above 512 pixels, and `PullMedallionDigits` was 1024 x 512. It is now cut in two, with the same
+  pixels: the look, the size and the animation do not change.
+  - Seen in game on a test client, without ClassicAPI nor VanillaHelpers and with both: 5 to 1, the swords, the glow, the
+    ring and the fade at the end, small and large. Not seen: a real /pull in a raid, other screen resolutions, a client with
+    only one of the two DLLs.
+- `tools/pull_medallion_textures.py` runs to its end again (a name used twice stopped it).
+- Tests: `test_textures.lua` fails if a texture of the addon has a side that is not a power of two from 8 to 512;
+  `test_pull_medallion.lua` checks the file and the cell of each digit.
+
+## 2.0.93 (2026-12-28)
+
+Death Talon Wyrmguard and Overseer (Blackwing Lair): the packs the raid walks around no longer fill the screen with
+vulnerability bars. From 2.0.90, /reload is enough.
+
+- **A bar only for a mob with a raid mark or in combat.** Its school is still read and told to the raid as soon as someone
+  sees it, but only remembered. The bar comes at once with a mark, and within half a second of the start of its combat.
+  - It goes away 5 seconds after the mob was last seen marked or in combat: mark taken off, evade, or out of sight (a
+    marked pack left behind). It comes back if the mob does. At its death it goes at once, as before.
+  - The same for what other raiders tell, with this version or an older one: the messages between raiders are the same.
+  - "Nature Vulnerability 2": the numbers count the bars, not the mobs remembered.
+- **Bronze Wyrmguard**: its orange bar, message, sign and sound follow the same rule, and are told once per mob until it dies.
+- The icons over the mobs do not change: they are there before the pull.
+- Without SuperWoW, a mob is seen only while someone of the raid targets it: its bar is held 30 seconds instead of 5. The
+  guess from the damage is as before, and is no longer held back by a school that has no bar.
+- At the end of a fight the living mobs stay remembered, so a marked pack keeps its bars with nobody looking at it.
+- Seen in game on a test client, alone, with summoned mobs: no bar for a pack seen; a bar with a mark and one in combat;
+  gone after the mark, after an evade, at death and when far away; back near a marked one. Bronze only with a message
+  written by hand, as the test server gives these mobs no Brood Power. Not seen: a /reload in the real place, another
+  raider's client, a real raid.
+- Tests: `test_wyrmguard_bars.lua`, and two Wyrmguards in `test_reload.lua`.
+
 ## 2.0.92 (2026-12-27)
 
 Three defects seen in game on 2026-12-27. From 2.0.90, /reload is enough.

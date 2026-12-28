@@ -14,10 +14,11 @@ Only Lua and the textures of the addon, no DLL:
   of 64 px). Each sector is a texture laid where it belongs; they are shown one after the other and
   the newest one fades in, so the filling looks continuous without rotating or clipping anything
   (the 1.12 client can do neither).
-- Textures\PullMedallionDigits: 5 4 3 2 1, the swords, the glow and the whole gold ring (cells
-  of 256 px). The sectors overlap a little, so that no line shows between them; made transparent
+- Textures\PullMedallionDigits1: 5 4 3 2, and PullMedallionDigits2: 1, the swords, the glow and the
+  whole gold ring (2 x 2 cells of 256 px each; the client without ClassicAPI refuses a file with a
+  side above 512 px, and the medallion stays empty). The sectors overlap a little, so that no line shows between them; made transparent
   they would show these overlaps, so the whole ring takes their place while the medallion fades.
-- The same three at half their size, Textures\PullMedallion...Small: the client does not smooth a
+- The same four at half their size, Textures\PullMedallion...Small: the client does not smooth a
   picture it makes much smaller, its edges turn to steps. M:UseTextures takes the ones that fit.
 
 Everything is worked out from the time left (GetTime), never from the number of frames: a client
@@ -44,7 +45,7 @@ local END_HOLD, END_FADE = 1.1, 0.4 -- the swords stay, then fade
 local SHOW_EVENT = "BigWigsPullMedallionShow"
 
 -- top left corner of each sector in the 512 px medallion, clockwise from the top
--- (printed by tools/pull_medallion_textures.py, which draws the three textures and cuts the ring)
+-- (printed by tools/pull_medallion_textures.py, which draws the textures and cuts the ring)
 local RING = {
 	235,7, 258,10, 280,14, 302,21, 323,31, 342,42, 361,55, 377,71, 393,87, 406,106,
 	417,125, 427,146, 434,168, 438,190, 441,213, 441,235, 438,258, 434,280, 427,302, 417,323,
@@ -54,15 +55,17 @@ local RING = {
 	42,106, 55,87, 71,71, 87,55, 106,42, 125,31, 146,21, 168,14, 190,10, 213,7,
 }
 
--- cells of PullMedallionDigits (4 x 2 cells of 256 px): digits by their value, 0 = the swords
+-- cells of PullMedallionDigits1 (0 to 3) and 2 (4 to 7): digits by their value, 0 = the swords
 local CELLS = { [5] = 0, [4] = 1, [3] = 2, [2] = 3, [1] = 4, [0] = 5 }
 local GLOW_CELL = 6
 local FULL_RING_CELL = 7 -- the whole gold ring in one piece, for the fade at the end
 
 local function setCell(texture, index)
-	local col = math.mod(index, 4)
-	local row = (index - col) / 4
-	texture:SetTexCoord(col / 4, (col + 1) / 4, row / 2, (row + 1) / 2)
+	local cell = math.mod(index, 4)
+	local col = math.mod(cell, 2)
+	local row = (cell - col) / 2
+	texture:SetTexture(PATH .. "PullMedallionDigits" .. ((index - cell) / 4 + 1) .. M.suffix)
+	texture:SetTexCoord(col / 2, (col + 1) / 2, row / 2, (row + 1) / 2)
 end
 
 local function onUpdate()
@@ -184,15 +187,16 @@ function M:UseTextures()
 	self.small = small
 	-- (nil: the client has not found the file, the large one is used)
 	local suffix = small and self.base:SetTexture(PATH .. "PullMedallionSmall") and "Small" or ""
+	self.suffix = suffix
 	self.base:SetTexture(PATH .. "PullMedallion" .. suffix)
 	for i = 1, SEGMENTS do
 		self.segments[i]:SetTexture(PATH .. "PullMedallionRing" .. suffix)
 	end
-	for _, t in ipairs({ self.fullRing, self.glow, self.digitTextures[1], self.digitTextures[2] }) do
-		t:SetTexture(PATH .. "PullMedallionDigits" .. suffix)
-	end
 	setCell(self.fullRing, FULL_RING_CELL)
 	setCell(self.glow, GLOW_CELL)
+	-- the digits on screen, else the first ones to come
+	setCell(self.digitTextures[1], CELLS[self.digit or LAST])
+	setCell(self.digitTextures[2], CELLS[self.leaving or LAST])
 end
 
 local function button(parent, text, x, onClick)
@@ -389,8 +393,10 @@ function M:Clear()
 	self.lit, self.shown = 0, 0
 	self.fullRing:Hide()
 	self.fading = nil
-	self.digitTextures[1]:Hide()
-	self.digitTextures[2]:Hide()
+	for i = 1, 2 do
+		self.digitTextures[i]:Hide()
+		setCell(self.digitTextures[i], CELLS[LAST]) -- its file stays loaded for the next /pull
+	end
 	self.glow:Hide()
 	self.digit, self.leaving, self.digitAt, self.settled = nil, nil, nil, nil
 	self:SetBody(1, 1, 0)

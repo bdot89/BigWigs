@@ -484,13 +484,66 @@ wow.test("the textures: the small ones for a small medallion, the large ones abo
 	M:SetScale(0.5)
 	all(true)
 	local left, right = M.glow:GetTexCoord()
-	wow.ok(near(left, 0.5, 0.001) and near(right, 0.75, 0.001), "still its cell")
+	wow.ok(near(left, 0, 0.001) and near(right, 0.5, 0.001), "still its cell")
 	missing, M.small = true, nil
 	start()
 	all(false)
 	M.small, GetCVar = nil, cvar
 	for _, t in ipairs(pictures) do t.SetTexture = nil end
 	M:ResetPosition()
+end)
+
+wow.test("each digit, the swords, the glow and the whole ring: their file and their cell, small and large", function()
+	reset()
+	local cvar = GetCVar
+	GetCVar = function(name) if name == "gxResolution" then return "1920x1080" end return cvar(name) end
+	local set = M.base.SetTexture
+	M.base.SetTexture = function(self, path) set(self, path) return 1 end -- (the mock's gives nothing)
+	M.small = nil
+	local function check(texture, file, col, row, what)
+		local path = texture:GetTexture()
+		wow.eq(path, "Interface\\AddOns\\BigWigs\\Textures\\" .. file, what)
+		local f = wow.io.open("Textures/" .. file .. ".tga", "rb")
+		wow.ok(f, file .. ".tga is there")
+		if f then f:close() end
+		local left, right, top, bottom = texture:GetTexCoord()
+		wow.ok(near(left, col / 2, 0.001) and near(right, (col + 1) / 2, 0.001)
+			and near(top, row / 2, 0.001) and near(bottom, (row + 1) / 2, 0.001), what .. ": its cell")
+	end
+	for scale, suffix in pairs({ [0.5] = "Small", [1] = "" }) do
+		M:SetScale(scale)
+		local one, two = "PullMedallionDigits1" .. suffix, "PullMedallionDigits2" .. suffix
+		local cells = { [5] = { one, 0, 0 }, [4] = { one, 1, 0 }, [3] = { one, 0, 1 }, [2] = { one, 1, 1 },
+			[1] = { two, 0, 0 }, [0] = { two, 1, 0 } }
+		M:Start(5)
+		wow.advance(0.05) -- just after each change of digit
+		check(M.glow, two, 0, 1, "the glow")
+		check(M.fullRing, two, 1, 1, "the whole ring")
+		local seen = 0
+		for digit = 5, 0, -1 do
+			wow.eq(M.digit, digit)
+			local c = cells[digit]
+			check(M.digitTextures[1], c[1], c[2], c[3], "digit " .. digit)
+			if M.leaving then
+				c = cells[digit + 1]
+				check(M.digitTextures[2], c[1], c[2], c[3], "the one that leaves " .. digit)
+				seen = seen + 1
+			end
+			if digit == 1 then
+				-- the size changes while it counts: the same digit in the other files
+				M:SetScale(1.5 - scale)
+				check(M.digitTextures[1], "PullMedallionDigits2" .. (suffix == "" and "Small" or ""), 0, 0, "resized")
+				M:SetScale(scale)
+			end
+			wow.advance(1)
+		end
+		wow.ok(seen >= 1, "a digit that leaves was seen")
+		M:Stop()
+		check(M.digitTextures[1], one, 0, 0, "ready for the next one")
+	end
+	M.base.SetTexture, M.small, GetCVar = nil, nil, cvar
+	M:ResetPosition()
+	P.consoleOptions.args.reset.func()
 end)
 
 wow.test("a size chosen in 2.0.82 stays, 1 can be chosen again", function()

@@ -474,6 +474,27 @@ wow.test("the raid stops fighting after it: the usual wipe check ends the module
 	over(m)
 end)
 
+wow.test("Wyrmguards: the bar of the marked one, and the one only remembered shows once it fights", function()
+	local m = back("wyrmguards")
+	wow.eq(BigWigsReload.last, "restored")
+	local bars = same(m, "wyrmguards", 4)
+	wow.ok(bars["Nature Vulnerability - Red"])
+	-- (without any GUID the mob in combat is taken for it: it had its bar already)
+	if not wow.vanilla then wow.ok(not bars["Nature Vulnerability 2 - Blue"], "no bar before, none after") end
+	local target, guidOf = wow.units.raid2target, UnitGUID
+	wow.units.raid2target = { name = "Death Talon Wyrmguard", npc = true, inCombat = true, health = 80, healthMax = 100, hostile = true }
+	UnitGUID = function(unit) return unit == "raid2target" and "0xF1300030AC000002" or guidOf and guidOf(unit) end
+	wow.advance(2)
+	bars = barsUp(m)
+	wow.ok(bars["Nature Vulnerability - Red"] and bars["Nature Vulnerability 2 - Blue"])
+	wow.advance(31)
+	bars = barsUp(m)
+	wow.ok(not bars["Nature Vulnerability - Red"], "nobody targets it any more")
+	wow.ok(bars["Nature Vulnerability 2 - Blue"])
+	wow.units.raid2target, UnitGUID = target, guidOf
+	over(m)
+end)
+
 wow.test("an error in a module: nothing half restored", function()
 	local m = BigWigs:GetModule("Garr")
 	local engage, handler = m.OnEngage, geterrorhandler

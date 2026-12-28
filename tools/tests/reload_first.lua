@@ -101,6 +101,14 @@ wow.advance(6)
 logout("kinds", m)
 over(m)
 
+-- a pack of Wyrmguards told by another raider: one marked, with its bar, and one only remembered
+local guard = start("Death Talon Wyrmguard")
+sync("WyrmguardVuln20043" .. "0xF1300030AC000001", "Nature 8 Red")
+sync("WyrmguardVuln20043" .. "0xF1300030AC000002", "Nature 0 Blue")
+wow.advance(2)
+logout("wyrmguards", guard)
+over(guard)
+
 -- fights that are not saved: nobody in combat; no module engaged
 m = start("Magmadar")
 wow.advance(3)
