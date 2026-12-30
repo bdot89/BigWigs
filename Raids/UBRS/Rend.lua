@@ -227,6 +227,7 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_BUFFS", "Event") --trigger_whirlwind, trigger_enrage
 
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL")--trigger_engage, trigger_bossNext
+	self:RegisterEvent("CHAT_MSG_MONSTER_SAY", "CHAT_MSG_MONSTER_YELL")--the same: some servers have Nefarius say them
 
 	self:ThrottleSync(2, syncName.flamebreath)
 	self:ThrottleSync(2, syncName.freeze)

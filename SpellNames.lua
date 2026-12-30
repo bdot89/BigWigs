@@ -419,6 +419,7 @@ spell("Terrifying Presence", "Furchteinflößende Präsenz", "恐怖之力", "П
 spell("Terrifying Roar", "Erschreckendes Gebrüll", "恐吓咆哮;恐惧怒吼", "Ужасающий рев", "Rugido Aterrorizador", "Rugido Aterrorizante", "Rugissement terrifiant", "공포의 포효")
 spell("Terrifying Screech", "Schreckliches Kreischen", "恐吓尖啸", "Ужасающий визг", "Chirrido Aterrorizador", "Guinchado Aterrorizante", "Hurlement terrifiant", "공포의 비명소리")
 spell("Threatening Gaze", "Bedrohlicher Blick", "威慑凝视", "Угрожающий взгляд", "Mirada Amenazante", "Olhar Ameaçador", "Regard menaçant", "위협의 눈")
+spell("Throw Liquid Fire", "Flüssiges Feuer werfen", "投掷燃烧瓶", "Бросок жидкого огня", "Lanza Fuego Líquido", "Arremessar Fogo Líquido", "Lancer Feu liquide", "액화 불길 던지기")
 spell("Thunderclap", "Donnerknall", "雷霆一击;雷霆震击", "Удар грома;zzOLDThunderclap;Раскат грома;Thunderclap", "Atronar", "Trovoada", "Coup de tonnerre", "천둥벼락")
 spell("Thundercrash", "Donnergrollen", "雷霆碰撞", "zzOLDThundercrash;Раскат грома", "Chocatrueno", "Colisão Trovejante", "Grondement du tonnerre", "천둥 충돌")
 spell("Thunderfury", "Zorn der Winde", "雷霆之怒", "Неистовство бури", "Trueno Furioso", "Tormentária", "Lame-tonnerre", "우레폭풍")

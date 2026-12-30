@@ -329,6 +329,11 @@ local forms = {}                       -- kind -> its forms, the most precise se
 
 local function prepare()
 	spells, units, schools, trailers = BigWigs:EnglishSpells(), BigWigs:EnglishMobs(), {}, {}
+	-- a creature whose name the client does not have yet (Renataki's Ambush out of Vanish)
+	for _, name in ipairs({ "UNKNOWN", "UNKNOWNOBJECT" }) do
+		local unknown = getglobal(name)
+		if unknown and not units[unknown] then units[unknown] = "Unknown" end
+	end
 	for i, school in pairs(SCHOOLS) do
 		for _, kind in ipairs({ "_CAP", "_NAME" }) do
 			local name = getglobal("SPELL_SCHOOL" .. i .. kind)

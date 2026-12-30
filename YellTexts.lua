@@ -3,7 +3,8 @@
 -- Unlike the combat log, these texts come from the server. Listed: those of the server's published
 -- database (github.com/tortoise-wow/tortoise-wow: script_texts, broadcast_text and its translations)
 -- that a module looks for; made by a script, never from memory. A text the server has no translation
--- for is sent in English, and needs nothing. The launcher announces the Russian client as "zhTW": the
+-- for is sent in English, and needs nothing. Another server may have texts of its own: those heard in
+-- a raid's chat log are listed apart. The launcher announces the Russian client as "zhTW": the
 -- server answers it in traditional Chinese. $n: a player's name. Used by CombatLines.lua.
 -- The French texts that look broken ("dÃ©fie") are in the server's database like that, and it says them
 -- like that (seen in game, Majordomo). The right ones are there too, from its other table.
@@ -155,6 +156,58 @@ if locale == "frFR" then
 		["Ta vie m'appartient !"] = "Your life is mine!",
 		["Ton Ã¢me, est ma prisonniÃ¨re maintenant !"] = "Your soul, is bound to me now!",
 		["Vos âmes maléfiques nourriront ma puissance !"] = "Your wicked souls shall feed my power!",
+		-- (the same yells, said by a man or by a woman, or from the other table of the server)
+		["%s est pris de frénésie !"] = "%s becomes enraged!",
+		["%s est prise de frénésie !"] = "%s becomes enraged!",
+		["%s est pris de frÃ©nÃ©sieÂ  !"] = "%s becomes enraged!",
+		["%s grimace lorsque sa peau se met Ã  briller."] = "%s flinches as its skin shimmers.",
+		["%s est ressuscité par un allié proche !"] = "%s is resurrected by a nearby ally!",
+		["%s prend une grande inspiration..."] = "%s takes in a deep breath...",
+		["% prend une grande inspiration..."] = "%s takes in a deep breath...",
+		["Bethekk, ta prÃªtresse en appelle Ã  ta puissanceÂ !"] = "Bethekk, your priestess calls upon your might!",
+		["VENEZ ! Ã” MES SERVITEURS ! VENEZ DÃ‰FENDRE VOTRE MAÃŽTRE !"] = "COME FORTH, MY SERVANTS! DEFEND YOUR MASTER!",
+		["Enfant de la Folie - Je vous libÃ¨re de ce monde !"] = "Children of Madness - I release you upon this world!",
+		["DING !"] = "DING!",
+		["DING !"] = "DING!",
+		["Mourez intrus !"] = "Die, trespasser!",
+		["Ã€ manger pour maÃ®tre !"] = "Feed you to master!",
+		["Gloire au maÃ®tre !"] = "Glory to the master!",
+		["Hakkar ne me domine plusÂ ! Je connais enfin la paixÂ !"] = "Hakkar binds me no more! Peace at last!",
+		["L'espoir est une MALADIE de l'Ã¢meÂ ! Ces terres vont flÃ©trir et mourirÂ !"] = "Hope is a DISEASE of the soul! This land shall wither and die!",
+		["Je n'ai pas le choix je dois obÃ©ir !"] = "I have no choice but to obey!",
+		["J'aime bien la viande qui croustille !"] = "I like my meat extra crispy!",
+		["Je vais geler le sang dans tes veines !"] = "I will freeze the blood in your veins!",
+		["Je jetterai vos Ã¢mes en pÃ¢ture Ã  Hakkar lui-mÃªmeÂ !"] = "I'll feed your souls to Hakkar himself!",
+		["Il semble que vous ayez besoin d'une autre leÃ§on, mortels !"] = "It seems you'll need another lesson, mortals!",
+		["Rien qu'une petite bouchÃ©e..."] = "Just a little taste...",
+		["Ã€ genoux vermissaux !"] = "Kneel before me, worm!",
+		["Que se dÃ©roulent les anneaux de la haineÂ !"] = "Let the coils of hate unfurl!",
+		["Que les jeux commencent !"] = "Let the games begin!",
+		["Seigneur Hir’eek, accorde-moi les ailes de la vengeance !"] = "Lord Hir'eek, grant me wings of vengance!",
+		["Aucun membre de votre espÃ¨ce ne devrait Ãªtre iciÂ ! Vous vous Ãªtes condamnÃ©s vous-mÃªmesÂ !"] = "None of your kind should be here! You've doomed only yourselves!",
+		["Lâ€™ORGUEIL ANNONCE LA FIN DE VOTRE MONDE. AVANCEZ, MORTELSÂ ! AFFRONTEZ LA COLÃˆRE DE Lâ€™Ã‰CORCHEUR Dâ€™Ã‚MESÂ !"] = "PRIDE HERALDS THE END OF YOUR WORLD. COME, MORTALS! FACE THE WRATH OF THE SOULFLAYER!",
+		["Recousu veut jouer !"] = "Patchwerk want to play!",
+		["La paix est un rÃªve Ã©phÃ©mÃ¨re ! Que le CAUCHEMARD rÃ¨gne !"] = "Peace is but a fleeting dream! Let the NIGHTMARE reign!",
+		["Faites vos priÃ¨res !"] = "Pray for mercy!",
+		["Levez vous, soldats ! Levez vous et combattez une fois encore !"] = "Rise, my soldiers! Rise and fight once more!",
+		["Fuyez tant que vous le pouvez !"] = "Run while you still can!",
+		["Hurlez et expirez !"] = "Scream your dying breath!",
+		["Shadra, fais de moi ton avatarÂ !"] = "Shadra, make of me your avatar!",
+		["Shirvallah, que ta RAGE mâ€™envahisseÂ !"] = "Shirvallah, fill me with your RAGE!",
+		["Tuez les au nom du maÃ®tre !"] = "Slay them in the master's name!",
+		["Stalagg Ã©craser toi !"] = "Stalagg crush you!",
+		["GOÃ›TEZ AUX FLAMMES DE SULFURONÂ !"] = "TASTE THE FLAMES OF SULFURON!",
+		["TROP TÃ”TÂ ! VOUS M'AVEZ RÃ‰VEILLÃ‰ TROP TÃ”T, EXECUTUSÂ ! QUE SIGNIFIE CETTE INTRUSIONÂ ???"] = "TOO SOON! YOU HAVE AWAKENED ME TOO SOON, EXECUTUS! WHAT IS THE MEANING OF THIS INTRUSION???",
+		["GoÃ»tez le monde de la corruption !"] = "Taste your world's corruption!",
+		["Votre fin est proche !"] = "The end is upon you!",
+		["Les liens de VIE ont Ã©tÃ© rompus ! Les RÃªveurs doivent Ãªtre vengÃ©s !"] = "The strands of LIFE have been severed! The Dreamers must be avenged!",
+		["Nul part pour s'enfuir."] = "There is no way out.",
+		["Pas d'Ã©vasion possible !"] = "There will be no escape!",
+		["Ces mortels infidÃ¨les, monseigneurÂ ! Ils ont envahi votre sanctuaire et cherchent Ã  voler vos secretsÂ !"] = "These mortal infidels, my lord! They have invaded your sanctum and seek to steal your secrets!",
+		["Cet exercice dÃ©nuÃ© de sens m'ennuie. Je vais vous incinÃ©rer d'un seul coup !"] = "This meaningless exertion bores me. I'll incinerate you all from above!",
+		["Vous ne pouvez pas m'Ã©chapper !"] = "You cannot hide from me!",
+		["Vos vie ne valent plus rien !"] = "Your life is forfeit!",
+		["Ta vie m'appartient !"] = "Your life is mine!",
 	}
 elseif locale == "deDE" then
 	texts = {
@@ -261,6 +314,9 @@ elseif locale == "deDE" then
 		["Euer Leben ist verwirkt!"] = "Your life is forfeit!",
 		["Euer Leben gehört mir!"] = "Your life is mine!",
 		["Eure verdorbenen Seelen werden meine Kräfte stärken!"] = "Your wicked souls shall feed my power!",
+		-- (the same yells, said by a man or by a woman, or from the other table of the server)
+		["%s gerät in Raserei!"] = "%s becomes enraged!",
+		["Lord Hir'eek, verleiht mir die Flügel der Rache!"] = "Lord Hir'eek, grant me wings of vengance!",
 	}
 elseif locale == "esES" then
 	texts = {
@@ -368,6 +424,10 @@ elseif locale == "esES" then
 		["¡No tenéis derecho a vivir!"] = "Your life is forfeit!",
 		["¡Tu vida es mía!"] = "Your life is mine!",
 		["¡Vuestras malvadas almas alimentan mi poder!"] = "Your wicked souls shall feed my power!",
+		-- (the same yells, said by a man or by a woman, or from the other table of the server)
+		["¡%s entra en frenesí!"] = "%s becomes enraged!",
+		["¡DING!"] = "DING!",
+		["¡Dios Hir'eek, concédeme alas de venganza!"] = "Lord Hir'eek, grant me wings of vengance!",
 	}
 elseif locale == "ruRU" then
 	texts = {
@@ -577,6 +637,21 @@ elseif locale == "ruRU" then
 		["Твоя жизнь принадлежит мне!"] = "Your life is mine!",
 		["讓我吞噬你的靈魂吧!"] = "Your wicked souls shall feed my power!",
 		["Ваши злобные душонки придадут мне сил!"] = "Your wicked souls shall feed my power!",
+		-- (the same yells, said by a man or by a woman, or from the other table of the server)
+		["%s впадает в бешенство!"] = "%s becomes enraged!",
+		["%s воскрешен союзником!"] = "%s is resurrected by a nearby ally!",
+		["叮!"] = "DING!",
+		["Опа!"] = "DING!",
+		["希爾雷克吾主，賦予我復仇之翼的力量吧!"] = "Lord Hir'eek, grant me wings of vengance!",
+		["Великий Хир'ик, даруй мне крылья возмездия!"] = "Lord Hir'eek, grant me wings of vengance!",
+		-- (what another server says, in the chat log of a Russian client's raid: Nighthaven, December 2026)
+		["Лорд Хайрик, даруй мне крылья ненависти!"] = "Lord Hir'eek, grant me wings of vengance!",
+		["Кольца сссмерти сожмутся вокруг вассс!"] = "Let the coils of hate unfurl!",
+		["Я скормлю ваши души Хаккару!"] = "I'll feed your souls to Hakkar himself!",
+		["Вплети меня в узор своей паутины, госпожа Шандра. Выплесни свой яд!"] = "Draw me to your web mistress Shadra. Unleash your venom!",
+		["Шадра, сделай меня своим аватаром!"] = "Shadra, make of me your avatar!",
+		["Бетекк, твоя жрица взывает к тебе!"] = "Bethekk, your priestess calls upon your might!",
+		["Добро пожаловать на представление, друзья мои! Встречайте свою смерть!"] = "Welcome to the great show, friends. Step right up to die!",
 	}
 elseif locale == "koKR" then
 	texts = {
@@ -684,6 +759,10 @@ elseif locale == "koKR" then
 		["너희 생명은 끝이다!"] = "Your life is forfeit!",
 		["네 생명은 나의 것!"] = "Your life is mine!",
 		["너희 타락한 영혼들이 나의 힘을 강하게 해 줄 것이다!"] = "Your wicked souls shall feed my power!",
+		-- (the same yells, said by a man or by a woman, or from the other table of the server)
+		["%s|1이;가; 분노에 휩싸입니다!"] = "%s becomes enraged!",
+		["땡!"] = "DING!",
+		["히르이크시여, 저에게 복수의 날개를 달아주소서!"] = "Lord Hir'eek, grant me wings of vengance!",
 	}
 elseif locale == "zhCN" then
 	texts = {
@@ -847,6 +926,63 @@ elseif locale == "zhCN" then
 		["你的命是我的了！"] = "Your life is mine!",
 		["你的灵魂，现在与我绑定了！"] = "Your soul, is bound to me now!",
 		["让我吞噬你的灵魂吧！"] = "Your wicked souls shall feed my power!",
+		-- (the same yells, said by a man or by a woman, or from the other table of the server)
+		["%s生气了！"] = "%s becomes enraged!",
+		["%s 耗尽你的法力并变成石头。"] = "%s drains your mana and turns to stone.",
+		["%s 的皮肤闪闪发光，他退缩了。"] = "%s flinches as its skin shimmers.",
+		["%s 被附近的盟友复活了！"] = "%s is resurrected by a nearby ally!",
+		["%s被削弱了！"] = "%s is weakened!",
+		["%s深吸了一口气……"] = "%s takes in a deep breath...",
+		["贝泰克，你的女祭司召唤你的力量！"] = "Bethekk, your priestess calls upon your might!",
+		["你公然无视超出你理解范围的力量。"] = "Brazenly you have disregarded powers beyond your understanding.",
+		["出来吧，我的仆人们！保卫你的主人！"] = "COME FORTH, MY SERVANTS! DEFEND YOUR MASTER!",
+		["疯狂之子 - 我将你们释放到这个世界上！"] = "Children of Madness - I release you upon this world!",
+		["锵锵！"] = "DING!",
+		["叮！"] = "DING!",
+		["去死吧，闯入者！"] = "Die, trespasser!",
+		["喂你当主人！"] = "Feed you to master!",
+		["荣耀归于主人！"] = "Glory to the master!",
+		["哈卡不再束缚我！终于平安了！"] = "Hakkar binds me no more! Peace at last!",
+		["帮我粉碎这些弱者！"] = "Help me crush these punys!",
+		["希望是灵魂的疾病！这片土地将会枯萎、死亡！"] = "Hope is a DISEASE of the soul! This land shall wither and die!",
+		["我能感觉到你们心中的阴影。恶人不得安息！"] = "I can sense the SHADOW on your hearts. There can be no rest for the wicked!",
+		["我别无选择，只能服从！"] = "I have no choice but to obey!",
+		["我喜欢我的肉特别脆！"] = "I like my meat extra crispy!",
+		["我服务到最后！"] = "I serve to the last!",
+		["我要冻结你血管里的血液！"] = "I will freeze the blood in your veins!",
+		["我会把你们的灵魂喂给哈卡本人！"] = "I'll feed your souls to Hakkar himself!",
+		["看来你们还需要再上一课，凡人！"] = "It seems you'll need another lesson, mortals!",
+		["就一点点味道..."] = "Just a little taste...",
+		["跪在我面前吧，虫子！"] = "Kneel before me, worm!",
+		["让仇恨的漩涡展开吧！"] = "Let the coils of hate unfurl!",
+		["让游戏开始！"] = "Let the games begin!",
+		["希里克，赐予我复仇的翅膀！"] = "Lord Hir'eek, grant me wings of vengance!",
+		["你们这种人都不应该出现在这里！你们注定的只是你们自己！"] = "None of your kind should be here! You've doomed only yourselves!",
+		["骄傲预示着你的世界的终结。来吧，凡人！面对夺魂者的愤怒！"] = "PRIDE HERALDS THE END OF YOUR WORLD. COME, MORTALS! FACE THE WRATH OF THE SOULFLAYER!",
+		["帕奇维克想玩！"] = "Patchwerk want to play!",
+		["和平只是一个转瞬即逝的梦想！让噩梦统治吧！"] = "Peace is but a fleeting dream! Let the NIGHTMARE reign!",
+		["祈求怜悯！"] = "Pray for mercy!",
+		["起来吧，我的士兵们！奋起再战！"] = "Rise, my soldiers! Rise and fight once more!",
+		["趁还可以的时候跑吧！"] = "Run while you still can!",
+		["尖叫出你的临终呼吸！"] = "Scream your dying breath!",
+		["沙德拉，让我成为你的头像吧！"] = "Shadra, make of me your avatar!",
+		["Shirvallah，让我充满你的愤怒！"] = "Shirvallah, fill me with your RAGE!",
+		["以主人之名杀掉他们！"] = "Slay them in the master's name!",
+		["斯塔拉格碾压你！"] = "Stalagg crush you!",
+		["品尝萨弗隆的火焰！"] = "TASTE THE FLAMES OF SULFURON!",
+		["太快了！你太早把我吵醒了，长官！这次入侵的意义是什么？？？"] = "TOO SOON! YOU HAVE AWAKENED ME TOO SOON, EXECUTUS! WHAT IS THE MEANING OF THIS INTRUSION???",
+		["尝尝你的世界的腐败吧！"] = "Taste your world's corruption!",
+		["末日就在你身上！"] = "The end is upon you!",
+		["末日就在你身上。"] = "The end is upon you.",
+		["生命之线已被切断！必须为梦想家报仇！"] = "The strands of LIFE have been severed! The Dreamers must be avenged!",
+		["没有出路。"] = "There is no way out.",
+		["将无处可逃！"] = "There will be no escape!",
+		["这些凡人的异教徒，陛下！他们入侵了你的圣所并试图窃取你的秘密！"] = "These mortal infidels, my lord! They have invaded your sanctum and seek to steal your secrets!",
+		["这种毫无意义的努力让我感到厌烦。我会从上面把你们全部烧掉！"] = "This meaningless exertion bores me. I'll incinerate you all from above!",
+		["你无法躲着我！"] = "You cannot hide from me!",
+		["你的生命就被没收了！"] = "Your life is forfeit!",
+		["你的命就是我的了！"] = "Your life is mine!",
+		["你们邪恶的灵魂将滋养我的力量！"] = "Your wicked souls shall feed my power!",
 	}
 elseif locale == "zhTW" then
 	texts = {
@@ -954,6 +1090,9 @@ elseif locale == "zhTW" then
 		["你們終將失去生命!"] = "Your life is forfeit!",
 		["你的命是我的了!"] = "Your life is mine!",
 		["讓我吞噬你的靈魂吧!"] = "Your wicked souls shall feed my power!",
+		-- (the same yells, said by a man or by a woman, or from the other table of the server)
+		["叮!"] = "DING!",
+		["希爾雷克吾主，賦予我復仇之翼的力量吧!"] = "Lord Hir'eek, grant me wings of vengance!",
 	}
 end
 

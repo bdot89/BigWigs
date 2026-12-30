@@ -7,6 +7,30 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.99 (2026-12-30)
+
+Clients not in English: the yells of the bosses, checked for the first time against real ones. A Russian player sent the
+chat and combat logs of two raids, Zul'Gurub and Upper Blackrock Spire. From 2.0.95, /reload is enough.
+
+- **Seven yells of Zul'Gurub in Russian**, as his server (Nighthaven, not OctoWoW) says them: the start of Jeklik, Mandokir,
+  Mar'li, Arlokk and Jin'do, Venoxis' second phase and Mar'li's spider phase. That server has its own translations, so none of
+  them was known. The official ones stay.
+- **The same yell can have several texts in the server's database**: one for a man and one for a woman, or one in each of its
+  two tables. Only one of them was kept. 123 more texts, all from that database: 51 in French, 56 in Simplified Chinese, a
+  few in the other languages. Among them, Venoxis' second phase and Mar'li's spider phase in French and Chinese, and a man
+  coming back to life in Thekal's fight, in French and Russian.
+- **Jeklik's start** in every language, and **Mandokir's "DING!"**: they had no translation at all.
+- **Jeklik**: the bats' Throw Liquid Fire was missing in the names of spells. No "Move away from Fire!" on a client that is not
+  in English.
+- **Renataki**: his Ambush out of Vanish comes from "Unknown", a word the client translates too. Found in the code, not in
+  these logs.
+- **Rend, in every language**: "THIS CANNOT BE!!!" (Gyth comes) and the first yell now also count when Nefarius says them
+  instead of yelling, as on that server.
+- In these logs, every yell and every line of the combat log that a module waits for is now read, and the fights give the same
+  bars, messages, signs and sounds in Russian as in English. Not in the logs, so still not checked in Russian: Thekal's yells,
+  Jeklik's bat swarm, Rend's first yell, and everything about Solakar and Gahz'ranka. Nothing was seen in game.
+- Tests: `test_yell_texts.lua`, with the yells of these logs.
+
 ## 2.0.98 (2026-12-28)
 
 Clients not in English: twenty names of spells were missing in the table that puts the combat log into English (2.0.90).
