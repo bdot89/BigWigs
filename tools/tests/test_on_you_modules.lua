@@ -159,7 +159,6 @@ local SECOND = {
 	{ "Kruul", "markofthelord", call("MarkOfTheLord") },
 	{ "Sanv Tas'dal", "phaseshifted", call("PhaseShifted") },
 	{ "Lucifron", "mcdamage", hitCharmed },
-	{ "Ragnaros", "lava", line("You lose 600 health for swimming in lava.", "Someone loses 600 health for swimming in lava.") },
 	{ "Ragnaros", "tankalert", function(m, who) 
 		local resist = UnitResistance
 		UnitResistance = function() return 0, 0 end -- (no fire resistance: not a tank)

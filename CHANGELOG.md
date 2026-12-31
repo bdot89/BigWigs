@@ -7,6 +7,28 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.101 (2026-12-30)
+
+Ragnaros: the lava alert is gone. From 2.0.95, /reload is enough.
+
+- **"You're standing in lava!" is removed**, with its option (Touching Lava Alert): no message, no icon, no sound. The other
+  alerts of Ragnaros do not change. A setting saved for it is ignored.
+- Checked by tests, not tested in game.
+
+## 2.0.100 (2026-12-30)
+
+Ragnaros: fewer sounds when the tank changes, and no more tanks that do not exist. Asked for after a raid. From 2.0.95,
+/reload is enough.
+
+- **"X is tanking" has no sound any more** when X is someone else. After each Wrath of Ragnaros the tanks change two or three
+  times in a few seconds, and each change rang on top of the knockback's own sounds. The message stays. "YOU are tanking"
+  keeps its sound, and so do the Wrath alerts. A sound you chose yourself for Tank Swap Alert is still played for everyone.
+- **False tank changes**: a swing absorbed in full was read as a tank named "X absorbs all the", which was sent to the raid:
+  one alert for that name, another when the real one came back, and the skull and the knockback alerts lost their tank in
+  between. Seen twice in that raid. Swings resisted in full had the same fault; those on an immune target were not read.
+- The false names still sent by the players who have an older version are ignored.
+- Checked against the logs of that raid and by tests, not tested in game: `test_ragnaros_tanks.lua`.
+
 ## 2.0.99 (2026-12-30)
 
 Clients not in English: the yells of the bosses, checked for the first time against real ones. A Russian player sent the

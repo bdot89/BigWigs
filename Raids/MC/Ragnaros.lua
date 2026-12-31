@@ -3,13 +3,12 @@ local module, L = BigWigs:ModuleDeclaration("Ragnaros", "Molten Core")
 
 module.revision = 30082
 module.enabletrigger = module.translatedName
-module.toggleoptions = {"emerge", "submergehp", "wrathofragnaros", "magmablast", "lava", "adds", "melt", "elementalfire", "drawareas", "proximity", -1, "tankalert", "tankwrathhit", "tankwrathresist", "tankmark", "bosskill"}
+module.toggleoptions = {"emerge", "submergehp", "wrathofragnaros", "magmablast", "adds", "melt", "elementalfire", "drawareas", "proximity", -1, "tankalert", "tankwrathhit", "tankwrathresist", "tankmark", "bosskill"}
 module.abilities = { -- their settings, beyond on and off (Abilities.lua)
 	emerge = "bar message sound sign countdown",
 	submergehp = "message sound",
 	wrathofragnaros = "bar message sound sign countdown",
 	magmablast = "message sound sign for:taunt",
-	lava = "message sound sign",
 	adds = "message sound",
 	melt = "bar",
 	elementalfire = "bar",
@@ -45,10 +44,6 @@ L:RegisterTranslations("enUS", function() return {
 	magmablast_name = "Magma Blast Alert",
 	magmablast_desc = "Warn when nobody is in Ragnaros' melee range: he then throws a Magma Blast at a random player every 2.5 seconds",
 	
-	lava_cmd = "lava",
-	lava_name = "Touching Lava Alert",
-	lava_desc = "Warn for Touching Lava",
-	
 	adds_cmd = "adds",
 	adds_name = "Son of Flame Dies Alert",
 	adds_desc = "Warn for Son of Flame Deaths",
@@ -63,7 +58,7 @@ L:RegisterTranslations("enUS", function() return {
 
 	tankalert_cmd = "tankalert",
 	tankalert_name = "Tank Swap Alert",
-	tankalert_desc = "Warning message whenever the character receiving melee hits changes",
+	tankalert_desc = "Warning message whenever the character receiving melee hits changes, with a sound when it is you",
 
 	tankwrathhit_cmd = "tankwrathhit",
 	tankwrathhit_name = "Tank Knockback Alert",
@@ -126,9 +121,6 @@ L:RegisterTranslations("enUS", function() return {
 	msg_magmaBlast = "Nobody in melee - Magma Blasts! Tank, get in!",
 	warn_magmaBlast = "GET IN",
 
-	trigger_lavaYou = "You lose (.+) health for swimming in lava.", --CHAT_MSG_COMBAT_SELF_HITS
-	msg_lavaYou = "You're standing in lava!",
-
 	msg_addDead = "/10 Son of Flame Dead",
 	
 	trigger_meltWeapon = "Ragnaros casts Melt Weapon on you: (.+) damaged.", --CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE
@@ -141,7 +133,10 @@ L:RegisterTranslations("enUS", function() return {
 
 	trigger_hitCrit = "Ragnaros .-its (.+) for",
 	trigger_miss = "Ragnaros misses (.+)%.",
-	trigger_dodgeParry = "Ragnaros attacks. (.+) .-%.$",
+	-- (the name can have spaces: a pet of another player's is "Pet (Owner)")
+	trigger_absorbResist = "Ragnaros attacks%. (.+) %a+ all the damage%.",
+	trigger_dodgeParry = "Ragnaros attacks%. (.+) %a+%.", --dodge, parry, block, deflect, evade
+	trigger_immune = "Ragnaros attacks but (.+) %a+ immune%.",
 	msg_newTank = "%s is tanking",
 	msg_youTank = "YOU are tanking",
 
@@ -191,8 +186,6 @@ local icon = {
 	knockback = "ability_smash",
 
 	magmaBlast = "Spell_Fire_FlameShock",
-
-	lava = "spell_fire_fire",
 
 	elementalFire = "spell_fire_flametongue",
 
@@ -281,8 +274,6 @@ function module:OnEnable()
 	--self:RegisterEvent("CHAT_MSG_SAY", "Event") --Debug
 	
 	self:RegisterEvent("CHAT_MSG_MONSTER_YELL") --trigger_domoStart1, 2, 3, 4, 5, trigger_engage
-
-	self:RegisterEvent("CHAT_MSG_COMBAT_SELF_HITS", "Event") --trigger_lavaYou
 
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "SpellHitEvent") --trigger_meltWeapon, trigger_wrathHit, trigger_wrathResistYou
 	self:RegisterEvent("CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE", "SpellHitEvent") --trigger_wrathHit, trigger_wrathResist
@@ -601,10 +592,7 @@ function module:UNIT_HEALTH(msg)
 end
 
 function module:Event(msg)
-	if string.find(msg, L["trigger_lavaYou"]) and self.db.profile.lava then
-		self:LavaYou()
-
-	elseif msg == L["trigger_elementalFireYou"] then
+	if msg == L["trigger_elementalFireYou"] then
 		local elementalFirePerson = UnitName("Player")
 		self:Sync(syncName.elementalFire .. " " .. elementalFirePerson)
 
@@ -663,7 +651,10 @@ function module:MeleeHitEvent(msg)
 	local _,_, player = string.find(msg, L["trigger_miss"])
 	victim = player or victim
 
-	local _,_, player = string.find(msg, L["trigger_dodgeParry"])
+	-- (in this order: "X absorbs all the damage." is not for the one-word sentences)
+	local _,_, player = string.find(msg, L["trigger_absorbResist"])
+	if not player then _,_, player = string.find(msg, L["trigger_dodgeParry"]) end
+	if not player then _,_, player = string.find(msg, L["trigger_immune"]) end
 	victim = player or victim
 
 	if victim ~= "none" then
@@ -677,6 +668,12 @@ function module:MeleeHitEvent(msg)
 	end
 end
 
+
+-- Before 2.0.100 a swing absorbed or resisted in full was sent as "X absorbs all the" (or "You absorb all
+-- the"): not a name. The player hit is known by the lines of this client, or by the next swing.
+local function isFalseTank(name)
+	return string.find(name, " %a+ all the$") ~= nil
+end
 
 local function isSync(msg, prefix)
 	return string.find(msg, "^" .. prefix) ~= nil
@@ -711,7 +708,7 @@ function module:BigWigs_RecvSync(sync, rest, nick)
 
 	elseif (sync == syncName.newTank or isSync(sync, "RagnarosNewTank")) and rest then
 		self:Pulled() -- his first swing tells the raid he is pulled
-		self:NewTank(rest)
+		if not isFalseTank(rest) then self:NewTank(rest) end
 	elseif (sync == syncName.tankWrathHit or isSync(sync, "RagnarosTankWrathHit")) and rest then
 		self:TankKnockbackHit(rest)
 	elseif (sync == syncName.tankWrathResist or isSync(sync, "RagnarosTankWrathResist")) and rest then
@@ -876,12 +873,6 @@ function module:CheckForEmerge()
 	end
 end
 
-function module:LavaYou()
-	self:Ability("lava"):UnderYou(L["msg_lavaYou"])
-	self:Ability("lava"):WarningSign(icon.lava, 0.7)
-	self:Ability("lava"):Sound("Info")
-end
-
 function module:AddDead(rest)
 	if self.db.profile.adds then
 		self:Ability("adds"):Message(rest..L["msg_addDead"], "Positive", false, nil, false)
@@ -969,7 +960,10 @@ function module:NewTank(newTank)
 				self:Ability("tankalert", newTank):Message(L["msg_youTank"], "Positive", true, "Long")
 			end
 		else
-			self:Ability("tankalert", newTank):Message(string.format(L["msg_newTank"], newTank), "Attention", true, "Alarm")
+			-- no sound of its own: after each Wrath the tanks change several times in a few seconds. A
+			-- sound the player chose for this ability is played.
+			local sound = BigWigs:AbilitySetting(self:Ability("tankalert", newTank), "sound") or false
+			self:Ability("tankalert", newTank):Message(string.format(L["msg_newTank"], newTank), "Attention", true, sound)
 		end
 	end
 
@@ -1019,13 +1013,6 @@ function module:Test()
 			local msg = L["trigger_knockback"]
 			print("Test: Knockback - " .. msg)
 			module:CHAT_MSG_MONSTER_YELL(msg)
-		end },
-
-		-- Lava test
-		{ time = 5, func = function()
-			local msg = "You lose 500 health for swimming in lava."
-			print("Test: Lava - " .. msg)
-			module:Event(msg)
 		end },
 
 		-- Melt Weapon test
