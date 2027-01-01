@@ -213,6 +213,7 @@ spell("Gout of Flame", "Flammentropfen;Flammenschwall", "烈焰之团", "Сгу�
 spell("Great Heal", "Großes Heilen", "强效治疗术;强力治疗术;强效治疗", "Великое исцеление", "Gran Sanación", "Cura Grande", "Soins exceptionnels", "상급 치유")
 spell("Greater Polymorph", "Große Verwandlung", "强效变形术", "Могущественное превращение", "Polimorfia Superior", "Polimorfia Maior", "Métamorphose supérieure", "상급 변이")
 spell("Green Affinity", "Grüne Affinität", "绿色亲和", "Зеленое сродство;Green Affinity", "Afinidad Verde", "Afinidade Verde", "Affinité verte", "녹색 친화체")
+spell("Grellfire", "Grellfeuer", "劣魔之火", "Огонь грелликов", "Fuego Grellín", "Fogo de Grell", "Feu de grell", "그렐불꽃")
 spell("Grellkin Rain of Fire", "Feuerregen der Grellkin", "劣魔火雨", "Огненный ливень грелликов;Grellkin Rain of Fire", "Lluvia de Fuego Grellín", "Chuva de Fogo Grellkin", "Pluie de feu de grellkin", "그렐킨 불의 비")
 spell("Ground Rupture", "Erdriss", "大地破裂", "Земной разлом", "Ruptura Terrenal", "Ruptura Terrena", "Rupture du sol", "지표 균열")
 spell("Ground Stomp", "Erdstampfer", "大地践踏", "Гул земли", "Pisotón en la Tierra", "Pisada Terrestre", "Choc terrestre", "땅 구르기")

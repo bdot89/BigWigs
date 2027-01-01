@@ -176,6 +176,7 @@ BigWigsOnYou.consoleOptions = {
 function BigWigsOnYou:OnEnable()
 	self:RegisterEvent("PLAYER_DEAD", "Hide")
 	self:RegisterEvent("BigWigs_OnYouText", "ShowText")
+	self:RegisterEvent("BigWigs_OnYouOver", "EndText")
 	self:RegisterEvent("BigWigs_OnYouFlash", "Flash")
 end
 
@@ -372,6 +373,14 @@ function BigWigsOnYou:Animate()
 		end
 	end
 	if i == 1 then self.zone:Hide() end
+end
+
+-- this sentence only (module:RemoveOnYou)
+function BigWigsOnYou:EndText(text)
+	if not self.zone then return end
+	for _, row in ipairs(self.shown) do
+		if row.said == text then row.till = math.min(row.till, GetTime() + FADE_OUT / 2) end
+	end
 end
 
 function BigWigsOnYou:HideText()

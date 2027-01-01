@@ -883,6 +883,7 @@ elseif locale == "zhCN" then
 		["Gluth"] = "古鲁斯",
 		["Gozzo"] = "古祖",
 		["Green Drakonid"] = "绿色龙兽",
+		["Grellkin Channeler"] = "劣魔魔导师",
 		["Grizikil"] = "格里齐基尔",
 		["Grobbulus"] = "葛罗巴斯",
 		["Grobbulus Cloud"] = "瘟疫云雾",

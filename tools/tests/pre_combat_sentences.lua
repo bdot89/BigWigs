@@ -555,6 +555,9 @@ COMBAT_SENTENCES = {
 	["Dark Rider Champion"] = {
 		{ "trigger_reaverstorm", "SPELLPERFORMOTHERSTART", "Dark Rider Champion", "Reaver Storm" },
 	},
+	["Grellkin Channeler"] = {
+		{ "trigger_grellfire", "SPELLCASTOTHERSTART", "Grellkin Channeler", "Grellfire" },
+	},
 	["Grizikil"] = {
 		{ "trigger_rainOfFireYou", "PERIODICAURADAMAGEOTHERSELF", "7", "Fire", "Grizikil", "Grellkin Rain of Fire" },
 		{ "trigger_flamewave", "AURAADDEDOTHERHARMFUL", "Grizikil", "Flamewave" },

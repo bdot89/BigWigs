@@ -72,6 +72,7 @@ BabbleBoss:RegisterTranslations("enUS", function()
 		["Timbermaw Trash"] = true,
 		["Erennius"] = true,
 		["Dark Rider Champion"] = true,
+		["Grellkin Channeler"] = true,
 		["Lord Blackwald II"] = true,
 		["Phantom Servant"] = true,
 		["Brood Queen Araxxna"] = true,

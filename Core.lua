@@ -2012,6 +2012,7 @@ end
 -- With the large text turned off the usual message comes back: `other`, else `you`.
 function BigWigs.modulePrototype:OnYou(you, other, priority, noRaidSay, sound, ability, under)
 	local alert = BigWigsOnYou
+	self.shownOnYou = nil
 	local own = alert and alert:HasSound()
 	if sound == "own" then sound = false elseif sound == false then own = nil end
 	if ability and ability.me == false then
@@ -2034,8 +2035,14 @@ function BigWigs.modulePrototype:OnYou(you, other, priority, noRaidSay, sound, a
 	-- (only for the raid warnings of the raid leader)
 	if not noRaidSay then self:TriggerEvent("BigWigs_Message", other or you, color, noRaidSay, false, true, self) end
 	if sound ~= false then self:TriggerEvent("BigWigs_Sound", sound) end
-	self:TriggerEvent("BigWigs_OnYouText", BigWigsMobMarks and BigWigsMobMarks:MessageText(self, you) or you, color)
-	self.toldOnYou, self.toldOnYouAt = you, GetTime()
+	local shown = BigWigsMobMarks and BigWigsMobMarks:MessageText(self, you) or you
+	self:TriggerEvent("BigWigs_OnYouText", shown, color)
+	self.toldOnYou, self.toldOnYouAt, self.shownOnYou = you, GetTime(), shown
+end
+-- what a large text says is over before its time (a cast interrupted): off the screen. shown: what
+-- self.shownOnYou was right after that OnYou (the text with its raid mark; nil: no large text, nothing is done)
+function BigWigs.modulePrototype:RemoveOnYou(shown)
+	if shown then self:TriggerEvent("BigWigs_OnYouOver", shown) end
 end
 function BigWigs.modulePrototype:CancelDelayedMessage(text)
 	self:CancelScheduledEvent(delayPrefix .. "Message" .. self:ToString() .. text)

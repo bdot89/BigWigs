@@ -64,6 +64,7 @@ BigWigs.creatureIds = {
 	-- Zul'Gurub, Tower of Karazhan (logs + db)
 	["Gurubashi Bat Rider"] = { 14750 },
 	["Dark Rider Champion"] = { 61204 },
+	["Grellkin Channeler"] = { 61197 },
 	["Phantom Servant"] = { 61205 },
 	["Skitterweb Egg"] = { 30008 },
 

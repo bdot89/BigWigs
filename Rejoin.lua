@@ -464,7 +464,7 @@ end
 ------------------------------
 
 -- the player's own, or worked out again by each client
-local OWN_FIELDS = split("toldOnYou toldOnYouAt shelterWatch storedPlayerMarks initialPlayerMarks recentlyUsedMarks mobTexts mobTextsUntil countdowns sayCountdowns")
+local OWN_FIELDS = split("toldOnYou toldOnYouAt shownOnYou shelterWatch storedPlayerMarks initialPlayerMarks recentlyUsedMarks mobTexts mobTextsUntil countdowns sayCountdowns")
 local OWN_EVENTS = split("CountdownTick SayCountdownTick PutCreatureMarks CheckForEngage CheckForWipe CheckForLastMobDeath")
 -- What a scheduled event may call, besides the methods of the module's own file. Received ones are looked
 -- for here too. The place of the text among the arguments, 0: none.

@@ -7,6 +7,24 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.102 (2027-01-01)
+
+Lower Karazhan Halls: an alert for Grellfire, the big Holy spell of the Grellkin Channelers (6 s cast, over 2000 damage to one
+player). Asked for by a player. A file is added: restart the game, /reload is not enough.
+
+- **On you**: large text "Grellfire on YOU in 6 s: HIDE!", the frame around the screen, its sound and a red bar of the cast.
+  Hiding works: the server looks at the line of sight again when the cast ends. Seen in game: behind a wall at 27 yd the cast
+  failed, in sight at 26 yd it hit for 2130.
+- **On someone else**: a message with their name, without a sound, and a yellow bar. Nothing is sent to the raid.
+- **For those who can interrupt it**: a big icon "Interrupt!" and a sound (the raid leader has the sound too). Its own option.
+- Each Channeler has its own bar, with its raid mark. Interrupted, dead or landed: its bar, large text and icon go at once, those
+  of the other Channelers stay.
+- Who it is cast on needs SuperWoW. Without it: a bar and a message without a name.
+- The names of the monster and of the spell are known in the other languages (the server has the monster's in Chinese only).
+- For modules: `RemoveOnYou` takes a large text off before its time (documentation/API.txt).
+- Checked against the 245 casts of 7 combat logs, by tests (`test_grellkin_channeler.lua`) and in game alone with two Channelers
+  on GM Island. Not seen: a real group, a real interrupt by a player (a stun was used), a client not in English.
+
 ## 2.0.101 (2026-12-30)
 
 Ragnaros: the lava alert is gone. From 2.0.95, /reload is enough.
