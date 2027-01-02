@@ -250,7 +250,7 @@ local syncName = {
 
 local spellId = {
 	destroyEgg = 19873, -- logs: 20 successful casts per kill, ~10.5s apart; START (3s) then GO or FAIL
-	conflagration = 23023, -- its cone is drawn by the Areas plugin (Plugins/Areas.lua castSpells)
+	conflagration = 23023, -- its cone is drawn by the Areas plugin (Plugins/AreasCasts.lua castSpells)
 }
 
 -- over each player it hits (Plugins/WorldIcons.lua)

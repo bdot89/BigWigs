@@ -26,7 +26,8 @@ GetRaidTargetIndex = function(u) for mark, guid in pairs(marks) do if guid == u 
 local book = {}
 GetSpellName = function(i, kind) if kind ~= "pet" and book[i] then return book[i][1], "" end end
 GetSpellTexture = function(i, kind) return kind ~= "pet" and book[i] and "Interface\\Icons\\" .. book[i][2] or nil end
-GetSpellCooldown = function() return 0, 0, 1 end
+local kicked = 0 -- when the interrupt was used: 10 s
+GetSpellCooldown = function() return kicked, kicked > 0 and 10 or 0, 1 end
 
 local KICK = { { "Pummel", "INV_Gauntlets_04" } }
 local NO_KICK = { { "Battle Shout", "Ability_Warrior_BattleShout" } }
@@ -37,6 +38,7 @@ if not BigWigs:IsActive() then BigWigs:ToggleActive(true) end
 local m = BigWigs:GetModule("Grellkin Channeler")
 local L = AceLibrary("AceLocale-2.2"):new("BigWigsGrellkin Channeler")
 local me = UnitName("player")
+local HEAL_DEFAULT = m.db.profile.heal -- as on a new profile
 local YOU, ON_YONA = string.format(L["msg_grellfireYou"], 6), string.format(L["msg_grellfireOther"], "Yona")
 local BAR_ME, BAR_YONA = string.format(L["bar_grellfire"], me), string.format(L["bar_grellfire"], "Yona")
 local SIGN = "Interface\\Icons\\Spell_Holy_SearingLight"
@@ -57,9 +59,9 @@ local function start(spells, superwow)
 	SUPERWOW_VERSION = superwow ~= false and "1.5" or nil
 	world = { [ME] = { name = me }, [YONA] = { name = "Yona" } }
 	for _, guid in ipairs({ A, B, C }) do world[guid] = { name = "Grellkin Channeler" } end
-	marks = {}
+	marks, kicked = {}, 0
 	book = spells
-	m.db.profile.grellfire, m.db.profile.interrupt, m.db.profile.abilitySettings = true, true, nil
+	m.db.profile.grellfire, m.db.profile.interrupt, m.db.profile.heal, m.db.profile.abilitySettings = true, true, true, nil
 	BigWigsOnYou.db.profile.enable = true
 	wow.fire("SPELLS_CHANGED")
 	wow.advance(11)
@@ -81,6 +83,9 @@ local function large() -- the sentence in large letters that stays, without its 
 	return n > 0 and text or nil
 end
 local function sign() return BigWigsWarningSign:GetShown() == SIGN end
+local function heal(guid, action, time) wow.fire("UNIT_CASTEVENT", guid, B, action or "START", HEAL, time or 2500) end
+local function healSign() return BigWigsWarningSign:GetShown() == "Interface\\Icons\\Spell_Holy_Heal" end
+local function signText() return BigWigsWarningSign.text:GetText() end
 local function said() return table.concat(messages, " | ") end
 local function heard() return table.concat(sounds, " ") end
 
@@ -210,9 +215,9 @@ wow.test("slowed by Curse of Tongues: the length of the real cast", function()
 	wow.eq(time, 7.5)
 end)
 
-wow.test("other casts, a player the client does not know", function()
+wow.test("another spell, a player the client does not know", function()
 	start(KICK)
-	wow.fire("UNIT_CASTEVENT", A, B, "START", HEAL, 2500)
+	wow.fire("UNIT_CASTEVENT", A, B, "START", 57093, 2500)
 	wow.eq(said() .. heard(), "") wow.eq(bars(), 0)
 	cast(A, "0x0000000000000009")
 	wow.eq(said(), L["msg_grellfireUnknown"]) wow.ok(bar(L["bar_grellfireUnknown"]))
@@ -245,4 +250,154 @@ wow.test("without SuperWoW: the line of the chat, without a name", function()
 	start(NO_KICK)
 	wow.fire("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Grellkin Channeler begins to cast Grellfire.")
 	wow.eq(said(), "", "with SuperWoW the event tells it")
+end)
+
+local LINE_HEAL = "Grellkin Channeler begins to cast Grellkin Heal."
+
+wow.test("heal: off by default, and nothing of Grellfire changes", function()
+	wow.eq(HEAL_DEFAULT, false)
+	start(KICK)
+	m.db.profile.heal = HEAL_DEFAULT
+	heal(A)
+	wow.eq(BigWigsWarningSign:GetShown(), "") wow.eq(heard() .. said(), "") wow.eq(bars(), 0)
+	cast(B, YONA)
+	wow.ok(sign()) wow.eq(heard(), "Info", "its sound is not held back")
+	heal(A, "FAIL") heal(A) wow.advance(1)
+	wow.ok(sign(), "its icon stays") wow.eq(heard(), "Info")
+	cast(C, ME)
+	heal(A, "CAST")
+	wow.ok(sign()) wow.eq(large(), YOU) wow.ok(bar(BAR_ME)) wow.ok(bar(BAR_YONA)) wow.eq(heard(), "Info OnYou")
+	start(KICK, false)
+	m.db.profile.heal = HEAL_DEFAULT
+	wow.fire("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", LINE_HEAL)
+	wow.eq(BigWigsWarningSign:GetShown(), "") wow.eq(heard(), "")
+	m:SetOption("heal", true) -- turning it on is enough
+	wow.fire("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", LINE_HEAL)
+	wow.ok(healSign()) wow.eq(heard(), "Info")
+end)
+
+wow.test("heal, can interrupt: its icon and a sound, no bar, no message, nothing sent; over: all gone", function()
+	start(KICK)
+	heal(A)
+	wow.ok(healSign()) wow.eq(signText(), L["sign_heal"]) wow.eq(heard(), "Info")
+	wow.eq(said(), "") wow.eq(bars(), 0) wow.eq(table.getn(sent), 0) wow.eq(large(), nil)
+	heal(A, "FAIL")
+	wow.ok(not healSign())
+	start(KICK)
+	heal(A) wow.advance(2.5) heal(A, "CAST")
+	wow.ok(not healSign())
+end)
+
+wow.test("heal, can't interrupt, or the interrupt is on cooldown: nothing", function()
+	start(NO_KICK)
+	heal(A)
+	wow.ok(not healSign()) wow.eq(heard() .. said(), "") wow.eq(bars(), 0)
+	start(KICK)
+	kicked = GetTime()
+	heal(A)
+	wow.ok(not healSign()) wow.eq(heard(), "")
+	wow.advance(9) heal(A)
+	wow.ok(healSign(), "ready in 1 s") wow.eq(heard(), "Info")
+end)
+
+wow.test("Grellfire on the player, then a heal of another Channeler: nothing of Grellfire changes, no other sound", function()
+	start(KICK)
+	cast(A, ME) wow.advance(1) heal(B)
+	wow.ok(sign()) wow.eq(signText() == L["sign_heal"], false) wow.eq(large(), YOU) wow.ok(bar(BAR_ME)) wow.eq(heard(), "OnYou")
+	heal(B, "FAIL")
+	wow.advance(0.3)
+	wow.ok(sign()) wow.eq(large(), YOU) wow.ok(bar(BAR_ME))
+	heal(B) wow.advance(0.5)
+	cast(A, ME, "FAIL")
+	wow.ok(healSign(), "Grellfire over: the heal still to be interrupted")
+end)
+
+wow.test("a heal, then Grellfire on the player: its icon takes the place of the heal's", function()
+	start(KICK)
+	heal(B) wow.advance(0.5) cast(A, ME)
+	wow.ok(sign()) wow.eq(large(), YOU) wow.eq(heard(), "Info OnYou")
+	heal(B, "CAST")
+	wow.ok(sign()) wow.eq(large(), YOU) wow.ok(bar(BAR_ME))
+end)
+
+wow.test("Grellfire on someone else: the heal first, then Grellfire's icon again", function()
+	start(KICK)
+	cast(A, YONA) wow.advance(1) heal(B)
+	wow.ok(healSign()) wow.ok(bar(BAR_YONA)) wow.eq(said(), ON_YONA)
+	heal(B, "FAIL")
+	wow.ok(sign()) wow.eq(signText(), L["sign_interrupt"]) wow.ok(bar(BAR_YONA))
+	heal(C) wow.advance(2.7) -- (its end not seen)
+	wow.ok(sign(), "again without the end of the heal")
+	heal(B) cast(A, YONA, "FAIL")
+	wow.ok(healSign()) wow.ok(not bar(BAR_YONA))
+	kicked = GetTime()
+	heal(B, "FAIL")
+	wow.eq(BigWigsWarningSign:GetShown(), "")
+end)
+
+wow.test("two heals at once: one sound, the icon until the last one; 5 s later a sound again", function()
+	start(KICK)
+	heal(A) wow.advance(1) heal(B)
+	wow.eq(heard(), "Info")
+	heal(A, "FAIL")
+	wow.ok(healSign(), "B still heals")
+	wow.advance(1.6)
+	wow.ok(healSign(), "for its whole cast")
+	heal(B, "CAST")
+	wow.ok(not healSign())
+	wow.advance(2.5) heal(A)
+	wow.ok(healSign()) wow.eq(heard(), "Info Info")
+end)
+
+wow.test("a heal: its Channeler dies, or the fight ends", function()
+	start(KICK)
+	heal(A)
+	world[A].dead = 1
+	wow.fire("CHAT_MSG_COMBAT_HOSTILE_DEATH", "Grellkin Channeler dies.")
+	wow.advance(0.3)
+	wow.ok(not healSign())
+	heal(B)
+	m:Disengage()
+	wow.ok(not healSign())
+end)
+
+wow.test("the options of the heal are its own", function()
+	start(KICK)
+	m.db.profile.heal = false
+	cast(A, YONA) heal(B)
+	wow.ok(sign()) wow.eq(heard(), "Info")
+	start(KICK)
+	m.db.profile.interrupt = false
+	cast(A, YONA) heal(B)
+	wow.ok(healSign()) wow.eq(heard(), "Info")
+	start(KICK) -- its icon alone unchecked: Grellfire's stays
+	BigWigs:SetAbilitySetting(m, "heal", "sign", false)
+	cast(A, YONA) heal(B)
+	wow.ok(sign()) wow.eq(heard(), "Info Info")
+	start(KICK)
+	BigWigs:SetAbilitySetting(m, "heal", "sound", false)
+	heal(B)
+	wow.ok(healSign()) wow.eq(heard(), "")
+end)
+
+wow.test("heal without SuperWoW: the line of the chat; Grellfire's icon comes back after it", function()
+	start(NO_KICK, false)
+	wow.fire("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", LINE_HEAL)
+	wow.ok(not healSign()) wow.eq(heard(), "")
+	start(KICK, false)
+	wow.fire("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE", "Grellkin Channeler begins to cast Grellfire.")
+	wow.fire("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", LINE_HEAL)
+	wow.ok(healSign()) wow.eq(bars(), 1) wow.eq(heard(), "Info Info")
+	wow.advance(1)
+	wow.fire("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", LINE_HEAL)
+	wow.eq(heard(), "Info Info", "a second Channeler: no other sound")
+	wow.advance(2)
+	wow.ok(healSign(), "until the last one")
+	wow.advance(0.7)
+	wow.ok(sign())
+	wow.advance(3)
+	wow.eq(BigWigsWarningSign:GetShown(), "")
+	start(KICK)
+	wow.fire("CHAT_MSG_SPELL_CREATURE_VS_CREATURE_BUFF", LINE_HEAL)
+	wow.eq(heard(), "", "with SuperWoW the event tells it")
 end)

@@ -173,6 +173,7 @@ local OVER_MARK = 1.1 -- yards: just over the raid mark of a player (seen in gam
 local checkedAttach, checkedStats, dllOk = nil, nil, false
 local textOk = false -- iconVersion 2: text, countdown and clock
 local function hasDll()
+	if not BigWigsAreas then return false end -- (updated without restarting the game, see Areas.lua)
 	if type(DP_AttachIcon) ~= "function" or type(DP_GetModelStats) ~= "function"
 		or type(DP_UpdateIcon) ~= "function" or type(DP_RemoveModel) ~= "function"
 		or type(DP_ModelExists) ~= "function" then

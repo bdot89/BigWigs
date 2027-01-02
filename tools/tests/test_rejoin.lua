@@ -201,6 +201,8 @@ wow.test("the options are this player's: a bar turned off, a color, a countdown"
 	local found = 0
 	for id in pairs(scheduled(garr)) do if string.find(id, "Countdown") then found = found + 1 end end
 	wow.eq(found, 3, "counted here, though not for the other raider")
+	local text, c = next(garr.countdowns)
+	near(c.ends - GetTime(), barsUp(garr)[text].left, "the same end as its bar")
 	BigWigs:ResetAbility(garr)
 	over(garr)
 end)

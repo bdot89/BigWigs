@@ -1,7 +1,7 @@
 # Danger areas: to do
 
-Area drawing goes through `Plugins/Areas.lua` and the DucielPerf DLL
-(`DP_*` functions). Without the DLL nothing is drawn and nothing errors.
+Area drawing goes through the `Plugins/Areas*.lua` files (listed at the top of `Areas.lua`)
+and the DucielPerf DLL (`DP_*` functions). Without the DLL nothing is drawn and nothing errors.
 
 Radii come from the client's Spell.dbc (patch-O.mpq), using the 1.12 SpellRadius
 indexes: 8 = 5 yd, 9 = 20, 10 = 30, 11 = 45, 12 = 100, 13 = 10, 14 = 8, 15 = 3,
@@ -10,7 +10,7 @@ explosion 18, Rain of Fire 10, Molten Ground 5.
 
 How to add one:
 - **Ground area** (spell effect 27, a server-side area): one line in
-  `groundSpells` in `Plugins/Areas.lua`, with the zone. Size and position come
+  `groundSpells` in `Plugins/AreasGround.lua`, with the zone. Size and position come
   from the server.
 - **On a unit**: in the module, `self:DrawArea(key, who, spec, duration)` where
   the mechanic is detected, `self:RemoveArea(key)` when it ends, and a
@@ -131,7 +131,7 @@ watched in Onyxia's Lair.
 | Wing Buffet (Onyxia) | 18500 | 120° cone during the 1 s cast | 20 yd | same |
 | Fireball (Onyxia, phase 2) | 18392 | circle on her target during the 3 s cast | 8 yd | Spell.dbc |
 | Heated Ground (Deep Breath) | 22191-22202 | ground areas | server | all 12 placed when she starts to fly, always at the same 12 places in the egg pits (19 breaths in 7 recordings, 3-21 Dec 2026), whatever her line; gone after 4.0-4.1 s |
-| Deep Breath band | - | the prediction's band, red, from the emote (4.95-4.98 s before the Heated Ground) to the end of the Heated Ground | ±36 yd | 4 breaths of 21 Dec 2026; Plugins/Areas.lua has the width's evidence |
+| Deep Breath band | - | the prediction's band, red, from the emote (4.95-4.98 s before the Heated Ground) to the end of the Heated Ground | ±36 yd | 4 breaths of 21 Dec 2026; Plugins/AreasGround.lua has the width's evidence |
 | Deep Breath prediction | - | faint band from the spot she hovers at (phase 2) along that spot's breath line, redrawn when she moves; red while she breathes | ±36 yd | 8 hover spots, each always breathed the same line (37 breaths in the Nov 1-Dec 3 logs; the 8th, at (-65.8, -213.8), was first inferred 10 yd off). Needs DP_UnitWorldPosition and someone targeting her |
 | Fire Nova (Onyxian Warder) | 20203 | circle from 12.8 s after a Warder's nova until its next one | 20 yd | recast every 14.0-15.9 s; hits stop at 20 yd (2,700 samples). First nova not drawn |
 

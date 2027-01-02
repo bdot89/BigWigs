@@ -51,7 +51,7 @@ L:RegisterTranslations("enUS", function() return {
 
 	jetmarkers_cmd = "jetmarkers",
 	jetmarkers_name = "World markers on floor zones",
-	jetmarkers_desc = "Put a World Marker on each Shadowflame Jet (floor zone) as it appears and clear it when it is gone (they last ~8 s, at most 3 at a time). Raid leader or assist; needs DucielPerf (its world markers, and to find the jets). With DucielPerf 0.9.59+ everyone sees the world markers through walls and the boss during this fight.",
+	jetmarkers_desc = "Put a World Marker on each Shadowflame Jet (floor zone) as it appears and clear it when it is gone (they last ~8 s, at most 3 at a time). Placed by the raid leader (in a party, its leader). An assist places them too only if they set \"Who places markers\" to assist, in General settings, World Markers. Needs DucielPerf (its world markers, and to find the jets). With DucielPerf 0.9.59+ everyone sees the world markers through walls and the boss during this fight.",
 	
 	flamebuffet_cmd = "flamebuffet",
 	flamebuffet_name = "Flame Buffet Alert",

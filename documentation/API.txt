@@ -54,7 +54,10 @@ module:Ability("cloud"):UnderYou(you, other, color, noRaidSay, sound) -- the sam
 module:RemoveOnYou(shown)                             -- that large text goes at once: what it tells is over before its time (a cast interrupted). shown: module.shownOnYou, read right after its OnYou
 module:Ability("chainsyou"):HasOnYou()                -- does the large text take the place of the message now? To hold back another message that says the same thing
 module:Ability("magicreflect+physicalreflect"):Bar(...) -- about either of two options: shown while one that is on wants it. Two options that must both be on: name the one it tells about
-module:Ability("bomb"):Countdown(barText, time)       -- "3, 2, 1" by voice before the end of that bar, if the player asked for it; RemoveBar(barText) and CancelDelayedBar(barText) stop it
+module:Ability("bomb"):Countdown(barText, time[, early]) -- "3, 2, 1" by voice before the end of that bar, if the player asked for it, or from 5 or 10 as they chose (Plugins/Sound.lua, with the voice); RemoveBar(barText) and
+                                                      -- CancelDelayedBar(barText) stop it. early: a number also said alone before (10: "10 ... 3, 2, 1"). Two that overlap: the one that ends first is heard, the other only if it then has 3, 2, 1 left
+                                                      -- to say. Never write a countdown with DelayedSound: it would be heard on top of the others
+module:StartCountdown(barText, time, { from = 5 })    -- the same for what is not an ability (the pull timer). from: it starts there at least
 module:CancelCountdown(barText)
 -- Who an alert is for (Roles.lua): interrupt, magic, curse, poison, disease (on a friend), purge (an enemy's magic), tranq, mindcontrol, taunt (who tanks); "interrupt+magic": either. Never test the class for that.
 module.abilities = { heal = "bar message sound sign for:interrupt" } -- the need goes in what the ability offers: "Even when I can't answer it" in its settings

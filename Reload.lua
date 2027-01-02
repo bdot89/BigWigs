@@ -319,7 +319,7 @@ local BARS = { BigWigs_StartBar = 1, BigWigs_StartIntervalBar = 2 } -- which arg
 -- quiet: no alert at all (Rejoin.lua: it was told when it happened)
 local function runLate(module, late, now, quiet)
 	local kept = {}
-	local names = { "TriggerEvent", "ScheduleEvent", "ScheduleRepeatingEvent", "CancelScheduledEvent", "CancelAllScheduledEvents" }
+	local names = { "TriggerEvent", "ScheduleEvent", "ScheduleRepeatingEvent", "CancelScheduledEvent", "CancelAllScheduledEvents", "StartCountdown" }
 	for _, name in ipairs(names) do kept[name] = rawget(module, name) end
 	local by = 0
 
@@ -356,6 +356,10 @@ local function runLate(module, late, now, quiet)
 	end
 	module.ScheduleEvent = scheduler(false)
 	module.ScheduleRepeatingEvent = scheduler(true)
+	function module:StartCountdown(text, time, c)
+		BigWigs.modulePrototype.StartCountdown(self, text, time, c)
+		c.ends = c.ends - by
+	end
 	function module:CancelScheduledEvent(id)
 		drop(id)
 		return AceEvent.CancelScheduledEvent(self, id)
@@ -398,7 +402,7 @@ end
 -- ends: that cast is done), no alert told later, no sync that would shift the bars of the raid.
 -- Returns what puts the module back as it was.
 local function hearLate(module, later)
-	local names, kept = { "TriggerEvent", "ScheduleEvent", "ScheduleRepeatingEvent" }, {}
+	local names, kept = { "TriggerEvent", "ScheduleEvent", "ScheduleRepeatingEvent", "StartCountdown" }, {}
 	for _, name in ipairs(names) do kept[name] = rawget(module, name) end
 	local late
 	function module:TriggerEvent(event, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20)
@@ -434,6 +438,7 @@ local function hearLate(module, later)
 			if not ok then error(err, 0) end
 		end
 	end
+	module.StartCountdown = function() end -- (no bar: nothing to count)
 	module.ScheduleEvent = scheduler(AceEvent.ScheduleEvent, false)
 	module.ScheduleRepeatingEvent = scheduler(AceEvent.ScheduleRepeatingEvent, true)
 	return function()

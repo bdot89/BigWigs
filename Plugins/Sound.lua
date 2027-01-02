@@ -95,6 +95,11 @@ local sounds = {
 -- without a sound name, with "Default only", and for a name that is not declared above.
 local RAID_WARNING = "RaidWarning"
 
+-- The voices of the countdown, "One" to "Ten" above: their folder in Sounds, with 1.ogg to 10.ogg (false:
+-- the files above). Credits in Sounds/license.txt.
+local VOICES = { Corsica = false, David = "David", Jim = "Jim" }
+local NUMBERS = { One = 1, Two = 2, Three = 3, Four = 4, Five = 5, Six = 6, Seven = 7, Eight = 8, Nine = 9, Ten = 10 }
+
 
 ----------------------------
 --      Localization      --
@@ -114,6 +119,21 @@ L:RegisterTranslations("enUS", function()
 		["words"] = true,
 		["Spoken words"] = true,
 		["On the alerts that ask you to act, say what to do (run away, move, interrupt, dispel, stop attacking, taunt) in the place of the usual sound. A sound chosen for an ability stays."] = true,
+		["countdown"] = true,
+		["Spoken countdown"] = true,
+		["The voice that counts the last seconds of a /pull and of the abilities whose countdown is on. When two overlap, you hear the one that ends first."] = true,
+		["voice"] = true,
+		["Voice"] = true,
+		["Who counts. The choice is played."] = true,
+		["Female (Corsica)"] = true,
+		["Male (David)"] = true,
+		["Male (Jim)"] = true,
+		["start"] = true,
+		["Starts at"] = true,
+		["The first number said. A /pull is counted from 5 at least."] = true,
+		["listen"] = true,
+		["Listen"] = true,
+		["Hear the whole countdown, on this computer only."] = true,
 	}
 end)
 
@@ -165,6 +185,21 @@ L:RegisterTranslations("zhCN", function()
 		["words"] = "语音指令",
 		["Spoken words"] = "语音指令",
 		["On the alerts that ask you to act, say what to do (run away, move, interrupt, dispel, stop attacking, taunt) in the place of the usual sound. A sound chosen for an ability stays."] = "在需要你行动的警报上，用英语说出要做什么（run away、move、interrupt、dispel、stop attacking、taunt），代替原来的声音。为技能单独选择的声音保持不变。",
+		["countdown"] = "倒数",
+		["Spoken countdown"] = "语音倒数",
+		["The voice that counts the last seconds of a /pull and of the abilities whose countdown is on. When two overlap, you hear the one that ends first."] = "为 /pull 以及开启倒数的技能数出最后几秒的语音。两个倒数重叠时，只听到先结束的那个。",
+		["voice"] = "语音",
+		["Voice"] = "语音",
+		["Who counts. The choice is played."] = "由谁来数。选择后会播放试听。",
+		["Female (Corsica)"] = "女声（Corsica）",
+		["Male (David)"] = "男声（David）",
+		["Male (Jim)"] = "男声（Jim）",
+		["start"] = "起点",
+		["Starts at"] = "从几开始",
+		["The first number said. A /pull is counted from 5 at least."] = "第一个数字。/pull 至少从 5 开始。",
+		["listen"] = "试听",
+		["Listen"] = "试听",
+		["Hear the whole countdown, on this computer only."] = "完整播放一次倒数，只有你能听到。",
 	}
 end)
 
@@ -177,6 +212,8 @@ BigWigsSound.defaultDB = {
 	defaultonly = false,
 	sound = true,
 	words = false,
+	voice = "Corsica",
+	countdown = 3,
 }
 BigWigsSound.consoleCmd = L["sounds"]
 BigWigsSound.consoleOptions = {
@@ -220,6 +257,46 @@ BigWigsSound.consoleOptions = {
 				if v then BigWigs:TriggerEvent("BigWigs_Sound", "SayRunAway") end
 			end,
 		},
+		[L["countdown"]] = {
+			type = "group",
+			name = L["Spoken countdown"],
+			desc = L["The voice that counts the last seconds of a /pull and of the abilities whose countdown is on. When two overlap, you hear the one that ends first."],
+			order = 200,
+			args = {
+				[L["voice"]] = {
+					type = "text",
+					name = L["Voice"],
+					desc = L["Who counts. The choice is played."],
+					order = 1,
+					validate = { Corsica = L["Female (Corsica)"], David = L["Male (David)"], Jim = L["Male (Jim)"] },
+					get = function()
+						local voice = BigWigsSound.db.profile.voice
+						return VOICES[voice] ~= nil and voice or "Corsica"
+					end,
+					set = function(v)
+						BigWigsSound.db.profile.voice = v
+						BigWigsSound:PlayCountdown(3)
+					end,
+				},
+				[L["start"]] = {
+					type = "text",
+					name = L["Starts at"],
+					desc = L["The first number said. A /pull is counted from 5 at least."],
+					order = 2,
+					validate = { "3", "5", "10" },
+					get = function() return tostring(BigWigsSound:GetCountdownStart()) end,
+					set = function(v) BigWigsSound.db.profile.countdown = tonumber(v) end,
+				},
+				[L["listen"]] = {
+					type = "execute",
+					name = L["Listen"],
+					desc = L["Hear the whole countdown, on this computer only."],
+					order = 3,
+					func = function() BigWigsSound:PlayCountdown(BigWigsSound:GetCountdownStart()) end,
+					disabled = function() return not BigWigsSound.db.profile.sound end,
+				},
+			},
+		},
 	}
 }
 
@@ -235,6 +312,24 @@ function BigWigsSound:OnDisable()
 	BigWigs:DebugMessage("OnDisable")
 end
 
+-- where the countdowns start: 3, 5 or 10
+function BigWigsSound:GetCountdownStart()
+	local n = self.db.profile.countdown
+	return (n == 5 or n == 10) and n or 3
+end
+
+-- the chosen voice, from `from`; the countdown of a fight is heard in its place
+function BigWigsSound:PlayCountdown(from)
+	self:StartCountdown("sample", from, { from = from, sample = true })
+end
+
+-- the file of a sound, nil: none of ours
+local function fileOf(sound)
+	local voice = NUMBERS[sound] and VOICES[BigWigsSound.db.profile.voice]
+	if voice then return "Interface\\AddOns\\BigWigs\\Sounds\\" .. voice .. "\\" .. NUMBERS[sound] .. ".ogg" end
+	return sounds[sound]
+end
+
 function BigWigsSound:BigWigs_Message(text, color, noraidsay, sound, broadcastonly)
 	if self.db.profile.sound then
 		if not text or sound == false or broadcastonly then
@@ -242,7 +337,7 @@ function BigWigsSound:BigWigs_Message(text, color, noraidsay, sound, broadcaston
 		end
 
 		if sounds[sound] and not self.db.profile.defaultonly then
-			PlaySoundFile(sounds[sound])
+			PlaySoundFile(fileOf(sound))
 		else
 			PlaySound(RAID_WARNING)
 		end
@@ -252,7 +347,7 @@ end
 function BigWigsSound:BigWigs_Sound(sound)
 	if self.db.profile.sound then
 		if sounds[sound] and not self.db.profile.defaultonly then
-			PlaySoundFile(sounds[sound])
+			PlaySoundFile(fileOf(sound))
 		else
 			PlaySound(RAID_WARNING)
 		end

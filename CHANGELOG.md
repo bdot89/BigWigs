@@ -7,6 +7,62 @@ the change was checked against combat logs but not yet seen in a raid.
 Thanks to lebron (https://gitea.com/lebron/BigWigs): many of the fixes and additions
 from 2.0.8 to 2.0.14 come from his OctoWoW fork of BigWigs, ported here by hand.
 
+## 2.0.106 (2027-01-02)
+
+Lower Karazhan Halls: an alert for the heal of the Grellkin Channelers. And who places the world markers of Firemaw is now told
+right. From 2.0.105, /reload is enough.
+
+- **Grellkin Heal** (2.5 s cast, about 6000 health to one of the monsters): a big icon "Interrupt the heal!" and a sound, for those
+  who can interrupt it. **Off by default**: turn on "Grellkin Heal Interrupt Alert" in the options of the Grellkin Channeler. Like
+  the other interrupt alerts, the raid leader has the sound without the icon. No bar, no message. Its own option, apart from
+  Grellfire's. Off, Grellfire's alerts are as if there were no heals.
+- **Grellfire on you comes first**: while it is cast on you, a heal changes neither its large text, its bar nor its icon, and makes no
+  sound. Grellfire on someone else: the icon of the heal takes its place for the heal, then it comes back.
+- **Not a continuous noise**: one sound every 5 seconds at most for the heals. Nothing while your interrupt is on cooldown.
+- Why: in 13 raids of our logs, 254 of 354 heals landed and 54 were interrupted (the others: the Channeler died), about 27 heals a raid.
+- After an interrupt, the big icon of another Channeler's cast goes too if your interrupt is no longer ready.
+- **Firemaw, world markers on floor zones**: the description said "Raid leader or assist". By default only the raid leader places them
+  (in a party, its leader); an assist does only if they set "Who places markers" to assist. The same for the description of "Place World
+  Markers". Only the texts change.
+- Checked by tests (`test_grellkin_channeler.lua`). Not seen in game.
+
+## 2.0.105 (2027-01-02)
+
+Areas on the ground and around players: the code is now in seven files instead of one. Nothing changes in game. Files are added:
+**restart the game** after the update.
+
+- Why: the game's Lua refuses a file with more than 200 local variables at once. `Plugins/Areas.lua` had 189: a few more
+  spells or options and the file would not have loaded any more, so no area at all. The most in one of its files is now 64.
+- The code is moved, not rewritten. The drawing itself, the options and what is saved are the same.
+- Should a game go on without the new files (an update, then a /reload only), no area is drawn and a line in the chat asks to
+  restart it. The fights and their bars go on.
+- A test now fails when a file of the addon goes over 120 local variables (`test_file_limits.lua`).
+- For modules: nothing to change. A new ground spell goes in `Plugins/AreasGround.lua`, a new cast in `Plugins/AreasCasts.lua`.
+- Checked against the old version: 115 of the 124 functions compile to the same code, the 9 others only read a shared value
+  from a table. The same made-up fights, with three ages of the DLL, give the same log of 7348 lines. In game, on a test client:
+  a Flamestrike on the ground and a circle on the player, drawn and removed as before, at the same cost. Not seen: a real raid.
+
+## 2.0.104 (2027-01-02)
+
+The spoken countdown: choose its voice and where it starts (issue #211). Files are added: restart the game, /reload is not
+enough. Nothing changes until you touch these settings, but for the overlaps and the Twin Emperors below.
+
+- **General settings, Sounds, "Spoken countdown"**: the voice (the one of today, or David or Jim, two men), where it starts
+  (3, 5 or 10) and a Listen button. In the chat: `/bw`, sounds, countdown.
+- It applies to every ability whose countdown is on and to `/pull`, which still counts from 5 at least.
+- **Never two countdowns at once.** The one that ends first is heard. The other is silent until it is over, then is heard again
+  only if it still has its whole "3, 2, 1" to say. Before, both were heard on top of each other.
+- The countdown stops with its bar. A bar shorter than the start you chose is counted from what is left. After a /reload it
+  goes on, and a number that came due during the loading is not said late.
+- **The Twin Emperors**: "10, 3, 2, 1" before the teleport is now the countdown of that ability, on by default, no
+  longer part of its Sound setting. Who had turned that sound off still hears nothing. The second countdown, at the latest time of the
+  teleport, which was off by default, is gone.
+- The voices are recordings by davidbain and tekgnosis, in the public domain (CC0): Sounds/license.txt.
+- For modules: `Countdown(barText, time, 10)` also says "10" alone; `StartCountdown` is for what is not an ability
+  (documentation/API.txt).
+- Checked by tests (`test_voice_countdown.lua`). In game, on a test client: the settings, the three voices
+  (every number recorded, on its second), `/pull` and two overlapping countdowns. Not seen: a real raid, a real /reload in a fight.
+
 ## 2.0.102 (2027-01-01)
 
 Lower Karazhan Halls: an alert for Grellfire, the big Holy spell of the Grellkin Channelers (6 s cast, over 2000 damage to one

@@ -2332,30 +2332,88 @@ function BigWigs.modulePrototype:BarStatus(text)
 	return registered, time, elapsed, running
 end
 
--- "3, 2, 1" (the voice of the pull timer, on this client only) before the end of the bar `text`,
--- in `time` seconds, for who asked for it. RemoveBar and CancelDelayedBar stop it; the /say
--- countdown is another thing (SayCountdown).
-local COUNTDOWN = { "One", "Two", "Three" }
-function BigWigs.modulePrototype:Countdown(text, time, ability)
+-- The spoken countdown (on this client only) before the end of the bar `text`, in `time` seconds, for
+-- who asked for it: "3, 2, 1", or from 5 or 10 if the player chose so (Plugins/Sound.lua, with the
+-- voice). early: a number said alone before, when the countdown starts later than that. RemoveBar and
+-- CancelDelayedBar stop it; the /say countdown is another thing (SayCountdown).
+--
+-- One countdown is heard at a time: the one that ends first. Another one is silent until that one is
+-- over, then is heard again only if it still has its "3, 2, 1" to say whole. And a number never starts
+-- while another is being said.
+local COUNTDOWN = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten" }
+local WORD = 0.75 -- a number lasts less than this
+local WHOLE = 3 -- what a silenced countdown must still have to say to be heard again
+local lastWordAt
+
+local function countdownId(module, text, left)
+	return delayPrefix .. "Countdown" .. module:ToString() .. text .. left
+end
+-- does `o` go before `c`?
+local function endsFirst(o, oText, c, cText)
+	if (o.sample or false) ~= (c.sample or false) then return not o.sample end
+	if math.abs(o.ends - c.ends) > 0.05 then return o.ends < c.ends end
+	if o.started ~= c.started then return o.started < c.started end
+	return oText < cText
+end
+-- is another countdown heard now, or about to be, in the place of this one?
+local function isSilenced(c, text, now)
+	for _, module in BigWigs:IterateModules() do
+		for oText, o in pairs(module.countdowns or {}) do
+			if o ~= c and o.ends > now and o.ends - now < o.from + WORD and endsFirst(o, oText, c, text)
+				and not (o.silenced and o.ends - now < WHOLE - 0.1)
+				and (o.over or module:IsEventScheduled(countdownId(module, oText, 1)))
+				and (not o.ability or o.ability:Wants("countdown")) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function BigWigs.modulePrototype:Countdown(text, time, ability, early)
 	self:CancelCountdown(text)
-	if ability and BigWigsBars then BigWigsBars:NoteCountdown(self, text) end
+	if ability and BigWigsBars then BigWigsBars:NoteCountdown(self, text, early) end
 	if not ability or not ability:Wants("countdown") then return end
+	self:StartCountdown(text, time, { ability = ability, early = early })
+end
+-- The same without an ability. c, a table of its own: from = it starts there at least; margin = the
+-- seconds a number must be away to be said (not "1"); sample = only to hear the voice.
+function BigWigs.modulePrototype:StartCountdown(text, time, c)
+	self:CancelCountdown(text)
+	c.started = GetTime()
+	c.ends = c.started + time
+	c.from = math.max(c.from or 0, BigWigsSound and BigWigsSound:GetCountdownStart() or 3)
 	self.countdowns = self.countdowns or {}
-	self.countdowns[text] = true
+	self.countdowns[text] = c
 	for left = 1, table.getn(COUNTDOWN) do
-		if time >= left then
-			self:ScheduleEvent(delayPrefix .. "Countdown" .. self:ToString() .. text .. left, self.CountdownTick, time - left, self, left, ability)
+		if (left <= c.from or left == c.early) and time >= left + (left > 1 and c.margin or 0) then
+			self:ScheduleEvent(countdownId(self, text, left), self.CountdownTick, time - left, self, text, left)
 		end
 	end
 end
-function BigWigs.modulePrototype:CountdownTick(left, ability)
-	if ability:Wants("countdown") then self:TriggerEvent("BigWigs_Sound", COUNTDOWN[left]) end
+function BigWigs.modulePrototype:CountdownTick(text, left)
+	local c, now = self.countdowns and self.countdowns[text], GetTime()
+	if not c then return end
+	if left == 1 then c.over = true end
+	if c.ability and not c.ability:Wants("countdown") then return end
+	-- (due during a loading screen or a freeze: this number is not true any more)
+	if now - (c.ends - left) > 0.5 then return end
+	if isSilenced(c, text, now) then
+		c.silenced = true
+		return
+	end
+	if c.silenced and left < WHOLE then return end
+	c.silenced = nil
+	if c.sample then return BigWigsSound:BigWigs_Sound(COUNTDOWN[left]) end
+	if lastWordAt and now >= lastWordAt and now - lastWordAt < WORD then return end
+	lastWordAt = now
+	self:TriggerEvent("BigWigs_Sound", COUNTDOWN[left])
 end
 function BigWigs.modulePrototype:CancelCountdown(text)
 	if not self.countdowns or not self.countdowns[text] then return end
 	self.countdowns[text] = nil
 	for left = 1, table.getn(COUNTDOWN) do
-		self:CancelScheduledEvent(delayPrefix .. "Countdown" .. self:ToString() .. text .. left)
+		self:CancelScheduledEvent(countdownId(self, text, left))
 	end
 end
 

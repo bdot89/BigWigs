@@ -147,7 +147,9 @@ wow.test("the countdown of the bar is still counted", function()
 	local garr = BigWigs:GetModule("Garr")
 	quiet()
 	BigWigs:SetAbilitySetting(garr, "pulse", "countdown", true) -- (a setting of the first session)
-	local bar = barsUp(garr)[next(SEEN.real.bars)]
+	local text = next(SEEN.real.bars)
+	local bar = barsUp(garr)[text]
+	near(garr.countdowns[text].ends - GetTime(), bar.left, "the same end as its bar")
 	wow.advance(bar.left + 0.2)
 	wow.ok(has(sounds, "Three") and has(sounds, "Two") and has(sounds, "One"), table.concat(sounds, " "))
 end)

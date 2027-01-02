@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Measure boss and trash abilities from Chronicle logs, and compare them with
-what BigWigs draws (Plugins/Areas.lua).
+what BigWigs draws (Plugins/AreasCasts.lua).
 
 Chronicle logs (ChronicleCompanion's advanced logging, Interface\\AddOns\\
 ChronicleCompanion\\advancedlogging) are one event per line, `ts|EVENT|...`,
@@ -425,8 +425,8 @@ def read_logs(args, spells):
 # --- BigWigs side --------------------------------------------------------------
 
 def bigwigs_cast_areas():
-    """castSpells of Plugins/Areas.lua: id -> dict(name, shape, radius, angle, rotation, how)"""
-    path = os.path.join(BIGWIGS, "Plugins", "Areas.lua")
+    """castSpells of Plugins/AreasCasts.lua: id -> dict(name, shape, radius, angle, rotation, how)"""
+    path = os.path.join(BIGWIGS, "Plugins", "AreasCasts.lua")
     text = open(path, encoding="utf-8", errors="replace").read()
     m = re.search(r"\nlocal castSpells = \{(.*?)\n\}", text, re.S)
     out = {}
@@ -455,10 +455,10 @@ def bigwigs_cast_areas():
 
 
 def bigwigs_known_ids():
-    """Every spell id BigWigs mentions in Areas.lua, the raid modules or the areas notes."""
+    """Every spell id BigWigs mentions in Areas*.lua, the raid modules or the areas notes."""
     ids = set()
-    paths = [os.path.join(BIGWIGS, "Plugins", "Areas.lua"),
-             os.path.join(BIGWIGS, "documentation", "AREAS_TODO.md")]
+    paths = glob.glob(os.path.join(BIGWIGS, "Plugins", "Areas*.lua"))
+    paths.append(os.path.join(BIGWIGS, "documentation", "AREAS_TODO.md"))
     paths += glob.glob(os.path.join(BIGWIGS, "Raids", "**", "*.lua"), recursive=True)
     for path in paths:
         if os.path.exists(path):
@@ -560,7 +560,7 @@ def cmd_timings(args, spells):
 def cmd_compare(args, spells):
     reader, files = read_logs(args, spells)
     drawn = bigwigs_cast_areas()
-    print("%d logs. BigWigs cast areas (Plugins/Areas.lua castSpells) against the hits measured.\n"
+    print("%d logs. BigWigs cast areas (Plugins/AreasCasts.lua castSpells) against the hits measured.\n"
           "Distances are between unit centres: up to ~2 yd past a radius is the units' size.\n" % len(files))
     for sid in sorted(drawn, key=lambda i: drawn[i]["name"]):
         d = drawn[sid]
@@ -623,7 +623,7 @@ def cmd_missing(args, spells):
             rows.append((avg * st.casts, sid, st, avg))
     rows.sort(key=lambda r: -r[0])
     print("%d logs. Mob spells hitting %.0f+ players a cast on average, %d+ casts, not mentioned\n"
-          "anywhere in BigWigs (Areas.lua, raid modules, AREAS_TODO.md)%s:\n"
+          "anywhere in BigWigs (Areas*.lua, raid modules, AREAS_TODO.md)%s:\n"
           % (len(files), args.min_players, args.min_casts,
              "" if args.raid_wide else "; raid-wide ones (client radius %d+ yd) left out, --raid-wide" % RAID_WIDE_YD))
     for _, sid, st, avg in rows[: args.limit]:

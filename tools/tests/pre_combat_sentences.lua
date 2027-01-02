@@ -557,6 +557,7 @@ COMBAT_SENTENCES = {
 	},
 	["Grellkin Channeler"] = {
 		{ "trigger_grellfire", "SPELLCASTOTHERSTART", "Grellkin Channeler", "Grellfire" },
+		{ "trigger_heal", "SPELLCASTOTHERSTART", "Grellkin Channeler", "Grellkin Heal" },
 	},
 	["Grizikil"] = {
 		{ "trigger_rainOfFireYou", "PERIODICAURADAMAGEOTHERSELF", "7", "Fire", "Grizikil", "Grellkin Rain of Fire" },

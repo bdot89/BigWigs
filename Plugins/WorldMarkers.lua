@@ -35,7 +35,7 @@ L:RegisterTranslations("enUS", function()
 
 		["place"] = true,
 		["Place World Markers"] = true,
-		["Let boss modules place World Markers for mechanics. Only works for the raid leader or assists, and needs worldmarkers.dll."] = true,
+		["Let boss modules place World Markers for mechanics. Only works for the raid or party leader, or for an assist who set 'Who places markers' to assist. Needs worldmarkers.dll."] = true,
 
 		["placer"] = true,
 		["Who places markers"] = true,
@@ -76,7 +76,7 @@ BigWigsWorldMarkers.consoleOptions = {
 		[L["place"]] = {
 			type = "toggle",
 			name = L["Place World Markers"],
-			desc = L["Let boss modules place World Markers for mechanics. Only works for the raid leader or assists, and needs worldmarkers.dll."],
+			desc = L["Let boss modules place World Markers for mechanics. Only works for the raid or party leader, or for an assist who set 'Who places markers' to assist. Needs worldmarkers.dll."],
 			order = 1,
 			get = function() return BigWigsWorldMarkers.db.profile.place end,
 			set = function(v) BigWigsWorldMarkers.db.profile.place = v end,

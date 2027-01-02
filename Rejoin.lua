@@ -1155,7 +1155,7 @@ local function after(module, fight, now)
 		if b.who then module:MobText(b.text, b.who, b.whoUntil and b.whoUntil - now) end
 		if b.counted and b.ability and not b.paused and b.ends > now then
 			local ability, ok = parts.unpackValue(module, b.ability)
-			if ok then module:Countdown(b.text, b.ends - now, ability) end
+			if ok then module:Countdown(b.text, b.ends - now, ability, type(b.counted) == "number" and b.counted or nil) end
 		end
 	end
 end

@@ -387,7 +387,7 @@ local syncName = {
 }
 
 -- Defense Sentries (4, from 70% to 30% and again from 15%). Kill of 26 Dec 2026 (DucielReplay): Rain
--- of Fire (24669) then, from 50%, Blizzard (21367) every 16.1-25.0 s each, drawn by Plugins/Areas.lua;
+-- of Fire (24669) then, from 50%, Blizzard (21367) every 16.1-25.0 s each, drawn by Plugins/AreasGround.lua;
 -- 2.8-3.7 s after its Blizzard (15 of 15) the same sentry breathes frost, with no cast to see. They
 -- breathe the way they faced when they appeared, whoever they aim at: 15 players hit up to 50 degrees
 -- off it and 18.5 yd, those missed at 68 degrees or from 20.3 yd. Server script: 120 degrees, 20 yd

@@ -149,6 +149,7 @@ end
 ------------------------------
 
 local function onAuraGone(msg)
+	if not BigWigsAreas then return end -- (updated without restarting the game, see Areas.lua)
 	if not next(debuffs) and not (BigWigsWorldIcons and BigWigsWorldIcons:WaitsForFade()) then return end
 	local aura, player = BigWigsAreas.ParseAuraGone(msg)
 	if not aura then return end
@@ -163,6 +164,7 @@ end
 -- nil: goes on; else over: "dead", "time", "faded"
 local function ended(d, now)
 	if now >= d.ends then return "time" end
+	if not BigWigsAreas then return nil end
 	local unit, state = BigWigsAreas.ResolveTarget(d.player)
 	if state == "dead" then return "dead" end
 	if not d.check or not unit or not BigWigsWorldIcons then return nil end

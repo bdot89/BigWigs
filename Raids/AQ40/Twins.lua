@@ -8,6 +8,7 @@ local veklorMarked, veknilashMarked = nil, nil -- players wearing each emperor's
 module.enabletrigger = {veklor, veknilash}
 module.sharedHealth = true -- one health bar for both (Plugins/BossRecords.lua)
 module.toggleoptions = {"teleport", "enrage", "blizzard", "bug", "heal", "targeticon", "bosskill"}
+module.countdownOn = { teleport = true } -- it always had one
 module.abilities = { -- their settings, beyond on and off (Abilities.lua)
 	teleport = "bar message sound countdown",
 	enrage = "bar message sound sign countdown",
@@ -193,6 +194,15 @@ function module:OnEnable()
 	self:RegisterEvent("CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE", "Event")--trigger_explode
 
 
+	-- (up to 2.0.103 the voice went by the sound of this ability: who had turned that off still hears
+	-- nothing. Once: they can turn the countdown on)
+	if not self.db.profile.teleportVoice then
+		self.db.profile.teleportVoice = true
+		if BigWigs:GetAbilitySetting(self, "teleport", "sound") == false then
+			BigWigs:SetAbilitySetting(self, "teleport", "countdown", false)
+		end
+	end
+
 	self:ThrottleSync(28, syncName.tp)
 	self:ThrottleSync(10, syncName.enrage)
 	self:ThrottleSync(10, syncName.heal)
@@ -270,20 +280,15 @@ end
 
 function module:TP()
 	self:CancelDelayedBar(L["bar_tpOffCd"])
-	self:CancelDelayedSound("One")
 	self:CancelDelayedMessage(L["msg_tpOffCd"])
 	self:RemoveBar(L["bar_tpOffCd"])
 	
 	self:Ability("teleport"):IntervalBar(L["bar_tpCd"], timer.tpInterval[1], timer.tpInterval[2], icon.tp, true, color.tpCd)
 	
-	self:Ability("teleport"):DelayedSound(timer.tpInterval[1] - 10, "Ten")
-	self:Ability("teleport"):DelayedSound(timer.tpInterval[1] - 3, "Three")
-	self:Ability("teleport"):DelayedSound(timer.tpInterval[1] - 2, "Two")
-	self:Ability("teleport"):DelayedSound(timer.tpInterval[1] - 1, "One")
+	self:Ability("teleport"):Countdown(L["bar_tpCd"], timer.tpInterval[1], 10) -- (until it may come; "10" is said too)
 	self:Ability("teleport"):DelayedMessage(timer.tpInterval[1] - 0.1, L["msg_tpOffCd"], "Attention", false, nil, false)
 
 	self:Ability("teleport"):DelayedBar(timer.tpInterval[1], L["bar_tpOffCd"], timer.tpReady, icon.tp, true, color.tpReady)
-	self:Ability("teleport"):Countdown(L["bar_tpOffCd"], timer.tpInterval[1] + timer.tpReady)
 end
 
 function module:Enrage()

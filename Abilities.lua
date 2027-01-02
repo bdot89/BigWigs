@@ -373,8 +373,9 @@ function Ability:DebuffSign(aura, player, icon, duration, force, text)
 	self.module:DebuffSign(aura, player, icon, duration, force, text, self)
 end
 -- "3, 2, 1" before the end of the bar `text`, in `time` seconds: beside the bars whose end is known
-function Ability:Countdown(text, time)
-	self.module:Countdown(text, time, self)
+-- early: a number also said alone before (Core.lua)
+function Ability:Countdown(text, time, early)
+	self.module:Countdown(text, time, self, early)
 end
 function Ability:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell)
 	self.module:Bar(text, time, icon, otherColor, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, emphasize, target, spell, self)

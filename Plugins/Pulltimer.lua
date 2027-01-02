@@ -251,6 +251,7 @@ function BigWigsPulltimer:OnSetup()
 end
 
 function BigWigsPulltimer:OnDisable()
+	self:CancelCountdown(L["Pull"])
 	BigWigsPullMedallion:Stop()
 	BigWigsPullMedallion:HideAnchor()
 end
@@ -335,11 +336,7 @@ function BigWigsPulltimer:BigWigs_StopPulltimer()
 	self.testing = nil
 	BigWigsPullMedallion:Stop()
 	self:TriggerEvent("BigWigs_StopBar", self, L["Pull"])
-	self:CancelDelayedSound("One")
-	self:CancelDelayedSound("Two")
-	self:CancelDelayedSound("Three")
-	self:CancelDelayedSound("Four")
-	self:CancelDelayedSound("Five")
+	self:CancelCountdown(L["Pull"])
 	self:CancelDelayedMessage(L["pull0_message"])
 	self:CancelDelayedMessage(L["pull1_message"])
 	self:CancelDelayedMessage(L["pull2_message"])
@@ -377,30 +374,27 @@ function BigWigsPulltimer:BigWigs_Pulltimer(duration, requester, soft)
 	end
 
 	self:DelayedMessage(timer.pulltimer, L["pull0_message"], "Important", false)
-	self:DelayedSound(timer.pulltimer - 1, "One")
+	-- (from 10 if the player chose it for the countdowns, never less than 5)
+	self:StartCountdown(L["Pull"], timer.pulltimer, { from = 5, margin = 0.2 })
 	if not big then
 		self:DelayedMessage(timer.pulltimer - 1, L["pull1_message"], "Attention", false, false, true)
 	end
 	if not (timer.pulltimer < 2.2) then
-		self:DelayedSound(timer.pulltimer - 2, "Two")
 		if not big then
 			self:DelayedMessage(timer.pulltimer - 2, L["pull2_message"], "Attention", false, false, true)
 		end
 	end
 	if not (timer.pulltimer < 3.2) then
-		self:DelayedSound(timer.pulltimer - 3, "Three")
 		if not big then
 			self:DelayedMessage(timer.pulltimer - 3, L["pull3_message"], "Attention", false, false, true)
 		end
 	end
 	if not (timer.pulltimer < 4.2) then
-		self:DelayedSound(timer.pulltimer - 4, "Four")
 		if not big then
 			self:DelayedMessage(timer.pulltimer - 4, L["pull4_message"], "Attention", false, false, true)
 		end
 	end
 	if not (timer.pulltimer < 5.2) then
-		self:DelayedSound(timer.pulltimer - 5, "Five")
 		if not big then
 			self:DelayedMessage(timer.pulltimer - 5, L["pull5_message"], "Attention", false, false, true)
 		end

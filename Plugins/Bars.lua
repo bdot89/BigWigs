@@ -661,9 +661,10 @@ function BigWigsBars:NoteAbility(module, text, ability)
 end
 
 -- "3, 2, 1" is offered at its end (for Rejoin.lua: another player may have asked for it)
-function BigWigsBars:NoteCountdown(module, text)
+-- early: the number said alone before, if any
+function BigWigsBars:NoteCountdown(module, text, early)
 	local b = startedBars["BigWigsBar " .. text]
-	if b and b.module == module then b.counted = true end
+	if b and b.module == module then b.counted = early or true end
 end
 
 -- the bars of a module that are up
